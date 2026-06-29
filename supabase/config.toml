@@ -1,0 +1,8 @@
+project_id = "hykhcatdsydtdhtgwrrb"
+
+[functions.maps-status]
+verify_jwt = false
+
+# Public image proxy — loaded via <img src>, which cannot send an auth header.
+[functions.place-photo]
+verify_jwt = false

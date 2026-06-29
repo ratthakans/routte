@@ -1,0 +1,243 @@
+import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Trophy, Mountain, Share2, Download, X, ChevronLeft, Home as HomeIcon } from 'lucide-react';
+import confetti from 'canvas-confetti';
+
+import * as htmlToImage from 'html-to-image';
+import { toast } from 'sonner';
+import { allRoutes } from '@/data/mockData';
+import { useRouteStore } from '@/stores/useRouteStore';
+import TripRecapCard from '@/components/TripRecapCard';
+import PostTripFeedback from '@/components/PostTripFeedback';
+import { stopImage } from '@/lib/stopVisual';
+import { supabase } from '@/integrations/supabase/client';
+
+const formatDuration = (ms?: number) => {
+  if (!ms || ms < 1000) return '—';
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+};
+
+const EndTrip = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { currentRoute, clearCurrentRoute, addSavedRoute, addNotification } = useRouteStore();
+  const state = location.state as {
+    visited?: number;
+    skipped?: number;
+    routeId?: string;
+    durationMs?: number;
+    stopEvents?: Array<{
+      stop_id: string;
+      poi_id?: string;
+      poi_name?: string;
+      visited: boolean;
+      actual_dwell_minutes?: number;
+      skipped_reason?: string;
+    }>;
+  } | null;
+
+  const route = currentRoute || allRoutes.find((r) => r.id === state?.routeId) || allRoutes[0];
+  const visitedCount = state?.visited ?? route.stops.length;
+  const durationLabel = formatDuration(state?.durationMs);
+
+  const [shareOpen, setShareOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (currentRoute) {
+      addSavedRoute(currentRoute, true);
+      addNotification({
+        title: 'Trip saved',
+        body: `${currentRoute.name} added to your history.`,
+      });
+    }
+    // Persist per-stop feedback (implicit signals) silently
+    (async () => {
+      const events = state?.stopEvents;
+      if (!events?.length) return;
+      try {
+        const { data: u } = await supabase.auth.getUser();
+        if (!u.user) return;
+        const rows = events.map((e) => ({
+          user_id: u.user!.id,
+          route_id: route.id,
+          stop_id: e.stop_id,
+          poi_id: e.poi_id ?? null,
+          poi_name: e.poi_name ?? null,
+          visited: e.visited,
+          actual_dwell_minutes: e.actual_dwell_minutes ?? null,
+          skipped_reason: e.skipped_reason ?? null,
+        }));
+        await supabase.from('stop_feedback').insert(rows);
+      } catch (err) {
+        console.warn('stop_feedback insert failed', err);
+      }
+    })();
+    // Open feedback sheet after a beat
+    const t = setTimeout(() => setFeedbackOpen(true), 1800);
+    const colors = ['#f97316', '#fb923c', '#fdba74', '#ffffff'];
+    const fire = (delay: number, opts: confetti.Options) =>
+      setTimeout(() => confetti({ colors, ...opts }), delay);
+    fire(300, { particleCount: 80, spread: 70, origin: { y: 0.4 } });
+    fire(600, { particleCount: 50, angle: 60, spread: 55, origin: { x: 0, y: 0.6 } });
+    fire(700, { particleCount: 50, angle: 120, spread: 55, origin: { x: 1, y: 0.6 } });
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleNewRoute = () => {
+    clearCurrentRoute();
+    navigate('/home');
+  };
+
+  const renderCard = async (): Promise<Blob | null> => {
+    if (!cardRef.current) return null;
+    try {
+      const dataUrl = await htmlToImage.toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
+      const res = await fetch(dataUrl);
+      return await res.blob();
+    } catch (e) {
+      console.error('render card failed', e);
+      return null;
+    }
+  };
+
+  const handleShare = async () => {
+    const blob = await renderCard();
+    if (!blob) { toast.error('Could not render card'); return; }
+    const file = new File([blob], `routte-${route.id}.png`, { type: 'image/png' });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (nav.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: route.name, text: `Just lived ${route.name} on ROUTTE` });
+        return;
+      } catch {/* user cancelled */}
+    }
+    handleDownload(blob);
+  };
+
+  const handleDownload = async (precomputed?: Blob) => {
+    const blob = precomputed || (await renderCard());
+    if (!blob) { toast.error('Could not render card'); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `routte-${route.id}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Saved to device');
+  };
+
+  return (
+    <div className="min-h-dvh bg-background flex flex-col">
+      {/* Header — back to home */}
+      <header className="flex items-center justify-between px-5 pt-4 shrink-0">
+        <button
+          onClick={handleNewRoute}
+          className="w-9 h-9 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+          aria-label="Back to home"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <span className="text-lg font-logo text-foreground">ROUTTE</span>
+        <div className="w-9 h-9" />
+      </header>
+
+      <div className="flex-1 flex flex-col items-center justify-center px-5 py-6">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-sm md:max-w-xl space-y-6 text-center">
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }}
+            className="w-full h-44 rounded-2xl overflow-hidden relative mx-auto">
+            <img src={stopImage(route.stops[0])} alt={route.stops[0]?.name || 'Trip highlight'} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
+            {/* Symmetric radial vignette — keeps focal point dead-center on any aspect */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.05)_0%,hsl(var(--background)/0.55)_75%,hsl(var(--background)/0.75)_100%)]" />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 200 }}
+                className="w-16 h-16 rounded-2xl bg-accent flex items-center justify-center shadow-lg shadow-accent/30">
+                <Trophy className="w-8 h-8 text-accent-foreground" />
+              </motion.div>
+            </div>
+          </motion.div>
+
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-display font-bold tracking-tight text-foreground">ROUTTE Complete!</h1>
+            <p className="text-muted-foreground text-sm">{route.name} — {route.city}</p>
+            <p className="text-[11px] text-accent font-medium">Planned in 30 seconds. Lived in {durationLabel}.</p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="Stops" value={`${visitedCount}`} />
+            <Stat label="Distance" value={route.totalDistance.replace(/\s/g, '')} />
+            <Stat label="Time" value={durationLabel} />
+          </div>
+
+          <div className="p-4 rounded-2xl bg-coral-light border border-accent/10 text-left">
+            <div className="flex items-center gap-2 mb-2">
+              <Mountain className="w-4 h-4 text-accent" />
+              <span className="text-[10px] font-bold text-accent uppercase tracking-wider">Moment of the Day</span>
+            </div>
+            <p className="text-sm text-foreground leading-relaxed">"{route.momentOfDay}"</p>
+          </div>
+
+          <button onClick={() => setShareOpen(true)}
+            className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 uppercase tracking-wider glow-accent">
+            <Share2 className="w-4 h-4" /> Share Trip Card
+          </button>
+          <button onClick={handleNewRoute} className="w-full h-12 rounded-2xl border hairline surface-2 text-foreground font-bold text-sm flex items-center justify-center gap-2">
+            <HomeIcon className="w-4 h-4" /> Back to Home
+          </button>
+          <button onClick={() => navigate('/history')} className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors">
+            View trip history
+          </button>
+        </motion.div>
+      </div>
+
+      {feedbackOpen && (
+        <PostTripFeedback
+          routeId={route.id}
+          city={route.city}
+          onClose={() => setFeedbackOpen(false)}
+        />
+      )}
+
+      {/* Share sheet */}
+      {shareOpen && (
+        <motion.div
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-sm flex flex-col items-center justify-center p-5"
+          onClick={() => setShareOpen(false)}
+        >
+          <button aria-label="Close share" className="absolute top-5 right-5 w-10 h-10 rounded-full bg-background/80 flex items-center justify-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setShareOpen(false)}>
+            <X className="w-4 h-4" />
+          </button>
+          <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
+            <TripRecapCard ref={cardRef} route={route} visitedCount={visitedCount} durationLabel={durationLabel} />
+          </motion.div>
+          <div className="mt-5 flex gap-2 w-full max-w-sm md:max-w-md" onClick={(e) => e.stopPropagation()}>
+            <button onClick={handleShare} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent">
+              <Share2 className="w-4 h-4" /> Share
+            </button>
+            <button onClick={() => handleDownload()} className="flex-1 h-12 rounded-2xl bg-background text-foreground font-bold text-sm flex items-center justify-center gap-2 border border-border">
+              <Download className="w-4 h-4" /> Save
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </div>
+  );
+};
+
+const Stat = ({ label, value }: { label: string; value: string }) => (
+  <div className="p-3 rounded-2xl border bg-card border-border text-center">
+    <span className="text-lg font-display font-bold text-foreground">{value}</span>
+    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mt-1">{label}</p>
+  </div>
+);
+
+export default EndTrip;

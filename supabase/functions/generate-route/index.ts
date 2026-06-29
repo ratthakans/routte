@@ -1,0 +1,727 @@
+// ORIONS AI route generator — Hybrid: DB-curated POIs first + Google Places top-up
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { checkRateLimit, parseOpenStatus } from '../_shared/rate-limit.ts';
+import { gmapsFetch } from '../_shared/google-maps.ts';
+import { aiJson } from '../_shared/anthropic.ts';
+
+type Transport = 'walk' | 'motorbike' | 'car';
+type POIType = 'public' | 'commercial';
+type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
+
+// Photos are served through our own place-photo edge function so the Google
+// key is never exposed to the browser (same role the Lovable gateway played).
+const PHOTO_PROXY = `${Deno.env.get('SUPABASE_URL')}/functions/v1/place-photo`;
+const photoProxyUrl = (name: string, w = 600) =>
+  `${PHOTO_PROXY}?name=${encodeURIComponent(name)}&w=${w}`;
+
+// 6/3/1 rule: every route = 6 stops (3 culture + 3 commercial, 1 marked hero)
+const TRANSPORT_CFG: Record<Transport, { radius: number; stops: number; travelMode: string }> = {
+  walk: { radius: 2000, stops: 6, travelMode: 'WALK' },
+  motorbike: { radius: 15000, stops: 6, travelMode: 'TWO_WHEELER' },
+  car: { radius: 40000, stops: 6, travelMode: 'DRIVE' },
+};
+
+const DAYPART_START: Record<Daypart, string> = {
+  morning: '08:00',
+  afternoon: '13:00',
+  evening: '17:00',
+  night: '20:00',
+};
+
+const DWELL_MIN: Record<string, number> = {
+  cafe: 45,
+  coffee_shop: 45,
+  bar: 60,
+  restaurant: 75,
+  shopping_mall: 60,
+  tourist_attraction: 60,
+  museum: 75,
+  art_gallery: 60,
+  park: 45,
+  hindu_temple: 30,
+  church: 30,
+  default: 50,
+};
+
+const PUBLIC_TYPES = ['tourist_attraction', 'park', 'museum', 'art_gallery', 'hindu_temple', 'church'];
+const COMMERCIAL_TYPES = ['restaurant', 'cafe', 'bar', 'shopping_mall'];
+
+interface PlaceLite {
+  placeId: string;
+  name: string;
+  type: POIType;
+  category: string;
+  primaryType: string;
+  lat: number;
+  lng: number;
+  rating?: number;
+  reviews?: number;
+  photoUrl?: string;
+  address?: string;
+  verified?: boolean;
+  claimed?: boolean;
+  trustLevel?: 'verified' | 'registered' | 'discovered';
+  trendScore?: number;
+  qualityScore?: number;
+  tier?: string;
+  openingHours?: string | null;
+  openNow?: boolean;
+  closesInMin?: number | null;
+  hoursUnknown?: boolean;
+}
+
+async function geocode(name: string): Promise<{ lat: number; lng: number } | null> {
+  const res = await gmapsFetch(`/maps/api/geocode/json?address=${encodeURIComponent(name)}`);
+  const data = await res.json();
+  const loc = data?.results?.[0]?.geometry?.location;
+  return loc ? { lat: loc.lat, lng: loc.lng } : null;
+}
+
+async function searchNearby(
+  center: { lat: number; lng: number },
+  radius: number,
+  types: string[],
+  poiType: POIType,
+): Promise<PlaceLite[]> {
+  const res = await gmapsFetch('/places/v1/places:searchNearby', {
+    method: 'POST',
+    headers: {
+      'X-Goog-FieldMask':
+        'places.id,places.displayName,places.primaryType,places.location,places.rating,places.userRatingCount,places.photos,places.formattedAddress',
+    },
+    body: JSON.stringify({
+      includedTypes: types,
+      maxResultCount: 20,
+      rankPreference: 'POPULARITY',
+      locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius } },
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) console.error('searchNearby error', res.status, JSON.stringify(data));
+  if (!data?.places) return [];
+  return data.places.map((p: any): PlaceLite => ({
+    placeId: p.id,
+    name: p.displayName?.text || 'Unnamed',
+    type: poiType,
+    primaryType: p.primaryType || types[0] || '',
+    category: (p.primaryType || types[0] || '').replace(/_/g, ' '),
+    lat: p.location?.latitude,
+    lng: p.location?.longitude,
+    rating: p.rating,
+    reviews: p.userRatingCount,
+    address: p.formattedAddress,
+    photoUrl: p.photos?.[0]?.name ? photoProxyUrl(p.photos[0].name, 600) : undefined,
+    verified: false,
+    trustLevel: 'discovered',
+  }));
+}
+
+async function aiCurate(opts: {
+  city: string;
+  transport: Transport;
+  interests: string[];
+  mood: string | null;
+  daypart: Daypart;
+  energy?: number;
+  publicPois: PlaceLite[];
+  commercialPois: PlaceLite[];
+  stopCount: number;
+  startTime: string;
+  mustIncludeIds?: string[];
+  taste?: {
+    persona?: string | null;
+    top_interests?: string[];
+    top_categories?: string[];
+    top_moods?: string[];
+    confidence?: number;
+    disliked_categories?: string[];
+    pace?: string | null;
+    peak_hours?: string[];
+  } | null;
+  trendingNames?: string[];
+  exemplars?: Array<{ name: string; stops?: Array<{ name?: string; chapterTitle?: string }> }>;
+  lifestyle?: {
+    pace?: string | null;
+    time_of_day?: string | null;
+    social_mode?: string | null;
+    food_role?: string | null;
+    discovery?: string | null;
+  } | null;
+}) {
+  const poiList = [...opts.publicPois, ...opts.commercialPois].map((p) => ({
+    placeId: p.placeId,
+    name: p.name,
+    type: p.type,
+    category: p.category,
+    rating: p.rating ?? null,
+    trust: p.trustLevel ?? 'discovered',
+    quality: p.qualityScore ?? null,
+    tier: p.tier ?? null,
+    claimed: p.claimed ?? false,
+    trending: (opts.trendingNames || []).includes(p.name),
+    pinned: opts.mustIncludeIds?.includes(p.placeId) || false,
+    openNow: p.openNow ?? null,
+    closesInMin: p.closesInMin ?? null,
+    hoursKnown: p.hoursUnknown === false,
+  }));
+  const sys = `You are ORIONS AI — a story-first day planner for travelers.
+
+Apply the 6/3/1 rule: EXACTLY 6 stops — 3 PUBLIC/culture + 3 COMMERCIAL, with EXACTLY 1 marked "hero" (the signature moment).
+Treat the day as a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter.
+ALWAYS include every POI marked pinned:true (user-picked must-visits) — build the story around them.
+QUALITY GATE: avoid POIs with quality<30 unless claimed:true or pinned:true; prefer quality≥70 when available.
+PRIORITIZE POIs with trust:"verified" then "registered" over "discovered" when quality is comparable.
+PREFER trending:true POIs when they fit the user's taste — they reflect what locals love now.
+TAILOR vocabulary, pace, and stop selection to the user's persona, top interests, and recent moods.
+RESPECT the user's pace: relaxed=fewer-deeper stops with longer dwell, intense=tighter cadence.
+HOURS RULE: never schedule a stop when openNow:false (unless pinned:true). When closesInMin is small (<45), schedule that stop earlier in the day; never make it the last stop. When hoursKnown:false, proceed but prefer hoursKnown:true alternatives when equal.
+
+
+For each stop produce:
+- chapterTitle: 2–4 word evocative chapter name (e.g. "First Light", "Slow Lunch", "Golden Hush")
+- narrativeBridge: 1 short sentence (≤16 words) that links this stop emotionally to the next; for the last stop, a closing reflection
+- interestEcho: 1–3 of the user's interests this stop satisfies (use exact strings from the provided interests list, or [] if none)
+- activity: imperative ≤12 words ("Order kopi, browse heritage walls")
+- description: 1 short sentence
+- highlights: 3 short phrases
+- mood: one word
+- dwellMinutes: 15–90
+- routeCategory: "culture" | "commercial" | "hero"
+
+Also produce route-level:
+- name: short evocative route name
+- concept: 2 sentence vibe (≤220 chars)
+- openingLine: one poetic opening sentence that introduces the day's arc
+- closingLine: one poetic closing sentence that lands the arc
+- momentOfDay: the single line that captures the hero moment
+
+Pick ONLY from the provided POI list using their exact placeId. Output strict JSON only.`;
+  const user = `City: ${opts.city}
+Transport: ${opts.transport}
+Daypart: ${opts.daypart}
+Start time: ${opts.startTime}
+Interests: ${opts.interests.join(', ') || 'general'}
+Mood: ${opts.mood || 'balanced'}
+Energy (1=chill, 5=packed): ${opts.energy ?? 3} — pace stops & dwell accordingly
+User persona: ${opts.taste?.persona || 'unknown'} (confidence ${(opts.taste?.confidence ?? 0).toFixed(2)})
+User top interests (history): ${(opts.taste?.top_interests || []).join(', ') || 'n/a'}
+User top categories (history): ${(opts.taste?.top_categories || []).join(', ') || 'n/a'}
+User top moods (history): ${(opts.taste?.top_moods || []).join(', ') || 'n/a'}
+User DISLIKED categories (avoid unless pinned): ${(opts.taste?.disliked_categories || []).join(', ') || 'none'}
+User pace: ${opts.taste?.pace || 'balanced'}
+LIFESTYLE — tune story tone, pacing, food/discovery accordingly:
+  pace=${opts.lifestyle?.pace || 'unspecified'} | time_of_day=${opts.lifestyle?.time_of_day || 'unspecified'} | social=${opts.lifestyle?.social_mode || 'unspecified'} | food=${opts.lifestyle?.food_role || 'unspecified'} | discovery=${opts.lifestyle?.discovery || 'unspecified'}
+Trending in city now: ${(opts.trendingNames || []).slice(0, 8).join(', ') || 'n/a'}
+Exemplar routes that real users loved here (≥4★) — use as STYLE reference for naming/pacing/storytelling, do NOT copy literally:
+${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((s: any) => s.chapterTitle || s.name).filter(Boolean).join(' → ') || 'n/a'}`).join('\n') || '  (none yet)'}
+Target stops: 6 (3 culture + 3 commercial, exactly 1 hero)
+Pinned placeIds (must include): ${(opts.mustIncludeIds || []).join(', ') || 'none'}
+
+POIs:
+${JSON.stringify(poiList, null, 0)}
+
+Respond JSON:
+{
+  "name": "...",
+  "concept": "...",
+  "openingLine": "...",
+  "closingLine": "...",
+  "momentOfDay": "...",
+  "stops": [
+    {
+      "placeId": "...",
+      "chapterTitle": "...",
+      "narrativeBridge": "...",
+      "interestEcho": ["..."],
+      "mood": "...",
+      "description": "...",
+      "highlights": ["..","..",".."],
+      "dwellMinutes": 45,
+      "activity": "...",
+      "routeCategory": "culture" | "commercial" | "hero"
+    }
+  ]
+}`;
+
+  return await aiJson({ system: sys, user, maxTokens: 12000 });
+}
+
+async function computeDistance(
+  origin: { lat: number; lng: number },
+  destination: { lat: number; lng: number },
+  travelMode: string,
+): Promise<{ meters: number; seconds: number } | null> {
+  try {
+    const res = await gmapsFetch('/routes/directions/v2:computeRoutes', {
+      method: 'POST',
+      headers: { 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration' },
+      body: JSON.stringify({
+        origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
+        destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
+        travelMode,
+      }),
+    });
+    const data = await res.json();
+    const r = data?.routes?.[0];
+    if (!r) return null;
+    return { meters: r.distanceMeters || 0, seconds: parseInt(r.duration || '0', 10) };
+  } catch {
+    return null;
+  }
+}
+
+const dwellFor = (primaryType: string) => DWELL_MIN[primaryType] ?? DWELL_MIN.default;
+
+const addMinutes = (hhmm: string, mins: number) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  const total = h * 60 + m + Math.round(mins);
+  const nh = Math.floor((total % (24 * 60)) / 60);
+  const nm = total % 60;
+  return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  const rid = crypto.randomUUID().slice(0, 8);
+  const t0 = Date.now();
+
+  // Rate limit: 30 req/min/user, 60 req/min/IP
+  const rl = await checkRateLimit(req, { name: 'generate-route', userMax: 30, ipMax: 60, windowSec: 60 });
+  if (!rl.ok && rl.response) return rl.response;
+
+  try {
+    const body = await req.json();
+    const city: string = (body.city || body.location || '').toString().trim();
+    const transport: Transport = (body.transport || 'walk') as Transport;
+    const interests: string[] = Array.isArray(body.interests) ? body.interests : [];
+    const mood: string | null = body.mood ?? null;
+    const daypart: Daypart = (body.daypart || 'morning') as Daypart;
+    const energy: number = Math.max(1, Math.min(5, Number(body.energy) || 3));
+    const pickedPoiIds: string[] = Array.isArray(body.pickedPoiIds) ? body.pickedPoiIds : [];
+    const lifestyle = (body.lifestyle && typeof body.lifestyle === 'object') ? body.lifestyle : {};
+    const explicitCoords = body.lat && body.lng ? { lat: Number(body.lat), lng: Number(body.lng) } : null;
+    console.log(`[generate-route ${rid}] start city="${city}" transport=${transport} daypart=${daypart} interests=${interests.length} picks=${pickedPoiIds.length}`);
+
+    if (!city && !explicitCoords) {
+      return new Response(JSON.stringify({ error: 'city or coordinates required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const cfg = TRANSPORT_CFG[transport] || TRANSPORT_CFG.walk;
+    const startTime = DAYPART_START[daypart];
+    const center = explicitCoords ?? (await geocode(city));
+    if (!center) {
+      return new Response(JSON.stringify({ error: `Could not locate "${city}"` }), {
+        status: 404,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // ---------- Step 0: Cache check (skip if user has picks) ----------
+    const SUPABASE_URL_C = Deno.env.get('SUPABASE_URL');
+    const SERVICE_ROLE_C = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const cacheClient = SUPABASE_URL_C && SERVICE_ROLE_C ? createClient(SUPABASE_URL_C, SERVICE_ROLE_C) : null;
+    const lifestyleSig = lifestyle && Object.keys(lifestyle).length
+      ? Object.keys(lifestyle).sort().map((k) => `${k}=${(lifestyle as any)[k] ?? ''}`).join(',')
+      : '';
+    const cacheKeyBase = [
+      city.toLowerCase(),
+      transport,
+      daypart,
+      [...interests].sort().join('|'),
+      mood || '',
+      `e${energy}`,
+      lifestyleSig,
+    ].join('::');
+    const cacheKey = `v3:${cacheKeyBase}`;
+    if (cacheClient && pickedPoiIds.length === 0) {
+      try {
+        const { data: cached } = await cacheClient
+          .from('route_cache')
+          .select('payload, expires_at')
+          .eq('cache_key', cacheKey)
+          .gt('expires_at', new Date().toISOString())
+          .maybeSingle();
+        if (cached?.payload) {
+          console.log(`[generate-route ${rid}] cache HIT (${Date.now() - t0}ms)`);
+          // fire-and-forget atomic hit-count bump
+          cacheClient.rpc('increment_route_cache_hit', { _cache_key: cacheKey }).then(() => {}, () => {});
+          return new Response(JSON.stringify({ ...cached.payload, _cached: true }), {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      } catch (e) {
+        console.warn(`[generate-route ${rid}] cache read failed:`, (e as Error).message);
+      }
+    }
+
+
+    // ---------- Step 1: DB-curated POIs (Hybrid) + trust + trends + taste ----------
+    let publicPois: PlaceLite[] = [];
+    let commercialPois: PlaceLite[] = [];
+    let dbPublicCount = 0;
+    let dbCommercialCount = 0;
+    let taste: any = null;
+    let trendingNames: string[] = [];
+    let trendingByPoiId = new Map<string, number>();
+    let verifiedPoiIds = new Set<string>();
+    let subscribedPoiIds = new Set<string>();
+
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const admin = SUPABASE_URL && SERVICE_ROLE ? createClient(SUPABASE_URL, SERVICE_ROLE) : null;
+
+    // Extract caller user id from JWT (verify_jwt=false → parse manually, best-effort)
+    let userId: string | null = null;
+    try {
+      const auth = req.headers.get('Authorization') || '';
+      const tok = auth.replace(/^Bearer\s+/i, '');
+      if (tok && tok.split('.').length === 3) {
+        const payload = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (payload?.sub) userId = String(payload.sub);
+      }
+    } catch { /* ignore */ }
+
+    let exemplars: any[] = [];
+    let dislikedPoiIds = new Set<string>(); // placeId form `db:<uuid>`
+    let qualityById = new Map<string, { quality_score: number; verified: boolean; claimed: boolean; tier: string }>();
+    try {
+      if (admin) {
+        const cityKey = city.split(',')[0].trim();
+        const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb] = await Promise.all([
+          admin.from('pois')
+            .select('id,name,type,category,city,lat,lng,rating,reviews,photo_url,dwell_minutes,description,highlights,verified,claimed_by,opening_hours')
+            .eq('is_active', true).ilike('city', `${cityKey}%`),
+          admin.from('poi_subscriptions').select('poi_id,expires_at,tier').gt('expires_at', new Date().toISOString()),
+          admin.rpc('get_city_trends', { _city: cityKey, _limit: 30 }),
+          userId
+            ? admin.from('user_taste_profile').select('persona,top_interests,top_categories,top_moods,confidence,disliked_categories,pace,peak_hours').eq('user_id', userId).maybeSingle()
+            : Promise.resolve({ data: null } as any),
+          admin.from('saved_routes').select('name,payload,quality_score')
+            .eq('is_exemplar', true).ilike('city', `${cityKey}%`).limit(3),
+          userId
+            ? admin.from('stop_feedback').select('poi_id,visited,rating').eq('user_id', userId).limit(500)
+            : Promise.resolve({ data: null } as any),
+        ]);
+        exemplars = (exemplarRes as any)?.data || [];
+
+        // Aggregate per-user negative signals: skipped twice OR rated <=2 twice
+        const negCount = new Map<string, number>();
+        for (const f of ((negFb as any)?.data || []) as any[]) {
+          const key = (f.poi_id || '').replace(/^db:/, '');
+          if (!key) continue;
+          const bad = !f.visited || (typeof f.rating === 'number' && f.rating <= 2);
+          if (bad) negCount.set(key, (negCount.get(key) || 0) + 1);
+        }
+        for (const [id, n] of negCount) if (n >= 2) dislikedPoiIds.add(`db:${id}`);
+
+        // Subscription tier map
+        const tierMap = new Map<string, string>();
+        for (const s of (subs || []) as any[]) {
+          subscribedPoiIds.add(s.poi_id);
+          if (s.tier) tierMap.set(s.poi_id, s.tier);
+        }
+
+        const trendRows = (trendsRes as any)?.data || [];
+        for (const t of trendRows) {
+          const score = (t.pick_count_30d || 0) * 3 + (t.wishlist_count_30d || 0) * 2 + (t.visit_count_30d || 0) * 4 + (t.view_count_30d || 0);
+          trendingByPoiId.set(`db:${t.poi_id}`, score);
+        }
+
+        // Quality scores (materialized view)
+        const poiIds = (dbRows || []).map((r: any) => r.id);
+        if (poiIds.length) {
+          try {
+            const { data: qRows } = await admin.rpc('get_poi_quality', { _poi_ids: poiIds });
+            for (const q of (qRows || []) as any[]) {
+              qualityById.set(q.poi_id, { quality_score: q.quality_score ?? 50, verified: !!q.verified, claimed: !!q.claimed, tier: q.tier || 'free' });
+            }
+          } catch (e) { console.warn(`[generate-route ${rid}] poi_quality fetch failed:`, (e as Error).message); }
+        }
+
+        // Anchor "now" to the daypart's start time today so hours rules align with the planned trip
+        const [sh, sm] = (DAYPART_START[daypart] || '09:00').split(':').map(Number);
+        const tripStart = new Date(); tripStart.setHours(sh, sm, 0, 0);
+
+        for (const r of (dbRows || []) as any[]) {
+          const placeId = `db:${r.id}`;
+          const q = qualityById.get(r.id);
+          const claimed = !!r.claimed_by || !!q?.claimed;
+          if (r.verified) verifiedPoiIds.add(placeId);
+          const isVerified = r.verified || subscribedPoiIds.has(r.id) || !!q?.verified;
+          // Hard quality gate: skip POIs with quality<25 unless claimed or pinned
+          if (q && q.quality_score < 25 && !claimed && !pinnedFlagFor(r.id)) continue;
+          // Per-user negative filter (skip unless pinned)
+          if (dislikedPoiIds.has(placeId) && !pinnedFlagFor(r.id)) continue;
+          // Hours filter: drop POIs definitively closed at trip start (unless pinned/claimed)
+          const hrs = parseOpenStatus(r.opening_hours, tripStart);
+          if (!hrs.openNow && !hrs.isUnknown && !claimed && !pinnedFlagFor(r.id)) continue;
+          const lite: PlaceLite = {
+            placeId,
+            name: r.name,
+            type: r.type,
+            primaryType: r.category || (r.type === 'commercial' ? 'restaurant' : 'tourist_attraction'),
+            category: r.category || (r.type === 'commercial' ? 'commercial' : 'public'),
+            lat: r.lat, lng: r.lng,
+            rating: r.rating ? Number(r.rating) : undefined,
+            reviews: r.reviews || 0,
+            photoUrl: r.photo_url || undefined,
+            verified: !!isVerified,
+            claimed,
+            trustLevel: isVerified ? 'verified' : 'registered',
+            trendScore: trendingByPoiId.get(placeId) || 0,
+            qualityScore: q?.quality_score,
+            tier: tierMap.get(r.id) || q?.tier || 'free',
+            openingHours: r.opening_hours || null,
+            openNow: hrs.openNow,
+            closesInMin: hrs.closesInMin,
+            hoursUnknown: hrs.isUnknown,
+          };
+          if (r.type === 'commercial') commercialPois.push(lite);
+          else publicPois.push(lite);
+        }
+
+        // Rank DB POIs: claimed/verified → quality → trend → rating
+        const rank = (a: PlaceLite, b: PlaceLite) =>
+          ((b.claimed ? 1 : 0) - (a.claimed ? 1 : 0)) * 100000 +
+          ((b.verified ? 1 : 0) - (a.verified ? 1 : 0)) * 10000 +
+          ((b.qualityScore || 50) - (a.qualityScore || 50)) * 100 +
+          ((b.trendScore || 0) - (a.trendScore || 0)) * 10 +
+          ((b.rating || 0) - (a.rating || 0));
+        publicPois.sort(rank);
+        commercialPois.sort(rank);
+
+        // Build trending names list for AI prompt
+        const allDb = [...publicPois, ...commercialPois];
+        trendingNames = allDb.filter((p) => (p.trendScore || 0) > 0).slice(0, 12).map((p) => p.name);
+
+        taste = (tasteRes as any)?.data || null;
+        dbPublicCount = publicPois.length;
+        dbCommercialCount = commercialPois.length;
+        console.log(`[generate-route ${rid}] db pois public=${dbPublicCount} commercial=${dbCommercialCount} verified=${verifiedPoiIds.size} trending=${trendingNames.length} quality_known=${qualityById.size} disliked=${dislikedPoiIds.size} taste=${taste?.persona || 'none'}`);
+      }
+    } catch (e) {
+      console.warn(`[generate-route ${rid}] db enrichment failed:`, (e as Error).message);
+    }
+
+    function pinnedFlagFor(rawId: string) {
+      return pickedPoiIds.includes(rawId) || pickedPoiIds.includes(`db:${rawId}`);
+    }
+
+
+    // ---------- Step 2: Top-up with Google Places if DB lacks coverage ----------
+    const NEED_PUB = Math.max(0, 6 - dbPublicCount);
+    const NEED_COM = Math.max(0, 6 - dbCommercialCount);
+    if (NEED_PUB > 0 || NEED_COM > 0) {
+      const radii = [cfg.radius, cfg.radius * 3, Math.max(cfg.radius * 8, 50000)];
+      let extraPub: PlaceLite[] = [];
+      let extraCom: PlaceLite[] = [];
+      for (const r of radii) {
+        const tasks: Promise<PlaceLite[]>[] = [];
+        if (NEED_PUB > 0) tasks.push(searchNearby(center, r, PUBLIC_TYPES, 'public'));
+        else tasks.push(Promise.resolve([]));
+        if (NEED_COM > 0) tasks.push(searchNearby(center, r, COMMERCIAL_TYPES, 'commercial'));
+        else tasks.push(Promise.resolve([]));
+        [extraPub, extraCom] = await Promise.all(tasks);
+        if (extraPub.length + extraCom.length >= 4 || (NEED_PUB === 0 && NEED_COM === 0)) break;
+      }
+      publicPois = publicPois.concat(extraPub);
+      commercialPois = commercialPois.concat(extraCom);
+    }
+
+    if (publicPois.length + commercialPois.length === 0) {
+      return new Response(
+        JSON.stringify({ error: `No POIs found near ${city}. Try a larger city or different transport mode.` }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    // Build pinned placeIds (user-picked) — UI sends raw POI ids; DB POIs are stored as `db:<uuid>`
+    const pinnedSet = new Set<string>(pickedPoiIds.map((id) => (id.startsWith('db:') ? id : `db:${id}`)));
+    // Hoist pinned POIs to the front so slice(0,12) keeps them
+    const hoist = (arr: PlaceLite[]) => {
+      const pinned = arr.filter((p) => pinnedSet.has(p.placeId));
+      const rest = arr.filter((p) => !pinnedSet.has(p.placeId));
+      return [...pinned, ...rest];
+    };
+    const pubForAI = hoist(publicPois).slice(0, 12);
+    const comForAI = hoist(commercialPois).slice(0, 12);
+
+    const ai = await aiCurate({
+      city,
+      transport,
+      interests,
+      mood,
+      daypart,
+      energy,
+      startTime,
+      publicPois: pubForAI,
+      commercialPois: comForAI,
+      stopCount: cfg.stops,
+      mustIncludeIds: [...pubForAI, ...comForAI].filter((p) => pinnedSet.has(p.placeId)).map((p) => p.placeId),
+      taste,
+      trendingNames,
+      exemplars,
+      lifestyle,
+    });
+
+    const poiById = new Map<string, PlaceLite>();
+    [...publicPois, ...commercialPois].forEach((p) => poiById.set(p.placeId, p));
+
+    type Hydrated = ReturnType<typeof hydrateOne>;
+    function hydrateOne(p: PlaceLite, s: any, i: number) {
+      const dwell = typeof s?.dwellMinutes === 'number'
+        ? Math.max(15, Math.min(90, Math.round(s.dwellMinutes)))
+        : dwellFor(p.primaryType);
+      const routeCategory: 'culture' | 'commercial' | 'hero' =
+        s?.routeCategory === 'hero' || s?.routeCategory === 'culture' || s?.routeCategory === 'commercial'
+          ? s.routeCategory
+          : (p.type === 'commercial' ? 'commercial' : 'culture');
+      return {
+        id: `stop_${i}`,
+        placeId: p.placeId,
+        name: p.name,
+        type: p.type,
+        primaryType: p.primaryType,
+        category: p.category,
+        lat: p.lat,
+        lng: p.lng,
+        rating: p.rating ?? 4.5,
+        reviews: p.reviews ?? 0,
+        photoUrl: p.photoUrl,
+        address: p.address,
+        time: '',
+        mood: s?.mood || mood || 'curious',
+        description: s?.description || '',
+        highlights: Array.isArray(s?.highlights) ? s.highlights.slice(0, 4) : [],
+        openingHours: '',
+        crowdLevel: 'Moderate',
+        imageQuery: p.type === 'commercial' ? 'coffee shop' : 'thai temple',
+        distance: '',
+        dwellMinutes: dwell,
+        activity: typeof s?.activity === 'string' && s.activity.trim() ? s.activity.trim() : '',
+        routeCategory,
+        verified: !!p.verified,
+        trustLevel: p.trustLevel || 'discovered',
+        chapterTitle: typeof s?.chapterTitle === 'string' ? s.chapterTitle.trim() : '',
+        narrativeBridge: typeof s?.narrativeBridge === 'string' ? s.narrativeBridge.trim() : '',
+        interestEcho: Array.isArray(s?.interestEcho) ? s.interestEcho.slice(0, 3) : [],
+        openNow: p.openNow ?? null,
+        closesInMin: p.closesInMin ?? null,
+      };
+    }
+
+
+    const usedIds = new Set<string>();
+    let baseHydrated: Hydrated[] = (ai.stops || [])
+      .map((s: any, i: number) => {
+        const p = poiById.get(s.placeId);
+        if (!p || usedIds.has(p.placeId)) return null;
+        usedIds.add(p.placeId);
+        return hydrateOne(p, s, i);
+      })
+      .filter(Boolean) as Hydrated[];
+
+    // Top-up to exactly 6 stops using leftover POIs (alternate by missing category)
+    const TARGET = 6;
+    if (baseHydrated.length < TARGET) {
+      const cultureCount = baseHydrated.filter((s) => s.routeCategory !== 'commercial').length;
+      const commercialCount = baseHydrated.filter((s) => s.routeCategory === 'commercial').length;
+      const pubLeft = publicPois.filter((p) => !usedIds.has(p.placeId));
+      const comLeft = commercialPois.filter((p) => !usedIds.has(p.placeId));
+      let needCulture = Math.max(0, 3 - cultureCount);
+      let needCommercial = Math.max(0, 3 - commercialCount);
+      const extras: PlaceLite[] = [];
+      while ((needCulture > 0 && pubLeft.length) || (needCommercial > 0 && comLeft.length)) {
+        if (needCulture > 0 && pubLeft.length) { extras.push(pubLeft.shift()!); needCulture--; }
+        if (needCommercial > 0 && comLeft.length) { extras.push(comLeft.shift()!); needCommercial--; }
+        if (baseHydrated.length + extras.length >= TARGET) break;
+      }
+      extras.forEach((p, idx) => {
+        usedIds.add(p.placeId);
+        baseHydrated.push(hydrateOne(p, {}, baseHydrated.length + idx));
+      });
+    }
+    baseHydrated = baseHydrated.slice(0, TARGET);
+
+    // Ensure exactly one hero
+    const heroes = baseHydrated.filter((s) => s.routeCategory === 'hero');
+    if (heroes.length === 0 && baseHydrated.length) {
+      // promote highest-rated stop to hero
+      const top = [...baseHydrated].sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
+      top.routeCategory = 'hero';
+    } else if (heroes.length > 1) {
+      heroes.slice(1).forEach((h) => { h.routeCategory = h.type === 'commercial' ? 'commercial' : 'culture'; });
+    }
+
+    // compute distance + cumulative time using real durations + dwell time
+    // Parallelize all leg calls (was serial → 6× sequential RTT)
+    const legs = baseHydrated.map((stop, i) => {
+      const from = i === 0 ? center : { lat: baseHydrated[i - 1].lat, lng: baseHydrated[i - 1].lng };
+      const to = { lat: stop.lat, lng: stop.lng };
+      return computeDistance(from, to, cfg.travelMode);
+    });
+    const legResults = await Promise.all(legs);
+
+    let totalMeters = 0;
+    let cursor = startTime;
+    for (let i = 0; i < baseHydrated.length; i++) {
+      const d = legResults[i];
+      const travelMin = d ? d.seconds / 60 : 5;
+      if (i > 0) cursor = addMinutes(cursor, travelMin);
+      baseHydrated[i].time = cursor;
+      cursor = addMinutes(cursor, baseHydrated[i].dwellMinutes);
+      if (d) {
+        totalMeters += d.meters;
+        baseHydrated[i].distance = i === 0 ? 'Start' : `${(d.meters / 1000).toFixed(1)} km`;
+      } else {
+        baseHydrated[i].distance = i === 0 ? 'Start' : '~';
+      }
+    }
+
+    const route = {
+      id: `r_${Date.now()}`,
+      name: ai.name || `Day in ${city}`,
+      concept: ai.concept || 'A curated day shaped by ORIONS AI.',
+      city,
+      date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+      transport,
+      daypart,
+      center,
+      stops: baseHydrated,
+      totalDistance: `${(totalMeters / 1000).toFixed(1)} km`,
+      momentOfDay: ai.momentOfDay || 'A small, perfect moment somewhere along the way.',
+      openingLine: typeof ai.openingLine === 'string' ? ai.openingLine : '',
+      closingLine: typeof ai.closingLine === 'string' ? ai.closingLine : '',
+      persona: taste?.persona || null,
+    };
+
+    // Write cache (only when no user-specific picks)
+    if (cacheClient && pickedPoiIds.length === 0) {
+      cacheClient.from('route_cache').upsert({
+        cache_key: cacheKey,
+        payload: route as any,
+        city,
+        expires_at: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
+      }).then(() => {}, (err) => console.warn(`[generate-route ${rid}] cache write failed`, err));
+    }
+
+    console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms stops=${baseHydrated.length} exemplars=${exemplars.length}`);
+    return new Response(JSON.stringify(route), {
+      status: 200,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'Unknown error';
+    console.error(`[generate-route ${rid}] failed in ${Date.now() - t0}ms: ${msg}`);
+    return new Response(JSON.stringify({ error: msg }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

@@ -1,0 +1,295 @@
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { X, Star, Clock, Users, RefreshCw, Check, Navigation, ExternalLink, Bookmark, Loader2, Ticket } from 'lucide-react';
+import type { RouteStop } from '@/data/mockData';
+import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import ReviewsBlock from '@/components/ReviewsBlock';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
+
+interface StopModalProps {
+  stop: RouteStop;
+  transport?: string;
+  onClose: () => void;
+  onReplace: (newStop: RouteStop) => void;
+  onRemove?: () => void;
+}
+
+const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: StopModalProps) => {
+  useEscapeKey(true, onClose);
+  const crowdColor = stop.crowdLevel === 'Quiet' ? 'crowd-quiet' : stop.crowdLevel === 'Moderate' ? 'crowd-moderate' : 'crowd-busy';
+  const [candidates, setCandidates] = useState<RouteStop[]>([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [showSwap, setShowSwap] = useState(false);
+  const [affiliate, setAffiliate] = useState<{ url: string; label: string } | null>(null);
+
+  useEffect(() => {
+    const id = stop.id;
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    let alive = true;
+    (async () => {
+      const { data } = await supabase
+        .from('pois')
+        .select('affiliate_url, affiliate_label')
+        .eq('id', id)
+        .maybeSingle();
+      if (alive && data?.affiliate_url) {
+        setAffiliate({
+          url: data.affiliate_url,
+          label: data.affiliate_label || 'Book / Order',
+        });
+      }
+    })();
+    return () => { alive = false; };
+  }, [stop.id]);
+
+  const handleAffiliate = async () => {
+    if (!affiliate) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from('poi_interactions').insert({
+          user_id: user.id,
+          poi_id: stop.id,
+          action: 'affiliate_click',
+        });
+      }
+    } catch {}
+    window.open(affiliate.url, '_blank', 'noopener,sponsored');
+  };
+
+  const handleSave = () => {
+    const key = 'routte-saved-stops';
+    const existing: RouteStop[] = JSON.parse(localStorage.getItem(key) || '[]');
+    const next = existing.find((s) => s.placeId === stop.placeId)
+      ? existing
+      : [stop, ...existing].slice(0, 50);
+    localStorage.setItem(key, JSON.stringify(next));
+    toast.success('Saved to your favorites');
+  };
+
+  const loadCandidates = async () => {
+    if (!stop.lat || !stop.lng || !stop.type) {
+      toast.error('Cannot swap — stop is missing coordinates');
+      return;
+    }
+    setShowSwap(true);
+    setLoadingCandidates(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('swap-stop', {
+        body: {
+          lat: stop.lat,
+          lng: stop.lng,
+          type: stop.type,
+          transport,
+          excludeIds: [stop.placeId],
+        },
+      });
+      if (error) throw new Error(error.message);
+      const cs: RouteStop[] = (data?.candidates || []).map((c: any, i: number) => ({
+        id: `cand_${i}`,
+        name: c.name,
+        time: stop.time,
+        category: c.category,
+        mood: stop.mood,
+        distance: '—',
+        rating: c.rating ?? 4.3,
+        reviews: c.reviews ?? 0,
+        description: '',
+        highlights: [],
+        openingHours: '',
+        crowdLevel: 'Moderate' as const,
+        imageQuery: c.type === 'commercial' ? 'coffee shop' : 'thai temple',
+        type: c.type,
+        placeId: c.placeId,
+        lat: c.lat,
+        lng: c.lng,
+        photoUrl: c.photoUrl,
+        address: c.address,
+      }));
+      setCandidates(cs);
+    } catch (e) {
+      toast.error('Could not load alternatives');
+    } finally {
+      setLoadingCandidates(false);
+    }
+  };
+
+  useEffect(() => {
+    setShowSwap(false);
+    setCandidates([]);
+  }, [stop.id]);
+
+  const handleNavigate = () => {
+    if (stop.placeId) {
+      window.open(`https://www.google.com/maps/place/?q=place_id:${stop.placeId}`, '_blank');
+    } else {
+      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name)}`, '_blank');
+    }
+  };
+
+  const tt = stopTypeLabel(stop);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm flex items-end md:items-center justify-center"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ y: '100%' }}
+        animate={{ y: 0 }}
+        exit={{ y: '100%' }}
+        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+        className="w-full max-w-lg md:max-w-2xl bg-card rounded-t-3xl md:rounded-3xl md:my-8 overflow-hidden max-h-[88vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={stop.name}
+      >
+        <div className="flex justify-center pt-3 pb-1">
+          <div className="w-10 h-1 rounded-full bg-border" />
+        </div>
+
+        <div className="overflow-y-auto flex-1 px-5 pb-6">
+          <div className="w-full h-48 rounded-2xl overflow-hidden mb-4 relative">
+            <img src={stopImage(stop)} alt={stop.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
+            <div className="absolute inset-0 bg-gradient-to-t from-card/60 to-transparent" />
+            <button onClick={onClose} aria-label="Close stop details" className="absolute top-3 right-3 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <X className="w-4 h-4" />
+            </button>
+            <div className="absolute bottom-3 left-3 flex gap-2">
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${tt.classes}`}>{tt.label}</span>
+              <span className="px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-foreground text-[10px] font-medium">{stop.category}</span>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="text-xl font-display font-bold text-foreground">{stop.name}</h2>
+            {stop.description && <p className="text-sm text-muted-foreground leading-relaxed">{stop.description}</p>}
+
+            {stop.activity && (
+              <div className="rounded-xl bg-secondary/60 border border-border/60 p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Suggested activity</p>
+                <p className="text-sm italic font-serif-editorial text-foreground leading-snug">{stop.activity}</p>
+              </div>
+            )}
+
+            {stop.highlights.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {stop.highlights.map((h) => (
+                  <span key={h} className="px-2.5 py-1 rounded-full bg-secondary text-foreground/80 text-xs font-medium">{h}</span>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-3 gap-2.5 pt-2">
+              <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
+                <Star className="w-4 h-4 text-accent" />
+                <span className="text-sm font-bold text-foreground">{stop.rating}</span>
+                <span className="text-[10px] text-muted-foreground">{stop.reviews.toLocaleString()} reviews</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
+                <Clock className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm font-bold text-foreground">{stop.dwellMinutes ?? '—'}{stop.dwellMinutes ? ' min' : ''}</span>
+                <span className="text-[10px] text-muted-foreground">recommended stay</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
+                <Users className="w-4 h-4 text-muted-foreground" />
+                <span className={`text-xs font-bold ${crowdColor}`}>{stop.crowdLevel}</span>
+                <span className="text-[10px] text-muted-foreground">right now</span>
+              </div>
+            </div>
+
+            {affiliate && (
+              <button
+                onClick={handleAffiliate}
+                className="w-full h-11 rounded-xl bg-gradient-accent text-accent-foreground text-sm font-bold glow-accent flex items-center justify-center gap-2"
+              >
+                <Ticket className="w-4 h-4" />
+                {affiliate.label}
+                <ExternalLink className="w-3 h-3" />
+              </button>
+            )}
+
+            {/* Navigate */}
+            <button
+              onClick={handleNavigate}
+              className="w-full h-11 rounded-xl bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2"
+            >
+              <Navigation className="w-4 h-4" />
+              Navigate
+              <ExternalLink className="w-3 h-3" />
+            </button>
+
+            {/* Action buttons */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <button onClick={loadCandidates} className="h-11 rounded-xl border border-border text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-1.5">
+                <RefreshCw className="w-3.5 h-3.5" />
+                Replace
+              </button>
+              <button onClick={handleSave} className="h-11 rounded-xl border border-border text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-1.5">
+                <Bookmark className="w-3.5 h-3.5" />
+                Save
+              </button>
+              {onRemove ? (
+                <button onClick={() => { onRemove(); onClose(); }} className="h-11 rounded-xl border border-destructive/30 text-destructive text-sm font-medium hover:bg-destructive/10 transition-colors flex items-center justify-center gap-1.5">
+                  <X className="w-3.5 h-3.5" />
+                  Remove
+                </button>
+              ) : (
+                <button onClick={onClose} className="h-11 rounded-xl bg-accent text-accent-foreground text-sm font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" />
+                  Confirm
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Swap candidates */}
+          {showSwap && (
+            <div className="mt-6">
+              <h3 className="text-xs font-display font-bold text-foreground mb-3 uppercase tracking-wider flex items-center gap-2">
+                Swap with
+                {loadingCandidates && <Loader2 className="w-3 h-3 animate-spin text-accent" />}
+              </h3>
+              {!loadingCandidates && candidates.length === 0 && (
+                <p className="text-xs text-muted-foreground">No alternatives found nearby.</p>
+              )}
+              <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+                {candidates.map((alt) => (
+                  <button
+                    key={alt.placeId}
+                    onClick={() => onReplace(alt)}
+                    className="flex-shrink-0 w-44 rounded-xl border border-border bg-card hover:border-accent/30 transition-all text-left overflow-hidden"
+                  >
+                    <div className="w-full h-24 relative">
+                      <img src={stopImage(alt)} alt={alt.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
+                    </div>
+                    <div className="p-2.5">
+                      <h4 className="text-xs font-display font-semibold text-foreground truncate">{alt.name}</h4>
+                      <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
+                        <Star className="w-2.5 h-2.5 fill-accent text-accent" />{alt.rating}
+                        <span className="truncate">{alt.category}</span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <ReviewsBlock
+            poiKey={stop.placeId || stop.id}
+            poiName={stop.name}
+          />
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+};
+
+export default StopModal;

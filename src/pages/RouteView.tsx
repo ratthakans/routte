@@ -1,0 +1,485 @@
+import { motion, Reorder, useDragControls } from 'framer-motion';
+import { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints, X as XIcon, GripVertical, Sparkles, Share2, RotateCw } from 'lucide-react';
+import CoRoutteSheet from '@/components/CoRoutteSheet';
+import AddStopSheet from '@/components/AddStopSheet';
+import TrustBadge from '@/components/TrustBadge';
+import { allRoutes } from '@/data/mockData';
+import type { RouteStop, GeneratedRoute } from '@/data/mockData';
+import StopModal from '@/components/StopModal';
+import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
+import { useRouteStore } from '@/stores/useRouteStore';
+import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
+import { invokeFn } from '@/lib/invokeFn';
+import { haptic } from '@/lib/haptic';
+import { shareContent } from '@/lib/share';
+import { toast } from 'sonner';
+
+const DAYPART_START: Record<string, string> = {
+  morning: '08:00', afternoon: '13:00', evening: '17:00', night: '20:00',
+};
+
+const RouteView = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const routeId = (location.state as any)?.routeId;
+  const { currentRoute: storeRoute, setCurrentRoute } = useRouteStore();
+
+  const currentRoute: GeneratedRoute = storeRoute || allRoutes.find((r) => r.id === routeId) || allRoutes[0];
+
+  const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
+  const [recomputing, setRecomputing] = useState(false);
+  const [showCo, setShowCo] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addAt, setAddAt] = useState<number>(0);
+
+  const { data: social } = useRouteSocialProof(currentRoute.name, currentRoute.city);
+
+  const recompute = async (stops: RouteStop[], optimistic: GeneratedRoute) => {
+    if (!currentRoute.center) return;
+    setRecomputing(true);
+    try {
+      const data = await invokeFn<{ stops: any[]; totalDistance: string }>('recompute-route', {
+        body: {
+          center: currentRoute.center,
+          stops: stops.map((s) => ({ ...s })),
+          transport: currentRoute.transport || 'walk',
+          startTime: DAYPART_START[currentRoute.daypart || 'morning'] || '08:00',
+        },
+        timeoutMs: 20_000,
+        retries: 1,
+      });
+      const updated: GeneratedRoute = {
+        ...optimistic,
+        stops: data.stops.map((s: any, i: number) => ({ ...stops[i], ...s })),
+        totalDistance: data.totalDistance,
+      };
+      setCurrentRoute(updated);
+    } catch {
+      toast.error('Could not recompute distances', {
+        action: { label: 'Retry', onClick: () => recompute(stops, optimistic) },
+      });
+    } finally {
+      setRecomputing(false);
+    }
+  };
+
+  const handleReplaceStop = async (oldStopId: string, newStop: RouteStop) => {
+    const stops = currentRoute.stops.map((s) => (s.id === oldStopId ? { ...newStop, id: s.id } : s));
+    const optimistic = { ...currentRoute, stops };
+    setCurrentRoute(optimistic);
+    setSelectedStop(null);
+    haptic('light'); toast.success('Stop swapped');
+    await recompute(stops, optimistic);
+  };
+
+  const handleRemoveStop = async (stopId: string) => {
+    if (currentRoute.stops.length <= 2) {
+      toast.error('A ROUTTE needs at least 2 stops');
+      return;
+    }
+    const stops = currentRoute.stops.filter((s) => s.id !== stopId);
+    const optimistic = { ...currentRoute, stops };
+    setCurrentRoute(optimistic);
+    haptic('light'); toast.success('Stop removed');
+    await recompute(stops, optimistic);
+  };
+
+  const handleReorder = (next: RouteStop[]) => {
+    // Optimistic local reorder — recompute when user releases (via onDragEnd on items)
+    const optimistic = { ...currentRoute, stops: next };
+    setCurrentRoute(optimistic);
+  };
+
+  const commitReorder = async () => {
+    await recompute(currentRoute.stops, currentRoute);
+    haptic('light'); toast.success('Order updated');
+  };
+
+  const handleAddStop = async (newStop: RouteStop) => {
+    const insertAt = Math.min(addAt, currentRoute.stops.length);
+    const stops = [...currentRoute.stops];
+    stops.splice(insertAt, 0, { ...newStop, id: `stop_${Date.now()}` });
+    const optimistic = { ...currentRoute, stops };
+    setCurrentRoute(optimistic);
+    setAddOpen(false);
+    haptic('light'); toast.success('Stop added');
+    await recompute(stops, optimistic);
+  };
+
+  // 6/3/1 — 3 stat highlights only
+  const totalDwell = currentRoute.stops.reduce((sum, s) => sum + (s.dwellMinutes ?? 0), 0);
+  const hours = totalDwell > 0 ? `${Math.floor(totalDwell / 60)}h ${totalDwell % 60}m` : '—';
+
+  const anchorFor = (insertIndex: number): { lat: number; lng: number } | null => {
+    const before = insertIndex > 0 ? currentRoute.stops[insertIndex - 1] : currentRoute.stops[0];
+    if (before?.lat && before?.lng) return { lat: before.lat, lng: before.lng };
+    if (currentRoute.center) return currentRoute.center;
+    return null;
+  };
+
+  const openAddAt = (i: number) => { setAddAt(i); setAddOpen(true); };
+
+  const heroImg = stopImage(currentRoute.stops[0]);
+
+  return (
+    <div className="min-h-dvh bg-background pb-32 md:pb-24 lg:pb-12">
+      <div className="w-full max-w-3xl md:max-w-4xl mx-auto md:px-8">
+      {/* Header — minimal, Home-aligned */}
+      <header className="flex items-center justify-between px-5 pt-4">
+        <button onClick={() => navigate('/home')} className="w-9 h-9 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Back">
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <span className="text-lg font-logo text-foreground">ROUTTE</span>
+        <div className="flex items-center -mr-2">
+          <button
+            onClick={() => {
+              const s = useRouteStore.getState();
+              haptic('light');
+              navigate('/generating', {
+                state: {
+                  location: currentRoute.city || s.lastLocation,
+                  transport: currentRoute.transport || s.transport,
+                  interests: s.interests,
+                  mood: s.mood,
+                  daypart: currentRoute.daypart || s.daypart,
+                  energy: s.energy,
+                  picks: [],
+                  regenerate: true,
+                },
+              });
+            }}
+            className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-accent transition-colors"
+            aria-label="Regenerate route"
+            title="Regenerate"
+          >
+            <RotateCw className="w-[18px] h-[18px]" />
+          </button>
+          <button
+            onClick={async () => {
+              const url = `${window.location.origin}/route?r=${encodeURIComponent(currentRoute.id || currentRoute.name)}`;
+              haptic('light');
+              const ok = await shareContent({ title: `ROUTTE · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
+              if (!ok) { await navigator.clipboard.writeText(url); toast.success('Link copied'); }
+            }}
+            className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Share route"
+          >
+            <Share2 className="w-[18px] h-[18px]" />
+          </button>
+          <button onClick={() => navigate('/route-map')} className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Map">
+            <Map className="w-[18px] h-[18px]" />
+          </button>
+        </div>
+      </header>
+
+      {/* HERO — editorial, like Home */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+        className="relative mx-5 mt-4 rounded-3xl overflow-hidden shadow-elevated"
+        style={{ height: 'min(38vh, 340px)' }}
+      >
+        <img src={heroImg} alt="" className="absolute inset-0 w-full h-full object-cover"  loading="lazy" decoding="async" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/10" />
+        <div className="absolute inset-0 noise" />
+
+        {/* Top chips */}
+        <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold">
+            <MapPin className="w-3 h-3 text-accent" />
+            {currentRoute.city}
+            {currentRoute.daypart && <span className="opacity-60">· {currentRoute.daypart}</span>}
+          </span>
+          <button
+            onClick={() => setShowCo(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold hover:text-accent transition-colors"
+          >
+            <Users className="w-3 h-3 text-accent" />
+            Co-Routte
+          </button>
+        </div>
+
+
+
+        {/* Headline + inline stats */}
+        <div className="absolute bottom-5 left-5 right-5">
+          <p className="text-[10px] text-accent uppercase tracking-[0.24em] font-bold mb-2">
+            {currentRoute.date || 'Today'}
+          </p>
+          <h1 className="font-display font-bold text-foreground tracking-tight leading-[0.95] text-[28px] line-clamp-1">
+            {currentRoute.name.split(' ').slice(0, 3).join(' ')}
+          </h1>
+          <h1 className="font-serif-editorial italic text-foreground leading-[0.95] text-[26px] -mt-0.5 line-clamp-1">
+            {currentRoute.name.split(' ').slice(3).join(' ') || currentRoute.concept?.split('.')[0] || ''}
+          </h1>
+
+          {/* 3 ambient stats inline */}
+          <div className="mt-3 flex items-center gap-3 text-[11px] font-mono-data text-foreground/90">
+            <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-accent" /><span className="font-bold">{currentRoute.stops.length}</span> stops</span>
+            <span className="opacity-40">·</span>
+            <span className="flex items-center gap-1"><Footprints className="w-3 h-3 text-accent" /><span className="font-bold">{currentRoute.totalDistance}</span></span>
+            <span className="opacity-40">·</span>
+            <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-accent" /><span className="font-bold">{hours}</span></span>
+          </div>
+
+          {/* Social proof — only when ≥3 saves to avoid lonely "1 save" */}
+          {social && social.saves >= 3 && (
+            <div className="mt-2 flex items-center gap-2 text-[11px] font-mono-data text-foreground/80">
+              <Users className="w-3 h-3 text-accent" />
+              <span><span className="font-bold text-foreground">{social.saves}</span> ROUTTE-rs</span>
+              {social.avg_rating != null && social.ratings >= 2 && (
+                <>
+                  <span className="opacity-40">·</span>
+                  <span className="flex items-center gap-0.5">
+                    <Star className="w-3 h-3 text-accent fill-accent" />
+                    <span className="font-bold text-foreground">{social.avg_rating.toFixed(1)}</span>
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </motion.div>
+
+      {/* Storytelling band — opening line + persona */}
+      {(currentRoute.openingLine || currentRoute.persona) && (
+        <div className="px-5 pt-5">
+          <div className="rounded-2xl border border-border/60 surface-2 p-4">
+            {currentRoute.persona && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent mb-2">
+                <Sparkles className="w-3 h-3" /> For the {currentRoute.persona}
+              </span>
+            )}
+            {currentRoute.openingLine && (
+              <p className="font-serif-editorial italic text-[15px] leading-snug text-foreground/90">
+                "{currentRoute.openingLine}"
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Section title */}
+      <div className="px-5 pt-5 pb-2 flex items-center justify-between gap-2">
+        <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">
+          The Path
+        </h2>
+        {recomputing && (
+          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+            <Loader2 className="w-3 h-3 animate-spin" /> recomputing…
+          </span>
+        )}
+      </div>
+
+
+      {/* Timeline — reorderable */}
+      <div className="px-5 pb-4">
+        <Reorder.Group
+          axis="y"
+          values={currentRoute.stops}
+          onReorder={handleReorder}
+          className="space-y-2.5"
+        >
+          {currentRoute.stops.map((stop, i) => (
+            <ReorderableStop
+              key={stop.id}
+              stop={stop}
+              index={i}
+              total={currentRoute.stops.length}
+              onOpen={() => setSelectedStop(stop)}
+              onRemove={() => handleRemoveStop(stop.id)}
+              
+              onDragEnd={commitReorder}
+            />
+          ))}
+        </Reorder.Group>
+
+        {/* Single + Add stop button (replaces all dashed slots) */}
+        <button
+          onClick={() => openAddAt(currentRoute.stops.length)}
+          className="w-full mt-4 h-11 rounded-xl border border-border surface-2 hover:border-accent/40 hover:text-foreground text-xs font-bold text-muted-foreground transition-colors flex items-center justify-center gap-1.5 uppercase tracking-wider"
+        >
+          <Plus className="w-3.5 h-3.5" /> Add a stop
+        </button>
+
+        {/* Closing storytelling line */}
+        {currentRoute.closingLine && (
+          <p className="mt-5 px-1 font-serif-editorial italic text-[14px] leading-snug text-muted-foreground text-center">
+            "{currentRoute.closingLine}"
+          </p>
+        )}
+
+        {/* Inline CTA on lg+ — replaces fixed bar */}
+        <div className="hidden lg:block pt-6 pb-4">
+          <button
+            onClick={() => { setCurrentRoute(currentRoute); navigate('/active-trip'); }}
+            className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Start This ROUTTE
+          </button>
+        </div>
+      </div>
+
+      </div>
+
+
+      {/* Floating primary CTA — mobile/tablet only (lg+ uses inline above) */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-20 px-5 pt-3 pb-5 md:pb-8 bg-gradient-to-t from-background via-background/95 to-transparent md:left-60">
+        <div className="max-w-3xl md:max-w-4xl mx-auto">
+          <button
+            onClick={() => { setCurrentRoute(currentRoute); navigate('/active-trip'); }}
+            className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25"
+          >
+            Start This ROUTTE
+          </button>
+        </div>
+      </div>
+
+      <CoRoutteSheet open={showCo} onClose={() => setShowCo(false)} />
+
+      {selectedStop && (
+        <StopModal
+          stop={selectedStop}
+          transport={currentRoute.transport}
+          onClose={() => setSelectedStop(null)}
+          onReplace={(newStop) => handleReplaceStop(selectedStop.id, newStop)}
+          onRemove={currentRoute.stops.length > 2 ? () => handleRemoveStop(selectedStop.id) : undefined}
+        />
+      )}
+
+      {addOpen && (
+        <AddStopSheet
+          anchor={anchorFor(addAt)}
+          transport={currentRoute.transport}
+          excludeIds={currentRoute.stops.map((s) => s.placeId).filter(Boolean) as string[]}
+          onClose={() => setAddOpen(false)}
+          onPick={handleAddStop}
+        />
+      )}
+    </div>
+  );
+};
+
+/* ──────────────────────────────────────────────────────────── */
+/*                       Reorderable card                       */
+/* ──────────────────────────────────────────────────────────── */
+
+interface RSProps {
+  stop: RouteStop;
+  index: number;
+  total: number;
+  onOpen: () => void;
+  onRemove: () => void;
+  onDragEnd: () => void;
+}
+
+const ReorderableStop = ({ stop, index, total, onOpen, onRemove, onDragEnd }: RSProps) => {
+  const controls = useDragControls();
+  const tt = stopTypeLabel(stop);
+  const isHero = stop.routeCategory === 'hero';
+
+  return (
+    <Reorder.Item
+      value={stop}
+      dragListener={false}
+      dragControls={controls}
+      onDragEnd={onDragEnd}
+      className="list-none"
+    >
+      <div className="flex gap-3 items-stretch">
+        {/* Left: number + line */}
+        <div className="flex flex-col items-center pt-3 shrink-0">
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-mono-data font-bold ${
+            isHero ? 'bg-accent text-accent-foreground' : 'bg-secondary text-foreground/80 border border-border'
+          }`}>
+            {index + 1}
+          </div>
+          {index < total - 1 && <div className="w-px flex-1 route-line opacity-30 my-1.5" />}
+        </div>
+
+        {/* Card */}
+        <div
+          className={`relative flex-1 rounded-xl border bg-card overflow-hidden transition-all ${
+            isHero ? 'border-transparent hero-stop-ring' : 'border-border'
+          }`}
+        >
+          {/* Drag handle (left edge) */}
+          <button
+            onPointerDown={(e) => controls.start(e)}
+            className="absolute left-0 top-0 bottom-0 w-6 flex items-center justify-center text-muted-foreground/60 hover:text-foreground hover:bg-secondary/60 transition-colors cursor-grab active:cursor-grabbing z-10 touch-none"
+            aria-label="Drag to reorder"
+          >
+            <GripVertical className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Tap target */}
+          <button onClick={onOpen} className="w-full text-left">
+            <div className="flex pl-6">
+              <div className="w-24 h-24 flex-shrink-0 relative">
+                <img src={stopImage(stop)} alt={stop.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
+                {isHero && (
+                  <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[9px] font-bold uppercase tracking-wider">Signature</span>
+                )}
+                {/* Source badge moved here — never collides with title row */}
+                {stop.trustLevel && (
+                  <span className="absolute bottom-1 right-1">
+                    <TrustBadge level={stop.trustLevel} />
+                  </span>
+                )}
+              </div>
+              <div className="flex-1 p-3 pr-2 min-w-0">
+                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                  <span className="text-[10px] font-bold text-foreground/80">{stop.time}</span>
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${tt.classes}`}>{tt.label}</span>
+                  {typeof stop.closesInMin === 'number' && stop.closesInMin > 0 && stop.closesInMin < 60 && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/40">
+                      Closes in {stop.closesInMin}m
+                    </span>
+                  )}
+                  {stop.openNow === false && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-destructive/15 text-destructive border border-destructive/40">
+                      Closed
+                    </span>
+                  )}
+                </div>
+                {stop.chapterTitle && (
+                  <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.18em] text-accent/90 truncate">
+                    Ch.{index + 1} · {stop.chapterTitle}
+                  </p>
+                )}
+                <h3 className="font-display font-semibold text-foreground text-[15px] leading-tight truncate">{stop.name}</h3>
+                <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
+                  <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-foreground/60 text-foreground/60" />{stop.rating}</span>
+                  {stop.dwellMinutes ? <span>⏱ ~{stop.dwellMinutes} min</span> : <span>{stop.category}</span>}
+                </div>
+              </div>
+            </div>
+          </button>
+
+          {/* Action group — top right (remove only; swap available inside stop detail) */}
+          {total > 2 && (
+            <div className="absolute top-1.5 right-1.5 flex items-center gap-1 z-10">
+              <button
+                onClick={(e) => { e.stopPropagation(); onRemove(); }}
+                className="w-7 h-7 rounded-full bg-background/85 backdrop-blur-sm border border-border flex items-center justify-center text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
+                aria-label="Remove stop"
+                title="Remove"
+              >
+                <XIcon className="w-3 h-3" />
+              </button>
+            </div>
+          )}
+
+        </div>
+      </div>
+      {stop.narrativeBridge && index < total - 1 && (
+        <p className="ml-9 mt-2 text-[11px] italic font-serif-editorial text-muted-foreground/80 leading-snug">
+          ↓ {stop.narrativeBridge}
+        </p>
+      )}
+    </Reorder.Item>
+  );
+};
+
+export default RouteView;

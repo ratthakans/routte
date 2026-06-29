@@ -1,0 +1,350 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { GeneratedRoute, RouteStop } from '@/data/mockData';
+import {
+  dbUpsertSavedRoute, dbDeleteSavedRoute,
+  dbAddToBucket, dbRemoveFromBucket,
+} from '@/lib/dbSync';
+import { track } from '@/lib/analytics';
+import { haptic } from '@/lib/haptic';
+
+export type TransportMode = 'walk' | 'motorbike' | 'car';
+export type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
+
+// Lifestyle profile dimensions — feed into ORIONS AI for personalized stories
+export type Pace = 'chill' | 'balanced' | 'packed';
+export type TimeOfDay = 'early_bird' | 'daytime' | 'night_owl';
+export type SocialMode = 'solo' | 'couple' | 'friends' | 'family';
+export type FoodRole = 'foodie' | 'fuel' | 'mix';
+export type Discovery = 'hidden_gems' | 'popular' | 'mix';
+
+/** Pick a daypart from the current hour. AI uses this when user opts for auto. */
+export const autoDaypart = (): Daypart => {
+  const h = new Date().getHours();
+  if (h < 11) return 'morning';
+  if (h < 16) return 'afternoon';
+  if (h < 19) return 'evening';
+  return 'night';
+};
+
+export interface SavedRoute extends GeneratedRoute {
+  completedAt?: string;
+  savedAt: string;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+}
+
+
+interface RouteStore {
+  // DB sync identity
+  userId: string | null;
+  setUserId: (id: string | null) => void;
+  hydrateFromDb: (data: { savedRoutes: SavedRoute[]; wishlist: RouteStop[]; picks: RouteStop[] }) => void;
+
+  currentRoute: GeneratedRoute | null;
+  setCurrentRoute: (route: GeneratedRoute) => void;
+  clearCurrentRoute: () => void;
+  replaceStop: (stopId: string, newStop: RouteStop) => void;
+  addStop: (stop: RouteStop, atIndex: number) => void;
+  removeStop: (stopId: string) => void;
+
+  lastLocation: string;
+  setLastLocation: (location: string) => void;
+
+  hasCompletedOnboarding: boolean;
+  setOnboardingComplete: () => void;
+
+  interests: string[];
+  setInterests: (v: string[]) => void;
+
+  mood: string | null;
+  setMood: (v: string | null) => void;
+
+  transport: TransportMode;
+  setTransport: (v: TransportMode) => void;
+
+  daypart: Daypart;
+  setDaypart: (v: Daypart) => void;
+
+  /** 1=chill, 3=balanced, 5=packed — used by ORIONS AI to pace the route */
+  energy: number;
+  setEnergy: (v: number) => void;
+
+  /** Opt-in spoken arrival cues during Active Trip */
+  voiceCues: boolean;
+  setVoiceCues: (v: boolean) => void;
+
+  // Lifestyle profile — optional, AI uses to tailor pacing and story tone
+  pace: Pace | null;
+  setPace: (v: Pace | null) => void;
+  timeOfDay: TimeOfDay | null;
+  setTimeOfDay: (v: TimeOfDay | null) => void;
+  socialMode: SocialMode | null;
+  setSocialMode: (v: SocialMode | null) => void;
+  foodRole: FoodRole | null;
+  setFoodRole: (v: FoodRole | null) => void;
+  discovery: Discovery | null;
+  setDiscovery: (v: Discovery | null) => void;
+
+  savedRoutes: SavedRoute[];
+  addSavedRoute: (r: GeneratedRoute, completed?: boolean) => void;
+  removeSavedRoute: (id: string) => void;
+
+  notifications: Notification[];
+  addNotification: (n: Omit<Notification, 'id' | 'createdAt' | 'read'>) => void;
+  markAllNotificationsRead: () => void;
+  unreadCount: () => number;
+
+  coRoutteCode: null | string;
+  ensureCoRoutteCode: () => void;
+  resetCoRoutteCode: () => void;
+
+  pickedPOIs: RouteStop[];
+  togglePick: (poi: RouteStop) => void;
+  clearPicks: () => void;
+
+  wishlist: RouteStop[];
+  toggleWishlist: (poi: RouteStop) => void;
+  isWishlisted: (id: string) => boolean;
+
+
+  streakDays: () => number;
+}
+
+const seedNotifications = (): Notification[] => [
+  {
+    id: 'n_welcome',
+    title: 'Welcome to ROUTTE',
+    body: 'ORIONS AI is ready. Tap Create ROUTTE to plan your day.',
+    read: false,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'n_golden',
+    title: 'Golden hour nearby',
+    body: 'Best sunset spots within 2km — perfect for an evening route.',
+    read: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+  },
+];
+
+// Merge DB-loaded items first, then any local items not present in DB (by id)
+const mergeUnique = <T extends { id: string }>(primary: T[], local: T[]): T[] => {
+  const ids = new Set(primary.map((p) => p.id));
+  return [...primary, ...local.filter((l) => !ids.has(l.id))];
+};
+
+
+export const useRouteStore = create<RouteStore>()(
+  persist(
+    (set, get) => ({
+      userId: null,
+      setUserId: (userId) => set({ userId }),
+      hydrateFromDb: ({ savedRoutes, wishlist, picks }) =>
+        set((s) => ({
+          // DB is source of truth once authenticated; merge local mock-POIs that lack uuid
+          savedRoutes,
+          wishlist: mergeUnique(wishlist, s.wishlist),
+          pickedPOIs: mergeUnique(picks, s.pickedPOIs),
+        })),
+
+      currentRoute: null,
+      setCurrentRoute: (route) => set({ currentRoute: route }),
+      clearCurrentRoute: () => set({ currentRoute: null }),
+      replaceStop: (stopId, newStop) =>
+        set((s) => {
+          if (!s.currentRoute) return s;
+          const stops = s.currentRoute.stops.map((x) =>
+            x.id === stopId ? { ...newStop, id: x.id, time: x.time } : x,
+          );
+          return { currentRoute: { ...s.currentRoute, stops } };
+        }),
+      addStop: (stop, atIndex) =>
+        set((s) => {
+          if (!s.currentRoute) return s;
+          const stops = [...s.currentRoute.stops];
+          const insertAt = Math.max(0, Math.min(atIndex, stops.length));
+          const newId = stop.id || `stop_added_${Date.now()}`;
+          stops.splice(insertAt, 0, { ...stop, id: newId });
+          return { currentRoute: { ...s.currentRoute, stops } };
+        }),
+      removeStop: (stopId) =>
+        set((s) => {
+          if (!s.currentRoute) return s;
+          const stops = s.currentRoute.stops.filter((x) => x.id !== stopId);
+          return { currentRoute: { ...s.currentRoute, stops } };
+        }),
+
+      lastLocation: 'Lampang, Thailand',
+      setLastLocation: (location) => set({ lastLocation: location }),
+
+      hasCompletedOnboarding: false,
+      setOnboardingComplete: () => set({ hasCompletedOnboarding: true }),
+
+      interests: [],
+      setInterests: (interests) => set({ interests }),
+
+      mood: null,
+      setMood: (mood) => set({ mood }),
+
+      transport: 'walk',
+      setTransport: (transport) => set({ transport }),
+
+      daypart: 'morning',
+      setDaypart: (daypart) => set({ daypart }),
+
+      energy: 3,
+      setEnergy: (energy) => set({ energy: Math.max(1, Math.min(5, energy)) }),
+
+      voiceCues: false,
+      setVoiceCues: (voiceCues) => set({ voiceCues }),
+
+      pace: null,
+      setPace: (pace) => set({ pace }),
+      timeOfDay: null,
+      setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
+      socialMode: null,
+      setSocialMode: (socialMode) => set({ socialMode }),
+      foodRole: null,
+      setFoodRole: (foodRole) => set({ foodRole }),
+      discovery: null,
+      setDiscovery: (discovery) => set({ discovery }),
+
+      savedRoutes: [],
+      addSavedRoute: (r, completed) => {
+        const uid = get().userId;
+        const savedAt = new Date().toISOString();
+        const completedAt = completed ? savedAt : undefined;
+        // Optimistic local update
+        set((s) => ({
+          savedRoutes: [
+            { ...r, savedAt, completedAt },
+            ...s.savedRoutes.filter((x) => x.id !== r.id),
+          ].slice(0, 50),
+        }));
+        if (uid) {
+          dbUpsertSavedRoute(uid, r, completed).then((newId) => {
+            if (newId && newId !== r.id) {
+              // patch id in local state to match DB row
+              set((s) => ({
+                savedRoutes: s.savedRoutes.map((x) =>
+                  x.savedAt === savedAt ? { ...x, id: newId } : x,
+                ),
+              }));
+            }
+          });
+        }
+      },
+      removeSavedRoute: (id) => {
+        const uid = get().userId;
+        set((s) => ({ savedRoutes: s.savedRoutes.filter((x) => x.id !== id) }));
+        if (uid) dbDeleteSavedRoute(id);
+      },
+
+
+      notifications: seedNotifications(),
+      addNotification: (n) =>
+        set((s) => ({
+          notifications: [
+            { ...n, id: `n_${Date.now()}`, createdAt: new Date().toISOString(), read: false },
+            ...s.notifications,
+          ].slice(0, 30),
+        })),
+      markAllNotificationsRead: () =>
+        set((s) => ({ notifications: s.notifications.map((x) => ({ ...x, read: true })) })),
+      unreadCount: () => get().notifications.filter((n) => !n.read).length,
+
+      coRoutteCode: null,
+      ensureCoRoutteCode: () =>
+        set((s) => {
+          if (s.coRoutteCode) return s;
+          const code = 'RTT-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+          return { coRoutteCode: code };
+        }),
+      resetCoRoutteCode: () => set({ coRoutteCode: null }),
+
+      pickedPOIs: [],
+      togglePick: (poi) => {
+        const uid = get().userId;
+        const exists = get().pickedPOIs.some((p) => p.id === poi.id);
+        set((s) => ({
+          pickedPOIs: exists
+            ? s.pickedPOIs.filter((p) => p.id !== poi.id)
+            : [...s.pickedPOIs, poi].slice(0, 8),
+        }));
+        if (uid) (exists ? dbRemoveFromBucket(uid, 'picks', poi.id) : dbAddToBucket(uid, 'picks', poi.id));
+        haptic('light');
+        track(exists ? 'pick_removed' : 'pick_added', { poi_id: poi.id, name: poi.name });
+      },
+      clearPicks: () => {
+        const uid = get().userId;
+        const ids = get().pickedPOIs.map((p) => p.id);
+        set({ pickedPOIs: [] });
+        if (uid) ids.forEach((id) => dbRemoveFromBucket(uid, 'picks', id));
+      },
+
+      wishlist: [],
+      toggleWishlist: (poi) => {
+        const uid = get().userId;
+        const exists = get().wishlist.some((p) => p.id === poi.id);
+        set((s) => ({
+          wishlist: exists
+            ? s.wishlist.filter((p) => p.id !== poi.id)
+            : [poi, ...s.wishlist].slice(0, 100),
+        }));
+        if (uid) (exists ? dbRemoveFromBucket(uid, 'wishlist', poi.id) : dbAddToBucket(uid, 'wishlist', poi.id));
+        haptic('light');
+        if (!exists) track('wishlist_added', { poi_id: poi.id, name: poi.name });
+      },
+      isWishlisted: (id) => get().wishlist.some((p) => p.id === id),
+
+
+      streakDays: () => {
+        const dates = get().savedRoutes
+          .map((r) => r.completedAt)
+          .filter(Boolean)
+          .map((d) => new Date(d as string).toISOString().slice(0, 10));
+        if (dates.length === 0) return 0;
+        const dateSet = new Set(dates);
+        const today = new Date();
+        let streak = 0;
+        for (let i = 0; i < 365; i++) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          const key = d.toISOString().slice(0, 10);
+          if (dateSet.has(key)) streak++;
+          else if (i > 0) break;
+        }
+        return streak;
+      },
+    }),
+    {
+      name: 'routte-store',
+      // Only persist user-meaningful prefs/state; skip session-only data
+      partialize: (s) => ({
+        hasCompletedOnboarding: s.hasCompletedOnboarding,
+        interests: s.interests,
+        mood: s.mood,
+        transport: s.transport,
+        daypart: s.daypart,
+        energy: s.energy,
+        voiceCues: s.voiceCues,
+        pace: s.pace,
+        timeOfDay: s.timeOfDay,
+        socialMode: s.socialMode,
+        foodRole: s.foodRole,
+        discovery: s.discovery,
+        lastLocation: s.lastLocation,
+        savedRoutes: s.savedRoutes,
+        wishlist: s.wishlist,
+        coRoutteCode: s.coRoutteCode,
+      }) as any,
+    },
+  ),
+);

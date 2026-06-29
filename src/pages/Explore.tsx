@@ -1,0 +1,769 @@
+import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  MapPin, ChevronRight, X, Search, Star, Sparkles, Landmark, Utensils, Mountain, Plus, Check, Heart, Bell, SlidersHorizontal,
+} from 'lucide-react';
+import { useRouteStore } from '@/stores/useRouteStore';
+import TrustBadge from '@/components/TrustBadge';
+
+
+import { type ExploreCategory, type ExplorePOI } from '@/data/exploreData';
+import { usePOIs } from '@/hooks/usePOIs';
+import { getStopImage } from '@/lib/stopImages';
+import { handleImgFallback } from '@/lib/imgFallback';
+import { formatTransportDistance, formatTransportFromMeters } from '@/lib/distanceFormat';
+import { useGps, distanceMeters as haversineMeters } from '@/lib/geo';
+import { haptic } from '@/lib/haptic';
+import { useDebounce } from '@/hooks/useDebounce';
+import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
+import { ALL_INTERESTS } from '@/components/InterestsSheet';
+import { poiMatchesInterests, poiMatchesPrice, poiIsOpenNow } from '@/lib/interestMatch';
+import { toast } from 'sonner';
+
+const popularLocations = [
+  'Lampang, Thailand', 'Chiang Mai, Thailand', 'Bangkok, Thailand',
+  'Phuket, Thailand', 'Krabi, Thailand', 'Pai, Thailand', 'Ayutthaya, Thailand',
+];
+
+const tabDefs: { id: ExploreCategory; icon: any }[] = [
+  { id: 'places', icon: Landmark },
+  { id: 'food', icon: Utensils },
+  { id: 'activities', icon: Mountain },
+];
+
+const Explore = () => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  const { lastLocation, setLastLocation, pickedPOIs, togglePick, clearPicks, wishlist, toggleWishlist, transport, interests: userInterests } = useRouteStore();
+  const wishedIds = new Set(wishlist.map((p) => p.id));
+  const [tab, setTab] = useState<ExploreCategory>('places');
+  const [query, setQuery] = useState('');
+  const pickedIds = new Set(pickedPOIs.map((p) => p.id));
+  const [showLocation, setShowLocation] = useState(false);
+  const [locSearch, setLocSearch] = useState('');
+  const [selected, setSelected] = useState<ExplorePOI | null>(null);
+  const [visibleCount, setVisibleCount] = useState(12);
+
+  // ----- Filters (persisted) -----
+  const FILTERS_KEY = 'routte-explore-filters';
+  type SortKey = 'trending' | 'nearest' | 'rating';
+  const [interestFilter, setInterestFilter] = useState<string[]>([]);
+  const [minRating, setMinRating] = useState<0 | 4 | 4.5>(0);
+  const [priceFilter, setPriceFilter] = useState<string[]>([]);
+  const [openNowOnly, setOpenNowOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<SortKey>('trending');
+  const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FILTERS_KEY);
+      if (raw) {
+        const v = JSON.parse(raw);
+        if (Array.isArray(v.interestFilter)) setInterestFilter(v.interestFilter);
+        if ([0, 4, 4.5].includes(v.minRating)) setMinRating(v.minRating);
+        if (Array.isArray(v.priceFilter)) setPriceFilter(v.priceFilter);
+        if (typeof v.openNowOnly === 'boolean') setOpenNowOnly(v.openNowOnly);
+        if (['trending', 'nearest', 'rating'].includes(v.sortBy)) setSortBy(v.sortBy);
+      }
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(FILTERS_KEY, JSON.stringify({ interestFilter, minRating, priceFilter, openNowOnly, sortBy }));
+    } catch {}
+  }, [interestFilter, minRating, priceFilter, openNowOnly, sortBy]);
+
+  const activeFilterCount =
+    (interestFilter.length > 0 ? 1 : 0) +
+    (minRating > 0 ? 1 : 0) +
+    (priceFilter.length > 0 ? 1 : 0) +
+    (openNowOnly ? 1 : 0) +
+    (sortBy !== 'trending' ? 1 : 0);
+
+  const clearAllFilters = () => {
+    setInterestFilter([]); setMinRating(0); setPriceFilter([]); setOpenNowOnly(false); setSortBy('trending');
+  };
+
+  // Warm up next likely screen (Generating is lazy; Route/RouteMap are static).
+  useIdlePrefetch([() => import('@/pages/Generating')]);
+
+  const cityName = lastLocation.split(',')[0];
+  const gps = useGps(true);
+  const groups = usePOIs(cityName, gps.position);
+  const items = groups[tab];
+  const debouncedQuery = useDebounce(query, 200);
+
+  const distMeters = (p: ExplorePOI): number | null => {
+    if (gps.position && typeof p.lat === 'number' && typeof p.lng === 'number') {
+      return haversineMeters(gps.position, { lat: p.lat, lng: p.lng });
+    }
+    if (typeof (p as any).distanceMeters === 'number') return (p as any).distanceMeters;
+    return null;
+  };
+
+  const searchFiltered = debouncedQuery
+    ? items.filter((i) => i.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
+    : items;
+
+  const filtered = searchFiltered
+    .filter((p) => poiMatchesInterests(p, interestFilter))
+    .filter((p) => (minRating === 0 ? true : (Number(p.rating) || 0) >= minRating))
+    .filter((p) => poiMatchesPrice(p, priceFilter))
+    .filter((p) => (openNowOnly ? poiIsOpenNow(p) === true : true));
+
+  const sorted = [...filtered].sort((a, b) => {
+    if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+    if (sortBy === 'nearest') {
+      const da = distMeters(a) ?? Number.POSITIVE_INFINITY;
+      const db = distMeters(b) ?? Number.POSITIVE_INFINITY;
+      return da - db;
+    }
+    // trending
+    const score = (p: any) => (Number(p.rating) || 0) * Math.log10(Math.max(10, Number((p as any).reviews) || 10));
+    return score(b) - score(a);
+  });
+
+  const visible = sorted.slice(0, visibleCount);
+  const hasMore = sorted.length > visibleCount;
+
+  // Reset pagination when tab / search / filters change
+  useEffect(() => { setVisibleCount(12); }, [tab, debouncedQuery, interestFilter, minRating, priceFilter, openNowOnly, sortBy]);
+
+  // Recent search chips — persisted across sessions, max 6
+  const RECENTS_KEY = 'routte-explore-recents';
+  const [recents, setRecents] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem(RECENTS_KEY) || '[]'); } catch { return []; }
+  });
+  const lastSavedRef = useRef<string>('');
+  useEffect(() => {
+    const q = debouncedQuery.trim();
+    if (q.length < 2 || q === lastSavedRef.current) return;
+    lastSavedRef.current = q;
+    setRecents((prev) => {
+      const next = [q, ...prev.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 6);
+      try { localStorage.setItem(RECENTS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, [debouncedQuery]);
+
+  const clearRecents = () => {
+    setRecents([]);
+    try { localStorage.removeItem(RECENTS_KEY); } catch {}
+  };
+
+  const distanceLabel = (p: ExplorePOI): string => {
+    if (gps.position && typeof p.lat === 'number' && typeof p.lng === 'number') {
+      return formatTransportFromMeters(haversineMeters(gps.position, { lat: p.lat, lng: p.lng }), transport);
+    }
+    if (typeof p.distanceMeters === 'number' && p.distanceMeters > 0) {
+      return formatTransportFromMeters(p.distanceMeters, transport);
+    }
+    return formatTransportDistance(p.distance, transport);
+  };
+
+  const handleTogglePick = (p: ExplorePOI) => {
+    const wasPicked = pickedIds.has(p.id);
+    togglePick(p);
+    haptic('light');
+    if (wasPicked) {
+      toast(t('explore.removedToast', { name: p.name }), {
+        action: { label: t('common.undo'), onClick: () => togglePick(p) },
+        duration: 4000,
+      });
+    } else {
+      toast.success(t('explore.pickedToast', { name: p.name }), {
+        action: { label: t('common.undo'), onClick: () => togglePick(p) },
+        duration: 4000,
+      });
+    }
+  };
+
+  const handleToggleWishlist = (p: ExplorePOI) => {
+    const wasWished = wishedIds.has(p.id);
+    toggleWishlist(p);
+    haptic('light');
+    toast(wasWished ? t('explore.removedWishlist') : t('explore.addedWishlist'), {
+      action: { label: t('common.undo'), onClick: () => toggleWishlist(p) },
+      duration: 4000,
+    });
+  };
+
+
+  const handleSelectLocation = (loc: string) => {
+    setLastLocation(loc);
+    setShowLocation(false);
+  };
+
+  const filteredLocs = popularLocations.filter((l) => l.toLowerCase().includes(locSearch.toLowerCase()));
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-8">
+      <div className="w-full max-w-4xl md:max-w-6xl lg:max-w-7xl mx-auto md:px-8 flex flex-col flex-1">
+      {/* Header — Home-aligned */}
+      <header className="flex items-center justify-between px-5 pt-4 shrink-0">
+        <div>
+          <span className="text-lg font-logo text-foreground">ROUTTE</span>
+          <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+            <span className="text-accent font-medium">{t('nav.explore')}</span>
+            <span>· {t('explore.nearby')}</span>
+          </p>
+        </div>
+        <button
+          onClick={() => navigate('/notifications')}
+          className="relative w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+          aria-label={t('nav.notifications')}
+        >
+          <Bell className="w-[18px] h-[18px]" />
+        </button>
+
+      </header>
+
+      {/* Location + spots chips row (replaces hero image) */}
+      <div className="px-5 pt-3 flex items-center justify-between gap-2 shrink-0">
+        <button
+          onClick={() => { setShowLocation(true); setLocSearch(''); }}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full surface-2 border border-border text-foreground text-[11px] font-semibold"
+        >
+          <MapPin className="w-3 h-3 text-accent" />
+          <span className="truncate max-w-[180px]">{t('explore.around', { city: cityName })}</span>
+          <ChevronRight className="w-3 h-3 opacity-60" />
+        </button>
+        <span className="inline-flex items-center px-2.5 py-1 rounded-full surface-2 border border-border text-foreground text-[11px] font-mono-data">
+          {groups.loading ? '…' : t('explore.items', { n: items.length })}
+        </span>
+
+      </div>
+
+
+      {/* Search + Tabs */}
+      <div className="shrink-0 px-5 pt-3 space-y-2.5">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('explore.search', { city: cityName })}
+            className="w-full h-10 pl-10 pr-9 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Recent search chips */}
+        {!query && recents.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">
+            <span className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground shrink-0">Recent</span>
+            {recents.map((r) => (
+              <button
+                key={r}
+                onClick={() => { setQuery(r); haptic('light'); }}
+                className="shrink-0 px-2.5 h-7 rounded-full border border-border surface-2 text-[11px] font-semibold text-foreground hover:border-accent/40 transition-colors"
+              >
+                {r}
+              </button>
+            ))}
+            <button
+              onClick={clearRecents}
+              className="shrink-0 px-2 h-7 rounded-full text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+              aria-label="Clear recent searches"
+            >
+              Clear
+            </button>
+          </div>
+        )}
+
+
+        {/* 3 tabs (the 3 actions for this page) */}
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-2">
+          {tabDefs.map((tb) => {
+            const Icon = tb.icon;
+            const sel = tab === tb.id;
+            return (
+              <button
+                key={tb.id}
+                onClick={() => setTab(tb.id)}
+                className={`relative h-10 rounded-xl flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors ${
+                  sel ? 'text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {sel && (
+                  <motion.span
+                    layoutId="explore-tab"
+                    className="absolute inset-0 rounded-xl bg-gradient-accent"
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                  />
+                )}
+                <Icon className="relative w-3.5 h-3.5" />
+                <span className="relative">{t(`explore.tabs.${tb.id}`)}</span>
+              </button>
+            );
+          })}
+
+        </div>
+
+        {/* Filter chips row */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+          <button
+            onClick={() => setShowFilters(true)}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 h-8 rounded-full border text-[11px] font-bold transition-colors ${
+              activeFilterCount > 0 ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground hover:border-accent/40'
+            }`}
+            aria-label={t('explore.filters.title')}
+          >
+            <SlidersHorizontal className="w-3 h-3" />
+            {t('explore.filters.title')}
+            {activeFilterCount > 0 && (
+              <span className="ml-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-accent text-accent-foreground text-[9px] font-mono-data">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {/* Quick: rating */}
+          {([4, 4.5] as const).map((r) => {
+            const sel = minRating === r;
+            return (
+              <button
+                key={r}
+                onClick={() => setMinRating(sel ? 0 : r)}
+                className={`shrink-0 inline-flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold transition-colors ${
+                  sel ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground hover:border-accent/40'
+                }`}
+              >
+                <Star className={`w-3 h-3 ${sel ? 'fill-accent text-accent' : 'text-muted-foreground'}`} />
+                {r}+
+              </button>
+            );
+          })}
+
+          {/* Quick: use my interests */}
+          {userInterests.length > 0 && (
+            <button
+              onClick={() => setInterestFilter(interestFilter.length > 0 ? [] : userInterests)}
+              className={`shrink-0 inline-flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold transition-colors ${
+                interestFilter.length > 0 ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground hover:border-accent/40'
+              }`}
+            >
+              <Sparkles className="w-3 h-3" />
+              {interestFilter.length > 0 ? t('explore.filters.active', { n: interestFilter.length }) : t('explore.filters.useMyInterests')}
+            </button>
+          )}
+
+          {/* Quick: sort */}
+          {(['nearest', 'rating'] as const).map((s) => {
+            const sel = sortBy === s;
+            return (
+              <button
+                key={s}
+                onClick={() => setSortBy(sel ? 'trending' : s)}
+                className={`shrink-0 inline-flex items-center px-3 h-8 rounded-full border text-[11px] font-bold transition-colors ${
+                  sel ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground hover:border-accent/40'
+                }`}
+              >
+                {t(`explore.filters.sort${s === 'nearest' ? 'Nearest' : 'Rating'}`)}
+              </button>
+            );
+          })}
+
+          {activeFilterCount > 0 && (
+            <button
+              onClick={clearAllFilters}
+              className="shrink-0 px-3 h-8 rounded-full text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            >
+              {t('explore.filters.clearAll')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable grid */}
+      <div className="flex-1 px-5 pt-3 pb-3">
+        {groups.loading && sorted.length === 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="rounded-2xl overflow-hidden border border-border bg-card animate-pulse">
+                <div className="h-28 bg-secondary/60" />
+                <div className="p-2.5 space-y-2">
+                  <div className="h-3 rounded bg-secondary/60 w-3/4" />
+                  <div className="h-2 rounded bg-secondary/40 w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : sorted.length === 0 ? (
+          <div className="text-center py-12">
+            <div className="w-14 h-14 rounded-2xl bg-secondary mx-auto mb-3 flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-muted-foreground" />
+            </div>
+            <p className="text-sm text-muted-foreground">{t('explore.noMatches', { city: cityName })}</p>
+            <button onClick={() => navigate('/generating', { state: { location: lastLocation } })} className="mt-4 px-4 py-2 rounded-full bg-gradient-accent text-accent-foreground text-xs font-bold glow-accent">
+              {t('explore.letAiPlan')}
+            </button>
+
+          </div>
+        ) : (
+          <>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            {visible.map((p, i) => {
+              const picked = pickedIds.has(p.id);
+              return (
+                <motion.div
+                  key={p.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: Math.min(i * 0.03, 0.3) }}
+                  onClick={() => setSelected(p)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={t('explore.viewName', { name: p.name })}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(p); } }}
+
+                  className={`relative rounded-2xl overflow-hidden border bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${picked ? 'border-accent' : p.trustLevel === 'verified' ? 'border-amber-400/70 ring-1 ring-amber-400/40' : p.trustLevel === 'registered' ? 'border-accent/40' : 'border-border hover:border-accent/40'}`}
+                >
+                  <div className="relative h-28">
+                    <img src={p.photoUrl || getStopImage(p.imageQuery, p.id, p.name)} alt={p.name} className="w-full h-full object-cover" onError={handleImgFallback((p as any).imageQuery, p.id, p.name)}  loading="lazy" decoding="async" />
+                    {p.trustLevel && <TrustBadge level={p.trustLevel} className="absolute top-2 left-2" />}
+                    <button
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleWishlist(p); }}
+                      className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all ${wishedIds.has(p.id) ? 'bg-accent text-accent-foreground' : 'bg-background/70 backdrop-blur-md border border-border/50 text-foreground'}`}
+                      aria-label={wishedIds.has(p.id) ? t('explore.removeFromWishlist', { name: p.name }) : t('explore.addToWishlist', { name: p.name })}
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${wishedIds.has(p.id) ? 'fill-current' : ''}`} />
+                    </button>
+                  </div>
+                  <div className="p-2.5 pr-9">
+                    <p className="text-sm font-display font-semibold text-foreground line-clamp-1">{p.name}</p>
+                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+                      <span className="flex items-center gap-0.5">
+                        <Star className="w-2.5 h-2.5 fill-accent text-accent" />{p.rating}
+                      </span>
+                      <span>·</span>
+                      <span className="truncate">{distanceLabel(p)}</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleTogglePick(p); }}
+                    className={`absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all ${picked ? 'bg-gradient-accent text-accent-foreground' : 'bg-background/80 border border-border text-foreground'}`}
+                    aria-label={picked ? t('explore.removePick') : t('explore.addPick')}
+                  >
+                    {picked ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                  </button>
+                </motion.div>
+              );
+            })}
+          </div>
+          {hasMore && (
+            <div className="flex justify-center pt-5">
+              <button
+                onClick={() => { setVisibleCount((c) => c + 12); haptic('light'); }}
+                className="px-5 h-10 rounded-full border border-border surface-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:border-accent/40 transition-colors"
+              >
+                {t('explore.loadMore', { defaultValue: 'Load more' })}
+                <span className="ml-2 text-muted-foreground font-mono-data">
+                  {Math.min(visibleCount + 12, sorted.length)} / {sorted.length}
+                </span>
+              </button>
+            </div>
+          )}
+          </>
+        )}
+      </div>
+
+      {/* Sticky picks bar */}
+      <AnimatePresence>
+        {pickedPOIs.length > 0 && (
+          <motion.div
+            initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
+            className="sticky bottom-20 z-20 mx-4 mb-2 rounded-2xl glass-strong p-2.5 flex items-center gap-3 shadow-elevated"
+          >
+            <div className="flex -space-x-2 flex-shrink-0">
+              {pickedPOIs.slice(0, 3).map((p) => (
+                <div key={p.id} className="w-8 h-8 rounded-full overflow-hidden border-2 border-card">
+                  <img src={p.photoUrl || getStopImage(p.imageQuery, p.id, p.name)} alt="" className="w-full h-full object-cover" onError={handleImgFallback((p as any).imageQuery, p.id, p.name)}  loading="lazy" decoding="async" />
+                </div>
+              ))}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-foreground">{t('explore.picked', { n: pickedPOIs.length })}</p>
+              <button onClick={clearPicks} className="text-[10px] text-muted-foreground hover:text-foreground">{t('common.clearAll')}</button>
+            </div>
+            <button
+              onClick={() => navigate('/generating', { state: { location: lastLocation, picks: pickedPOIs } })}
+              className="h-10 px-4 rounded-xl bg-gradient-accent text-accent-foreground text-xs font-bold glow-accent flex items-center gap-1.5"
+            >
+              {t('explore.buildRoutte')} <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+
+      {/* Detail sheet */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm flex items-end md:items-center justify-center"
+            onClick={() => setSelected(null)}
+          >
+            <motion.div
+              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+              transition={{ type: 'tween', duration: 0.25 }}
+              className="w-full max-w-lg md:max-w-2xl bg-card rounded-t-3xl md:rounded-3xl md:my-8 overflow-hidden max-h-[88vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="relative h-48">
+                <img src={selected.photoUrl || getStopImage(selected.imageQuery, selected.id, selected.name)} alt={selected.name} className="w-full h-full object-cover" onError={handleImgFallback(selected.imageQuery, selected.id, selected.name)}  loading="lazy" decoding="async" />
+                <button onClick={() => setSelected(null)} aria-label={t('common.close')} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-background/70 backdrop-blur-md flex items-center justify-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <X className="w-4 h-4" />
+                </button>
+                <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-background/70 backdrop-blur-md border border-border/50 text-[9px] font-bold uppercase tracking-wider text-foreground">
+                  {selected.category}
+                </span>
+              </div>
+              <div className="p-5 space-y-3">
+                <div>
+                  <h3 className="text-xl font-display font-bold text-foreground">{selected.name}</h3>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+                    <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-accent text-accent" />{selected.rating}</span>
+                    <span>{t('explore.reviews', { n: selected.reviews })}</span>
+                    <span>·</span>
+                    <span>{distanceLabel(selected)}</span>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">{selected.description}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {selected.highlights.map((h) => (
+                    <span key={h} className="px-2 py-0.5 rounded-full bg-secondary text-[10px] text-foreground">{h}</span>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <button
+                    onClick={() => { handleTogglePick(selected); setSelected(null); }}
+                    className="h-11 rounded-xl bg-gradient-accent text-accent-foreground text-sm font-bold glow-accent flex items-center justify-center gap-1.5"
+                  >
+                    {pickedIds.has(selected.id) ? <><Check className="w-4 h-4" /> {t('explore.pickedLabel')}</> : <><Plus className="w-4 h-4" /> {t('explore.pick')}</>}
+                  </button>
+                  <button
+                    onClick={() => { setSelected(null); navigate('/route-map'); }}
+                    className="h-11 rounded-xl border hairline surface-2 text-sm font-medium text-foreground"
+                  >
+                    {t('explore.viewOnMap')}
+
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Location picker */}
+      <AnimatePresence>
+        {showLocation && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm flex items-end md:items-center justify-center"
+            onClick={() => setShowLocation(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+              transition={{ type: 'tween', duration: 0.25 }}
+              className="w-full max-w-lg md:max-w-xl bg-card rounded-t-3xl md:rounded-3xl md:my-8 p-5 space-y-4 max-h-[80vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-center"><div className="w-10 h-1 rounded-full bg-border" /></div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-display font-bold text-foreground">{t('explore.chooseLocation')}</span>
+                <button onClick={() => setShowLocation(false)} aria-label={t('common.close')}><X className="w-4 h-4 text-muted-foreground" /></button>
+
+              </div>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  autoFocus
+                  value={locSearch}
+                  onChange={(e) => setLocSearch(e.target.value)}
+                  placeholder="Search city…"
+                  className="w-full h-11 pl-10 pr-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
+                />
+              </div>
+              <div className="space-y-1">
+                {filteredLocs.map((loc) => (
+                  <button key={loc} onClick={() => handleSelectLocation(loc)}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors text-left">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-foreground">{loc}</span>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Filters sheet */}
+      <AnimatePresence>
+        {showFilters && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm flex items-end md:items-center justify-center"
+            onClick={() => setShowFilters(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+              transition={{ type: 'tween', duration: 0.25 }}
+              className="w-full max-w-lg md:max-w-2xl bg-card rounded-t-3xl md:rounded-3xl md:my-8 p-5 space-y-4 max-h-[85vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-center"><div className="w-10 h-1 rounded-full bg-border" /></div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-display font-bold text-foreground">{t('explore.filters.title')}</h2>
+                  <p className="text-[11px] text-muted-foreground">{sorted.length} {t('explore.items', { n: sorted.length })}</p>
+                </div>
+                <button onClick={() => setShowFilters(false)} className="w-8 h-8 rounded-full surface-2 flex items-center justify-center text-muted-foreground">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto space-y-5 pb-2">
+                {/* Interests */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground">{t('explore.filters.interests')}</span>
+                    {userInterests.length > 0 && (
+                      <button onClick={() => setInterestFilter(userInterests)} className="text-[10px] font-bold text-accent">
+                        {t('explore.filters.useMyInterests')}
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALL_INTERESTS.map((it) => {
+                      const Icon = it.icon;
+                      const sel = interestFilter.includes(it.id);
+                      return (
+                        <button
+                          key={it.id}
+                          onClick={() => setInterestFilter(sel ? interestFilter.filter((x) => x !== it.id) : [...interestFilter, it.id])}
+                          className={`inline-flex items-center gap-1 px-2.5 h-8 rounded-full border text-[11px] font-bold transition-colors ${
+                            sel ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground'
+                          }`}
+                        >
+                          <Icon className="w-3 h-3" />
+                          {it.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Rating */}
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground">{t('explore.filters.rating')}</span>
+                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-2">
+                    {([0, 4, 4.5] as const).map((r) => {
+                      const sel = minRating === r;
+                      return (
+                        <button
+                          key={r}
+                          onClick={() => setMinRating(r)}
+                          className={`relative h-10 rounded-xl flex items-center justify-center gap-1 text-[11px] font-bold transition-colors ${sel ? 'text-accent-foreground' : 'text-muted-foreground'}`}
+                        >
+                          {sel && <motion.span layoutId="filter-rating" className="absolute inset-0 rounded-xl bg-gradient-accent" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+                          <span className="relative">{r === 0 ? t('explore.filters.anyRating') : `${r}+`}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Price */}
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground">{t('explore.filters.price')}</span>
+                  <div className="flex gap-1.5">
+                    {['$', '$$', '$$$', '$$$$'].map((p) => {
+                      const sel = priceFilter.includes(p);
+                      return (
+                        <button
+                          key={p}
+                          onClick={() => setPriceFilter(sel ? priceFilter.filter((x) => x !== p) : [...priceFilter, p])}
+                          className={`flex-1 h-10 rounded-xl border text-xs font-bold transition-colors ${
+                            sel ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Open now */}
+                <button
+                  onClick={() => setOpenNowOnly(!openNowOnly)}
+                  className={`w-full flex items-center justify-between p-3 rounded-2xl border ${openNowOnly ? 'border-accent bg-coral-light' : 'border-border surface-2'}`}
+                >
+                  <span className={`text-sm font-bold ${openNowOnly ? 'text-accent' : 'text-foreground'}`}>{t('explore.filters.openNow')}</span>
+                  <span className={`w-9 h-5 rounded-full p-0.5 transition-colors ${openNowOnly ? 'bg-accent' : 'bg-border'}`}>
+                    <span className={`block w-4 h-4 rounded-full bg-background transition-transform ${openNowOnly ? 'translate-x-4' : ''}`} />
+                  </span>
+                </button>
+
+                {/* Sort */}
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground">{t('explore.filters.sort')}</span>
+                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-2">
+                    {(['trending', 'nearest', 'rating'] as const).map((s) => {
+                      const sel = sortBy === s;
+                      return (
+                        <button
+                          key={s}
+                          onClick={() => setSortBy(s)}
+                          className={`relative h-10 rounded-xl text-[11px] font-bold transition-colors ${sel ? 'text-accent-foreground' : 'text-muted-foreground'}`}
+                        >
+                          {sel && <motion.span layoutId="filter-sort" className="absolute inset-0 rounded-xl bg-gradient-accent" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+                          <span className="relative">{t(`explore.filters.sort${s.charAt(0).toUpperCase() + s.slice(1)}`)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={clearAllFilters}
+                  className="flex-1 h-12 rounded-2xl border border-border surface-2 text-sm font-bold text-foreground"
+                >
+                  {t('explore.filters.clearAll')}
+                </button>
+                <button
+                  onClick={() => setShowFilters(false)}
+                  className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm glow-accent"
+                >
+                  {t('explore.filters.apply')}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+export default Explore;

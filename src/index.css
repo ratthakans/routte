@@ -1,0 +1,262 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter+Tight:wght@300..700&family=Inter:wght@300..700&family=Unbounded:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 30% 4%;
+    --foreground: 210 15% 96%;
+
+    --card: 222 24% 8%;
+    --card-foreground: 210 15% 96%;
+
+    --popover: 222 24% 8%;
+    --popover-foreground: 210 15% 96%;
+
+    --primary: 24 95% 56%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 222 20% 12%;
+    --secondary-foreground: 210 12% 88%;
+
+    --muted: 222 20% 12%;
+    --muted-foreground: 218 10% 58%;
+
+    --accent: 24 95% 56%;
+    --accent-foreground: 0 0% 100%;
+    --accent-glow: 24 100% 66%;
+
+    --destructive: 0 70% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 222 18% 14%;
+    --border-strong: 222 18% 22%;
+    --input: 222 18% 14%;
+    --ring: 24 95% 56%;
+
+    --radius: 0.875rem;
+
+    --surface-1: 222 24% 7%;
+    --surface-2: 222 22% 10%;
+    --surface-3: 222 20% 13%;
+
+    --sidebar-background: 222 28% 5%;
+    --sidebar-foreground: 210 15% 92%;
+    --sidebar-primary: 24 95% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 20% 11%;
+    --sidebar-accent-foreground: 210 15% 96%;
+    --sidebar-border: 222 18% 12%;
+    --sidebar-ring: 24 95% 56%;
+
+    --coral: 24 95% 56%;
+    --coral-light: 24 40% 14%;
+    --coral-dark: 24 85% 44%;
+    --warm-gray: 200 5% 45%;
+    --surface-elevated: 222 22% 11%;
+    --terrain: 222 22% 9%;
+
+    --activity: 165 70% 48%;
+    --activity-foreground: 0 0% 100%;
+    --activity-light: 165 40% 14%;
+    --activity-muted: 165 50% 25%;
+
+    --gradient-accent: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(var(--accent-glow)) 100%);
+    --gradient-hero: radial-gradient(120% 80% at 50% 0%, hsl(var(--accent) / 0.15) 0%, transparent 60%);
+    --shadow-glow: 0 12px 40px -10px hsl(var(--accent) / 0.45), 0 4px 12px -4px hsl(var(--accent) / 0.25);
+    --shadow-card: 0 1px 0 0 hsl(0 0% 100% / 0.03) inset, 0 8px 24px -12px hsl(0 0% 0% / 0.6);
+    --shadow-elevated: 0 24px 60px -20px hsl(0 0% 0% / 0.7), 0 8px 24px -12px hsl(0 0% 0% / 0.4);
+  }
+
+  .light {
+    --background: 40 24% 97%;
+    --foreground: 222 30% 8%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 30% 8%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 30% 8%;
+
+    --primary: 24 95% 53%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 222 14% 94%;
+    --secondary-foreground: 222 18% 22%;
+
+    --muted: 222 14% 94%;
+    --muted-foreground: 222 10% 42%;
+
+    --accent: 24 95% 53%;
+    --accent-foreground: 0 0% 100%;
+    --accent-glow: 24 100% 62%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 222 12% 88%;
+    --border-strong: 222 12% 76%;
+    --input: 222 12% 88%;
+    --ring: 24 95% 53%;
+
+    --surface-1: 0 0% 100%;
+    --surface-2: 40 18% 96%;
+    --surface-3: 222 14% 92%;
+
+    --coral: 24 95% 53%;
+    --coral-light: 24 60% 94%;
+    --coral-dark: 24 85% 42%;
+    --warm-gray: 200 5% 55%;
+    --surface-elevated: 222 14% 96%;
+    --terrain: 222 14% 95%;
+
+    --activity: 165 70% 38%;
+    --activity-foreground: 0 0% 100%;
+    --activity-light: 165 40% 92%;
+    --activity-muted: 165 50% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html, body, #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .font-display { font-family: 'Space Grotesk', system-ui, sans-serif; }
+  .font-logo { font-family: 'Unbounded', system-ui, sans-serif; font-weight: 500; letter-spacing: 0.06em; }
+  .font-mono-data { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'zero', 'ss01'; }
+  .font-serif-editorial { font-family: 'Instrument Serif', 'Times New Roman', serif; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+  .surface-1 { background-color: hsl(var(--surface-1)); }
+  .surface-2 { background-color: hsl(var(--surface-2)); }
+  .surface-3 { background-color: hsl(var(--surface-3)); }
+
+  .hairline { border-color: hsl(var(--border) / 0.6); }
+
+  .glow-accent { box-shadow: var(--shadow-glow); }
+  .shadow-card { box-shadow: var(--shadow-card); }
+  .shadow-elevated { box-shadow: var(--shadow-elevated); }
+
+  .bg-gradient-accent { background-image: var(--gradient-accent); }
+  .bg-gradient-hero { background-image: var(--gradient-hero); }
+
+  .glass-strong {
+    @apply bg-card/70 backdrop-blur-2xl border border-border/60;
+    box-shadow: 0 1px 0 0 hsl(0 0% 100% / 0.04) inset, var(--shadow-card);
+  }
+
+  .noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    opacity: 0.06;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+  }
+}
+
+@layer components {
+  .route-line {
+    background: linear-gradient(180deg, hsl(var(--coral)) 0%, hsl(var(--coral-dark)) 100%);
+  }
+
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-xl border border-border/50;
+    box-shadow: var(--shadow-card);
+  }
+
+  .shimmer {
+    background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .stop-dot {
+    @apply w-3 h-3 rounded-full bg-accent border-2 border-background;
+    box-shadow: 0 0 0 2px hsl(var(--accent) / 0.2);
+  }
+
+  .crowd-quiet { @apply text-emerald-400; }
+  .crowd-moderate { @apply text-amber-400; }
+  .crowd-busy { @apply text-red-400; }
+
+  .terrain-card {
+    @apply bg-card border border-border/60;
+    box-shadow: var(--shadow-card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 6/3/1 rule — coral is reserved for primary CTA + hero stop only.
+     Do not add accent borders/icons to non-hero cards. */
+  .hero-stop-ring {
+    box-shadow:
+      0 0 0 2px hsl(var(--accent) / 0.9),
+      0 8px 28px -8px hsl(var(--accent) / 0.45);
+  }
+
+  .hero-stop-dot {
+    @apply w-3.5 h-3.5 rounded-full bg-accent border-2 border-background;
+    box-shadow:
+      0 0 0 3px hsl(var(--accent) / 0.25),
+      0 0 14px hsl(var(--accent) / 0.6);
+  }
+}
+
+@layer utilities {
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* Respect user's motion preferences (a11y + perceived perf) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Skeleton shimmer */
+@layer utilities {
+  .skeleton {
+    background: linear-gradient(90deg,
+      hsl(var(--secondary)) 0%,
+      hsl(var(--muted)) 50%,
+      hsl(var(--secondary)) 100%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+}

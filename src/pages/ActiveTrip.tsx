@@ -1,0 +1,320 @@
+import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Check, SkipForward, MapPin, Clock, Star, ChevronRight, Flag, Navigation, ExternalLink, Repeat2 } from 'lucide-react';
+import { stopImage } from '@/lib/stopVisual';
+import { useRouteStore } from '@/stores/useRouteStore';
+import { allRoutes, type RouteStop } from '@/data/mockData';
+import { useGps, distanceMeters, formatDistance, etaMinutes, vibrate, speak } from '@/lib/geo';
+import { track } from '@/lib/analytics';
+import { haptic } from '@/lib/haptic';
+import { navigateTo } from '@/lib/openMaps';
+import { ensureNotifPermission, notifyNextStop } from '@/lib/tripNotify';
+import SwapStopSheet from '@/components/SwapStopSheet';
+
+type StopEvent = {
+  stop_id: string;
+  poi_id?: string;
+  poi_name?: string;
+  visited: boolean;
+  actual_dwell_minutes?: number;
+  skipped_reason?: string;
+};
+
+const ActiveTrip = () => {
+  const navigate = useNavigate();
+  const { currentRoute, voiceCues, replaceStop, removeStop } = useRouteStore();
+  
+  // Use current route from store, fallback to first route
+  const route = currentRoute || allRoutes[0];
+  const stops = route.stops;
+  
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [visited, setVisited] = useState<Set<number>>(new Set());
+  const [skipped, setSkipped] = useState<Set<number>>(new Set());
+
+  const current = stops[currentIndex];
+  const isLast = currentIndex >= stops.length - 1;
+  const allDone = currentIndex >= stops.length;
+
+  const [bouncing, setBouncing] = useState(false);
+  const [tripStart] = useState(() => Date.now());
+
+  // Ask for notification permission once when the trip starts.
+  useEffect(() => { ensureNotifPermission(); }, []);
+  const [stopStart, setStopStart] = useState(() => Date.now());
+  const [stopEvents, setStopEvents] = useState<StopEvent[]>([]);
+  const [arrivedLogged, setArrivedLogged] = useState<Set<number>>(new Set());
+
+  // Live GPS
+  const gps = useGps(true);
+  const transport = route.transport || 'walk';
+  const liveMeters = useMemo(() => {
+    if (!gps.position || !current?.lat || !current?.lng) return null;
+    return distanceMeters(gps.position, { lat: current.lat, lng: current.lng });
+  }, [gps.position, current]);
+
+  // Auto-arrive haptic + analytics when within 80m
+  const arrived = liveMeters !== null && liveMeters < 80;
+  useEffect(() => {
+    if (arrived) {
+      vibrate([60, 40, 60]);
+      if (!arrivedLogged.has(currentIndex)) {
+        track('stop_arrived', { stop_id: current?.id, poi_name: current?.name, route_id: route.id });
+        setArrivedLogged((p) => new Set(p).add(currentIndex));
+        if (voiceCues && current?.name) {
+          speak(`Arriving at ${current.name}`);
+        }
+      }
+    }
+  }, [arrived]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reconnection toast (transient)
+  const prevStatus = useRef(gps.status);
+  useEffect(() => {
+    if (prevStatus.current !== 'reconnecting' && gps.status === 'reconnecting') {
+      toast.message('Reconnecting GPS…', { duration: 2000 });
+    }
+    if (prevStatus.current === 'reconnecting' && gps.status === 'live') {
+      toast.success('GPS reconnected', { duration: 1500 });
+    }
+    prevStatus.current = gps.status;
+  }, [gps.status]);
+
+  const [swapOpen, setSwapOpen] = useState(false);
+  const nextStop = !isLast ? stops[currentIndex + 1] : null;
+
+  const handleSwapReplace = (newStop: RouteStop) => {
+    if (!nextStop) return;
+    replaceStop(nextStop.id, newStop);
+    track('swap_accepted', { from: nextStop.id, to: newStop.id });
+    toast.success(`Next stop changed to ${newStop.name}`);
+  };
+
+  const handleSwapSkip = () => {
+    if (!nextStop) return;
+    removeStop(nextStop.id);
+    track('stop_skipped', { stop_id: nextStop.id, reason: 'swap_sheet_skip' });
+    toast.success('Skipped next stop');
+  };
+
+  // Reset stop timer when index advances
+  useEffect(() => {
+    setStopStart(Date.now());
+  }, [currentIndex]);
+
+  const recordStop = (visitedFlag: boolean, reason?: string): StopEvent[] => {
+    const dwellMin = Math.max(0, Math.round((Date.now() - stopStart) / 60000));
+    const ev: StopEvent = {
+      stop_id: current?.id ?? String(currentIndex),
+      poi_id: (current as any)?.poi_id,
+      poi_name: current?.name,
+      visited: visitedFlag,
+      actual_dwell_minutes: dwellMin,
+      skipped_reason: reason,
+    };
+    const next = [...stopEvents, ev];
+    setStopEvents(next);
+    return next;
+  };
+
+  const buildEndState = (events: StopEvent[], visitedDelta: number, skippedDelta: number) => ({
+    visited: visited.size + visitedDelta,
+    skipped: skipped.size + skippedDelta,
+    routeId: route.id,
+    durationMs: Date.now() - tripStart,
+    stopEvents: events,
+  });
+
+  const handleComplete = () => {
+    setBouncing(true);
+    vibrate(30);
+    setTimeout(() => setBouncing(false), 400);
+    setVisited(prev => new Set(prev).add(currentIndex));
+    const events = recordStop(true);
+    track('stop_completed', { stop_id: current?.id, route_id: route.id });
+    if (isLast) {
+      navigate('/end-trip', { state: buildEndState(events, 1, 0) });
+    } else {
+      if (nextStop) notifyNextStop(nextStop.name);
+      setTimeout(() => setCurrentIndex(prev => prev + 1), 300);
+    }
+  };
+
+  const handleSkip = () => {
+    setSkipped(prev => new Set(prev).add(currentIndex));
+    const events = recordStop(false, 'user_skipped');
+    track('stop_skipped', { stop_id: current?.id, route_id: route.id });
+    if (isLast) {
+      navigate('/end-trip', { state: buildEndState(events, 0, 1) });
+    } else {
+      setCurrentIndex(prev => prev + 1);
+    }
+  };
+
+  const handleEndTrip = () => {
+    navigate('/end-trip', { state: buildEndState(stopEvents, 0, 0) });
+  };
+
+
+  const handleNavigate = () => {
+    haptic('light');
+    navigateTo({ lat: current?.lat, lng: current?.lng, label: current?.name });
+  };
+
+  if (allDone) return null;
+
+  return (
+    <div className="min-h-dvh bg-background flex flex-col">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border/50">
+        <div className="flex items-center justify-between px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-logo text-foreground">ROUTTE</span>
+            {/* GPS Precision + Status Indicator */}
+            {(() => {
+              const dotColor = gps.status === 'live' ? 'bg-emerald-400' : gps.status === 'reconnecting' ? 'bg-amber-400' : gps.status === 'paused' ? 'bg-muted-foreground' : 'bg-destructive';
+              const label = gps.status === 'live'
+                ? (gps.accuracy ? `Live ±${Math.round(gps.accuracy)}m` : 'Live')
+                : gps.status === 'reconnecting' ? 'Reconnecting…'
+                : gps.status === 'paused' ? 'Paused'
+                : gps.error ? 'GPS off' : 'Locating…';
+              return (
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-accent/10 border border-accent/20">
+                  <motion.span
+                    className={`w-1.5 h-1.5 rounded-full ${dotColor}`}
+                    animate={{ opacity: gps.status === 'live' ? [0.5, 1, 0.5] : [0.3, 0.8, 0.3] }}
+                    transition={{ repeat: Infinity, duration: gps.status === 'reconnecting' ? 0.7 : 1.4 }}
+                  />
+                  <span className="text-[9px] font-bold text-accent">{label}</span>
+                </div>
+              );
+            })()}
+          </div>
+          <button onClick={handleEndTrip}
+            className="px-3 py-1.5 rounded-full border border-destructive/50 text-destructive text-[10px] font-bold uppercase tracking-wider hover:bg-destructive/10 transition-colors">
+            <Flag className="w-3 h-3 inline mr-1" />
+            End Trip
+          </button>
+        </div>
+        <div className="h-1 bg-secondary">
+          <motion.div className="h-full bg-accent" initial={{ width: '0%' }} animate={{ width: `${((currentIndex) / stops.length) * 100}%` }} transition={{ duration: 0.5 }} />
+        </div>
+      </header>
+
+      <div className="w-full max-w-2xl mx-auto flex items-center justify-center gap-2 px-5 py-4">
+        {stops.map((_, i) => (
+          <div key={i} className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+            i === currentIndex ? 'bg-accent scale-125' : visited.has(i) ? 'bg-accent/40' : skipped.has(i) ? 'bg-muted-foreground/30' : 'bg-border'
+          }`} />
+        ))}
+      </div>
+
+      <div className="flex-1 px-5 pb-5 w-full max-w-2xl mx-auto">
+        <AnimatePresence mode="wait">
+          <motion.div key={currentIndex} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full bg-accent/10 text-accent text-xs font-bold">Stop {currentIndex + 1} of {stops.length}</span>
+              <span className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" />{current.time}</span>
+            </div>
+            <div className="w-full h-52 rounded-2xl overflow-hidden relative">
+              <img src={stopImage(current)} alt={current.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
+              <div className="absolute inset-0 bg-gradient-to-t from-card/60 to-transparent" />
+              <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                <span className="px-2.5 py-1 rounded-full bg-accent/90 text-accent-foreground text-[10px] font-bold uppercase tracking-wider">{current.category}</span>
+                <span className="px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-foreground text-[10px] font-medium">{current.mood}</span>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-xl font-display font-bold text-foreground">{current.name}</h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-accent text-accent" />{current.rating}</span>
+                <span>{current.reviews.toLocaleString()} reviews</span>
+                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{current.distance}</span>
+              </div>
+            </div>
+
+            {/* Live GPS distance/ETA */}
+            {liveMeters !== null && (
+              <div className={`p-3 rounded-xl border flex items-center gap-3 transition-colors ${liveMeters < 80 ? 'bg-gradient-accent text-accent-foreground border-transparent' : 'surface-2 border-border'}`}>
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${liveMeters < 80 ? 'bg-background/20' : 'bg-accent/10'}`}>
+                  <Navigation className={`w-4 h-4 ${liveMeters < 80 ? '' : 'text-accent'}`} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                    {liveMeters < 80 ? "You've arrived" : 'Live distance'}
+                  </p>
+                  <p className="text-sm font-bold">
+                    {formatDistance(liveMeters)} · ~{etaMinutes(liveMeters, transport)} min by {transport}
+                  </p>
+                </div>
+                {liveMeters < 80 && (
+                  <button onClick={handleComplete} className="px-3 h-9 rounded-lg bg-background/20 text-current text-xs font-bold">
+                    Check in
+                  </button>
+                )}
+              </div>
+            )}
+
+            <button onClick={handleNavigate}
+              className="w-full h-11 rounded-xl bg-accent/10 border border-accent/20 text-accent text-sm font-medium hover:bg-accent/20 transition-colors duration-200 flex items-center justify-center gap-2">
+              <Navigation className="w-4 h-4" />Open in Maps<ExternalLink className="w-3 h-3" />
+            </button>
+            <div className="flex flex-wrap gap-2">
+              {current.highlights.map(h => (
+                <span key={h} className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-xs font-medium">{h}</span>
+              ))}
+            </div>
+            {!isLast && (
+              <div className="p-3 rounded-xl bg-secondary/50 border border-border/50 flex items-center gap-3">
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Next</span>
+                  <p className="text-xs font-medium text-foreground truncate">{stops[currentIndex + 1].name}</p>
+                </div>
+                <div className="ml-auto text-right">
+                  <span className="text-[10px] text-muted-foreground block">{stops[currentIndex + 1].time}</span>
+                  <span className="text-[9px] text-accent font-medium">~{stops[currentIndex + 1].distance}</span>
+                </div>
+                <button
+                  onClick={() => setSwapOpen(true)}
+                  aria-label="Swap next stop"
+                  className="w-8 h-8 rounded-full surface-2 border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors"
+                >
+                  <Repeat2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <SwapStopSheet
+        open={swapOpen}
+        onClose={() => setSwapOpen(false)}
+        currentStop={nextStop}
+        onReplace={handleSwapReplace}
+        onSkip={handleSwapSkip}
+        transport={transport}
+      />
+
+      <div className="sticky bottom-0 px-5 py-5 bg-background/90 backdrop-blur-xl border-t border-border/50">
+        <div className="w-full max-w-2xl mx-auto flex gap-3">
+          <button onClick={handleSkip} className="flex-1 h-14 rounded-2xl border-2 border-border text-foreground font-semibold text-sm hover:bg-secondary transition-colors duration-200 flex items-center justify-center gap-2">
+            <SkipForward className="w-5 h-5" />Skip
+          </button>
+          <motion.button onClick={handleComplete}
+            animate={bouncing ? { scale: [1, 1.08, 0.96, 1] } : {}}
+            transition={{ duration: 0.4 }}
+            className="flex-[2] h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity duration-200 flex items-center justify-center gap-2 uppercase tracking-wider shadow-lg shadow-accent/25">
+            <Check className="w-5 h-5" />{isLast ? 'Finish Trip' : 'Done, Next!'}
+          </motion.button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ActiveTrip;

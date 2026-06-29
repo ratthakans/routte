@@ -1,0 +1,13 @@
+{
+  "name": "ROUTTE — AI Urban Route Generator",
+  "short_name": "ROUTTE",
+  "description": "Optimized lifestyle routes with one tap, powered by Spatial AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    { "src": "/placeholder.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

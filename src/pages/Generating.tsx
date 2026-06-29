@@ -1,0 +1,158 @@
+import { motion } from 'framer-motion';
+import { useEffect, useState, useRef, useCallback } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { AlertCircle, RotateCw } from 'lucide-react';
+import topoPattern from '@/assets/topo-pattern.webp';
+import { useRouteStore } from '@/stores/useRouteStore';
+import { invokeFn } from '@/lib/invokeFn';
+import { haptic } from '@/lib/haptic';
+import { track } from '@/lib/analytics';
+import type { GeneratedRoute } from '@/data/mockData';
+
+const phases = [
+  'Locating you…',
+  'Discovering nearby places…',
+  'ORIONS AI is shaping your ROUTTE…',
+  'Optimizing distance & timing…',
+];
+
+const Generating = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state || {}) as any;
+  const { setCurrentRoute, clearPicks, pickedPOIs } = useRouteStore();
+  
+
+  const [phase, setPhase] = useState(0);
+  const [progress, setProgress] = useState(5);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ran = useRef(false);
+
+  const run = useCallback(async () => {
+    setError(null);
+    setPhase(0);
+    setProgress(5);
+
+    const picks: any[] = Array.isArray(state.picks) ? state.picks : [];
+    const customPhases = picks.length > 0
+      ? ['Reading your picks…', 'Sequencing the day…', 'Adding hidden gems…', 'Optimizing route…']
+      : phases;
+
+    const phaseTimer = setInterval(() => setPhase((p) => Math.min(p + 1, customPhases.length - 1)), 1200);
+    const progTimer = setInterval(() => setProgress((p) => Math.min(p + 2, 92)), 200);
+
+    try {
+      const pickedPoiIds = (pickedPOIs || [])
+        .map((p: any) => p.dbId || p.id)
+        .filter((id: string) => typeof id === 'string' && id.length > 0);
+
+      const storeState = (await import('@/stores/useRouteStore')).useRouteStore.getState();
+      const data = await invokeFn<GeneratedRoute & { stops: any[]; error?: string }>('generate-route', {
+        body: {
+          city: state.location || 'Lampang, Thailand',
+          transport: state.transport || 'walk',
+          interests: state.interests || [],
+          mood: state.mood || null,
+          daypart: state.daypart || 'morning',
+          energy: typeof state.energy === 'number' ? state.energy : 3,
+          pickedPoiIds,
+          lifestyle: {
+            pace: storeState.pace,
+            time_of_day: storeState.timeOfDay,
+            social_mode: storeState.socialMode,
+            food_role: storeState.foodRole,
+            discovery: storeState.discovery,
+          },
+        },
+        timeoutMs: 35_000,
+        retries: 1,
+      });
+
+      if (!data || !data.stops || data.stops.length === 0) throw new Error('No route returned');
+
+      let stops = data.stops;
+      if (picks.length > 0) {
+        stops = [
+          ...picks.map((p: any, i: number) => ({
+            ...p,
+            id: p.id || `pick-${i}`,
+            time: data.stops[i]?.time || '',
+          })),
+          ...data.stops.slice(picks.length),
+        ];
+      }
+
+      setProgress(100);
+      setCurrentRoute({ ...(data as GeneratedRoute), stops });
+      track('route_generated', { city: state.location, stops: stops.length, picks: picks.length, transport: state.transport });
+      clearPicks();
+      haptic('success');
+      setTimeout(() => navigate('/route', { replace: true }), 300);
+    } catch (e) {
+      console.error('generate-route failed', e);
+      setError(e instanceof Error ? e.message : 'Something went wrong');
+      haptic('heavy');
+    } finally {
+      clearInterval(phaseTimer);
+      clearInterval(progTimer);
+    }
+  }, [navigate, setCurrentRoute, clearPicks, state.location, state.transport, state.interests, state.mood, state.daypart, state.picks]);
+
+  useEffect(() => {
+    if (ran.current && attempt === 0) return;
+    ran.current = true;
+    run();
+  }, [run, attempt]);
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
+        <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+          <AlertCircle className="w-6 h-6 text-destructive" />
+        </div>
+        <h1 className="text-lg font-display font-bold text-foreground mb-1">Couldn't create your ROUTTE</h1>
+        <p className="text-xs text-muted-foreground mb-6 max-w-xs">{error}</p>
+        <div className="flex flex-col gap-2 w-full max-w-[200px]">
+          <button
+            onClick={() => setAttempt((a) => a + 1)}
+            className="h-11 px-6 rounded-xl bg-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2"
+          >
+            <RotateCw className="w-4 h-4" /> Try again
+          </button>
+          <button
+            onClick={() => navigate('/home', { replace: true })}
+            className="h-11 px-6 rounded-xl border border-border surface-2 text-foreground font-medium text-xs"
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6">
+      <div className="flex flex-col items-center gap-8">
+        <motion.div className="relative w-64 h-64 rounded-2xl overflow-hidden" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.5 }}>
+          <img src={topoPattern} alt="ORIONS AI" className="w-full h-full object-cover" loading="eager" decoding="async" />
+          <div className="absolute inset-0 bg-background/20" />
+          <motion.div className="absolute inset-0 border-2 border-accent/40 rounded-2xl" animate={{ opacity: [0.3, 0.8, 0.3] }} transition={{ repeat: Infinity, duration: 2 }} />
+          <motion.div className="absolute left-0 right-0 h-0.5 bg-accent/60" animate={{ top: ['0%', '100%', '0%'] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }} />
+        </motion.div>
+
+        <div className="text-center space-y-3 w-full max-w-xs">
+          <div className="text-[10px] text-accent font-bold uppercase tracking-wider">Creating your ROUTTE</div>
+          <div className="w-full h-1 rounded-full bg-secondary overflow-hidden">
+            <motion.div className="h-full bg-accent rounded-full" style={{ width: `${progress}%` }} transition={{ duration: 0.2 }} />
+          </div>
+          <motion.p key={phase} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-xs text-muted-foreground">
+            {phases[phase]}
+          </motion.p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Generating;

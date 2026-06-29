@@ -1,0 +1,153 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
+import Auth from "./pages/Auth";
+// Hot-path pages — statically imported so nav between them is instant.
+import Home from "./pages/Home";
+import Profile from "./pages/Profile";
+import RouteView from "./pages/RouteView";
+import RouteMap from "./pages/RouteMap";
+import ActiveTrip from "./pages/ActiveTrip";
+import EndTrip from "./pages/EndTrip";
+import Explore from "./pages/Explore";
+import { useRouteStore } from "./stores/useRouteStore";
+import AppShell from "./components/AppShell";
+import { useAuthSession } from "./hooks/useAuthSession";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import RouteFallback from "./components/RouteFallback";
+import OfflineBanner from "./components/OfflineBanner";
+import MapsStatusBanner from "./components/MapsStatusBanner";
+import ScrollToTop from "./components/ScrollToTop";
+import { useDbSync } from "./hooks/useDbSync";
+import { useTasteProfileAutoRefresh } from "./hooks/useTasteProfile";
+import { useDeepLinkAuth } from "./hooks/useDeepLinkAuth";
+import { configureStatusBar } from "./lib/nativeUI";
+
+const DbSyncBridge = () => { useDbSync(); useTasteProfileAutoRefresh(); return null; };
+const DeepLinkBridge = () => {
+  useDeepLinkAuth();
+  useEffect(() => { configureStatusBar(); }, []);
+  return null;
+};
+
+// Cold-path pages — kept lazy.
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const Preferences = lazy(() => import("./pages/Preferences"));
+const Generating = lazy(() => import("./pages/Generating"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const Concierge = lazy(() => import("./pages/Concierge"));
+// Admin back-office lives in a separate web app — not bundled in the mobile build.
+const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const SystemStatus = lazy(() => import("./pages/SystemStatus"));
+// SEO landing pages — full-bleed, public, English-first
+const PersonalizedItinerary = lazy(() => import("./pages/seo/PersonalizedItinerary"));
+const AiTripPlannerThailand = lazy(() => import("./pages/seo/AiTripPlannerThailand"));
+const BangkokItineraryAi = lazy(() => import("./pages/seo/BangkokItineraryAi"));
+const ChiangMaiDayTripAi = lazy(() => import("./pages/seo/ChiangMaiDayTripAi"));
+const LampangThingsToDo = lazy(() => import("./pages/seo/LampangThingsToDo"));
+
+const SEO_PATHS = [
+  '/personalized-travel-itinerary',
+  '/ai-trip-planner-thailand',
+  '/bangkok-itinerary-ai',
+  '/chiang-mai-day-trip-ai',
+  '/lampang-things-to-do',
+];
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+      staleTime: 5 * 60 * 1000,
+      gcTime: 30 * 60 * 1000,
+    },
+  },
+});
+
+const FULL_BLEED = new Set(['/', '/auth', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', ...SEO_PATHS]);
+const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname);
+
+const Protected = ({ children, session, loading, redirectTo = '/auth' }: { children: ReactNode; session: any; loading: boolean; redirectTo?: string }) => {
+  if (loading) return <div className="min-h-screen bg-background" />;
+  if (!session) return <Navigate to={redirectTo} replace />;
+  return <>{children}</>;
+};
+
+const HomeGate = () => {
+  const done = useRouteStore((s) => s.hasCompletedOnboarding);
+  return done ? <Home /> : <Navigate to="/onboarding" replace />;
+};
+
+const ShellSwitch = () => {
+  const { pathname } = useLocation();
+  const { session, loading } = useAuthSession();
+  const fullBleed = isFullBleed(pathname);
+
+  const guard = (el: ReactNode) => (
+    <Protected session={session} loading={loading}>{el}</Protected>
+  );
+
+  const routes = (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<Auth />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/onboarding" element={guard(<Onboarding />)} />
+          <Route path="/home" element={guard(<HomeGate />)} />
+          <Route path="/profile" element={guard(<Profile />)} />
+          <Route path="/preferences" element={guard(<Preferences />)} />
+          <Route path="/notifications" element={guard(<Notifications />)} />
+          <Route path="/concierge" element={guard(<Concierge />)} />
+          <Route path="/history" element={<Navigate to="/profile" replace />} />
+          <Route path="/saved" element={<Navigate to="/profile" replace />} />
+          <Route path="/explore" element={guard(<Explore />)} />
+          <Route path="/claim/:id" element={guard(<ClaimPoi />)} />
+          <Route path="/generating" element={guard(<Generating />)} />
+          <Route path="/route" element={guard(<RouteView />)} />
+          <Route path="/route-map" element={guard(<RouteMap />)} />
+          <Route path="/active-trip" element={guard(<ActiveTrip />)} />
+          <Route path="/end-trip" element={guard(<EndTrip />)} />
+          <Route path="/system-status" element={<SystemStatus />} />
+          <Route path="/personalized-travel-itinerary" element={<PersonalizedItinerary />} />
+          <Route path="/ai-trip-planner-thailand" element={<AiTripPlannerThailand />} />
+          <Route path="/bangkok-itinerary-ai" element={<BangkokItineraryAi />} />
+          <Route path="/chiang-mai-day-trip-ai" element={<ChiangMaiDayTripAi />} />
+          <Route path="/lampang-things-to-do" element={<LampangThingsToDo />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
+  );
+
+  return fullBleed ? routes : <AppShell>{routes}</AppShell>;
+};
+
+const App = () => (
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <MotionConfig reducedMotion="user">
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <OfflineBanner />
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <MapsStatusBanner />
+            <ScrollToTop />
+            <DbSyncBridge />
+            <DeepLinkBridge />
+            <ShellSwitch />
+          </BrowserRouter>
+        </TooltipProvider>
+      </MotionConfig>
+    </QueryClientProvider>
+  </ErrorBoundary>
+);
+
+export default App;

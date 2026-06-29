@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Routte</string>
+    <string name="title_activity_main">Routte</string>
+    <string name="package_name">to.routte.app</string>
+    <string name="custom_url_scheme">to.routte.app</string>
+</resources>
