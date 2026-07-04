@@ -6,10 +6,12 @@ import { getMyVenues } from '@/lib/merchant';
 
 const MerchantLogin = () => {
   const navigate = useNavigate();
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -24,14 +26,27 @@ const MerchantLogin = () => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
+      if (mode === 'signup') {
+        const { data, error: err } = await supabase.auth.signUp({ email, password });
+        if (err) throw err;
+        // If email confirmation is required there's no session yet.
+        if (!data.session) {
+          setNotice('Account created. Check your email to confirm, then sign in.');
+          setMode('signin');
+          return;
+        }
+        navigate('/register', { replace: true });
+        return;
+      }
       const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
       if (err) throw err;
       const venues = await getMyVenues(data.user!.id);
       // No approved venue yet → send them to register/claim one (free).
       navigate(venues.length ? '/' : '/register', { replace: true });
     } catch (err: any) {
-      setError(err.message || 'Sign in failed.');
+      setError(err.message || (mode === 'signup' ? 'Sign up failed.' : 'Sign in failed.'));
     } finally {
       setLoading(false);
     }
@@ -70,15 +85,27 @@ const MerchantLogin = () => {
           {error && (
             <p className="text-[11px] text-destructive bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2">{error}</p>
           )}
+          {notice && (
+            <p className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">{notice}</p>
+          )}
           <button
             type="submit" disabled={loading}
             className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sign in'}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (mode === 'signup' ? 'Create account' : 'Sign in')}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setNotice(null); }}
+            className="w-full text-center text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {mode === 'signin' ? "New here? Create a merchant account" : 'Already have an account? Sign in'}
           </button>
         </form>
         <p className="text-[10px] text-muted-foreground text-center mt-4">
-          Sign in with the account linked to your venue.
+          {mode === 'signup'
+            ? 'After creating your account you can claim your venue (free).'
+            : 'Sign in with the account linked to your venue.'}
         </p>
       </div>
     </div>

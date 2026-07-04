@@ -127,13 +127,18 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                 <p className="text-2xl font-display font-bold mt-0.5">{verdict.value_desc}</p>
               </div>
 
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-[11px] text-muted-foreground shrink-0">Bill ฿ (optional)</span>
-                <input
-                  type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
-                  placeholder="e.g. 120"
-                  className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
-                />
+              <div className="mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground shrink-0">Bill ฿</span>
+                  <input
+                    type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+                    placeholder="e.g. 120" autoFocus={(verdict.value_desc || '').includes('%')}
+                    className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  />
+                </div>
+                {(verdict.value_desc || '').includes('%') && !amount && (
+                  <p className="text-[10px] text-muted-foreground mt-1.5">Add the bill to log how much the member saved (optional).</p>
+                )}
               </div>
 
               <div className="flex gap-2">
