@@ -1,12 +1,14 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { QrCode, LogOut, Store, Loader2, ChevronDown, Tag } from 'lucide-react';
+import { QrCode, LogOut, Store, Loader2, ChevronDown, Tag, PenLine, CloudOff } from 'lucide-react';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyVenues, getVenueDeals, getTodayRedemptions, getVenueStats,
+  getMyVenues, getVenueDeals, getTodayRedemptions, getVenueStats, flushQueue, queueSize,
   type Venue, type DealRow, type TodayRow, type VenueStats,
 } from '@/lib/merchant';
 import MerchantScan from './MerchantScan';
+import ManualEntry from './ManualEntry';
 
 const MerchantDashboard = () => {
   const navigate = useNavigate();
@@ -17,7 +19,9 @@ const MerchantDashboard = () => {
   const [stats, setStats] = useState<VenueStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
+  const [manual, setManual] = useState(false);
   const [pickVenue, setPickVenue] = useState(false);
+  const [pending, setPending] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -38,9 +42,23 @@ const MerchantDashboard = () => {
     setDeals(d);
     setToday(t);
     setStats(s);
+    setPending(queueSize());
   }, []);
 
   useEffect(() => { if (venue) refresh(venue); }, [venue, refresh]);
+
+  // Sync any queued offline redemptions on load and when the network returns.
+  useEffect(() => {
+    if (!venue) return;
+    const sync = async () => {
+      const n = await flushQueue();
+      if (n > 0) { toast.success(`Synced ${n} offline redemption${n > 1 ? 's' : ''}`); refresh(venue); }
+      else setPending(queueSize());
+    };
+    sync();
+    window.addEventListener('online', sync);
+    return () => window.removeEventListener('online', sync);
+  }, [venue, refresh]);
 
   const confirmedCount = today.filter((r) => r.status === 'confirmed').length;
 
@@ -101,6 +119,18 @@ const MerchantDashboard = () => {
         >
           <QrCode className="w-6 h-6" /> Scan member passport
         </button>
+
+        {/* Manual fallback + offline queue indicator */}
+        <div className="mt-2 flex items-center justify-between">
+          <button onClick={() => setManual(true)} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground">
+            <PenLine className="w-3.5 h-3.5" /> Record without scanning
+          </button>
+          {pending > 0 && (
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-400">
+              <CloudOff className="w-3.5 h-3.5" /> {pending} pending sync
+            </span>
+          )}
+        </div>
 
         {/* This week ROI */}
         {stats && (
@@ -206,6 +236,9 @@ const MerchantDashboard = () => {
 
       {scanning && (
         <MerchantScan venue={venue} onClose={() => setScanning(false)} onRecorded={() => refresh(venue)} />
+      )}
+      {manual && (
+        <ManualEntry venue={venue} deals={deals} onClose={() => setManual(false)} onRecorded={() => refresh(venue)} />
       )}
     </div>
   );

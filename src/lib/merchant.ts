@@ -61,6 +61,56 @@ function savedFrom(valueDesc: string | null, amount: number | null): number {
   return 0;
 }
 
+// ---------------------------------------------------------------------------
+// Offline manual entry: when the network is down, staff honor the perk and we
+// queue a manual_entry (idempotent via client_key) to sync when back online.
+// ---------------------------------------------------------------------------
+const QUEUE_KEY = 'routte_merchant_queue';
+
+interface QueuedRedemption { clientKey: string; poiId: string; dealId: string; amount: number | null }
+
+function loadQueue(): QueuedRedemption[] {
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; }
+}
+function saveQueue(q: QueuedRedemption[]) {
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch { /* ignore */ }
+}
+export function queueSize(): number { return loadQueue().length; }
+
+function newKey(): string {
+  try { return crypto.randomUUID(); } catch { return `k_${Date.now()}_${Math.round(performance.now())}`; }
+}
+
+async function postManual(item: QueuedRedemption): Promise<boolean> {
+  const { data, error } = await rpc('record_manual_redemption', {
+    p_poi_id: item.poiId, p_deal_id: item.dealId, p_client_key: item.clientKey, p_amount: item.amount,
+  });
+  return !error && data?.ok !== false;
+}
+
+/** Record a perk without scanning (offline-safe, idempotent). */
+export async function recordManual(poiId: string, dealId: string, amount: number | null): Promise<{ queued: boolean }> {
+  const item: QueuedRedemption = { clientKey: newKey(), poiId, dealId, amount };
+  if (navigator.onLine && (await postManual(item))) return { queued: false };
+  const q = loadQueue(); q.push(item); saveQueue(q);
+  return { queued: true };
+}
+
+/** Retry queued manual entries; returns how many synced. */
+export async function flushQueue(): Promise<number> {
+  if (!navigator.onLine) return 0;
+  const q = loadQueue();
+  if (!q.length) return 0;
+  const remaining: QueuedRedemption[] = [];
+  let flushed = 0;
+  for (const item of q) {
+    if (await postManual(item)) flushed++;
+    else remaining.push(item);
+  }
+  saveQueue(remaining);
+  return flushed;
+}
+
 export async function getVenueStats(poiId: string, days: number): Promise<VenueStats> {
   const since = new Date(Date.now() - days * 86400000); since.setHours(0, 0, 0, 0);
   const { data } = await from('redemptions')
