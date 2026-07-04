@@ -35,9 +35,9 @@ BEGIN
 
   SELECT code INTO v_code FROM public.referral_codes WHERE user_id = auth.uid();
   IF v_code IS NULL THEN
-    -- generate a short, unique, unambiguous code
+    -- generate a short, unique code (md5 hex is always available in public)
     LOOP
-      v_code := upper(substring(translate(encode(gen_random_bytes(6), 'base64'), '+/=IO01l', 'XYZABC79') for 6));
+      v_code := upper(substring(md5(gen_random_uuid()::text) for 6));
       EXIT WHEN NOT EXISTS (SELECT 1 FROM public.referral_codes WHERE code = v_code);
     END LOOP;
     INSERT INTO public.referral_codes(user_id, code) VALUES (auth.uid(), v_code)
