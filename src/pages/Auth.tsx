@@ -238,6 +238,12 @@ const Auth = () => {
               {t('auth.continueGoogle')}
             </button>
 
+            <button
+              onClick={() => navigate('/demo')}
+              className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors pt-1"
+            >
+              {t('auth.seeSample')}
+            </button>
           </div>
         )}
 

@@ -73,8 +73,8 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories, faqs }:
             >
               Plan my trip free <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/explore" className="px-6 py-3.5 rounded-full surface-2 border border-border font-bold">
-              Browse places
+            <Link to="/demo" className="px-6 py-3.5 rounded-full surface-2 border border-border font-bold">
+              See a sample route
             </Link>
           </div>
         </motion.div>

@@ -63,7 +63,8 @@ export type AnalyticsEvent =
   | 'cache_miss'
   | 'client_error'
   | 'signup_completed'
-  | 'share_completed';
+  | 'share_completed'
+  | 'demo_signup_click';
 
 export const track = async (event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
   try {
