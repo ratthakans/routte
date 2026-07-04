@@ -44,6 +44,7 @@ const Privacy = lazy(() => import("./pages/legal/Privacy"));
 const Terms = lazy(() => import("./pages/legal/Terms"));
 const Demo = lazy(() => import("./pages/Demo"));
 const Passport = lazy(() => import("./pages/Passport"));
+const Communities = lazy(() => import("./pages/Communities"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -107,6 +108,7 @@ const ShellSwitch = () => {
           <Route path="/home" element={guard(<HomeGate />)} />
           <Route path="/profile" element={guard(<Profile />)} />
           <Route path="/passport" element={guard(<Passport />)} />
+          <Route path="/communities" element={guard(<Communities />)} />
           <Route path="/preferences" element={guard(<Preferences />)} />
           <Route path="/notifications" element={guard(<Notifications />)} />
           <Route path="/concierge" element={guard(<Concierge />)} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Loader2 } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
@@ -11,6 +11,7 @@ import {
   getTier, getBadges, getStamps, TIER_META,
   type Tier, type Badge, type Stamp,
 } from '@/lib/passport';
+import { getActivity, type ActivityItem } from '@/lib/community';
 
 const Passport = () => {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ const Passport = () => {
   const [count, setCount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
   const [waitlisted, setWaitlisted] = useState(false);
+  const [activity, setActivity] = useState<ActivityItem[]>([]);
 
   useEffect(() => {
     track('passport_opened');
@@ -37,11 +39,12 @@ const Passport = () => {
       try {
         const t = await getTier(user.id);
         setTier(t);
-        const [b, s] = await Promise.all([getBadges(user.id, t), getStamps(user.id)]);
+        const [b, s, a] = await Promise.all([getBadges(user.id, t), getStamps(user.id), getActivity(user.id)]);
         setBadges(b);
         setStamps(s.stamps);
         setSaved(s.savedTotal);
         setCount(s.count);
+        setActivity(a);
       } catch {
         // Passport backend not applied yet, or transient — show the shell.
       } finally {
@@ -147,6 +150,21 @@ const Passport = () => {
             )}
           </section>
 
+          {/* Communities entry */}
+          <button
+            onClick={() => navigate('/communities')}
+            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground">Communities</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Join to earn badges & unlock members-only perks.</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </button>
+
           {/* Stamps */}
           <section>
             <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
@@ -179,6 +197,29 @@ const Passport = () => {
               </div>
             )}
           </section>
+
+          {/* History / activity */}
+          {!loading && activity.length > 0 && (
+            <section>
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2 flex items-center gap-1.5">
+                <History className="w-3 h-3" /> History
+              </h2>
+              <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
+                {activity.slice(0, 8).map((a) => (
+                  <div key={a.id} className="flex items-center gap-3 p-3">
+                    <span className="text-lg leading-none">{a.icon}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-medium text-foreground truncate">{a.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{a.subtitle}</p>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground font-mono-data shrink-0">
+                      {new Date(a.at).toLocaleDateString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Upgrade teaser — free tier only */}
           {!loading && tier === 'free' && (
