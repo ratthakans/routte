@@ -222,19 +222,42 @@ Deno.serve(async (req) => {
     const noPlace = insertable.filter((r) => !(r.payload as any).place_id);
 
     for (let i = 0; i < withPlace.length; i += CHUNK) {
-      const batch = withPlace.slice(i, i + CHUNK).map((r) => ({ ...r.payload, created_by: user.id }));
+      const slice = withPlace.slice(i, i + CHUNK);
+      const batch = slice.map((r) => ({ ...r.payload, created_by: user.id }));
+      // Know which place_ids already exist so we can split inserted vs updated.
+      const placeIds = slice.map((r) => (r.payload as any).place_id);
+      const { data: existing } = await admin
+        .from('pois').select('place_id').in('place_id', placeIds);
+      const existSet = new Set((existing || []).map((e: any) => e.place_id));
+
       const { data, error } = await admin
         .from('pois')
         .upsert(batch as any, { onConflict: 'place_id', ignoreDuplicates: false })
-        .select('id');
+        .select('id, place_id');
       if (error) {
         errs.push({ row: 0, msg: `upsert batch failed: ${error.message}` });
       } else {
-        inserted += data?.length || 0;
+        const rowsRet = (data || []) as Array<{ id: string; place_id: string }>;
+        inserted += rowsRet.filter((row) => !existSet.has(row.place_id)).length;
+        updated += rowsRet.filter((row) => existSet.has(row.place_id)).length;
+        // Subscriptions apply here too — geocoded rows land in this branch.
+        const byPlace = new Map(rowsRet.map((row) => [row.place_id, row.id]));
+        const subs = slice
+          .filter((r) => r.tier && byPlace.has((r.payload as any).place_id))
+          .map((r) => ({
+            poi_id: byPlace.get((r.payload as any).place_id),
+            tier: r.tier,
+            expires_at: computeExpiry(r.tier),
+            created_by: user.id,
+          }));
+        if (subs.length > 0) {
+          await admin.from('poi_subscriptions').insert(subs as any);
+        }
       }
       await admin.from('poi_imports').update({
         processed: i + batch.length,
         inserted,
+        updated,
       }).eq('id', importId);
     }
 

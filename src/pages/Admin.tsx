@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2,
-  ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity,
+  ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity, Info,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -96,14 +96,30 @@ const sectionItems = [
   { id: 'users' as Section, label: 'Users', icon: Users },
 ];
 
+const isSection = (v: string | null): v is Section =>
+  v === 'overview' || v === 'pois' || v === 'users' || v === 'reviews';
+
 const Admin = () => {
   const navigate = useNavigate();
-  const [section, setSection] = useState<Section>('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [section, setSectionState] = useState<Section>(() => {
+    const tab = searchParams.get('tab');
+    return isSection(tab) ? tab : 'overview';
+  });
+  const setSection = (s: Section) => {
+    setSectionState(s);
+    setSearchParams({ tab: s }, { replace: true });
+  };
   const [authChecking, setAuthChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [selfId, setSelfId] = useState<string | null>(null);
   const [pois, setPois] = useState<POI[]>([]);
   const [users, setUsers] = useState<ProfileRow[]>([]);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [reviewsHasMore, setReviewsHasMore] = useState(false);
+  const [reviewsLoadingMore, setReviewsLoadingMore] = useState(false);
+  const [poiTierPreset, setPoiTierPreset] = useState<'expiring' | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +132,7 @@ const Admin = () => {
       });
       const admin = !!adminFlag;
       if (cancelled) return;
+      setSelfId(sessionRes.session.user.id);
       setIsAdmin(admin);
       setAuthChecking(false);
     };
@@ -139,17 +156,39 @@ const Admin = () => {
     const adminSet = new Set((roles || []).filter((r: any) => r.role === 'admin').map((r: any) => r.user_id));
     setUsers(((profiles as any) || []).map((p: any) => ({ ...p, is_admin: adminSet.has(p.user_id) })));
   };
+  const REVIEWS_PAGE = 200;
   const loadReviews = async () => {
     const { data, error } = await supabase
       .from('poi_reviews')
       .select('id, user_id, poi_name, city, rating, body, created_at')
       .order('created_at', { ascending: false })
-      .limit(200);
+      .range(0, REVIEWS_PAGE - 1);
     if (error) toast.error(error.message);
-    setReviews((data as any) || []);
+    const rows: ReviewRow[] = (data as any) || [];
+    setReviews(rows);
+    setReviewsHasMore(rows.length === REVIEWS_PAGE);
+  };
+  const loadMoreReviews = async () => {
+    setReviewsLoadingMore(true);
+    const from = reviews.length;
+    const { data, error } = await supabase
+      .from('poi_reviews')
+      .select('id, user_id, poi_name, city, rating, body, created_at')
+      .order('created_at', { ascending: false })
+      .range(from, from + REVIEWS_PAGE - 1);
+    setReviewsLoadingMore(false);
+    if (error) return toast.error(error.message);
+    const rows: ReviewRow[] = (data as any) || [];
+    setReviews((prev) => [...prev, ...rows]);
+    setReviewsHasMore(rows.length === REVIEWS_PAGE);
   };
 
-  useEffect(() => { if (isAdmin) { loadPois(); loadUsers(); loadReviews(); } }, [isAdmin]);
+  useEffect(() => {
+    if (isAdmin) {
+      setLoading(true);
+      Promise.all([loadPois(), loadUsers(), loadReviews()]).finally(() => setLoading(false));
+    }
+  }, [isAdmin]);
 
   if (authChecking) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-5 h-5 animate-spin text-accent" /></div>;
@@ -161,7 +200,7 @@ const Admin = () => {
         <h1 className="text-lg font-display font-bold text-foreground">Admin only</h1>
         <p className="text-sm text-muted-foreground max-w-xs">You need the admin role to manage POIs and users.</p>
         <div className="flex gap-2 mt-2">
-          <Button variant="outline" onClick={() => navigate('/home')}>Back home</Button>
+          <Button variant="outline" onClick={async () => { await supabase.auth.signOut(); navigate('/admin/login', { replace: true }); }}>Sign out</Button>
           <Button onClick={async () => { await supabase.auth.signOut(); navigate('/admin/login', { replace: true }); }}>Switch account</Button>
         </div>
       </div>
@@ -217,7 +256,7 @@ const Admin = () => {
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter className="border-t hairline p-3">
-            <Button variant="ghost" size="sm" className="justify-start gap-2" onClick={() => navigate('/home')}>
+            <Button variant="ghost" size="sm" className="justify-start gap-2" onClick={() => window.open('https://routte.to', '_blank')}>
               <ArrowLeft className="w-4 h-4" /> <span className="group-data-[collapsible=icon]:hidden">Back to app</span>
             </Button>
           </SidebarFooter>
@@ -232,17 +271,26 @@ const Admin = () => {
               <span className="font-medium capitalize">{section}</span>
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <a href="/home" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+              <button onClick={() => window.open('https://routte.to', '_blank')} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
                 Live app <ExternalLink className="w-3 h-3" />
-              </a>
+              </button>
             </div>
           </header>
 
           <main className="flex-1 overflow-y-auto p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
-            {section === 'overview' && <Overview pois={pois} users={users} reviews={reviews} subs={subs} onJump={setSection} />}
-            {section === 'pois' && <POIsView pois={pois} subs={subs} reload={loadPois} />}
-            {section === 'reviews' && <ReviewsView reviews={reviews} reload={loadReviews} />}
-            {section === 'users' && <UsersView users={users} reload={loadUsers} />}
+            {section === 'overview' && (
+              <Overview pois={pois} users={users} reviews={reviews} subs={subs}
+                onJump={(s, preset) => { if (preset) setPoiTierPreset(preset); setSection(s); }} />
+            )}
+            {section === 'pois' && (
+              <POIsView pois={pois} subs={subs} reload={loadPois} loading={loading}
+                tierPreset={poiTierPreset} onTierPresetApplied={() => setPoiTierPreset(null)} />
+            )}
+            {section === 'reviews' && (
+              <ReviewsView reviews={reviews} reload={loadReviews} loading={loading}
+                hasMore={reviewsHasMore} loadingMore={reviewsLoadingMore} onLoadMore={loadMoreReviews} />
+            )}
+            {section === 'users' && <UsersView users={users} reload={loadUsers} loading={loading} selfId={selfId} />}
           </main>
         </div>
       </div>
@@ -250,7 +298,7 @@ const Admin = () => {
   );
 };
 
-const Overview = ({ pois, users, reviews, subs, onJump }: { pois: POI[]; users: ProfileRow[]; reviews: ReviewRow[]; subs: SubRow[]; onJump: (s: Section) => void }) => {
+const Overview = ({ pois, users, reviews, subs, onJump }: { pois: POI[]; users: ProfileRow[]; reviews: ReviewRow[]; subs: SubRow[]; onJump: (s: Section, tierPreset?: 'expiring') => void }) => {
   const activeSubs = subs.filter((s) => new Date(s.expires_at) > new Date());
   const expiringSoon = activeSubs.filter((s) => daysUntil(s.expires_at) <= 7).length;
   const stats = [
@@ -268,7 +316,11 @@ const Overview = ({ pois, users, reviews, subs, onJump }: { pois: POI[]; users: 
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map((s) => (
-          <button key={s.label} onClick={() => onJump(s.label === 'Reviews' ? 'reviews' : s.label === 'Users' ? 'users' : 'pois')}
+          <button key={s.label}
+            onClick={() => {
+              if (s.label === 'Expiring ≤7d') return onJump('pois', 'expiring');
+              onJump(s.label === 'Reviews' ? 'reviews' : s.label === 'Users' ? 'users' : 'pois');
+            }}
             className="text-left surface-1 border hairline rounded-xl p-4 shadow-card hover:border-accent/40">
             <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{s.label}</p>
             <p className={`text-3xl font-display font-bold mt-1 ${s.accent ? 'text-accent' : ''}`}>{s.value}</p>
@@ -291,10 +343,22 @@ const EMPTY_FORM: Partial<POI> = {
   priority_score: 0, accessibility: false, verified: false, google_maps_url: '',
 };
 
-const POIsView = ({ pois, subs, reload }: { pois: POI[]; subs: SubRow[]; reload: () => void }) => {
+const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied }: {
+  pois: POI[]; subs: SubRow[]; reload: () => void; loading: boolean;
+  tierPreset: 'expiring' | null; onTierPresetApplied: () => void;
+}) => {
+  const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'public' | 'commercial'>('all');
   const [tierFilter, setTierFilter] = useState<'all' | 'subscribed' | 'expiring' | 'expired' | 'none'>('all');
+
+  useEffect(() => {
+    if (tierPreset) {
+      setTierFilter(tierPreset);
+      onTierPresetApplied();
+    }
+  }, [tierPreset]);
+
   const [sheetOpen, setSheetOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -495,7 +559,8 @@ const POIsView = ({ pois, subs, reload }: { pois: POI[]; subs: SubRow[]; reload:
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.length === 0 && (
+            {loading && <SkeletonRows colSpan={7} />}
+            {!loading && filtered.length === 0 && (
               <TableRow><TableCell colSpan={7} className="text-center text-xs text-muted-foreground py-12">No POIs match. Click <strong>New POI</strong> or <strong>Bulk upload</strong>.</TableCell></TableRow>
             )}
             {filtered.map((p) => {
@@ -533,8 +598,8 @@ const POIsView = ({ pois, subs, reload }: { pois: POI[]; subs: SubRow[]; reload:
                     </button>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" asChild title="Partner stats">
-                      <a href={`/admin/poi/${p.id}`}><BarChart3 className="w-4 h-4" /></a>
+                    <Button variant="ghost" size="icon" title="Partner stats" onClick={() => navigate(`/admin/poi/${p.id}`)}>
+                      <BarChart3 className="w-4 h-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Edit className="w-4 h-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => remove(p.id)} className="text-muted-foreground hover:text-destructive">
@@ -790,8 +855,23 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
   </div>
 );
 
+const SkeletonRows = ({ colSpan }: { colSpan: number }) => (
+  <>
+    {Array.from({ length: 5 }).map((_, i) => (
+      <TableRow key={i}>
+        <TableCell colSpan={colSpan}>
+          <div className="animate-pulse bg-card rounded h-6 w-full" />
+        </TableCell>
+      </TableRow>
+    ))}
+  </>
+);
+
 /* ---------- Reviews ---------- */
-const ReviewsView = ({ reviews, reload }: { reviews: ReviewRow[]; reload: () => void }) => {
+const ReviewsView = ({ reviews, reload, loading, hasMore, loadingMore, onLoadMore }: {
+  reviews: ReviewRow[]; reload: () => void; loading: boolean;
+  hasMore: boolean; loadingMore: boolean; onLoadMore: () => void;
+}) => {
   const remove = async (id: string) => {
     if (!confirm('Delete this review?')) return;
     const { error } = await supabase.from('poi_reviews').delete().eq('id', id);
@@ -817,7 +897,8 @@ const ReviewsView = ({ reviews, reload }: { reviews: ReviewRow[]; reload: () => 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {reviews.length === 0 && (
+            {loading && <SkeletonRows colSpan={5} />}
+            {!loading && reviews.length === 0 && (
               <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-12">No reviews yet.</TableCell></TableRow>
             )}
             {reviews.map((r) => (
@@ -836,14 +917,25 @@ const ReviewsView = ({ reviews, reload }: { reviews: ReviewRow[]; reload: () => 
           </TableBody>
         </Table>
       </div>
+      {hasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" onClick={onLoadMore} disabled={loadingMore} className="gap-2">
+            {loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {loadingMore ? 'Loading…' : 'Load more'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
 
 /* ---------- Users ---------- */
-const UsersView = ({ users, reload }: { users: ProfileRow[]; reload: () => void }) => {
+const UsersView = ({ users, reload, loading, selfId }: { users: ProfileRow[]; reload: () => void; loading: boolean; selfId: string | null }) => {
   const [q, setQ] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user'>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [details, setDetails] = useState<Record<string, any>>({});
+  const [detailLoadingId, setDetailLoadingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => users.filter((u) => {
     if (roleFilter === 'admin' && !u.is_admin) return false;
@@ -854,6 +946,8 @@ const UsersView = ({ users, reload }: { users: ProfileRow[]; reload: () => void 
 
   const toggle = async (r: ProfileRow) => {
     if (r.is_admin) {
+      if (selfId && r.user_id === selfId) return toast.error('You cannot revoke your own admin role');
+      if (!confirm(`Revoke admin from ${r.display_name || 'this user'}?`)) return;
       const { error } = await supabase.from('user_roles').delete().eq('user_id', r.user_id).eq('role', 'admin');
       if (error) return toast.error(error.message);
     } else {
@@ -861,6 +955,17 @@ const UsersView = ({ users, reload }: { users: ProfileRow[]; reload: () => void 
       if (error) return toast.error(error.message);
     }
     reload();
+  };
+
+  const toggleDetail = async (userId: string) => {
+    if (expandedId === userId) { setExpandedId(null); return; }
+    setExpandedId(userId);
+    if (details[userId] !== undefined) return;
+    setDetailLoadingId(userId);
+    const { data, error } = await (supabase.rpc as any)('admin_user_detail', { _user_id: userId });
+    setDetailLoadingId(null);
+    if (error) return toast.error(error.message);
+    setDetails((prev) => ({ ...prev, [userId]: Array.isArray(data) ? data[0] ?? null : data }));
   };
 
   return (
@@ -896,24 +1001,56 @@ const UsersView = ({ users, reload }: { users: ProfileRow[]; reload: () => void 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.length === 0 && (
+            {loading && <SkeletonRows colSpan={4} />}
+            {!loading && filtered.length === 0 && (
               <TableRow><TableCell colSpan={4} className="text-center text-xs text-muted-foreground py-12">No users match.</TableCell></TableRow>
             )}
-            {filtered.map((u) => (
-              <TableRow key={u.user_id}>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Avatar className="w-7 h-7"><AvatarFallback className="text-[10px]">{(u.display_name || 'U').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
-                    <span className="text-sm font-medium">{u.display_name || 'Unnamed'}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="font-mono-data text-[10px] text-muted-foreground">{u.user_id.slice(0, 8)}…</TableCell>
-                <TableCell>{u.is_admin ? <Badge>Admin</Badge> : <Badge variant="secondary">User</Badge>}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="sm" onClick={() => toggle(u)}>{u.is_admin ? 'Revoke admin' : 'Make admin'}</Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {filtered.map((u) => {
+              const d = details[u.user_id];
+              return (
+                <Fragment key={u.user_id}>
+                  <TableRow className="cursor-pointer" onClick={() => toggleDetail(u.user_id)}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Avatar className="w-7 h-7"><AvatarFallback className="text-[10px]">{(u.display_name || 'U').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+                        <span className="text-sm font-medium">{u.display_name || 'Unnamed'}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono-data text-[10px] text-muted-foreground">{u.user_id.slice(0, 8)}…</TableCell>
+                    <TableCell>{u.is_admin ? <Badge>Admin</Badge> : <Badge variant="secondary">User</Badge>}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" title="User activity" onClick={(e) => { e.stopPropagation(); toggleDetail(u.user_id); }}>
+                        <Info className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); toggle(u); }}>{u.is_admin ? 'Revoke admin' : 'Make admin'}</Button>
+                    </TableCell>
+                  </TableRow>
+                  {expandedId === u.user_id && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={4} className="bg-secondary/30 py-3">
+                        {detailLoadingId === u.user_id ? (
+                          <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading activity…
+                          </span>
+                        ) : d ? (
+                          <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
+                            <span className="text-muted-foreground">Routes saved: <span className="text-foreground font-medium">{d.routes_saved ?? 0}</span></span>
+                            <span className="text-muted-foreground">Reviews: <span className="text-foreground font-medium">{d.reviews ?? 0}</span></span>
+                            <span className="text-muted-foreground">Picks: <span className="text-foreground font-medium">{d.picks ?? 0}</span></span>
+                            <span className="text-muted-foreground">Wishlist: <span className="text-foreground font-medium">{d.wishlist ?? 0}</span></span>
+                            <span className="text-muted-foreground">Events 30d: <span className="text-foreground font-medium">{d.events_30d ?? 0}</span></span>
+                            <span className="text-muted-foreground">Last event: <span className="text-foreground font-medium">{d.last_event_at ? new Date(d.last_event_at).toLocaleDateString() : '—'}</span></span>
+                            <span className="text-muted-foreground">Recent cities: <span className="text-foreground font-medium">{Array.isArray(d.recent_cities) && d.recent_cities.length ? d.recent_cities.join(', ') : '—'}</span></span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">No activity data.</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       </div>

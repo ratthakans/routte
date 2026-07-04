@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import ReviewsBlock from '@/components/ReviewsBlock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { logPoiInteraction } from '@/lib/interactions';
 
 interface StopModalProps {
   stop: RouteStop;
@@ -18,6 +19,9 @@ interface StopModalProps {
 
 const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: StopModalProps) => {
   useEscapeKey(true, onClose);
+
+  // Popularity signal: opening a stop's details counts as a view.
+  useEffect(() => { logPoiInteraction(stop, 'viewed'); }, [stop.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const crowdColor = stop.crowdLevel === 'Quiet' ? 'crowd-quiet' : stop.crowdLevel === 'Moderate' ? 'crowd-moderate' : 'crowd-busy';
   const [candidates, setCandidates] = useState<RouteStop[]>([]);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
@@ -46,16 +50,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
 
   const handleAffiliate = async () => {
     if (!affiliate) return;
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from('poi_interactions').insert({
-          user_id: user.id,
-          poi_id: stop.id,
-          action: 'affiliate_click',
-        });
-      }
-    } catch {}
+    logPoiInteraction(stop, 'affiliate_click');
     window.open(affiliate.url, '_blank', 'noopener,sponsored');
   };
 

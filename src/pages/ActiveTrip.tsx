@@ -11,6 +11,7 @@ import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { navigateTo } from '@/lib/openMaps';
 import { ensureNotifPermission, notifyNextStop } from '@/lib/tripNotify';
+import { logPoiInteraction } from '@/lib/interactions';
 import SwapStopSheet from '@/components/SwapStopSheet';
 
 type StopEvent = {
@@ -134,6 +135,7 @@ const ActiveTrip = () => {
     setVisited(prev => new Set(prev).add(currentIndex));
     const events = recordStop(true);
     track('stop_completed', { stop_id: current?.id, route_id: route.id });
+    if (current) logPoiInteraction(current, 'visited', route.city);
     if (isLast) {
       navigate('/end-trip', { state: buildEndState(events, 1, 0) });
     } else {
@@ -146,6 +148,7 @@ const ActiveTrip = () => {
     setSkipped(prev => new Set(prev).add(currentIndex));
     const events = recordStop(false, 'user_skipped');
     track('stop_skipped', { stop_id: current?.id, route_id: route.id });
+    if (current) logPoiInteraction(current, 'skipped', route.city);
     if (isLast) {
       navigate('/end-trip', { state: buildEndState(events, 0, 1) });
     } else {

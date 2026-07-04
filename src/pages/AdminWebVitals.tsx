@@ -44,6 +44,7 @@ export default function AdminWebVitals() {
         .from('web_vitals')
         .select('metric_name, metric_value')
         .gte('created_at', since)
+        .order('created_at', { ascending: false })
         .limit(10000);
       if (cancelled) return;
       if (error || !data) { setRows([]); setLoading(false); return; }

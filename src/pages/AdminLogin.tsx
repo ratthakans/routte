@@ -30,9 +30,8 @@ const AdminLogin = () => {
     if (!username || !password) return;
     setLoading(true);
     try {
-      // Sign out any existing user session first to avoid mixed state
-      await supabase.auth.signOut();
-
+      // No pre-signOut: a successful sign-in replaces the session anyway, and
+      // a typo'd password shouldn't cost the admin their current session.
       const { data, error } = await supabase.auth.signInWithPassword({
         email: username.trim().toLowerCase(),
         password,

@@ -2,7 +2,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Users, Route as RouteIcon, MapPin, Star, Bookmark, Activity, TrendingUp, Heart,
+  RotateCw, ExternalLink,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts';
@@ -15,9 +17,9 @@ const GRID = 'hsl(0 0% 100% / 0.06)';
 const AXIS = 'hsl(0 0% 100% / 0.4)';
 
 type Overview = {
-  total_pois: number; active_pois: number; total_users: number; new_users_7d: number;
-  total_reviews: number; saved_routes: number; routes_30d: number; routes_7d: number;
-  active_users_30d: number; trips_completed_30d: number;
+  window_days: number; total_pois: number; active_pois: number; total_users: number;
+  new_users_7d: number; total_reviews: number; saved_routes: number; routes: number;
+  routes_7d: number; active_users: number; trips_completed: number;
 };
 type PopularPoi = { name: string; city: string; category: string; appearances: number; avg_rating: number | null; visits: number };
 type DailyRow = { day: string; routes: number };
@@ -69,13 +71,24 @@ const AdminAnalytics = () => {
   const [funnel, setFunnel] = useState<Funnel | null>(null);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [vibes, setVibes] = useState<VibeRow[]>([]);
+  const [authError, setAuthError] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setAuthError(false);
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      setAuthError(true);
+      setLoading(false);
+      return;
+    }
+
     // New admin RPCs aren't in the generated Supabase types yet — cast to call them.
     const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
-    const [ov, pop, dy, ct, fn, ev, vb] = await Promise.all([
-      rpc('admin_overview'),
+    const results = await Promise.all([
+      rpc('admin_overview', { _days: days }),
       rpc('admin_popular_pois', { _limit: 25 }),
       rpc('admin_routes_daily', { _days: days }),
       rpc('admin_top_cities', { _days: days, _limit: 8 }),
@@ -83,13 +96,32 @@ const AdminAnalytics = () => {
       rpc('admin_event_counts', { _days: days }),
       rpc('admin_vibe_perf'),
     ]);
-    setOverview(ov.data as Overview);
-    setPopular((pop.data as PopularPoi[]) || []);
-    setDaily((dy.data as DailyRow[]) || []);
-    setCities((ct.data as CityRow[]) || []);
-    setFunnel(fn.data as Funnel);
-    setEvents((ev.data as EventRow[]) || []);
-    setVibes((vb.data as VibeRow[]) || []);
+    const [ov, pop, dy, ct, fn, ev, vb] = results;
+
+    const errors = results
+      .map((r: { error?: { message?: string } | null }) => r.error)
+      .filter((e): e is { message?: string } => Boolean(e));
+    const isAuthError = errors.some((e) =>
+      /jwt|expired|admin only/i.test(String(e.message ?? e)));
+    if (isAuthError) {
+      setAuthError(true);
+      setLoading(false);
+      return;
+    }
+
+    if (!ov.error) setOverview(ov.data as Overview);
+    if (!pop.error) setPopular((pop.data as PopularPoi[]) || []);
+    if (!dy.error) setDaily((dy.data as DailyRow[]) || []);
+    if (!ct.error) setCities((ct.data as CityRow[]) || []);
+    if (!fn.error) setFunnel(fn.data as Funnel);
+    if (!ev.error) setEvents((ev.data as EventRow[]) || []);
+    if (!vb.error) setVibes((vb.data as VibeRow[]) || []);
+
+    if (errors.length > 0) {
+      toast.error(`Failed to load some analytics: ${String(errors[0].message ?? 'unknown error')}`);
+    } else {
+      setLastUpdated(new Date());
+    }
     setLoading(false);
   }, [days]);
 
@@ -116,25 +148,42 @@ const AdminAnalytics = () => {
               <p className="text-xs text-muted-foreground">User behavior & popular places</p>
             </div>
           </div>
-          <div className="flex gap-1 rounded-lg border border-border/60 p-0.5">
-            {[7, 30, 90].map((d) => (
-              <button key={d} onClick={() => setDays(d)}
-                className={`px-3 py-1 text-xs rounded-md transition-colors ${days === d ? 'bg-accent text-accent-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
-                {d}d
-              </button>
-            ))}
+          <div className="flex items-center gap-2">
+            {lastUpdated && (
+              <span className="text-[10px] text-muted-foreground tabular-nums">
+                Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+            <Button variant="ghost" size="icon" onClick={() => load()} disabled={loading} aria-label="Refresh">
+              <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+            <div className="flex gap-1 rounded-lg border border-border/60 p-0.5">
+              {[7, 30, 90].map((d) => (
+                <button key={d} onClick={() => setDays(d)}
+                  className={`px-3 py-1 text-xs rounded-md transition-colors ${days === d ? 'bg-accent text-accent-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
+                  {d}d
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
         {loading && <div className="text-center text-muted-foreground py-20 text-sm">Loading…</div>}
 
-        {!loading && (
+        {!loading && authError && (
+          <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
+            <p className="text-sm text-muted-foreground">Session expired or unauthorized</p>
+            <Button onClick={() => navigate('/admin/login')}>Log in again</Button>
+          </div>
+        )}
+
+        {!loading && !authError && (
           <div className="space-y-5">
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-              <Kpi icon={Users} label="Active users" value={overview?.active_users_30d ?? 0} sub="last 30d" />
-              <Kpi icon={RouteIcon} label="Routes" value={overview?.routes_30d ?? 0} sub={`${overview?.routes_7d ?? 0} this week`} />
-              <Kpi icon={Activity} label="Trips" value={overview?.trips_completed_30d ?? 0} sub="stops done 30d" />
+              <Kpi icon={Users} label="Active users" value={overview?.active_users ?? 0} sub={`last ${days}d`} />
+              <Kpi icon={RouteIcon} label="Routes" value={overview?.routes ?? 0} sub={`${overview?.routes_7d ?? 0} this week`} />
+              <Kpi icon={Activity} label="Trips" value={overview?.trips_completed ?? 0} sub={`stops done ${days}d`} />
               <Kpi icon={Users} label="Users" value={overview?.total_users ?? 0} sub={`+${overview?.new_users_7d ?? 0} this week`} />
               <Kpi icon={Bookmark} label="Saved routes" value={overview?.saved_routes ?? 0} />
               <Kpi icon={Star} label="Reviews" value={overview?.total_reviews ?? 0} />
@@ -187,10 +236,15 @@ const AdminAnalytics = () => {
                     </thead>
                     <tbody>
                       {popular.map((p, i) => (
-                        <tr key={`${p.name}-${i}`} className="border-b border-border/30 last:border-0">
+                        <tr key={`${p.name}-${i}`}
+                          onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name} ${p.city}`)}`, '_blank', 'noopener,noreferrer')}
+                          className="group border-b border-border/30 last:border-0 cursor-pointer hover:bg-white/5 transition-colors">
                           <td className="py-2 pr-2 text-muted-foreground tabular-nums">{i + 1}</td>
                           <td className="py-2 pr-2">
-                            <div className="font-medium text-foreground truncate max-w-[200px]">{p.name}</div>
+                            <div className="flex items-center gap-1.5 max-w-[200px]">
+                              <span className="font-medium text-foreground truncate">{p.name}</span>
+                              <ExternalLink className="w-3 h-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
                             <div className="text-[11px] text-muted-foreground">{p.category}</div>
                           </td>
                           <td className="py-2 pr-2 text-muted-foreground hidden sm:table-cell">{p.city.split(',')[0]}</td>

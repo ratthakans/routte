@@ -7,6 +7,7 @@ import {
 } from '@/lib/dbSync';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
+import { logPoiInteraction } from '@/lib/interactions';
 
 export type TransportMode = 'walk' | 'motorbike' | 'car';
 export type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
@@ -281,6 +282,7 @@ export const useRouteStore = create<RouteStore>()(
         if (uid) (exists ? dbRemoveFromBucket(uid, 'picks', poi.id) : dbAddToBucket(uid, 'picks', poi.id));
         haptic('light');
         track(exists ? 'pick_removed' : 'pick_added', { poi_id: poi.id, name: poi.name });
+        if (!exists) logPoiInteraction(poi as any, 'picked', (poi as any).city || get().lastLocation);
       },
       clearPicks: () => {
         const uid = get().userId;
@@ -300,7 +302,10 @@ export const useRouteStore = create<RouteStore>()(
         }));
         if (uid) (exists ? dbRemoveFromBucket(uid, 'wishlist', poi.id) : dbAddToBucket(uid, 'wishlist', poi.id));
         haptic('light');
-        if (!exists) track('wishlist_added', { poi_id: poi.id, name: poi.name });
+        if (!exists) {
+          track('wishlist_added', { poi_id: poi.id, name: poi.name });
+          logPoiInteraction(poi as any, 'wishlisted', (poi as any).city || get().lastLocation);
+        }
       },
       isWishlisted: (id) => get().wishlist.some((p) => p.id === id),
 
