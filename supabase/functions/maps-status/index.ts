@@ -1,5 +1,6 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { gmapsFetch } from '../_shared/google-maps.ts';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
 
 type Check = {
   name: string;
@@ -12,6 +13,11 @@ type Check = {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  // Public health check that fires paid Google calls — keep it metered.
+  // Clients cache the result for 5 min (sessionStorage), so 6/min/IP is ample.
+  const rl = await checkRateLimit(req, { name: 'maps-status', ipMax: 6, windowSec: 60 });
+  if (!rl.ok && rl.response) return rl.response;
 
   if (!Deno.env.get('GOOGLE_MAPS_API_KEY')) {
     return new Response(JSON.stringify({

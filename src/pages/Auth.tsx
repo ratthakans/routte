@@ -241,8 +241,8 @@ const Auth = () => {
 
         <p className="text-center text-[11px] text-muted-foreground/70 leading-relaxed px-4">
           {t('auth.terms')}{' '}
-          <span className="underline underline-offset-2 text-muted-foreground">{t('auth.termsLink')}</span> {t('auth.and')}{' '}
-          <span className="underline underline-offset-2 text-muted-foreground">{t('auth.privacy')}</span>.
+          <button type="button" onClick={() => navigate('/terms')} className="underline underline-offset-2 text-muted-foreground hover:text-foreground">{t('auth.termsLink')}</button> {t('auth.and')}{' '}
+          <button type="button" onClick={() => navigate('/privacy')} className="underline underline-offset-2 text-muted-foreground hover:text-foreground">{t('auth.privacy')}</button>.
         </p>
 
       </motion.div>

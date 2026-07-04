@@ -78,6 +78,13 @@ export const useGps = (active: boolean = true): GpsState => {
           }));
         },
         (err) => {
+          // PERMISSION_DENIED is terminal — retrying forever just shows an
+          // endless "Reconnecting…" spinner. Surface a clear error instead so
+          // the UI can tell the user to enable location in Settings.
+          if (err.code === 1) {
+            setState((s) => ({ ...s, error: 'Location permission denied', status: 'error' }));
+            return;
+          }
           setState((s) => ({ ...s, error: err.message, status: 'reconnecting' }));
           // Exponential backoff retry: 1s, 2s, 4s, max 8s
           const delay = Math.min(8000, 1000 * Math.pow(2, reconnectAttempt.current));

@@ -105,7 +105,7 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
 
       {/* Footer */}
       <div className="absolute bottom-5 left-6 right-6 flex items-center justify-between text-[10px] text-white/60">
-        <span>routte.app</span>
+        <span>routte.to</span>
         <span className="font-mono">#routtebuilt</span>
       </div>
     </div>

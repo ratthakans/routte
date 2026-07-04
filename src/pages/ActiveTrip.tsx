@@ -200,6 +200,13 @@ const ActiveTrip = () => {
         <div className="h-1 bg-secondary">
           <motion.div className="h-full bg-accent" initial={{ width: '0%' }} animate={{ width: `${((currentIndex) / stops.length) * 100}%` }} transition={{ duration: 0.5 }} />
         </div>
+        {gps.status === 'error' && (
+          <div className="px-5 py-2 bg-destructive/10 border-b border-destructive/20 text-center">
+            <p className="text-[11px] text-destructive">
+              Location is off — enable it in Settings to see live distances. The trip still works without it.
+            </p>
+          </div>
+        )}
       </header>
 
       <div className="w-full max-w-2xl mx-auto flex items-center justify-center gap-2 px-5 py-4">

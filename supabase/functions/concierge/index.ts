@@ -4,6 +4,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { aiChat } from '../_shared/anthropic.ts';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
 
 const SYSTEM = `You are ROUTTE's AI travel concierge. ROUTTE plans story-driven day trips around Thailand.
 Help the traveler discover places, refine their day, and answer travel questions (food, culture, timing, transport, neighborhoods).
@@ -20,6 +21,10 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Unauthorized' }, 401);
 
+    // Every message is a paid Claude call — cap per-user and per-IP volume.
+    const rl = await checkRateLimit(req, { name: 'concierge', userMax: 10, ipMax: 20, windowSec: 60 });
+    if (!rl.ok && rl.response) return rl.response;
+
     const url = Deno.env.get('SUPABASE_URL')!;
     const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: authHeader } },
@@ -28,21 +33,24 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Unauthorized' }, 401);
 
     const body = await req.json();
-    const message = (body?.message ?? '').toString().trim();
+    // Cap input length — long pastes multiply Claude token cost.
+    const message = (body?.message ?? '').toString().trim().slice(0, 2000);
     if (!message) return json({ error: 'message required' }, 400);
 
     // Service-role client for history read/write (bypasses RLS; scoped by user.id).
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
+    // Latest 20 messages (not oldest!), re-sorted chronologically for Claude.
     const { data: hist } = await admin
       .from('concierge_messages')
       .select('role, content')
       .eq('user_id', user.id)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(20);
 
     const messages = [
       ...((hist || [])
+        .reverse()
         .filter((m: any) => m.role === 'user' || m.role === 'assistant')
         .map((m: any) => ({ role: m.role as 'user' | 'assistant', content: m.content as string }))),
       { role: 'user' as const, content: message },

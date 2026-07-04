@@ -3,6 +3,7 @@
 // blocked by referrer restrictions.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { gmapsFetch } from '../_shared/google-maps.ts';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
 
 async function sha1(s: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s));
@@ -65,6 +66,11 @@ Deno.serve(async (req) => {
         },
       });
     }
+
+    // Rate limit AFTER the 304 short-circuit (cached clients are free) but
+    // BEFORE the paid Google fetch — this endpoint is public (loaded via <img>).
+    const rl = await checkRateLimit(req, { name: 'place-photo', ipMax: 120, windowSec: 60 });
+    if (!rl.ok && rl.response) return rl.response;
 
     const res = await gmapsFetch(
       `/places/v1/${photoPath}/media?maxWidthPx=${w}&skipHttpRedirect=false`,

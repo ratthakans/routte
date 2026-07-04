@@ -288,7 +288,8 @@ Deno.serve(async (req) => {
   const t0 = Date.now();
 
   // Rate limit: 30 req/min/user, 60 req/min/IP
-  const rl = await checkRateLimit(req, { name: 'generate-route', userMax: 30, ipMax: 60, windowSec: 60 });
+  // Most expensive endpoint (Claude + several Google calls per run) — keep tight.
+  const rl = await checkRateLimit(req, { name: 'generate-route', userMax: 6, ipMax: 12, windowSec: 60 });
   if (!rl.ok && rl.response) return rl.response;
 
   try {

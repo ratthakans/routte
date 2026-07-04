@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Coffee, Utensils, Camera, Moon, Cloud, Sun, CloudRain, Wind, ArrowUpRight, Sparkles, Mountain } from 'lucide-react';
+import { Coffee, Utensils, Camera, Moon, Cloud, Sun, ArrowUpRight, Sparkles, Mountain, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useRouteStore, autoDaypart } from '@/stores/useRouteStore';
 import { useSuggestVibes, type Vibe } from '@/hooks/useSuggestVibes';
@@ -49,24 +49,9 @@ const hashStr = (s: string) => {
   return Math.abs(h);
 };
 
-const getWeather = () => {
-  const h = new Date().getHours();
-  const day = new Date().getDate();
-  const seed = (h + day) % 4;
-  const opts = [
-    { icon: Sun, label: 'Sunny', temp: 32, tip: 'Hydrate' },
-    { icon: Cloud, label: 'Cloudy', temp: 28, tip: 'Long walks' },
-    { icon: CloudRain, label: 'Light rain', temp: 26, tip: 'Indoor picks' },
-    { icon: Wind, label: 'Breezy', temp: 29, tip: 'Viewpoints' },
-  ];
-  return opts[seed];
-};
-
 const SmartSuggestions = () => {
   const navigate = useNavigate();
   const { setInterests, setMood, lastLocation, transport, interests, mood } = useRouteStore();
-  const weather = getWeather();
-  const WIcon = weather.icon;
   const currentDaypart = autoDaypart();
   const cityName = (lastLocation || '').split(',')[0] || 'Lampang';
 
@@ -101,9 +86,9 @@ const SmartSuggestions = () => {
           AI picks · for you{data?.fallback === false ? ' · live' : ''}
         </p>
         <div className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
-          <WIcon className="w-3 h-3 text-accent" />
-          <span className="font-bold text-foreground">{weather.temp}°</span>
-          <span>· {weather.tip}</span>
+          <Clock className="w-3 h-3 text-accent" />
+          <span className="font-bold text-foreground capitalize">{currentDaypart}</span>
+          <span>· {cityName}</span>
         </div>
       </div>
 
