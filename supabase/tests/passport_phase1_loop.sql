@@ -32,8 +32,12 @@ BEGIN
     ('00000000-0000-0000-0000-000000000000', v_member,   'authenticated','authenticated','member@test.local',   now(), now()),
     ('00000000-0000-0000-0000-000000000000', v_merchant, 'authenticated','authenticated','merchant@test.local', now(), now());
 
-  INSERT INTO public.profiles (user_id, display_name) VALUES (v_member, 'Mai');
-  INSERT INTO public.user_subscriptions (user_id, tier, status) VALUES (v_member, 'nomad', 'active');
+  -- profiles/subscriptions may be auto-created by triggers on the auth.users
+  -- insert, so upsert rather than insert.
+  INSERT INTO public.profiles (user_id, display_name) VALUES (v_member, 'Mai')
+    ON CONFLICT (user_id) DO UPDATE SET display_name = 'Mai';
+  INSERT INTO public.user_subscriptions (user_id, tier, status) VALUES (v_member, 'nomad', 'active')
+    ON CONFLICT (user_id) DO UPDATE SET tier = 'nomad', status = 'active';
 
   -- POI owned by the merchant (this is the whole "merchant identity")
   INSERT INTO public.pois (id, name, type, city, lat, lng, is_active, claimed_by, verified)

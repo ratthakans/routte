@@ -41,6 +41,39 @@ export type Database = {
         }
         Relationships: []
       }
+      badges: {
+        Row: {
+          community_id: string | null
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          source: string
+          status: string
+          tier: string | null
+        }
+        Insert: {
+          community_id?: string | null
+          created_at?: string
+          icon?: string
+          id?: string
+          name: string
+          source: string
+          status?: string
+          tier?: string | null
+        }
+        Update: {
+          community_id?: string | null
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          source?: string
+          status?: string
+          tier?: string | null
+        }
+        Relationships: []
+      }
       concierge_messages: {
         Row: {
           content: string
@@ -67,6 +100,105 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      deal_badge_overrides: {
+        Row: {
+          badge_id: string
+          deal_id: string
+          value: Json
+        }
+        Insert: {
+          badge_id: string
+          deal_id: string
+          value: Json
+        }
+        Update: {
+          badge_id?: string
+          deal_id?: string
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_badge_overrides_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_badge_overrides_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          admin_note: string | null
+          base_value: Json
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          limit_per_day: number
+          poi_id: string
+          required_badges: string[]
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          admin_note?: string | null
+          base_value: Json
+          created_at?: string
+          created_by: string
+          id?: string
+          kind: string
+          limit_per_day?: number
+          poi_id: string
+          required_badges?: string[]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          base_value?: Json
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          limit_per_day?: number
+          poi_id?: string
+          required_badges?: string[]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "poi_quality"
+            referencedColumns: ["poi_id"]
+          },
+          {
+            foreignKeyName: "deals_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "pois"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       discover_cache: {
         Row: {
@@ -605,6 +737,94 @@ export type Database = {
         }
         Relationships: []
       }
+      redemption_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      redemptions: {
+        Row: {
+          amount: number | null
+          badge_id: string | null
+          client_key: string | null
+          confirmed_at: string | null
+          created_at: string
+          deal_id: string | null
+          id: string
+          poi_id: string
+          status: string
+          user_id: string | null
+          value_desc: string | null
+        }
+        Insert: {
+          amount?: number | null
+          badge_id?: string | null
+          client_key?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          deal_id?: string | null
+          id?: string
+          poi_id: string
+          status: string
+          user_id?: string | null
+          value_desc?: string | null
+        }
+        Update: {
+          amount?: number | null
+          badge_id?: string | null
+          client_key?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          deal_id?: string | null
+          id?: string
+          poi_id?: string
+          status?: string
+          user_id?: string | null
+          value_desc?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "redemptions_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "redemptions_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "poi_quality"
+            referencedColumns: ["poi_id"]
+          },
+          {
+            foreignKeyName: "redemptions_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "pois"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       route_cache: {
         Row: {
           cache_key: string
@@ -763,6 +983,38 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_id: string
+          created_at: string
+          expires_at: string | null
+          issued_via: string | null
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          created_at?: string
+          expires_at?: string | null
+          issued_via?: string | null
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          created_at?: string
+          expires_at?: string | null
+          issued_via?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -1005,6 +1257,52 @@ export type Database = {
       }
     }
     Functions: {
+      admin_event_counts: {
+        Args: { _days?: number }
+        Returns: {
+          count: number
+          event: string
+        }[]
+      }
+      admin_funnel: { Args: { _days?: number }; Returns: Json }
+      admin_overview: { Args: { _days?: number }; Returns: Json }
+      admin_popular_pois: {
+        Args: { _limit?: number }
+        Returns: {
+          appearances: number
+          avg_rating: number
+          category: string
+          city: string
+          name: string
+          visits: number
+        }[]
+      }
+      admin_redemption_anomalies: { Args: { _hours?: number }; Returns: Json }
+      admin_redemption_overview: { Args: { _days?: number }; Returns: Json }
+      admin_routes_daily: {
+        Args: { _days?: number }
+        Returns: {
+          day: string
+          routes: number
+        }[]
+      }
+      admin_top_cities: {
+        Args: { _days?: number; _limit?: number }
+        Returns: {
+          city: string
+          routes: number
+        }[]
+      }
+      admin_user_detail: { Args: { _user_id: string }; Returns: Json }
+      admin_vibe_perf: {
+        Args: never
+        Returns: {
+          ctr: number
+          impressions: number
+          taps: number
+          vibe_type: string
+        }[]
+      }
       approve_poi_claim: {
         Args: { _claim_id: string; _note?: string }
         Returns: Json
@@ -1019,6 +1317,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      confirm_redemption: {
+        Args: { p_amount?: number; p_redemption_id: string }
+        Returns: Json
+      }
       consume_rate_limit: {
         Args: { _key: string; _max: number; _window_seconds: number }
         Returns: {
@@ -1027,6 +1329,9 @@ export type Database = {
           reset_at: string
         }[]
       }
+      deal_value_desc: { Args: { v: Json }; Returns: string }
+      deal_value_rank: { Args: { v: Json }; Returns: number }
+      effective_badges: { Args: { _user_id: string }; Returns: string[] }
       get_city_trends: {
         Args: { _city: string; _limit?: number }
         Returns: {
@@ -1081,12 +1386,35 @@ export type Database = {
         Args: { _cache_key: string }
         Returns: undefined
       }
+      issue_redemption_token: { Args: never; Returns: Json }
+      record_manual_redemption: {
+        Args: {
+          p_amount?: number
+          p_client_key: string
+          p_deal_id: string
+          p_poi_id: string
+        }
+        Returns: Json
+      }
+      redemption_saved: {
+        Args: { amount: number; value_desc: string }
+        Returns: number
+      }
       refresh_city_poi_trends: { Args: never; Returns: undefined }
       refresh_poi_quality: { Args: never; Returns: undefined }
       reject_poi_claim: {
         Args: { _claim_id: string; _note?: string }
         Returns: Json
       }
+      review_deal: {
+        Args: { p_action: string; p_deal_id: string; p_reason?: string }
+        Returns: Json
+      }
+      verify_redemption: {
+        Args: { p_poi_id: string; p_token: string }
+        Returns: Json
+      }
+      void_stale_redemptions: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "admin" | "user"
