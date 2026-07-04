@@ -13,6 +13,7 @@ import {
 } from '@/lib/passport';
 import { getActivity, type ActivityItem } from '@/lib/community';
 import { getMyReferral, referralUrl, type Referral } from '@/lib/referral';
+import { getMyBase, type MyBase } from '@/lib/presence';
 import { shareContent } from '@/lib/share';
 
 const Passport = () => {
@@ -28,6 +29,7 @@ const Passport = () => {
   const [waitlisted, setWaitlisted] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [referral, setReferral] = useState<Referral | null>(null);
+  const [base, setBase] = useState<MyBase | null>(null);
 
   useEffect(() => {
     track('passport_opened');
@@ -42,8 +44,8 @@ const Passport = () => {
       try {
         const t = await getTier(user.id);
         setTier(t);
-        const [b, s, a, r] = await Promise.all([
-          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(),
+        const [b, s, a, r, bm] = await Promise.all([
+          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getMyBase(user.id),
         ]);
         setBadges(b);
         setStamps(s.stamps);
@@ -51,6 +53,7 @@ const Passport = () => {
         setCount(s.count);
         setActivity(a);
         setReferral(r);
+        setBase(bm);
       } catch {
         // Passport backend not applied yet, or transient — show the shell.
       } finally {
@@ -130,6 +133,25 @@ const Passport = () => {
               </button>
             </div>
           </motion.div>
+
+          {/* Base Mode */}
+          <button
+            onClick={() => navigate('/base')}
+            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground">
+                {base ? `Basing in ${base.city}` : 'Set your base'}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {base ? 'See who else is here & tune your perks.' : 'Tell Routte where you’re staying.'}
+              </p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </button>
 
           {/* Stats */}
           <div className="grid grid-cols-2 gap-3">
