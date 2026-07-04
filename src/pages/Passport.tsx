@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
@@ -12,6 +12,8 @@ import {
   type Tier, type Badge, type Stamp,
 } from '@/lib/passport';
 import { getActivity, type ActivityItem } from '@/lib/community';
+import { getMyReferral, referralUrl, type Referral } from '@/lib/referral';
+import { shareContent } from '@/lib/share';
 
 const Passport = () => {
   const navigate = useNavigate();
@@ -25,6 +27,7 @@ const Passport = () => {
   const [qrOpen, setQrOpen] = useState(false);
   const [waitlisted, setWaitlisted] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [referral, setReferral] = useState<Referral | null>(null);
 
   useEffect(() => {
     track('passport_opened');
@@ -39,12 +42,15 @@ const Passport = () => {
       try {
         const t = await getTier(user.id);
         setTier(t);
-        const [b, s, a] = await Promise.all([getBadges(user.id, t), getStamps(user.id), getActivity(user.id)]);
+        const [b, s, a, r] = await Promise.all([
+          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(),
+        ]);
         setBadges(b);
         setStamps(s.stamps);
         setSaved(s.savedTotal);
         setCount(s.count);
         setActivity(a);
+        setReferral(r);
       } catch {
         // Passport backend not applied yet, or transient — show the shell.
       } finally {
@@ -59,6 +65,18 @@ const Passport = () => {
     haptic('medium');
     track('passport_qr_shown', { tier });
     setQrOpen(true);
+  };
+
+  const invite = async () => {
+    if (!referral) return;
+    haptic('light');
+    track('referral_shared', { code: referral.code });
+    const ok = await shareContent({
+      title: 'Join me on Routte',
+      text: `Trips with a story + nomad perks. Use my invite code ${referral.code}`,
+      url: referralUrl(referral.code),
+    });
+    if (ok) toast.success('Invite ready to share');
   };
 
   return (
@@ -179,6 +197,27 @@ const Passport = () => {
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
           </button>
+
+          {/* Invite friends */}
+          {referral && (
+            <div className="rounded-2xl border border-border surface-2 p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
+                  <Gift className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-display font-bold text-foreground">Invite friends</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Code <span className="font-mono-data text-accent tracking-wider">{referral.code}</span>
+                    {referral.count > 0 && <> · {referral.count} joined</>}
+                  </p>
+                </div>
+                <button onClick={invite} className="shrink-0 px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center gap-1.5">
+                  <Share2 className="w-3.5 h-3.5" /> Share
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Stamps */}
           <section>

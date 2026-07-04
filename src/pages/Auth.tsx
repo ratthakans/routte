@@ -8,6 +8,7 @@ import { authRedirectUrl, isNative } from '@/lib/nativeAuth';
 import { Browser } from '@capacitor/browser';
 import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
+import { captureRef, redeemStoredRef } from '@/lib/referral';
 import heroLogin from '@/assets/hero-login.webp';
 
 const Auth = () => {
@@ -22,6 +23,7 @@ const Auth = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    captureRef(window.location.search);
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       if (session) navigate('/home', { replace: true });
     });
@@ -50,6 +52,7 @@ const Auth = () => {
         });
         if (error) throw error;
         track('signup_completed', { method: 'email' });
+        redeemStoredRef();
         toast.success(t('auth.accountCreated'));
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
