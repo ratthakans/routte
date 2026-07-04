@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
@@ -161,6 +161,21 @@ const Passport = () => {
             <div className="flex-1 min-w-0">
               <p className="text-sm font-display font-bold text-foreground">Communities</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">Join to earn badges & unlock members-only perks.</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </button>
+
+          {/* Meetups entry */}
+          <button
+            onClick={() => navigate('/events')}
+            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
+              <CalendarDays className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground">Meetups</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Nomad meetups & events near you — some badge-only.</p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
           </button>

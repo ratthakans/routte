@@ -68,7 +68,8 @@ export type AnalyticsEvent =
   | 'passport_opened'
   | 'passport_qr_shown'
   | 'passport_upgrade_interest'
-  | 'community_joined';
+  | 'community_joined'
+  | 'event_rsvp';
 
 export const track = async (event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
   try {
