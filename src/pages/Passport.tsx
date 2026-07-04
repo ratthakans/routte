@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
@@ -21,6 +22,7 @@ const Passport = () => {
   const [saved, setSaved] = useState(0);
   const [count, setCount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
+  const [waitlisted, setWaitlisted] = useState(false);
 
   useEffect(() => {
     track('passport_opened');
@@ -190,10 +192,17 @@ const Passport = () => {
                 A limited Founding cohort gets VIP perks for life.
               </p>
               <button
-                onClick={() => { track('passport_upgrade_interest', { from: tier }); haptic('light'); }}
-                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform"
+                onClick={() => {
+                  if (waitlisted) return;
+                  track('passport_upgrade_interest', { from: tier });
+                  haptic('light');
+                  setWaitlisted(true);
+                  toast.success("You're on the Founding Nomad list — we'll be in touch.");
+                }}
+                disabled={waitlisted}
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform disabled:opacity-70"
               >
-                Join the waitlist
+                {waitlisted ? "You're on the list ✓" : 'Join the waitlist'}
               </button>
             </section>
           )}
