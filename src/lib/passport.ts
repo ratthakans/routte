@@ -1,0 +1,94 @@
+// ROUTTE Passport — client data layer (Phase 1 / W2).
+// The passport tables + RPCs land in migration 20260705000000_passport_phase1.sql,
+// which isn't in the generated Supabase types yet, so we go through thin `as any`
+// casts here (same approach as AdminAnalytics). One place to retype once the
+// schema is regenerated.
+import { supabase } from '@/integrations/supabase/client';
+
+const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
+const from = (table: string) => (supabase.from as any)(table);
+
+export type Tier = 'free' | 'nomad' | 'vip';
+
+export const TIER_META: Record<Tier, { name: string; icon: string; blurb: string; price?: string }> = {
+  free: { name: 'Free Passport', icon: '🟢', blurb: 'Just visiting' },
+  nomad: { name: 'Nomad Passport', icon: '🟠', blurb: 'Living here', price: '฿249/mo' },
+  vip: { name: 'VIP Passport', icon: '👑', blurb: 'Belongs everywhere', price: '฿690/mo' },
+};
+
+export interface Badge { id: string; name: string; icon: string; source: string }
+
+export interface Stamp {
+  id: string;
+  value_desc: string | null;
+  amount: number | null;
+  status: string;
+  created_at: string;
+  venue: string;
+  city: string | null;
+}
+
+export interface TokenResult { token: string; expiresAt: number }
+
+/** Best-effort savings estimate from a redemption's text value + recorded bill. */
+export function estimateSaved(valueDesc: string | null, amount: number | null): number {
+  if (!amount || amount <= 0) return 0;
+  const pct = valueDesc?.match(/(\d+(?:\.\d+)?)\s*%/);
+  if (pct) return Math.round(amount * (parseFloat(pct[1]) / 100));
+  // freebie: the recorded amount is taken as the value of the free item
+  if (valueDesc && /free/i.test(valueDesc)) return Math.round(amount);
+  return 0;
+}
+
+export async function getTier(userId: string): Promise<Tier> {
+  const { data } = await from('user_subscriptions')
+    .select('tier,status').eq('user_id', userId).maybeSingle();
+  if (data?.status === 'active' && (data.tier === 'nomad' || data.tier === 'vip')) return data.tier;
+  return 'free';
+}
+
+export async function getBadges(userId: string, tier: Tier): Promise<Badge[]> {
+  const out: Badge[] = [];
+  const { data: tierB } = await from('badges')
+    .select('id,name,icon,source').eq('source', 'tier').eq('tier', tier).maybeSingle();
+  if (tierB) out.push(tierB as Badge);
+
+  const { data: ub } = await from('user_badges')
+    .select('expires_at, badges(id,name,icon,source)').eq('user_id', userId);
+  (ub || []).forEach((r: any) => {
+    if (r.badges && (!r.expires_at || new Date(r.expires_at) > new Date())) out.push(r.badges);
+  });
+  return out;
+}
+
+export async function getStamps(userId: string): Promise<{ stamps: Stamp[]; savedTotal: number; count: number }> {
+  const { data } = await from('redemptions')
+    .select('id,value_desc,amount,status,created_at,pois(name,city)')
+    .eq('user_id', userId)
+    .in('status', ['confirmed', 'verified'])
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  const rows = (data || []) as any[];
+  const stamps: Stamp[] = rows.map((r) => ({
+    id: r.id,
+    value_desc: r.value_desc,
+    amount: r.amount,
+    status: r.status,
+    created_at: r.created_at,
+    venue: r.pois?.name ?? 'A venue',
+    city: r.pois?.city ?? null,
+  }));
+  const savedTotal = rows
+    .filter((r) => r.status === 'confirmed')
+    .reduce((s, r) => s + estimateSaved(r.value_desc, r.amount), 0);
+
+  return { stamps, savedTotal, count: stamps.length };
+}
+
+export async function issueToken(): Promise<TokenResult | { error: string }> {
+  const { data, error } = await rpc('issue_redemption_token');
+  if (error) return { error: error.message };
+  if (!data?.ok) return { error: data?.reason || 'failed' };
+  return { token: data.token as string, expiresAt: new Date(data.expires_at).getTime() };
+}

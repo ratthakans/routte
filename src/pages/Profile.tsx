@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
-  Flame, Sun, BookOpen, Heart, MapPin, Trash2, Bookmark, Star, Bell,
+  Flame, Sun, BookOpen, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
 } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -148,6 +148,21 @@ const Profile = () => {
           </motion.div>
 
         )}
+
+        {/* Passport entry */}
+        <button
+          onClick={() => navigate('/passport')}
+          className="w-full rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent p-4 flex items-center gap-3 hover:border-accent/50 transition-colors text-left"
+        >
+          <div className="w-11 h-11 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
+            <QrCode className="w-5 h-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-display font-bold text-foreground">Routte Passport</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Your badges, stamps & perks — show it to redeem.</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+        </button>
 
         {/* Inline interests editor */}
         <section>

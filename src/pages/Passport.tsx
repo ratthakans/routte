@@ -1,0 +1,208 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Loader2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { track } from '@/lib/analytics';
+import { haptic } from '@/lib/haptic';
+import PassportQR from '@/components/PassportQR';
+import {
+  getTier, getBadges, getStamps, TIER_META,
+  type Tier, type Badge, type Stamp,
+} from '@/lib/passport';
+
+const Passport = () => {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState('Member');
+  const [tier, setTier] = useState<Tier>('free');
+  const [badges, setBadges] = useState<Badge[]>([]);
+  const [stamps, setStamps] = useState<Stamp[]>([]);
+  const [saved, setSaved] = useState(0);
+  const [count, setCount] = useState(0);
+  const [qrOpen, setQrOpen] = useState(false);
+
+  useEffect(() => {
+    track('passport_opened');
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { navigate('/auth'); return; }
+
+      const { data: prof } = await supabase
+        .from('profiles').select('display_name').eq('user_id', user.id).maybeSingle();
+      setName(prof?.display_name || user.email?.split('@')[0] || 'Member');
+
+      try {
+        const t = await getTier(user.id);
+        setTier(t);
+        const [b, s] = await Promise.all([getBadges(user.id, t), getStamps(user.id)]);
+        setBadges(b);
+        setStamps(s.stamps);
+        setSaved(s.savedTotal);
+        setCount(s.count);
+      } catch {
+        // Passport backend not applied yet, or transient — show the shell.
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [navigate]);
+
+  const meta = TIER_META[tier];
+
+  const openQr = () => {
+    haptic('medium');
+    track('passport_qr_shown', { tier });
+    setQrOpen(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-28 md:pb-10">
+      <div className="w-full max-w-2xl mx-auto md:px-8">
+        {/* Header */}
+        <header className="flex items-center gap-3 px-5 pt-4">
+          <button
+            onClick={() => navigate(-1)}
+            className="w-9 h-9 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Back"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <span className="text-lg font-logo text-foreground">ROUTTE</span>
+            <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+              <span className="text-accent font-medium">Passport</span>
+            </p>
+          </div>
+        </header>
+
+        <div className="px-5 pt-4 space-y-5">
+          {/* Passport card */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+            className="relative rounded-3xl overflow-hidden border border-border shadow-elevated"
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-accent/25 via-background to-background" />
+            <div className="absolute inset-0 noise opacity-60" />
+            <div className="relative p-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">Routte Passport</p>
+                  <h1 className="text-2xl font-display font-bold text-foreground mt-2 flex items-center gap-2">
+                    <span className="text-3xl">{meta.icon}</span> {meta.name}
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-0.5 italic">“{meta.blurb}”</p>
+                </div>
+              </div>
+
+              <p className="text-base font-display font-semibold text-foreground mt-5">{name}</p>
+
+              {/* Show passport CTA */}
+              <button
+                onClick={openQr}
+                className="mt-4 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm shadow-lg shadow-accent/25 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+              >
+                <QrCode className="w-5 h-5" /> Show my passport
+              </button>
+            </div>
+          </motion.div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl surface-2 border border-border p-4">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">
+                <Ticket className="w-3 h-3" /> Perks redeemed
+              </div>
+              <p className="text-2xl font-display font-bold text-foreground mt-1 tabular-nums">{count}</p>
+            </div>
+            <div className="rounded-2xl surface-2 border border-border p-4">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">
+                <TrendingUp className="w-3 h-3" /> Saved (est.)
+              </div>
+              <p className="text-2xl font-display font-bold text-accent mt-1 tabular-nums">฿{saved.toLocaleString()}</p>
+            </div>
+          </div>
+
+          {/* Badges */}
+          <section>
+            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
+              Your badges
+            </h2>
+            {loading ? (
+              <div className="h-9 rounded-full bg-secondary/40 animate-pulse w-40" />
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {badges.map((b) => (
+                  <span key={b.id} className="inline-flex items-center gap-2 px-3 h-9 rounded-full border border-border surface-2 text-[13px] font-semibold text-foreground">
+                    <span className="text-base">{b.icon}</span> {b.name}
+                  </span>
+                ))}
+                {badges.length === 0 && (
+                  <span className="text-xs text-muted-foreground">Your tier badge will appear here.</span>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Stamps */}
+          <section>
+            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
+              Passport stamps
+            </h2>
+            {loading ? (
+              <div className="space-y-2">
+                {[0, 1].map((i) => <div key={i} className="h-14 rounded-2xl bg-secondary/40 animate-pulse" />)}
+              </div>
+            ) : stamps.length === 0 ? (
+              <div className="text-center py-8 rounded-2xl border border-dashed border-border">
+                <p className="text-xs text-muted-foreground">No stamps yet. Redeem a perk at a partner venue to start your collection.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {stamps.map((s) => (
+                  <div key={s.id} className="rounded-2xl border border-border bg-card p-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-display font-semibold text-foreground truncate">{s.venue}</p>
+                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+                        {s.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{s.city}</span>}
+                        <span>{new Date(s.created_at).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold whitespace-nowrap">
+                      {s.value_desc || 'perk'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Upgrade teaser — free tier only */}
+          {!loading && tier === 'free' && (
+            <section className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
+                <Sparkles className="w-3 h-3" /> Founding Nomad
+              </div>
+              <h3 className="text-base font-display font-bold text-foreground mt-2">Unlock the full perk network</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Nomad Passport ({TIER_META.nomad.price}) — unlimited routes, work-spot layer, and every partner perk.
+                A limited Founding cohort gets VIP perks for life.
+              </p>
+              <button
+                onClick={() => { track('passport_upgrade_interest', { from: tier }); haptic('light'); }}
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform"
+              >
+                Join the waitlist
+              </button>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={name} />
+    </div>
+  );
+};
+
+export default Passport;

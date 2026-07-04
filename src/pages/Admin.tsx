@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2,
-  ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity, Info,
+  ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity, Info, Tag,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -243,6 +243,18 @@ const Admin = () => {
                     <SidebarMenuButton onClick={() => navigate('/admin/claims')}>
                       <Inbox className="w-4 h-4" />
                       <span>Claims</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton onClick={() => navigate('/admin/deals')}>
+                      <Tag className="w-4 h-4" />
+                      <span>Perks &amp; Deals</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton onClick={() => navigate('/admin/redemptions')}>
+                      <BarChart3 className="w-4 h-4" />
+                      <span>Redemptions</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>

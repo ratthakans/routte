@@ -64,7 +64,10 @@ export type AnalyticsEvent =
   | 'client_error'
   | 'signup_completed'
   | 'share_completed'
-  | 'demo_signup_click';
+  | 'demo_signup_click'
+  | 'passport_opened'
+  | 'passport_qr_shown'
+  | 'passport_upgrade_interest';
 
 export const track = async (event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
   try {

@@ -16,6 +16,8 @@ const Admin = lazy(() => import("@/pages/Admin"));
 const AdminLogin = lazy(() => import("@/pages/AdminLogin"));
 const AdminPoiStats = lazy(() => import("@/pages/AdminPoiStats"));
 const AdminClaims = lazy(() => import("@/pages/AdminClaims"));
+const AdminDeals = lazy(() => import("@/pages/AdminDeals"));
+const AdminRedemptions = lazy(() => import("@/pages/AdminRedemptions"));
 const AdminWebVitals = lazy(() => import("@/pages/AdminWebVitals"));
 const AdminAnalytics = lazy(() => import("@/pages/AdminAnalytics"));
 
@@ -44,6 +46,8 @@ const AdminApp = () => (
               <Route path="/admin" element={<Protected><Admin /></Protected>} />
               <Route path="/admin/poi/:id" element={<Protected><AdminPoiStats /></Protected>} />
               <Route path="/admin/claims" element={<Protected><AdminClaims /></Protected>} />
+              <Route path="/admin/deals" element={<Protected><AdminDeals /></Protected>} />
+              <Route path="/admin/redemptions" element={<Protected><AdminRedemptions /></Protected>} />
               <Route path="/admin/web-vitals" element={<Protected><AdminWebVitals /></Protected>} />
               <Route path="/admin/analytics" element={<Protected><AdminAnalytics /></Protected>} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
