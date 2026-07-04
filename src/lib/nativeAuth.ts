@@ -44,17 +44,10 @@ export async function completeSessionFromUrl(url: string): Promise<string | null
   // routte://home/sub  -> host="home", pathname="/sub"  -> "/home/sub"
   const route = `/${parsed.host}${parsed.pathname}`.replace(/\/+$/, '') || '/home';
 
-  // Implicit flow: tokens arrive in the URL fragment.
-  const hash = parsed.hash.startsWith('#') ? parsed.hash.slice(1) : parsed.hash;
-  const hashParams = new URLSearchParams(hash);
-  const access_token = hashParams.get('access_token');
-  const refresh_token = hashParams.get('refresh_token');
-  if (access_token && refresh_token) {
-    await supabase.auth.setSession({ access_token, refresh_token });
-    return route;
-  }
-
-  // PKCE flow: an authorization code arrives in the query string.
+  // PKCE only: an authorization code in the query string, exchanged against
+  // the locally-stored verifier. We deliberately do NOT accept raw tokens in
+  // the fragment — any app could craft routte://home#access_token=... and
+  // silently sign the victim into an attacker's session.
   const code = parsed.searchParams.get('code');
   if (code) {
     await supabase.auth.exchangeCodeForSession(code);

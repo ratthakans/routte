@@ -325,7 +325,7 @@ const RouteView = () => {
 
 
       {/* Floating primary CTA — mobile/tablet only (lg+ uses inline above) */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-20 px-5 pt-3 pb-5 md:pb-8 bg-gradient-to-t from-background via-background/95 to-transparent md:left-60">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-20 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:pb-8 bg-gradient-to-t from-background via-background/95 to-transparent md:left-60">
         <div className="max-w-3xl md:max-w-4xl mx-auto">
           <button
             onClick={() => { setCurrentRoute(currentRoute); navigate('/active-trip'); }}

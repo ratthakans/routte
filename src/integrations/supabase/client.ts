@@ -13,5 +13,8 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
+    // PKCE: auth redirects carry a one-time ?code= bound to a local verifier,
+    // never raw tokens — prevents session fixation via crafted deep links.
+    flowType: 'pkce',
   }
 });

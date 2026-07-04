@@ -40,7 +40,8 @@ export type AnalyticsEvent =
   | 'filter_applied'
   | 'feedback_submitted'
   | 'cache_hit'
-  | 'cache_miss';
+  | 'cache_miss'
+  | 'client_error';
 
 export const track = async (event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
   try {

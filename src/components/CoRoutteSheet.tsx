@@ -114,7 +114,7 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
 
   const handleShare = async () => {
     if (!activeCode) return;
-    const text = `Join my ROUTTE: ${activeCode}`;
+    const text = `Join my ROUTTE — code ${activeCode}. Get the app at https://routte.to`;
     const ok = await shareContent({ title: 'Co-Routte', text });
     if (ok) {
       // shared via OS sheet (or copied to clipboard as fallback)

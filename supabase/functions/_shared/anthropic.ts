@@ -46,32 +46,55 @@ export async function aiJson(opts: {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('ANTHROPIC_API_KEY missing');
 
-  const res = await fetch(ANTHROPIC_URL, {
-    method: 'POST',
-    headers: {
-      'x-api-key': key,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: model(),
-      max_tokens: opts.maxTokens ?? 8000,
-      system: `${opts.system}\n\nReturn ONLY raw JSON — no markdown, no code fences, no commentary.`,
-      messages: [{ role: 'user', content: opts.user }],
-    }),
-  });
+  // One retry, but only for transient failures (timeout / overload / parse
+  // slip). Hard 4xx errors (bad key, bad request) fail immediately.
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(ANTHROPIC_URL, {
+        method: 'POST',
+        headers: {
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: model(),
+          max_tokens: opts.maxTokens ?? 8000,
+          system: `${opts.system}\n\nReturn ONLY raw JSON — no markdown, no code fences, no commentary.`,
+          messages: [{ role: 'user', content: opts.user }],
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
 
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`Anthropic ${res.status}: ${txt}`);
+      if (!res.ok) {
+        const txt = await res.text();
+        const retryable = res.status === 429 || res.status >= 500;
+        if (!retryable) throw new Error(`Anthropic ${res.status}: ${txt}`);
+        throw new RetryableError(`Anthropic ${res.status}: ${txt.slice(0, 200)}`);
+      }
+
+      const data = await res.json();
+      const text = Array.isArray(data?.content)
+        ? data.content.map((b: any) => b?.text || '').join('')
+        : '';
+      try {
+        return extractJson(text);
+      } catch {
+        throw new RetryableError('AI returned malformed JSON');
+      }
+    } catch (e) {
+      lastErr = e;
+      const transient = e instanceof RetryableError ||
+        (e instanceof DOMException && e.name === 'TimeoutError');
+      if (!transient || attempt === 2) throw e;
+      console.warn(`[aiJson] attempt ${attempt} failed (${(e as Error).message}) — retrying`);
+    }
   }
-
-  const data = await res.json();
-  const text = Array.isArray(data?.content)
-    ? data.content.map((b: any) => b?.text || '').join('')
-    : '';
-  return extractJson(text);
+  throw lastErr;
 }
+
+class RetryableError extends Error {}
 
 /** Multi-turn chat → plain text reply (for the concierge). */
 export async function aiChat(opts: {
@@ -95,6 +118,7 @@ export async function aiChat(opts: {
       system: opts.system,
       messages: opts.messages,
     }),
+    signal: AbortSignal.timeout(45_000),
   });
 
   if (!res.ok) {

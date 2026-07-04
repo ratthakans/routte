@@ -27,20 +27,23 @@ const Generating = () => {
   const [progress, setProgress] = useState(5);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [slowHint, setSlowHint] = useState(false);
   const ran = useRef(false);
+
+  const picks: any[] = Array.isArray(state.picks) ? state.picks : [];
+  const activePhases = picks.length > 0
+    ? ['Reading your picks…', 'Sequencing the day…', 'Adding hidden gems…', 'Optimizing route…']
+    : phases;
 
   const run = useCallback(async () => {
     setError(null);
     setPhase(0);
     setProgress(5);
+    setSlowHint(false);
 
-    const picks: any[] = Array.isArray(state.picks) ? state.picks : [];
-    const customPhases = picks.length > 0
-      ? ['Reading your picks…', 'Sequencing the day…', 'Adding hidden gems…', 'Optimizing route…']
-      : phases;
-
-    const phaseTimer = setInterval(() => setPhase((p) => Math.min(p + 1, customPhases.length - 1)), 1200);
+    const phaseTimer = setInterval(() => setPhase((p) => Math.min(p + 1, activePhases.length - 1)), 1200);
     const progTimer = setInterval(() => setProgress((p) => Math.min(p + 2, 92)), 200);
+    const slowTimer = setTimeout(() => setSlowHint(true), 15_000);
 
     try {
       const pickedPoiIds = (pickedPOIs || [])
@@ -65,8 +68,11 @@ const Generating = () => {
             discovery: storeState.discovery,
           },
         },
-        timeoutMs: 35_000,
-        retries: 1,
+        // An Opus route generation can legitimately take 40-60s. A short client
+        // timeout + retry doubles server cost while still failing — wait longer,
+        // don't retry automatically (the error screen has a manual Try Again).
+        timeoutMs: 75_000,
+        retries: 0,
       });
 
       if (!data || !data.stops || data.stops.length === 0) throw new Error('No route returned');
@@ -96,7 +102,9 @@ const Generating = () => {
     } finally {
       clearInterval(phaseTimer);
       clearInterval(progTimer);
+      clearTimeout(slowTimer);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, setCurrentRoute, clearPicks, state.location, state.transport, state.interests, state.mood, state.daypart, state.picks]);
 
   useEffect(() => {
@@ -147,8 +155,19 @@ const Generating = () => {
             <motion.div className="h-full bg-accent rounded-full" style={{ width: `${progress}%` }} transition={{ duration: 0.2 }} />
           </div>
           <motion.p key={phase} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-xs text-muted-foreground">
-            {phases[phase]}
+            {activePhases[phase]}
           </motion.p>
+          {slowHint && (
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[11px] text-muted-foreground/70">
+              Taking a little longer than usual — crafting a good story…
+            </motion.p>
+          )}
+          <button
+            onClick={() => navigate('/home', { replace: true })}
+            className="mt-2 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            Cancel
+          </button>
         </div>
       </div>
     </div>

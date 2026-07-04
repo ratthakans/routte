@@ -115,7 +115,11 @@ const EndTrip = () => {
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: route.name, text: `Just lived ${route.name} on ROUTTE` });
+        await navigator.share({
+          files: [file],
+          title: route.name,
+          text: `Just lived ${route.name} on ROUTTE — plan yours at https://routte.to`,
+        });
         return;
       } catch {/* user cancelled */}
     }

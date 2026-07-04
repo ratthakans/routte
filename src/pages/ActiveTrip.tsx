@@ -153,7 +153,15 @@ const ActiveTrip = () => {
     }
   };
 
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const handleEndTrip = () => {
+    // Two-tap confirm — a single mis-tap shouldn't end the whole trip.
+    if (!confirmEnd) {
+      setConfirmEnd(true);
+      haptic('medium');
+      setTimeout(() => setConfirmEnd(false), 3000);
+      return;
+    }
     navigate('/end-trip', { state: buildEndState(stopEvents, 0, 0) });
   };
 
@@ -192,9 +200,13 @@ const ActiveTrip = () => {
             })()}
           </div>
           <button onClick={handleEndTrip}
-            className="px-3 py-1.5 rounded-full border border-destructive/50 text-destructive text-[10px] font-bold uppercase tracking-wider hover:bg-destructive/10 transition-colors">
+            className={`px-3 py-1.5 rounded-full border text-[10px] font-bold uppercase tracking-wider transition-colors ${
+              confirmEnd
+                ? 'bg-destructive text-destructive-foreground border-destructive'
+                : 'border-destructive/50 text-destructive hover:bg-destructive/10'
+            }`}>
             <Flag className="w-3 h-3 inline mr-1" />
-            End Trip
+            {confirmEnd ? 'Tap to confirm' : 'End Trip'}
           </button>
         </div>
         <div className="h-1 bg-secondary">
@@ -307,7 +319,7 @@ const ActiveTrip = () => {
         transport={transport}
       />
 
-      <div className="sticky bottom-0 px-5 py-5 bg-background/90 backdrop-blur-xl border-t border-border/50">
+      <div className="sticky bottom-0 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-background/90 backdrop-blur-xl border-t border-border/50">
         <div className="w-full max-w-2xl mx-auto flex gap-3">
           <button onClick={handleSkip} className="flex-1 h-14 rounded-2xl border-2 border-border text-foreground font-semibold text-sm hover:bg-secondary transition-colors duration-200 flex items-center justify-center gap-2">
             <SkipForward className="w-5 h-5" />Skip

@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { MapPin, Sparkles, Trophy } from 'lucide-react';
+import { MapPin, Sparkles } from 'lucide-react';
 import type { GeneratedRoute } from '@/data/mockData';
 import { stopImage } from '@/lib/stopVisual';
 
@@ -10,8 +10,9 @@ interface Props {
 }
 
 const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, durationLabel }, ref) => {
-  const hero = route.stops[0];
-  const winRate = Math.min(100, Math.round((visitedCount / Math.max(1, route.stops.length)) * 100));
+  // The story's hero moment leads the card — fall back to the first stop.
+  const heroIndex = Math.max(0, route.stops.findIndex((s) => s.routeCategory === 'hero'));
+  const hero = route.stops[heroIndex];
   const avatars = route.stops.slice(0, 5);
 
   // Decorative SVG polyline derived from stop count
@@ -72,7 +73,7 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
           </svg>
           <div className="absolute inset-0 flex items-center justify-around px-3">
             {avatars.map((s, i) => (
-              <div key={s.id} className="relative w-10 h-10 rounded-full overflow-hidden border-2" style={{ borderColor: i === 0 ? '#f97316' : 'rgba(255,255,255,0.4)' }}>
+              <div key={s.id} className="relative w-10 h-10 rounded-full overflow-hidden border-2" style={{ borderColor: i === heroIndex ? '#f97316' : 'rgba(255,255,255,0.4)' }}>
                 <img src={stopImage(s)} alt="" className="w-full h-full object-cover"  loading="lazy" decoding="async" />
               </div>
             ))}
@@ -85,16 +86,17 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
         </div>
       </div>
 
-      {/* Win Rate badge */}
-      <div className="relative px-6 mt-4 flex items-center gap-2">
-        <div className="flex-1 inline-flex items-center gap-2 px-3 py-2 rounded-xl" style={{ background: 'linear-gradient(90deg, rgba(249,115,22,0.25), rgba(249,115,22,0.05))', border: '1px solid rgba(249,115,22,0.4)' }}>
-          <Trophy className="w-4 h-4" style={{ color: '#fdba74' }} />
-          <div>
-            <p className="text-[9px] uppercase tracking-wider text-white/60 font-mono">Win Rate</p>
-            <p className="text-sm font-extrabold" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{winRate}%</p>
+      {/* The moment — the story's signature line, given real ceremony */}
+      {route.momentOfDay && (
+        <div className="relative px-6 mt-4">
+          <div className="px-4 py-3 rounded-xl" style={{ background: 'linear-gradient(90deg, rgba(249,115,22,0.18), rgba(249,115,22,0.04))', border: '1px solid rgba(249,115,22,0.35)' }}>
+            <p className="text-[9px] uppercase tracking-[0.2em] font-mono" style={{ color: '#fdba74' }}>The Moment</p>
+            <p className="mt-1 text-[13px] leading-snug italic text-white/90" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+              “{route.momentOfDay}”
+            </p>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Stats grid */}
       <div className="absolute bottom-16 left-6 right-6 grid grid-cols-3 gap-2">

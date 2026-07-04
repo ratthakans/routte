@@ -37,10 +37,26 @@ const tryRecover = (msg: string) => {
   sessionStorage.setItem(STAMP_KEY, String(Date.now()));
   window.location.reload();
 };
-window.addEventListener('error', (e) => tryRecover(e.message || ''));
+// Lightweight error telemetry → analytics_events (client_error). Capped per
+// session so a render loop can't flood the table.
+let errorReports = 0;
+const reportError = (msg: string, source?: string) => {
+  if (errorReports >= 5 || !msg || isChunkErr(msg)) return; // chunk errors self-heal via reload
+  errorReports += 1;
+  import('./lib/analytics')
+    .then(({ track }) => track('client_error', { message: msg.slice(0, 500), source, path: window.location.pathname }))
+    .catch(() => {});
+};
+
+window.addEventListener('error', (e) => {
+  tryRecover(e.message || '');
+  reportError(e.message || '', e.filename);
+});
 window.addEventListener('unhandledrejection', (e) => {
   const reason: any = e.reason;
-  tryRecover(reason?.message || String(reason || ''));
+  const msg = reason?.message || String(reason || '');
+  tryRecover(msg);
+  reportError(msg, 'unhandledrejection');
 });
 
 createRoot(document.getElementById("root")!).render(

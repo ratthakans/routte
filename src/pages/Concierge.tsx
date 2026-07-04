@@ -1,20 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Send, Sparkles, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { haptic } from '@/lib/haptic';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
-const SUGGESTIONS = [
-  'คาเฟ่บรรยากาศดีในเชียงใหม่',
-  'ที่เที่ยวเย็นๆ ในกรุงเทพ',
-  'ของกินเด็ดลำปาง',
-  'วางแผนเที่ยว 1 วันสายอาร์ต',
-];
-
 const Concierge = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const SUGGESTIONS = [t('concierge.s1'), t('concierge.s2'), t('concierge.s3'), t('concierge.s4')];
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -46,11 +42,11 @@ const Concierge = () => {
     try {
       const { data, error } = await supabase.functions.invoke('concierge', { body: { message: msg } });
       if (error) throw error;
-      const reply = (data as any)?.reply || 'ขออภัย ตอบไม่ได้ตอนนี้ ลองใหม่อีกครั้งนะคะ';
+      const reply = (data as any)?.reply || t('concierge.errorReply');
       setMessages((m) => [...m, { role: 'assistant', content: reply }]);
       haptic('light');
     } catch {
-      setMessages((m) => [...m, { role: 'assistant', content: 'มีปัญหาในการเชื่อมต่อ ลองอีกครั้งนะคะ' }]);
+      setMessages((m) => [...m, { role: 'assistant', content: t('concierge.errorConnect') }]);
     } finally {
       setSending(false);
     }
@@ -60,7 +56,10 @@ const Concierge = () => {
     <div className="flex flex-col h-dvh bg-background text-foreground">
       {/* Header */}
       <header className="flex items-center gap-3 px-4 py-3 border-b border-border/60 shrink-0">
-        <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
+        <button
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))}
+          className="p-2 -ml-2 text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
@@ -68,8 +67,8 @@ const Concierge = () => {
             <Sparkles className="w-4 h-4 text-accent-foreground" />
           </div>
           <div>
-            <div className="text-sm font-display font-bold leading-tight">Routte AI</div>
-            <div className="text-[10px] text-muted-foreground">Your travel concierge</div>
+            <div className="text-sm font-display font-bold leading-tight">{t('concierge.title')}</div>
+            <div className="text-[10px] text-muted-foreground">{t('concierge.subtitle')}</div>
           </div>
         </div>
       </header>
@@ -82,8 +81,8 @@ const Concierge = () => {
               <Sparkles className="w-7 h-7 text-accent-foreground" />
             </div>
             <div>
-              <h2 className="text-lg font-display font-bold">ถามอะไรก็ได้เกี่ยวกับทริป</h2>
-              <p className="text-sm text-muted-foreground mt-1">แนะนำที่เที่ยว ที่กิน วางแผนวันให้คุณ</p>
+              <h2 className="text-lg font-display font-bold">{t('concierge.emptyTitle')}</h2>
+              <p className="text-sm text-muted-foreground mt-1">{t('concierge.emptySub')}</p>
             </div>
             <div className="flex flex-wrap justify-center gap-2 max-w-sm mt-2">
               {SUGGESTIONS.map((s) => (
@@ -124,7 +123,7 @@ const Concierge = () => {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="พิมพ์คำถาม…"
+            placeholder={t('concierge.placeholder')}
             className="flex-1 h-11 rounded-2xl border border-border/60 bg-card/40 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           <button type="submit" disabled={!input.trim() || sending}

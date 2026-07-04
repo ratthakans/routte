@@ -167,5 +167,18 @@
       "motorbike": "Bike",
       "car": "Car"
     }
+  },
+  "concierge": {
+    "title": "ORIONS AI",
+    "subtitle": "Your travel concierge",
+    "emptyTitle": "Ask anything about your trip",
+    "emptySub": "Places to go, food to try — I'll plan your day",
+    "placeholder": "Type a question…",
+    "errorReply": "I couldn't answer right now — please try again.",
+    "errorConnect": "Connection trouble — please try again.",
+    "s1": "Cozy cafés in Chiang Mai",
+    "s2": "Evening spots in Bangkok",
+    "s3": "Must-eat food in Lampang",
+    "s4": "Plan an art-lover's day"
   }
 }
