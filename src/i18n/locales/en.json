@@ -22,9 +22,9 @@
     "settings": "Settings"
   },
   "auth": {
-    "tagline": "Zero-friction day planning, powered by ORIONS AI.",
-    "headline1": "Navigate your",
-    "headline2": "adventure",
+    "tagline": "Trips with a story — designed around your lifestyle, told by ORIONS AI.",
+    "headline1": "Every day is",
+    "headline2": "a story",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign in",
@@ -159,7 +159,7 @@
     "account": "Account",
     "adminBackoffice": "Admin Backoffice",
     "signOut": "Sign out",
-    "footer": "Zero-friction day planning · powered by ORIONS AI",
+    "footer": "Trips with a story · told by ORIONS AI",
     "pickMood": "Pick your mood",
     "language": "Language",
     "transports": {
@@ -179,6 +179,7 @@
     "s1": "Cozy cafés in Chiang Mai",
     "s2": "Evening spots in Bangkok",
     "s3": "Must-eat food in Lampang",
-    "s4": "Plan an art-lover's day"
+    "s4": "Plan an art-lover's day",
+    "planCta": "Plan today's ROUTTE →"
   }
 }

@@ -14,6 +14,7 @@ import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
 import { invokeFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
 import { shareContent } from '@/lib/share';
+import { track } from '@/lib/analytics';
 import { toast } from 'sonner';
 
 const DAYPART_START: Record<string, string> = {
@@ -161,7 +162,8 @@ const RouteView = () => {
               const url = `${window.location.origin}/route?r=${encodeURIComponent(currentRoute.id || currentRoute.name)}`;
               haptic('light');
               const ok = await shareContent({ title: `ROUTTE · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
-              if (!ok) { await navigator.clipboard.writeText(url); toast.success('Link copied'); }
+              if (ok) track('share_completed', { surface: 'route', route_id: currentRoute.id });
+              else { await navigator.clipboard.writeText(url); toast.success('Link copied'); }
             }}
             className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Share route"

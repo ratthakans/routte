@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Send, Sparkles, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { haptic } from '@/lib/haptic';
+import { useRouteStore, autoDaypart } from '@/stores/useRouteStore';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -11,6 +12,7 @@ const Concierge = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const SUGGESTIONS = [t('concierge.s1'), t('concierge.s2'), t('concierge.s3'), t('concierge.s4')];
+  const { lastLocation, transport, interests, mood } = useRouteStore();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -112,6 +114,23 @@ const Concierge = () => {
             <div className="bg-card border border-border/60 rounded-2xl rounded-bl-md px-4 py-3">
               <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
             </div>
+          </div>
+        )}
+
+        {/* After the AI answers, offer the one-tap bridge into the product */}
+        {!sending && messages.length > 0 && messages[messages.length - 1].role === 'assistant' && (
+          <div className="flex justify-start pl-1">
+            <button
+              onClick={() => {
+                haptic('light');
+                navigate('/generating', {
+                  state: { location: lastLocation, transport, interests, mood, daypart: autoDaypart() },
+                });
+              }}
+              className="px-3.5 py-2 rounded-full bg-gradient-accent text-accent-foreground text-xs font-bold shadow-lg shadow-accent/25 active:scale-95 transition-transform"
+            >
+              {t('concierge.planCta')}
+            </button>
           </div>
         )}
         <div ref={endRef} />

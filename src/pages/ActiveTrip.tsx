@@ -152,7 +152,19 @@ const ActiveTrip = () => {
     if (isLast) {
       navigate('/end-trip', { state: buildEndState(events, 0, 1) });
     } else {
+      const idx = currentIndex;
+      const name = current?.name || 'stop';
       setCurrentIndex(prev => prev + 1);
+      toast(`Skipped ${name}`, {
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            setSkipped(prev => { const n = new Set(prev); n.delete(idx); return n; });
+            setStopEvents(prev => prev.slice(0, -1));
+            setCurrentIndex(idx);
+          },
+        },
+      });
     }
   };
 
@@ -236,11 +248,16 @@ const ActiveTrip = () => {
         <AnimatePresence mode="wait">
           <motion.div key={currentIndex} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full bg-accent/10 text-accent text-xs font-bold">Stop {currentIndex + 1} of {stops.length}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-1 rounded-full bg-accent/10 text-accent text-xs font-bold">
+                {current.chapterTitle ? `Ch.${currentIndex + 1} · ${current.chapterTitle}` : `Stop ${currentIndex + 1} of ${stops.length}`}
+              </span>
+              {current.routeCategory === 'hero' && (
+                <span className="px-2.5 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[10px] font-bold uppercase tracking-wider">★ Signature</span>
+              )}
               <span className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" />{current.time}</span>
             </div>
-            <div className="w-full h-52 rounded-2xl overflow-hidden relative">
+            <div className={`w-full h-52 rounded-2xl overflow-hidden relative ${current.routeCategory === 'hero' ? 'ring-2 ring-accent shadow-lg shadow-accent/30' : ''}`}>
               <img src={stopImage(current)} alt={current.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
               <div className="absolute inset-0 bg-gradient-to-t from-card/60 to-transparent" />
               <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
@@ -257,6 +274,21 @@ const ActiveTrip = () => {
                 <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{current.distance}</span>
               </div>
             </div>
+
+            {/* The story speaks during the trip, not just in the recap */}
+            {current.routeCategory === 'hero' && route.momentOfDay && (
+              <div className="px-4 py-3 rounded-xl border border-accent/35 bg-gradient-to-r from-accent/15 to-accent/5">
+                <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-accent">The Moment</p>
+                <p className="mt-1 text-sm leading-snug italic text-foreground/90" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                  “{route.momentOfDay}”
+                </p>
+              </div>
+            )}
+            {current.narrativeBridge && current.routeCategory !== 'hero' && (
+              <p className="text-[13px] italic text-muted-foreground/90 leading-snug" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                {current.narrativeBridge}
+              </p>
+            )}
 
             {/* Live GPS distance/ETA */}
             {liveMeters !== null && (

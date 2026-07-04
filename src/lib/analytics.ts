@@ -14,6 +14,26 @@ const sessionId = (() => {
   }
 })();
 
+// First-touch UTM attribution: captured once from the landing URL, persisted,
+// and attached to every event so campaigns can be tied to activation.
+const UTM_KEY = 'routte-utm';
+const utm: Record<string, string> = (() => {
+  try {
+    const stored = localStorage.getItem(UTM_KEY);
+    if (stored) return JSON.parse(stored);
+    const params = new URLSearchParams(window.location.search);
+    const found: Record<string, string> = {};
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+      const v = params.get(k);
+      if (v) found[k] = v.slice(0, 100);
+    }
+    if (Object.keys(found).length > 0) localStorage.setItem(UTM_KEY, JSON.stringify(found));
+    return found;
+  } catch {
+    return {};
+  }
+})();
+
 export type AnalyticsEvent =
   | 'app_open'
   | 'onboarding_started'
@@ -41,14 +61,16 @@ export type AnalyticsEvent =
   | 'feedback_submitted'
   | 'cache_hit'
   | 'cache_miss'
-  | 'client_error';
+  | 'client_error'
+  | 'signup_completed'
+  | 'share_completed';
 
 export const track = async (event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
   try {
     const { data } = await supabase.auth.getUser();
     await supabase.from('analytics_events').insert({
       event,
-      props: props as any,
+      props: { ...utm, ...props } as any,
       user_id: data.user?.id ?? null,
       session_id: sessionId,
     });

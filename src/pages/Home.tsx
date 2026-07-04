@@ -118,10 +118,11 @@ const Home = () => {
         <div className="flex items-center gap-0.5">
           <button
             onClick={() => navigate('/concierge')}
-            className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-accent transition-colors"
-            aria-label="Ask Routte AI"
+            className="h-8 px-2.5 rounded-full border border-accent/40 bg-accent/10 text-accent flex items-center gap-1.5 text-[11px] font-bold hover:bg-accent/20 transition-colors"
+            aria-label="Ask ORIONS AI"
           >
-            <Sparkles className="w-[18px] h-[18px]" />
+            <Sparkles className="w-3.5 h-3.5" />
+            AI
           </button>
           <button
             onClick={() => navigate('/notifications')}

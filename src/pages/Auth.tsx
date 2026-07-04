@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { authRedirectUrl, isNative } from '@/lib/nativeAuth';
 import { Browser } from '@capacitor/browser';
 import { toast } from 'sonner';
+import { track } from '@/lib/analytics';
 import heroLogin from '@/assets/hero-login.webp';
 
 const Auth = () => {
@@ -48,6 +49,7 @@ const Auth = () => {
           options: { emailRedirectTo: authRedirectUrl('/home') },
         });
         if (error) throw error;
+        track('signup_completed', { method: 'email' });
         toast.success(t('auth.accountCreated'));
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });

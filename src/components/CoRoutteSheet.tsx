@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { supabase } from '@/integrations/supabase/client';
 import { shareContent } from '@/lib/share';
+import { track } from '@/lib/analytics';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
@@ -117,7 +118,7 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
     const text = `Join my ROUTTE — code ${activeCode}. Get the app at https://routte.to`;
     const ok = await shareContent({ title: 'Co-Routte', text });
     if (ok) {
-      // shared via OS sheet (or copied to clipboard as fallback)
+      track('share_completed', { surface: 'coroutte' });
     } else {
       await navigator.clipboard.writeText(text);
       toast.success('Invite copied');

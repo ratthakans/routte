@@ -12,6 +12,7 @@ import TripRecapCard from '@/components/TripRecapCard';
 import PostTripFeedback from '@/components/PostTripFeedback';
 import { stopImage } from '@/lib/stopVisual';
 import { supabase } from '@/integrations/supabase/client';
+import { track } from '@/lib/analytics';
 
 const formatDuration = (ms?: number) => {
   if (!ms || ms < 1000) return '—';
@@ -120,6 +121,7 @@ const EndTrip = () => {
           title: route.name,
           text: `Just lived ${route.name} on ROUTTE — plan yours at https://routte.to`,
         });
+        track('share_completed', { surface: 'recap', route_id: route.id });
         return;
       } catch {/* user cancelled */}
     }
