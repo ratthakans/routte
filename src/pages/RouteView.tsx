@@ -128,7 +128,7 @@ const RouteView = () => {
     <div className="min-h-dvh bg-background pb-32 md:pb-24 lg:pb-12">
       <div className="w-full max-w-3xl md:max-w-4xl mx-auto md:px-8">
       {/* Header — minimal, Home-aligned */}
-      <header className="flex items-center justify-between px-5 pt-4">
+      <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <button onClick={() => navigate('/home')} className="w-9 h-9 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Back">
           <ChevronLeft className="w-5 h-5" />
         </button>

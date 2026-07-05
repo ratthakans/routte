@@ -81,8 +81,8 @@ const AppShell = ({ children }: { children: ReactNode }) => {
         </div>
       </aside>
 
-      {/* Main */}
-      <main className="flex-1 min-w-0 min-h-dvh relative">
+      {/* Main — top inset clears the notch/status bar on native (mobile only) */}
+      <main className="flex-1 min-w-0 min-h-dvh relative safe-area-top md:pt-0">
         {children}
       </main>
 

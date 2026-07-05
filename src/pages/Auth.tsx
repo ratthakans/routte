@@ -116,7 +116,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col justify-between bg-background overflow-hidden px-7 pt-10 pb-8">
+    <div className="relative flex min-h-dvh flex-col justify-between bg-background overflow-hidden px-7 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       {/* Cinematic background */}
       <div className="absolute inset-0 z-0">
         <img

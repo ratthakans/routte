@@ -44,7 +44,7 @@ const RouteMap = () => {
     <div ref={scrollRef} className="min-h-dvh bg-background pb-20">
       <div className="w-full max-w-3xl md:max-w-5xl mx-auto md:px-8">
         {/* Sticky header */}
-        <header className="sticky top-0 z-30 bg-background/70 backdrop-blur-xl border-b border-border/40">
+        <header className="sticky top-0 z-30 bg-background/70 backdrop-blur-xl border-b border-border/40 safe-area-top">
           <div className="flex items-center justify-between px-5 py-3.5">
             <button onClick={() => navigate('/route')} className="w-9 h-9 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Back">
               <ChevronLeft className="w-5 h-5" />

@@ -190,7 +190,7 @@ const ActiveTrip = () => {
 
   return (
     <div className="min-h-dvh bg-background flex flex-col">
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border/50">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border/50 safe-area-top">
         <div className="flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-3">
             <span className="text-sm font-logo text-foreground">ROUTTE</span>

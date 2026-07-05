@@ -57,7 +57,7 @@ const Concierge = () => {
   return (
     <div className="flex flex-col h-dvh bg-background text-foreground">
       {/* Header */}
-      <header className="flex items-center gap-3 px-4 py-3 border-b border-border/60 shrink-0">
+      <header className="flex items-center gap-3 px-4 pb-3 border-b border-border/60 shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))}
           className="p-2 -ml-2 text-muted-foreground hover:text-foreground"

@@ -59,7 +59,7 @@ const BottomNav = () => {
   const hidden = useHideOnScroll();
   const { t } = useTranslation();
   return (
-    <div className="sticky bottom-0 z-30 pb-3 px-4 pointer-events-none">
+    <div className="sticky bottom-0 z-30 px-4 pointer-events-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <motion.div
         className="pointer-events-auto mx-auto max-w-sm relative"
         animate={{ y: hidden ? 110 : 0, opacity: hidden ? 0 : 1 }}

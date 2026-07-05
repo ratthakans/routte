@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Trophy, Camera } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Camera } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
@@ -17,7 +17,7 @@ import {
 } from '@/lib/passport';
 import { getActivity, type ActivityItem } from '@/lib/community';
 import { getMyReferral, referralUrl, type Referral } from '@/lib/referral';
-import { getPassportProgress, awardAchievements, type PassportProgress } from '@/lib/passportGame';
+import { getPassportProgress, type PassportProgress } from '@/lib/passportGame';
 import { shareContent } from '@/lib/share';
 
 const Passport = () => {
@@ -55,7 +55,6 @@ const Passport = () => {
       try {
         const t = await getTier(user.id);
         setTier(t);
-        await awardAchievements(); // grant anything newly earned from existing activity
         const [b, s, a, r, pg] = await Promise.all([
           getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(),
         ]);
@@ -216,22 +215,19 @@ const Passport = () => {
             </div>
           </motion.div>
 
-          {/* Level / XP */}
+          {/* Travel summary */}
           {progress && (
-            <div className="rounded-2xl border border-border surface-2 p-4">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center font-display font-bold text-sm">{progress.level}</div>
-                  <div>
-                    <p className="text-sm font-display font-bold text-foreground">Level {progress.level}</p>
-                    <p className="text-[10px] text-muted-foreground font-mono-data">{progress.trips} trips · {progress.cities} cities · {progress.stamps} stamps</p>
-                  </div>
+            <div className="grid grid-cols-3 rounded-2xl border border-border surface-2 divide-x divide-border/60 overflow-hidden">
+              {[
+                { v: progress.cities, l: 'cities' },
+                { v: progress.trips, l: 'trips' },
+                { v: progress.stamps, l: 'stamps' },
+              ].map((s) => (
+                <div key={s.l} className="p-3.5 text-center">
+                  <p className="text-2xl font-display font-bold text-foreground tabular-nums">{s.v}</p>
+                  <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground mt-0.5">{s.l}</p>
                 </div>
-                <span className="text-[11px] font-mono-data text-muted-foreground">{progress.xp}/{progress.level_max} XP</span>
-              </div>
-              <div className="h-2 rounded-full bg-secondary overflow-hidden">
-                <div className="h-full bg-gradient-accent transition-[width]" style={{ width: `${Math.min(100, Math.max(4, ((progress.xp - progress.level_min) / Math.max(1, progress.level_max - progress.level_min)) * 100))}%` }} />
-              </div>
+              ))}
             </div>
           )}
 
@@ -300,23 +296,6 @@ const Passport = () => {
             )}
           </section>
 
-          {/* Achievements */}
-          {progress && progress.achievements.length > 0 && (
-            <section>
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2 flex items-center gap-1.5">
-                <Trophy className="w-3 h-3" /> Achievements · {progress.achievements.filter((a) => a.earned).length}/{progress.achievements.length}
-              </h2>
-              <div className="grid grid-cols-4 gap-2">
-                {progress.achievements.map((a) => (
-                  <div key={a.code} title={`${a.name} — ${a.description ?? ''}`}
-                    className={`aspect-square rounded-2xl border flex flex-col items-center justify-center gap-1 p-1 text-center ${a.earned ? 'border-accent/40 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border surface-2 opacity-45 grayscale'}`}>
-                    <span className="text-2xl leading-none">{a.icon}</span>
-                    <span className="text-[8px] leading-tight text-muted-foreground line-clamp-2">{a.name}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
 
           {/* Communities entry */}
           <button

@@ -57,14 +57,6 @@ const EndTrip = () => {
         title: 'Trip saved',
         body: `${currentRoute.name} added to your history.`,
       });
-      // Award passport achievements once the completed trip has synced to the DB.
-      setTimeout(() => {
-        import('@/lib/passportGame').then(async ({ awardAchievements }) => {
-          const earned = await awardAchievements();
-          const { toast } = await import('sonner');
-          earned.forEach((a, i) => setTimeout(() => toast.success(`${a.icon} ${a.name} unlocked!  +${a.xp} XP`), i * 900));
-        }).catch(() => {});
-      }, 1800);
     }
     // Persist per-stop feedback (implicit signals) silently
     (async () => {
@@ -151,7 +143,7 @@ const EndTrip = () => {
   return (
     <div className="min-h-dvh bg-background flex flex-col">
       {/* Header — back to home */}
-      <header className="flex items-center justify-between px-5 pt-4 shrink-0">
+      <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] shrink-0">
         <button
           onClick={handleNewRoute}
           className="w-9 h-9 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
