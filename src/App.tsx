@@ -114,7 +114,8 @@ const ShellSwitch = () => {
     <ErrorBoundary resetKey={pathname}>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route path="/" element={<Auth />} />
+          <Route path="/" element={session ? <Navigate to="/home" replace /> : <Landing />} />
+          <Route path="/welcome" element={<Navigate to="/" replace />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/onboarding" element={guard(<Onboarding />)} />
           <Route path="/home" element={guard(<HomeGate />)} />
@@ -143,7 +144,6 @@ const ShellSwitch = () => {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/demo" element={<Demo />} />
-          <Route path="/welcome" element={<Landing />} />
           <Route path="/personalized-travel-itinerary" element={<PersonalizedItinerary />} />
           <Route path="/ai-trip-planner-thailand" element={<AiTripPlannerThailand />} />
           <Route path="/bangkok-itinerary-ai" element={<BangkokItineraryAi />} />
