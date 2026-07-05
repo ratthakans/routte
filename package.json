@@ -8,7 +8,6 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "build:admin": "vite build --config vite.admin.config.ts && mv dist-admin/admin.html dist-admin/index.html && cp admin-vercel.json dist-admin/vercel.json",
-    "build:merchant": "vite build --config vite.merchant.config.ts && mv dist-merchant/merchant.html dist-merchant/index.html && cp merchant-vercel.json dist-merchant/vercel.json",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
