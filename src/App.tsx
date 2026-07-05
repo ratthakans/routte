@@ -43,6 +43,7 @@ const Concierge = lazy(() => import("./pages/Concierge"));
 const Privacy = lazy(() => import("./pages/legal/Privacy"));
 const Terms = lazy(() => import("./pages/legal/Terms"));
 const Demo = lazy(() => import("./pages/Demo"));
+const Landing = lazy(() => import("./pages/Landing"));
 const Passport = lazy(() => import("./pages/Passport"));
 const Communities = lazy(() => import("./pages/Communities"));
 const Events = lazy(() => import("./pages/Events"));
@@ -81,7 +82,7 @@ const queryClient = new QueryClient({
   },
 });
 
-const FULL_BLEED = new Set(['/', '/auth', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', '/privacy', '/terms', '/demo', ...SEO_PATHS]);
+const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', '/privacy', '/terms', '/demo', ...SEO_PATHS]);
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname);
 
 const Protected = ({ children, session, loading, redirectTo = '/auth' }: { children: ReactNode; session: any; loading: boolean; redirectTo?: string }) => {
@@ -142,6 +143,7 @@ const ShellSwitch = () => {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/demo" element={<Demo />} />
+          <Route path="/welcome" element={<Landing />} />
           <Route path="/personalized-travel-itinerary" element={<PersonalizedItinerary />} />
           <Route path="/ai-trip-planner-thailand" element={<AiTripPlannerThailand />} />
           <Route path="/bangkok-itinerary-ai" element={<BangkokItineraryAi />} />
