@@ -129,6 +129,10 @@ const Explore = () => {
   const visible = sorted.slice(0, visibleCount);
   const hasMore = sorted.length > visibleCount;
 
+  // Sponsored placement: businesses on a paid package (trustLevel 'verified')
+  // get a promoted "Featured partners" strip so Routte users see them.
+  const featured = sorted.filter((p) => p.trustLevel === 'verified').slice(0, 8);
+
   // Reset pagination when tab / search / filters change
   useEffect(() => { setVisibleCount(12); }, [tab, debouncedQuery, interestFilter, minRating, priceFilter, openNowOnly, sortBy]);
 
@@ -414,6 +418,29 @@ const Explore = () => {
           </div>
         ) : (
           <>
+          {featured.length > 0 && !debouncedQuery && (
+            <div className="mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[10px] font-mono-data font-bold uppercase tracking-[0.2em] text-amber-400">Featured partners</span>
+                <span className="text-[8px] font-mono-data uppercase tracking-wider text-muted-foreground border border-border rounded px-1.5 py-0.5">Sponsored</span>
+              </div>
+              <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
+                {featured.map((p) => (
+                  <button key={`feat-${p.id}`} onClick={() => setSelected(p)}
+                    className="shrink-0 w-40 rounded-2xl overflow-hidden border border-amber-400/60 ring-1 ring-amber-400/30 bg-card text-left">
+                    <div className="relative h-24">
+                      <img src={p.photoUrl || getStopImage(p.imageQuery, p.id, p.name)} alt={p.name} className="w-full h-full object-cover" loading="lazy" decoding="async" onError={handleImgFallback((p as any).imageQuery, p.id, p.name)} />
+                      <span className="absolute top-1.5 left-1.5 text-[8px] font-bold uppercase tracking-wide bg-amber-400 text-amber-950 rounded px-1.5 py-0.5">Featured</span>
+                    </div>
+                    <div className="p-2.5">
+                      <p className="text-[12px] font-display font-bold text-foreground truncate">{p.name}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{p.category}{p.rating ? ` · ★ ${p.rating}` : ''}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {visible.map((p, i) => {
               const picked = pickedIds.has(p.id);
