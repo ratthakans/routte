@@ -97,6 +97,11 @@ const ShellSwitch = () => {
   const { session, loading } = useAuthSession();
   const fullBleed = isFullBleed(pathname);
 
+  // Register for push notifications once the user is signed in (native only).
+  useEffect(() => {
+    if (session) import('./lib/push').then((m) => m.initPush());
+  }, [session]);
+
   const guard = (el: ReactNode) => (
     <Protected session={session} loading={loading}>{el}</Protected>
   );
