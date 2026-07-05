@@ -1,12 +1,16 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Users, Loader2, Plus, Calendar, MapPin, Lock, X, Trash2 } from 'lucide-react';
+import { ArrowLeft, Users, Loader2, Plus, Calendar, MapPin, Lock, X, Trash2, ImagePlus, Palette } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
   getMyAdminCommunities, getCommunityEvents, createCommunityEvent, cancelCommunityEvent, getCorporate,
-  type AdminCommunity, type CommEvent, type Corporate,
+  getCommunityBadge, saveBadgeDesign,
+  type AdminCommunity, type CommEvent, type Corporate, type CommunityBadge,
 } from '@/lib/communityAdmin';
+import { uploadEventCover } from '@/lib/storage';
+import Shield, { normalizeDesign, type ShieldDesign } from '@/components/Shield';
+import BadgeDesigner from '@/components/BadgeDesigner';
 
 const MerchantCommunity = () => {
   const navigate = useNavigate();
@@ -18,11 +22,22 @@ const MerchantCommunity = () => {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ title: '', date: '', location: '', capacity: '', membersOnly: true });
+  const [cover, setCover] = useState<string | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const [uid, setUid] = useState('');
+
+  const [badge, setBadge] = useState<CommunityBadge | null>(null);
+  const [editingBadge, setEditingBadge] = useState(false);
+  const [design, setDesign] = useState<ShieldDesign>(normalizeDesign(null));
+  const [badgeName, setBadgeName] = useState('');
+  const [savingBadge, setSavingBadge] = useState(false);
 
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/login', { replace: true }); return; }
+      setUid(user.id);
       const cs = await getMyAdminCommunities(user.id);
       setComms(cs); setActive(cs[0] ?? null);
       setLoading(false);
@@ -30,7 +45,35 @@ const MerchantCommunity = () => {
   }, [navigate]);
 
   const loadEvents = useCallback(async (c: AdminCommunity) => setEvents(await getCommunityEvents(c.id)), []);
-  useEffect(() => { if (active) { loadEvents(active); getCorporate(active.id).then(setCorp).catch(() => setCorp(null)); } }, [active, loadEvents]);
+  useEffect(() => {
+    if (!active) return;
+    loadEvents(active);
+    getCorporate(active.id).then(setCorp).catch(() => setCorp(null));
+    getCommunityBadge(active.id).then((b) => {
+      setBadge(b);
+      if (b) { setDesign(normalizeDesign(b.design as Partial<ShieldDesign> | null, b.icon)); setBadgeName(b.name); }
+    }).catch(() => setBadge(null));
+  }, [active, loadEvents]);
+
+  const pickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !uid) return;
+    setUploadingCover(true);
+    try { setCover(await uploadEventCover(uid, file)); }
+    catch { toast.error('Upload failed'); }
+    finally { setUploadingCover(false); }
+  };
+
+  const saveBadge = async () => {
+    if (!badge) return;
+    setSavingBadge(true);
+    const res = await saveBadgeDesign(badge.id, { name: badgeName.trim() || badge.name, icon: design.emblem, design });
+    setSavingBadge(false);
+    if (!res.ok) { toast.error(res.error || 'Could not save.'); return; }
+    toast.success('Crest saved');
+    setEditingBadge(false);
+    setBadge({ ...badge, name: badgeName.trim() || badge.name, icon: design.emblem, design });
+  };
 
   const submit = async () => {
     if (!active) return;
@@ -38,12 +81,13 @@ const MerchantCommunity = () => {
     setBusy(true);
     const res = await createCommunityEvent(active.id, {
       title: form.title.trim(), starts_at: new Date(form.date).toISOString(),
-      location_text: form.location.trim(), capacity: form.capacity ? +form.capacity : null, membersOnly: form.membersOnly,
+      location_text: form.location.trim(), capacity: form.capacity ? +form.capacity : null,
+      membersOnly: form.membersOnly, cover_url: cover,
     });
     setBusy(false);
     if (!res.ok) { toast.error(res.error || 'Could not create.'); return; }
     toast.success('Event published');
-    setCreating(false); setForm({ title: '', date: '', location: '', capacity: '', membersOnly: true });
+    setCreating(false); setForm({ title: '', date: '', location: '', capacity: '', membersOnly: true }); setCover(null);
     loadEvents(active);
   };
 
@@ -95,6 +139,21 @@ const MerchantCommunity = () => {
           </div>
         </div>
 
+        {/* Community crest */}
+        {badge && (
+          <div className="mt-3 rounded-2xl border border-border surface-2 p-4 flex items-center gap-4">
+            <div className="w-16 shrink-0"><Shield design={design} fallbackEmoji={badge.icon} name={badgeName} showBanner /></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">Members' crest</p>
+              <p className="text-sm font-display font-bold text-foreground mt-0.5">{badgeName || badge.name}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">The shield every member earns on their passport.</p>
+            </div>
+            <button onClick={() => setEditingBadge(true)} className="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-border text-[12px] font-bold text-foreground hover:border-accent">
+              <Palette className="w-3.5 h-3.5" /> Design
+            </button>
+          </div>
+        )}
+
         {/* Corporate seats */}
         {corp && (
           <div className="mt-3 rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-4">
@@ -122,7 +181,9 @@ const MerchantCommunity = () => {
         ) : (
           <div className="space-y-2.5">
             {events.map((e) => (
-              <div key={e.id} className="rounded-2xl border border-border bg-card p-4">
+              <div key={e.id} className="rounded-2xl border border-border bg-card overflow-hidden">
+                {e.cover_url && <img src={e.cover_url} alt="" className="w-full h-28 object-cover" />}
+                <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-display font-bold text-foreground">{e.title}</p>
                   <span className={`text-[10px] font-mono-data uppercase px-2 py-0.5 rounded-full ${e.status === 'published' ? 'text-emerald-400 bg-emerald-500/10' : 'text-muted-foreground bg-secondary'}`}>{e.status}</span>
@@ -135,6 +196,7 @@ const MerchantCommunity = () => {
                 {e.status === 'published' && (
                   <button onClick={() => cancel(e)} disabled={busy} className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-destructive"><Trash2 className="w-3 h-3" /> Cancel event</button>
                 )}
+                </div>
               </div>
             ))}
           </div>
@@ -149,6 +211,13 @@ const MerchantCommunity = () => {
               <h3 className="text-sm font-display font-bold text-foreground">New event · {active.name}</h3>
               <button onClick={() => setCreating(false)} className="w-8 h-8 flex items-center justify-center text-muted-foreground"><X className="w-4 h-4" /></button>
             </div>
+            <input ref={coverInput} type="file" accept="image/*" onChange={pickCover} className="hidden" />
+            <button onClick={() => coverInput.current?.click()} disabled={uploadingCover}
+              className="w-full aspect-[16/9] rounded-xl border border-dashed border-border bg-background overflow-hidden flex items-center justify-center text-muted-foreground hover:border-accent relative">
+              {cover ? <img src={cover} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                : uploadingCover ? <Loader2 className="w-5 h-5 animate-spin" />
+                : <span className="flex flex-col items-center gap-1 text-[12px]"><ImagePlus className="w-6 h-6" /> Add cover image · 16:9</span>}
+            </button>
             <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Event title" className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <input type="datetime-local" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="Location (optional)" className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
@@ -157,6 +226,20 @@ const MerchantCommunity = () => {
               <Lock className="w-3.5 h-3.5" /> {form.membersOnly ? 'Members only' : 'Open to everyone'}
             </button>
             <button onClick={submit} disabled={busy} className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Publish event'}</button>
+          </div>
+        </div>
+      )}
+
+      {/* crest designer sheet */}
+      {editingBadge && badge && (
+        <div className="fixed inset-0 z-[65] bg-foreground/40 backdrop-blur-sm flex items-end md:items-center justify-center" onClick={() => setEditingBadge(false)}>
+          <div className="w-full max-w-lg bg-card rounded-t-3xl md:rounded-3xl p-5 pb-8 safe-area-bottom max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-1">
+              <h3 className="text-sm font-display font-bold text-foreground">Design your crest · {active.name}</h3>
+              <button onClick={() => setEditingBadge(false)} className="w-8 h-8 flex items-center justify-center text-muted-foreground"><X className="w-4 h-4" /></button>
+            </div>
+            <BadgeDesigner value={design} name={badgeName} onChange={setDesign} onNameChange={setBadgeName} />
+            <button onClick={saveBadge} disabled={savingBadge} className="mt-5 w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">{savingBadge ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save crest'}</button>
           </div>
         </div>
       )}

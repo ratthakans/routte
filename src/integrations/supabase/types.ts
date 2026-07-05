@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          category: string
+          code: string
+          description: string | null
+          icon: string
+          name: string
+          param: string | null
+          sort: number
+          threshold: number
+          xp: number
+        }
+        Insert: {
+          category: string
+          code: string
+          description?: string | null
+          icon: string
+          name: string
+          param?: string | null
+          sort?: number
+          threshold?: number
+          xp?: number
+        }
+        Update: {
+          category?: string
+          code?: string
+          description?: string | null
+          icon?: string
+          name?: string
+          param?: string | null
+          sort?: number
+          threshold?: number
+          xp?: number
+        }
+        Relationships: []
+      }
       analytics_events: {
         Row: {
           created_at: string
@@ -45,6 +81,7 @@ export type Database = {
         Row: {
           community_id: string | null
           created_at: string
+          design: Json | null
           icon: string
           id: string
           name: string
@@ -55,6 +92,7 @@ export type Database = {
         Insert: {
           community_id?: string | null
           created_at?: string
+          design?: Json | null
           icon?: string
           id?: string
           name: string
@@ -65,6 +103,7 @@ export type Database = {
         Update: {
           community_id?: string | null
           created_at?: string
+          design?: Json | null
           icon?: string
           id?: string
           name?: string
@@ -491,6 +530,7 @@ export type Database = {
         Row: {
           capacity: number | null
           community_id: string | null
+          cover_url: string | null
           created_at: string
           created_by: string | null
           description: string | null
@@ -506,6 +546,7 @@ export type Database = {
         Insert: {
           capacity?: number | null
           community_id?: string | null
+          cover_url?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -521,6 +562,7 @@ export type Database = {
         Update: {
           capacity?: number | null
           community_id?: string | null
+          cover_url?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -1377,6 +1419,32 @@ export type Database = {
         }
         Relationships: []
       }
+      user_achievements: {
+        Row: {
+          code: string
+          earned_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          earned_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          earned_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_achievements_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "achievements"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       user_badges: {
         Row: {
           badge_id: string
@@ -1434,6 +1502,7 @@ export type Database = {
         Row: {
           created_at: string
           current_period_end: string | null
+          expires_at: string | null
           provider: string | null
           provider_subscription_id: string | null
           status: string
@@ -1444,6 +1513,7 @@ export type Database = {
         Insert: {
           created_at?: string
           current_period_end?: string | null
+          expires_at?: string | null
           provider?: string | null
           provider_subscription_id?: string | null
           status?: string
@@ -1454,6 +1524,7 @@ export type Database = {
         Update: {
           created_at?: string
           current_period_end?: string | null
+          expires_at?: string | null
           provider?: string | null
           provider_subscription_id?: string | null
           status?: string
@@ -1799,6 +1870,7 @@ export type Database = {
         Args: { _claim_id: string; _note?: string }
         Returns: Json
       }
+      award_achievements: { Args: never; Returns: Json }
       bump_vibe_perf: {
         Args: {
           _daypart: string
@@ -1893,6 +1965,7 @@ export type Database = {
       }
       leave_community: { Args: { p_community_id: string }; Returns: Json }
       my_referral: { Args: never; Returns: Json }
+      passport_progress: { Args: never; Returns: Json }
       record_manual_redemption: {
         Args: {
           p_amount?: number
@@ -1922,6 +1995,15 @@ export type Database = {
         Returns: Json
       }
       rsvp_event: { Args: { p_event_id: string }; Returns: Json }
+      set_badge_design: {
+        Args: {
+          p_badge_id: string
+          p_design: Json
+          p_icon: string
+          p_name: string
+        }
+        Returns: undefined
+      }
       set_base: {
         Args: { p_city: string; p_until?: string; p_visible?: boolean }
         Returns: Json
@@ -2070,3 +2152,4 @@ export const Constants = {
     },
   },
 } as const
+

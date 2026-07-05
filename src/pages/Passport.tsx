@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Trophy } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Trophy, Camera } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
+import Shield from '@/components/Shield';
+import { uploadAvatar } from '@/lib/storage';
 import {
   getTier, getBadges, getStamps, TIER_META,
   type Tier, type Badge, type Stamp,
@@ -33,16 +35,22 @@ const Passport = () => {
   const [progress, setProgress] = useState<PassportProgress | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const [uid, setUid] = useState('');
+  const [avatar, setAvatar] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     track('passport_opened');
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/auth'); return; }
+      setUid(user.id);
 
       const { data: prof } = await supabase
-        .from('profiles').select('display_name').eq('user_id', user.id).maybeSingle();
+        .from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle();
       setName(prof?.display_name || user.email?.split('@')[0] || 'Member');
+      setAvatar((prof as { avatar_url?: string } | null)?.avatar_url ?? null);
 
       try {
         const t = await getTier(user.id);
@@ -84,6 +92,15 @@ const Passport = () => {
       url: referralUrl(referral.code),
     });
     if (ok) toast.success('Invite ready to share');
+  };
+
+  const pickAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !uid) return;
+    setUploadingAvatar(true);
+    try { setAvatar(await uploadAvatar(uid, file)); haptic('light'); toast.success('Photo updated'); }
+    catch { toast.error('Upload failed'); }
+    finally { setUploadingAvatar(false); }
   };
 
   const renderCard = async (): Promise<Blob | null> => {
@@ -175,6 +192,16 @@ const Passport = () => {
                   </h1>
                   <p className="text-sm text-muted-foreground mt-0.5 italic">“{meta.blurb}”</p>
                 </div>
+                <input ref={avatarInput} type="file" accept="image/*" onChange={pickAvatar} className="hidden" />
+                <button onClick={() => avatarInput.current?.click()} disabled={uploadingAvatar}
+                  className="relative w-16 h-16 rounded-full shrink-0 overflow-hidden border-2 border-accent/50 bg-secondary flex items-center justify-center group"
+                  aria-label="Change photo">
+                  {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" />
+                    : <span className="font-display font-bold text-lg text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>}
+                  <span className="absolute inset-0 bg-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    {uploadingAvatar ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Camera className="w-4 h-4 text-white" />}
+                  </span>
+                </button>
               </div>
 
               <p className="text-base font-display font-semibold text-foreground mt-5">{name}</p>
@@ -258,11 +285,12 @@ const Passport = () => {
                   return (
                     <div key={src}>
                       <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-faint mb-1.5" style={{ color: 'hsl(var(--muted-foreground))', opacity: 0.7 }}>{label}</p>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-4">
                         {group.map((b) => (
-                          <span key={b.id} className="inline-flex items-center gap-2 px-3 h-9 rounded-full border border-border surface-2 text-[13px] font-semibold text-foreground">
-                            <span className="text-base">{b.icon}</span> {b.name}
-                          </span>
+                          <div key={b.id} className="flex flex-col items-center gap-1 w-16">
+                            <Shield design={b.design as Record<string, unknown> | null} fallbackEmoji={b.icon} name={b.name} />
+                            <span className="text-[10px] font-semibold text-muted-foreground text-center leading-tight line-clamp-2">{b.name}</span>
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -432,7 +460,7 @@ const Passport = () => {
             <X className="w-4 h-4" />
           </button>
           <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
-            <PassportShareCard ref={cardRef} name={name} tier={tier} progress={progress} saved={saved} badges={badges} />
+            <PassportShareCard ref={cardRef} name={name} tier={tier} progress={progress} saved={saved} badges={badges} avatar={avatar} />
           </motion.div>
           <div className="mt-5 flex gap-2 w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
             <button onClick={sharePassport} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent">

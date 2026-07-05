@@ -5,7 +5,8 @@ const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as a
 const from = (table: string) => (supabase.from as any)(table);
 
 export interface AdminCommunity { id: string; slug: string; name: string; icon: string; members: number }
-export interface CommEvent { id: string; title: string; starts_at: string; location_text: string | null; capacity: number | null; status: string; members_only: boolean }
+export interface CommEvent { id: string; title: string; starts_at: string; location_text: string | null; capacity: number | null; status: string; members_only: boolean; cover_url: string | null }
+export interface CommunityBadge { id: string; name: string; icon: string; design: Record<string, unknown> | null }
 
 export async function getMyAdminCommunities(userId: string): Promise<AdminCommunity[]> {
   const { data } = await from('community_admins').select('communities(id,slug,name,icon)').eq('user_id', userId);
@@ -21,14 +22,14 @@ export async function getMyAdminCommunities(userId: string): Promise<AdminCommun
 
 export async function getCommunityEvents(communityId: string): Promise<CommEvent[]> {
   const { data } = await from('events')
-    .select('id,title,starts_at,location_text,capacity,status,required_badges')
+    .select('id,title,starts_at,location_text,capacity,status,required_badges,cover_url')
     .eq('community_id', communityId).order('starts_at', { ascending: false });
   return ((data || []) as any[]).map((e) => ({ ...e, members_only: (e.required_badges || []).length > 0 }));
 }
 
 export async function createCommunityEvent(
   communityId: string,
-  p: { title: string; starts_at: string; location_text: string; capacity: number | null; membersOnly: boolean },
+  p: { title: string; starts_at: string; location_text: string; capacity: number | null; membersOnly: boolean; cover_url?: string | null },
 ): Promise<{ ok: boolean; error?: string }> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Not signed in.' };
@@ -45,8 +46,24 @@ export async function createCommunityEvent(
     starts_at: p.starts_at,
     location_text: p.location_text || null,
     capacity: p.capacity,
+    cover_url: p.cover_url || null,
     required_badges: required,
     status: 'published',
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function getCommunityBadge(communityId: string): Promise<CommunityBadge | null> {
+  const { data } = await from('badges')
+    .select('id,name,icon,design').eq('community_id', communityId).eq('source', 'community').maybeSingle();
+  return (data as CommunityBadge) ?? null;
+}
+
+export async function saveBadgeDesign(
+  badgeId: string, p: { name: string; icon: string; design: Record<string, unknown> },
+): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await rpc('set_badge_design', {
+    p_badge_id: badgeId, p_name: p.name, p_icon: p.icon, p_design: p.design,
   });
   return error ? { ok: false, error: error.message } : { ok: true };
 }

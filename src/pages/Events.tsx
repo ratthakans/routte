@@ -65,7 +65,9 @@ const Events = () => {
                 const full = e.capacity != null && e.going >= e.capacity && !e.rsvped;
                 return (
                   <motion.div key={e.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                    className={`rounded-2xl border p-4 ${e.rsvped ? 'border-accent/40 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
+                    className={`rounded-2xl border overflow-hidden ${e.rsvped ? 'border-accent/40 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
+                    {e.cover_url && <img src={e.cover_url} alt="" className="w-full h-36 object-cover" loading="lazy" />}
+                    <div className="p-4">
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full surface-2 border border-border text-[10px] text-muted-foreground">
                         {e.hostIcon} {e.host}
@@ -103,6 +105,7 @@ const Events = () => {
                             : full ? 'Full' : `RSVP${e.price > 0 ? ` · ฿${e.price}` : ' · Free'}`}
                         </button>
                       )}
+                    </div>
                     </div>
                   </motion.div>
                 );

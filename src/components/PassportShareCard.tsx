@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import type { Tier, Badge } from '@/lib/passport';
 import { TIER_META } from '@/lib/passport';
 import type { PassportProgress } from '@/lib/passportGame';
+import Shield from '@/components/Shield';
 
 interface Props {
   name: string;
@@ -9,6 +10,7 @@ interface Props {
   progress: PassportProgress | null;
   saved: number;
   badges: Badge[];
+  avatar?: string | null;
 }
 
 /**
@@ -16,10 +18,10 @@ interface Props {
  * (html-to-image) and shared. Everything is inline so computed styles survive.
  */
 const PassportShareCard = forwardRef<HTMLDivElement, Props>(
-  ({ name, tier, progress, saved, badges }, ref) => {
+  ({ name, tier, progress, saved, badges, avatar }, ref) => {
     const meta = TIER_META[tier];
     const earned = progress?.achievements.filter((a) => a.earned).slice(0, 6) ?? [];
-    const communityBadges = badges.filter((b) => b.source !== 'tier').slice(0, 3);
+    const communityBadges = badges.filter((b) => b.source !== 'tier').slice(0, 4);
 
     return (
       <div
@@ -46,10 +48,19 @@ const PassportShareCard = forwardRef<HTMLDivElement, Props>(
           </div>
 
           {/* tier */}
-          <div style={{ marginTop: 26 }}>
-            <div style={{ fontSize: 44, lineHeight: 1 }}>{meta.icon}</div>
-            <div style={{ fontSize: 26, fontWeight: 800, marginTop: 8 }}>{meta.name}</div>
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>{name}</div>
+          <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{
+              width: 66, height: 66, borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
+              border: '2px solid rgba(249,115,22,0.6)', background: '#221a14',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800,
+            }}>
+              {avatar ? <img src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : name.slice(0, 2).toUpperCase()}
+            </div>
+            <div>
+              <div style={{ fontSize: 24, lineHeight: 1 }}>{meta.icon}</div>
+              <div style={{ fontSize: 24, fontWeight: 800, marginTop: 4 }}>{meta.name}</div>
+              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>{name}</div>
+            </div>
           </div>
 
           {/* level + stats */}
@@ -92,14 +103,13 @@ const PassportShareCard = forwardRef<HTMLDivElement, Props>(
             </div>
           )}
 
-          {/* community badges */}
+          {/* community badge crests */}
           {communityBadges.length > 0 && (
-            <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
               {communityBadges.map((b) => (
-                <span key={b.id} style={{
-                  fontSize: 11, fontWeight: 600, padding: '5px 10px', borderRadius: 999,
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                }}>{b.icon} {b.name}</span>
+                <div key={b.id} style={{ width: 48 }}>
+                  <Shield design={b.design as Record<string, unknown> | null} fallbackEmoji={b.icon} name={b.name} />
+                </div>
               ))}
             </div>
           )}

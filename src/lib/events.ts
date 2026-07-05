@@ -16,6 +16,7 @@ export interface EventItem {
   price: number;
   host: string;           // community name
   hostIcon: string;
+  cover_url: string | null;
   eligible: boolean;      // may this user RSVP?
   rsvped: boolean;        // has this user RSVP'd?
   lockIcons: string[];    // icons of the badges that unlock it (when not eligible)
@@ -25,7 +26,7 @@ export async function getEvents(userId: string): Promise<EventItem[]> {
   const tier = await getTier(userId);
   const [{ data: evs }, myBadges, { data: rsvps }, { data: counts }] = await Promise.all([
     from('events')
-      .select('id,title,description,starts_at,location_text,capacity,required_badges,price, communities(name,icon)')
+      .select('id,title,description,starts_at,location_text,capacity,required_badges,price,cover_url, communities(name,icon)')
       .eq('status', 'published')
       .order('starts_at', { ascending: true }),
     getBadges(userId, tier),
@@ -62,6 +63,7 @@ export async function getEvents(userId: string): Promise<EventItem[]> {
       price: e.price,
       host: e.communities?.name ?? 'Routte',
       hostIcon: e.communities?.icon ?? '🌐',
+      cover_url: e.cover_url ?? null,
       eligible,
       rsvped: rsvpSet.has(e.id),
       lockIcons: eligible ? [] : req.map((b) => iconById.get(b) || '🎫'),

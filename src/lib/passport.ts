@@ -16,7 +16,7 @@ export const TIER_META: Record<Tier, { name: string; icon: string; blurb: string
   vip: { name: 'Vanguard', icon: '⚫', blurb: 'Belongs everywhere', price: '฿690/mo' },
 };
 
-export interface Badge { id: string; name: string; icon: string; source: string }
+export interface Badge { id: string; name: string; icon: string; source: string; design?: Record<string, unknown> | null }
 
 export interface Stamp {
   id: string;
@@ -51,11 +51,11 @@ export async function getTier(userId: string): Promise<Tier> {
 export async function getBadges(userId: string, tier: Tier): Promise<Badge[]> {
   const out: Badge[] = [];
   const { data: tierB } = await from('badges')
-    .select('id,name,icon,source').eq('source', 'tier').eq('tier', tier).maybeSingle();
+    .select('id,name,icon,source,design').eq('source', 'tier').eq('tier', tier).maybeSingle();
   if (tierB) out.push(tierB as Badge);
 
   const { data: ub } = await from('user_badges')
-    .select('expires_at, badges(id,name,icon,source)').eq('user_id', userId);
+    .select('expires_at, badges(id,name,icon,source,design)').eq('user_id', userId);
   (ub || []).forEach((r: any) => {
     if (r.badges && (!r.expires_at || new Date(r.expires_at) > new Date())) out.push(r.badges);
   });
