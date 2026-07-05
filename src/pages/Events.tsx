@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Loader2, Calendar, MapPin, Users, Lock, Check } from 'lucide-react';
+import { ArrowLeft, Loader2, Calendar, MapPin, Users, Lock, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
@@ -16,6 +16,7 @@ const Events = () => {
   const [items, setItems] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [selected, setSelected] = useState<EventItem | null>(null);
 
   const load = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -32,6 +33,8 @@ const Events = () => {
     if (!res.ok) { toast.error(EVENT_REASON[res.reason || ''] || res.reason || 'Could not update.'); return; }
     if (!e.rsvped) { haptic('medium'); track('event_rsvp', { id: e.id }); toast.success("You're going 🎉"); }
     else toast('RSVP cancelled');
+    setSelected((prev) => prev && prev.id === e.id
+      ? { ...prev, rsvped: !e.rsvped, going: Math.max(0, prev.going + (e.rsvped ? -1 : 1)) } : prev);
     load();
   };
 
@@ -66,8 +69,9 @@ const Events = () => {
                 return (
                   <motion.div key={e.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className={`rounded-2xl border overflow-hidden ${e.rsvped ? 'border-accent/40 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
-                    {e.cover_url && <img src={e.cover_url} alt="" className="w-full h-36 object-cover" loading="lazy" />}
+                    {e.cover_url && <img src={e.cover_url} alt="" className="w-full h-36 object-cover cursor-pointer" loading="lazy" onClick={() => setSelected(e)} />}
                     <div className="p-4">
+                    <div className="cursor-pointer" onClick={() => setSelected(e)}>
                     <div className="flex items-center gap-2 mb-1.5">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full surface-2 border border-border text-[10px] text-muted-foreground">
                         {e.hostIcon} {e.host}
@@ -89,6 +93,7 @@ const Events = () => {
                       {e.capacity != null && <span className="flex items-center gap-1"><Users className="w-3 h-3" />{e.going}/{e.capacity}</span>}
                     </div>
 
+                    </div>
                     <div className="mt-3 pt-3 border-t border-border/50">
                       {!e.eligible ? (
                         <button onClick={() => navigate('/communities')}
@@ -114,6 +119,51 @@ const Events = () => {
           )}
         </div>
       </div>
+
+      {/* Meetup detail */}
+      {selected && (
+        <div className="fixed inset-0 z-50 bg-foreground/50 backdrop-blur-sm flex items-end md:items-center justify-center" onClick={() => setSelected(null)}>
+          <div className="w-full max-w-lg bg-card rounded-t-3xl md:rounded-3xl overflow-hidden max-h-[92vh] overflow-y-auto safe-area-bottom" onClick={(e) => e.stopPropagation()}>
+            {selected.cover_url && <img src={selected.cover_url} alt="" className="w-full h-44 object-cover" />}
+            <div className="p-5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full surface-2 border border-border text-[11px] text-muted-foreground">
+                  {selected.hostIcon} {selected.host}
+                </span>
+                <button onClick={() => setSelected(null)} className="w-8 h-8 -mt-1 -mr-1 flex items-center justify-center text-muted-foreground"><X className="w-4 h-4" /></button>
+              </div>
+              <h2 className="text-xl font-display font-bold text-foreground mt-2">{selected.title}</h2>
+              {selected.description && <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{selected.description}</p>}
+
+              <div className="mt-4 space-y-2.5">
+                <div className="flex items-center gap-2.5 text-sm text-foreground"><Calendar className="w-4 h-4 text-accent shrink-0" /> {fmtDate(selected.starts_at)}</div>
+                {selected.location_text && <div className="flex items-center gap-2.5 text-sm text-foreground"><MapPin className="w-4 h-4 text-accent shrink-0" /> {selected.location_text}</div>}
+                <div className="flex items-center gap-2.5 text-sm text-foreground">
+                  <Users className="w-4 h-4 text-accent shrink-0" /> {selected.going} going{selected.capacity != null ? ` · ${Math.max(0, selected.capacity - selected.going)} spots left` : ''}
+                </div>
+                {selected.price > 0 && <div className="flex items-center gap-2.5 text-sm text-foreground"><span className="w-4 text-center text-accent font-bold">฿</span> {selected.price} per person</div>}
+              </div>
+
+              <div className="mt-5">
+                {!selected.eligible ? (
+                  <button onClick={() => { setSelected(null); navigate('/communities'); }}
+                    className="w-full h-12 rounded-2xl border border-border text-sm font-bold text-muted-foreground flex items-center justify-center gap-1.5">
+                    <Lock className="w-4 h-4" /> Join {selected.host} to unlock
+                  </button>
+                ) : (
+                  <button onClick={() => toggle(selected)} disabled={busy === selected.id || (selected.capacity != null && selected.going >= selected.capacity && !selected.rsvped)}
+                    className={`w-full h-12 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${selected.rsvped ? 'border border-border text-muted-foreground' : 'bg-gradient-accent text-accent-foreground glow-accent'} disabled:opacity-50`}>
+                    {busy === selected.id ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : selected.rsvped ? <><Check className="w-4 h-4" /> Going — tap to cancel</>
+                      : (selected.capacity != null && selected.going >= selected.capacity) ? 'Full'
+                      : `Join${selected.price > 0 ? ` · ฿${selected.price}` : ' · Free'}`}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
