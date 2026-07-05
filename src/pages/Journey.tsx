@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, MapPin, Ticket, TrendingUp, Globe2 } from 'lucide-react';
+import { ArrowLeft, MapPin, Ticket, TrendingUp, Globe2, Compass } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getJourney, type Journey as JourneyData } from '@/lib/journey';
 
@@ -54,6 +54,18 @@ const Journey = () => {
               </div>
             </div>
           </motion.div>
+
+          {/* Where next */}
+          <button onClick={() => navigate('/cities')}
+            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left mb-5">
+            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
+              <Compass className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground">Where next?</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Compare cost, wifi, visa & season for nomad cities.</p>
+            </div>
+          </button>
 
           {/* Timeline */}
           {loading ? (
