@@ -57,6 +57,14 @@ const EndTrip = () => {
         title: 'Trip saved',
         body: `${currentRoute.name} added to your history.`,
       });
+      // Award passport achievements once the completed trip has synced to the DB.
+      setTimeout(() => {
+        import('@/lib/passportGame').then(async ({ awardAchievements }) => {
+          const earned = await awardAchievements();
+          const { toast } = await import('sonner');
+          earned.forEach((a, i) => setTimeout(() => toast.success(`${a.icon} ${a.name} unlocked!  +${a.xp} XP`), i * 900));
+        }).catch(() => {});
+      }, 1800);
     }
     // Persist per-stop feedback (implicit signals) silently
     (async () => {

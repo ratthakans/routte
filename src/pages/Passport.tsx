@@ -14,7 +14,9 @@ import {
 import { getActivity, type ActivityItem } from '@/lib/community';
 import { getMyReferral, referralUrl, type Referral } from '@/lib/referral';
 import { getMyBase, type MyBase } from '@/lib/presence';
+import { getPassportProgress, awardAchievements, type PassportProgress } from '@/lib/passportGame';
 import { shareContent } from '@/lib/share';
+import { Trophy } from 'lucide-react';
 
 const Passport = () => {
   const navigate = useNavigate();
@@ -29,6 +31,7 @@ const Passport = () => {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [referral, setReferral] = useState<Referral | null>(null);
   const [base, setBase] = useState<MyBase | null>(null);
+  const [progress, setProgress] = useState<PassportProgress | null>(null);
 
   useEffect(() => {
     track('passport_opened');
@@ -43,8 +46,9 @@ const Passport = () => {
       try {
         const t = await getTier(user.id);
         setTier(t);
-        const [b, s, a, r, bm] = await Promise.all([
-          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getMyBase(user.id),
+        await awardAchievements(); // grant anything newly earned from existing activity
+        const [b, s, a, r, bm, pg] = await Promise.all([
+          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getMyBase(user.id), getPassportProgress(),
         ]);
         setBadges(b);
         setStamps(s.stamps);
@@ -53,6 +57,7 @@ const Passport = () => {
         setActivity(a);
         setReferral(r);
         setBase(bm);
+        setProgress(pg);
       } catch {
         // Passport backend not applied yet, or transient — show the shell.
       } finally {
@@ -132,6 +137,25 @@ const Passport = () => {
               </button>
             </div>
           </motion.div>
+
+          {/* Level / XP */}
+          {progress && (
+            <div className="rounded-2xl border border-border surface-2 p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center font-display font-bold text-sm">{progress.level}</div>
+                  <div>
+                    <p className="text-sm font-display font-bold text-foreground">Level {progress.level}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono-data">{progress.trips} trips · {progress.cities} cities · {progress.stamps} stamps</p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-mono-data text-muted-foreground">{progress.xp}/{progress.level_max} XP</span>
+              </div>
+              <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                <div className="h-full bg-gradient-accent transition-[width]" style={{ width: `${Math.min(100, Math.max(4, ((progress.xp - progress.level_min) / Math.max(1, progress.level_max - progress.level_min)) * 100))}%` }} />
+              </div>
+            </div>
+          )}
 
           {/* Base Mode */}
           <button
@@ -215,6 +239,24 @@ const Passport = () => {
               </div>
             )}
           </section>
+
+          {/* Achievements */}
+          {progress && progress.achievements.length > 0 && (
+            <section>
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2 flex items-center gap-1.5">
+                <Trophy className="w-3 h-3" /> Achievements · {progress.achievements.filter((a) => a.earned).length}/{progress.achievements.length}
+              </h2>
+              <div className="grid grid-cols-4 gap-2">
+                {progress.achievements.map((a) => (
+                  <div key={a.code} title={`${a.name} — ${a.description ?? ''}`}
+                    className={`aspect-square rounded-2xl border flex flex-col items-center justify-center gap-1 p-1 text-center ${a.earned ? 'border-accent/40 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border surface-2 opacity-45 grayscale'}`}>
+                    <span className="text-2xl leading-none">{a.icon}</span>
+                    <span className="text-[8px] leading-tight text-muted-foreground line-clamp-2">{a.name}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Communities entry */}
           <button
