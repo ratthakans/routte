@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Loader2, Check, KeyRound, Users } from 'lucide-react';
+import { ArrowLeft, Loader2, Check, KeyRound, Users, Building2, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
@@ -48,8 +48,55 @@ const Communities = () => {
   const onJoinClick = (c: Community) => {
     if (c.joined) return leave(c);
     if (c.join_policy === 'code') { setCodeFor(c.id); return; }
-    join(c);
+    join(c); // open + domain (domain is verified server-side by email)
   };
+
+  const card = (c: Community) => (
+    <motion.div key={c.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      className={`rounded-2xl border p-4 ${c.joined ? 'border-accent/40 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
+      <div className="flex items-start gap-3">
+        <div className="text-3xl leading-none">{c.icon}</div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-display font-bold text-foreground">{c.name}</h3>
+            {c.join_policy === 'code' && <KeyRound className="w-3 h-3 text-muted-foreground" />}
+            {c.join_policy === 'domain' && <BadgeCheck className="w-3.5 h-3.5 text-accent" />}
+          </div>
+          {c.description && <p className="text-[12px] text-muted-foreground mt-0.5">{c.description}</p>}
+          {c.join_policy === 'domain' && c.email_domain && !c.joined && (
+            <p className="text-[11px] text-accent mt-1">Requires your <span className="font-mono-data">@{c.email_domain}</span> email</p>
+          )}
+        </div>
+        <button
+          onClick={() => onJoinClick(c)}
+          disabled={busy === c.id}
+          className={`shrink-0 px-4 h-9 rounded-full text-[12px] font-bold flex items-center gap-1.5 transition-colors ${
+            c.joined ? 'border border-border text-muted-foreground' : 'bg-gradient-accent text-accent-foreground'
+          } disabled:opacity-60`}
+        >
+          {busy === c.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            : c.joined ? <><Check className="w-3.5 h-3.5" /> Joined</>
+            : c.join_policy === 'domain' ? 'Verify' : 'Join'}
+        </button>
+      </div>
+
+      {codeFor === c.id && !c.joined && (
+        <div className="flex gap-2 mt-3 pt-3 border-t border-border/50">
+          <input
+            value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter member code" autoFocus
+            className="flex-1 h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+          />
+          <button onClick={() => join(c, code)} disabled={busy === c.id || !code}
+            className="px-4 h-10 rounded-lg bg-gradient-accent text-accent-foreground text-[12px] font-bold disabled:opacity-50">
+            Submit
+          </button>
+        </div>
+      )}
+    </motion.div>
+  );
+
+  const communities = items.filter((c) => c.type !== 'corporate');
+  const workplaces = items.filter((c) => c.type === 'corporate');
 
   return (
     <div className="min-h-screen bg-background pb-28 md:pb-10">
@@ -80,45 +127,16 @@ const Communities = () => {
               <p className="text-sm text-muted-foreground">No communities available yet.</p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {items.map((c) => (
-                <motion.div key={c.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                  className={`rounded-2xl border p-4 ${c.joined ? 'border-accent/40 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
-                  <div className="flex items-start gap-3">
-                    <div className="text-3xl leading-none">{c.icon}</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-display font-bold text-foreground">{c.name}</h3>
-                        {c.join_policy === 'code' && <KeyRound className="w-3 h-3 text-muted-foreground" />}
-                      </div>
-                      {c.description && <p className="text-[12px] text-muted-foreground mt-0.5">{c.description}</p>}
-                    </div>
-                    <button
-                      onClick={() => onJoinClick(c)}
-                      disabled={busy === c.id}
-                      className={`shrink-0 px-4 h-9 rounded-full text-[12px] font-bold flex items-center gap-1.5 transition-colors ${
-                        c.joined ? 'border border-border text-muted-foreground' : 'bg-gradient-accent text-accent-foreground'
-                      } disabled:opacity-60`}
-                    >
-                      {busy === c.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        : c.joined ? <><Check className="w-3.5 h-3.5" /> Joined</> : 'Join'}
-                    </button>
-                  </div>
-
-                  {codeFor === c.id && !c.joined && (
-                    <div className="flex gap-2 mt-3 pt-3 border-t border-border/50">
-                      <input
-                        value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter member code" autoFocus
-                        className="flex-1 h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
-                      />
-                      <button onClick={() => join(c, code)} disabled={busy === c.id || !code}
-                        className="px-4 h-10 rounded-lg bg-gradient-accent text-accent-foreground text-[12px] font-bold disabled:opacity-50">
-                        Submit
-                      </button>
-                    </div>
-                  )}
-                </motion.div>
-              ))}
+            <div className="space-y-6">
+              {communities.length > 0 && <div className="space-y-3">{communities.map(card)}</div>}
+              {workplaces.length > 0 && (
+                <div>
+                  <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2 flex items-center gap-1.5">
+                    <Building2 className="w-3 h-3" /> Workplace · verified by work email
+                  </h2>
+                  <div className="space-y-3">{workplaces.map(card)}</div>
+                </div>
+              )}
             </div>
           )}
         </div>

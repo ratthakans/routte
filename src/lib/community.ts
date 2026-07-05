@@ -9,9 +9,10 @@ export interface Community {
   slug: string;
   name: string;
   icon: string;
-  type: string;
+  type: string;                 // nomad_group | association | corporate | city
   description: string | null;
   join_policy: 'open' | 'code' | 'domain';
+  email_domain: string | null;
   joined: boolean;
 }
 
@@ -26,7 +27,7 @@ export interface ActivityItem {
 
 export async function getCommunities(userId: string): Promise<Community[]> {
   const [{ data: comms }, { data: mine }] = await Promise.all([
-    from('communities').select('id,slug,name,icon,type,description,join_policy').eq('status', 'active').order('created_at'),
+    from('communities').select('id,slug,name,icon,type,description,join_policy,email_domain').eq('status', 'active').order('created_at'),
     from('user_badges').select('badges(community_id)').eq('user_id', userId),
   ]);
   const joined = new Set(

@@ -169,7 +169,7 @@ const Passport = () => {
             </div>
           </div>
 
-          {/* Badges */}
+          {/* Badges — grouped by category */}
           <section>
             <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
               Your badges
@@ -177,15 +177,27 @@ const Passport = () => {
             {loading ? (
               <div className="h-9 rounded-full bg-secondary/40 animate-pulse w-40" />
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {badges.map((b) => (
-                  <span key={b.id} className="inline-flex items-center gap-2 px-3 h-9 rounded-full border border-border surface-2 text-[13px] font-semibold text-foreground">
-                    <span className="text-base">{b.icon}</span> {b.name}
-                  </span>
-                ))}
-                {badges.length === 0 && (
-                  <span className="text-xs text-muted-foreground">Your tier badge will appear here.</span>
-                )}
+              <div className="space-y-3">
+                {([
+                  ['tier', 'Routte'],
+                  ['community', 'Communities'],
+                  ['corporate', 'Workplace'],
+                ] as const).map(([src, label]) => {
+                  const group = badges.filter((b) => b.source === src);
+                  if (group.length === 0) return null;
+                  return (
+                    <div key={src}>
+                      <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-faint mb-1.5" style={{ color: 'hsl(var(--muted-foreground))', opacity: 0.7 }}>{label}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {group.map((b) => (
+                          <span key={b.id} className="inline-flex items-center gap-2 px-3 h-9 rounded-full border border-border surface-2 text-[13px] font-semibold text-foreground">
+                            <span className="text-base">{b.icon}</span> {b.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
