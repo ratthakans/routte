@@ -4,8 +4,8 @@ import { ArrowLeft, Users, Loader2, Plus, Calendar, MapPin, Lock, X, Trash2 } fr
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyAdminCommunities, getCommunityEvents, createCommunityEvent, cancelCommunityEvent,
-  type AdminCommunity, type CommEvent,
+  getMyAdminCommunities, getCommunityEvents, createCommunityEvent, cancelCommunityEvent, getCorporate,
+  type AdminCommunity, type CommEvent, type Corporate,
 } from '@/lib/communityAdmin';
 
 const MerchantCommunity = () => {
@@ -13,6 +13,7 @@ const MerchantCommunity = () => {
   const [comms, setComms] = useState<AdminCommunity[]>([]);
   const [active, setActive] = useState<AdminCommunity | null>(null);
   const [events, setEvents] = useState<CommEvent[]>([]);
+  const [corp, setCorp] = useState<Corporate | null>(null);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,7 +30,7 @@ const MerchantCommunity = () => {
   }, [navigate]);
 
   const loadEvents = useCallback(async (c: AdminCommunity) => setEvents(await getCommunityEvents(c.id)), []);
-  useEffect(() => { if (active) loadEvents(active); }, [active, loadEvents]);
+  useEffect(() => { if (active) { loadEvents(active); getCorporate(active.id).then(setCorp).catch(() => setCorp(null)); } }, [active, loadEvents]);
 
   const submit = async () => {
     if (!active) return;
@@ -93,6 +94,23 @@ const MerchantCommunity = () => {
             <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Users className="w-3 h-3" />{active.members} member{active.members === 1 ? '' : 's'}</p>
           </div>
         </div>
+
+        {/* Corporate seats */}
+        {corp && (
+          <div className="mt-3 rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">Corporate seats</p>
+                <p className="text-sm font-display font-bold text-foreground mt-1">{corp.seats_used} / {corp.seats_total} used</p>
+              </div>
+              <span className="text-[11px] text-muted-foreground">grants <span className="text-accent font-bold">{corp.tier_granted === 'vip' ? 'Vanguard' : 'Routter'}</span></span>
+            </div>
+            <div className="mt-2 h-2 rounded-full bg-secondary overflow-hidden">
+              <div className="h-full bg-gradient-accent" style={{ width: `${Math.min(100, (corp.seats_used / Math.max(1, corp.seats_total)) * 100)}%` }} />
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-2">Employees who verify their work email are auto-upgraded, up to your seat cap.</p>
+          </div>
+        )}
 
         <div className="flex items-center justify-between mt-6 mb-2">
           <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">Events</h2>

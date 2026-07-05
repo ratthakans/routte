@@ -51,6 +51,15 @@ export async function createCommunityEvent(
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
+export interface Corporate { seats_total: number; seats_used: number; tier_granted: string | null }
+
+export async function getCorporate(communityId: string): Promise<Corporate | null> {
+  const { data: acc } = await from('corporate_accounts').select('seats_total,tier_granted,active').eq('community_id', communityId).maybeSingle();
+  if (!acc || !acc.active) return null;
+  const { data: used } = await rpc('corporate_seats_used', { _community_id: communityId });
+  return { seats_total: acc.seats_total, seats_used: (used as number) ?? 0, tier_granted: acc.tier_granted };
+}
+
 export async function cancelCommunityEvent(id: string): Promise<{ ok: boolean; error?: string }> {
   const { error } = await from('events').update({ status: 'cancelled' }).eq('id', id);
   return error ? { ok: false, error: error.message } : { ok: true };
