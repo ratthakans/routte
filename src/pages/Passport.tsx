@@ -10,6 +10,8 @@ import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
 import Shield from '@/components/Shield';
+import CityStamp from '@/components/CityStamp';
+import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
   getTier, getBadges, getStamps, TIER_META,
@@ -33,6 +35,7 @@ const Passport = () => {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [referral, setReferral] = useState<Referral | null>(null);
   const [progress, setProgress] = useState<PassportProgress | null>(null);
+  const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const [uid, setUid] = useState('');
@@ -55,8 +58,8 @@ const Passport = () => {
       try {
         const t = await getTier(user.id);
         setTier(t);
-        const [b, s, a, r, pg] = await Promise.all([
-          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(),
+        const [b, s, a, r, pg, j] = await Promise.all([
+          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(), getJourney(user.id),
         ]);
         setBadges(b);
         setStamps(s.stamps);
@@ -65,6 +68,7 @@ const Passport = () => {
         setActivity(a);
         setReferral(r);
         setProgress(pg);
+        setCities(j.cities);
       } catch {
         // Passport backend not applied yet, or transient — show the shell.
       } finally {
@@ -231,6 +235,22 @@ const Passport = () => {
             </div>
           )}
 
+          {/* City stamps — the passport gimmick */}
+          {cities.length > 0 && (
+            <section>
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
+                Cities stamped · {cities.length}
+              </h2>
+              <div className="rounded-2xl border border-border p-3 bg-gradient-to-br from-amber-500/[0.06] to-transparent">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
+                  {cities.map((c, i) => (
+                    <CityStamp key={c.city} city={c.city} date={c.first} trips={c.trips} index={i} />
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Travel map */}
           <button
             onClick={() => navigate('/journey')}
@@ -246,19 +266,22 @@ const Passport = () => {
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
           </button>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl surface-2 border border-border p-4">
-              <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">
-                <Ticket className="w-3 h-3" /> Perks redeemed
+          {/* Savings — the headline number */}
+          <div className="relative rounded-2xl overflow-hidden border border-accent/30 bg-gradient-to-br from-accent/15 to-transparent p-5">
+            <div className="absolute inset-0 noise opacity-40" />
+            <div className="relative flex items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
+                  <TrendingUp className="w-3 h-3" /> Saved with Routte
+                </div>
+                <p className="text-[40px] leading-none font-display font-bold text-foreground mt-2 tabular-nums">฿{saved.toLocaleString()}</p>
+                <p className="text-[11px] text-muted-foreground mt-2">
+                  {count} {count === 1 ? 'perk' : 'perks'} scanned{cities.length ? ` · ${cities.length} ${cities.length === 1 ? 'city' : 'cities'}` : ''}
+                </p>
               </div>
-              <p className="text-2xl font-display font-bold text-foreground mt-1 tabular-nums">{count}</p>
-            </div>
-            <div className="rounded-2xl surface-2 border border-border p-4">
-              <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">
-                <TrendingUp className="w-3 h-3" /> Saved (est.)
+              <div className="w-14 h-14 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0 shadow-lg shadow-accent/25">
+                <Ticket className="w-6 h-6" />
               </div>
-              <p className="text-2xl font-display font-bold text-accent mt-1 tabular-nums">฿{saved.toLocaleString()}</p>
             </div>
           </div>
 
@@ -351,7 +374,7 @@ const Passport = () => {
           {/* Stamps */}
           <section>
             <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
-              Passport stamps
+              Recent perks
             </h2>
             {loading ? (
               <div className="space-y-2">
