@@ -44,6 +44,31 @@ Deno.serve(async (req) => {
     const tier = meta.tier;
     const passDays = parseInt(meta.pass_days ?? '', 10);
 
+    // POI promotion package (partner side) → poi_subscriptions.
+    if (meta.kind === 'poi_package' && meta.poi_id) {
+      const poiId = meta.poi_id;
+      if (event.type === 'customer.subscription.deleted') {
+        await admin.from('poi_subscriptions').update({ expires_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('poi_id', poiId);
+      } else if (['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated'].includes(event.type)) {
+        const expires = obj.current_period_end
+          ? new Date(obj.current_period_end * 1000).toISOString()
+          : new Date(Date.now() + 31 * 86400_000).toISOString();
+        // One active package per POI: replace then insert.
+        await admin.from('poi_subscriptions').delete().eq('poi_id', poiId);
+        await admin.from('poi_subscriptions').insert({
+          poi_id: poiId,
+          tier: (tier === 'premium' ? 'premium' : 'pro'),
+          created_by: userId ?? null,
+          payment_ref: obj.subscription ?? obj.id ?? null,
+          started_at: new Date().toISOString(),
+          expires_at: expires,
+          auto_renew: true,
+          updated_at: new Date().toISOString(),
+        });
+      }
+      return new Response('ok', { status: 200 });
+    }
+
     // Trip Pass — one-time payment. Grant Routter for a fixed window.
     if (event.type === 'checkout.session.completed' && obj.mode === 'payment' && userId && passDays > 0) {
       const expires = new Date(Date.now() + passDays * 86400_000).toISOString();
