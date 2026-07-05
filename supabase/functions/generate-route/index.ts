@@ -140,6 +140,8 @@ async function aiCurate(opts: {
     peak_hours?: string[];
   } | null;
   trendingNames?: string[];
+  userTier?: string;              // caller's passport tier: free | nomad | vip
+  communityFavorites?: string[];  // POIs this user's community peers love
   exemplars?: Array<{ name: string; stops?: Array<{ name?: string; chapterTitle?: string }> }>;
   lifestyle?: {
     pace?: string | null;
@@ -165,7 +167,14 @@ async function aiCurate(opts: {
     closesInMin: p.closesInMin ?? null,
     hoursKnown: p.hoursUnknown === false,
   }));
+  const strategy = opts.userTier === 'vip'
+    ? 'GENERATION STRATEGY — CURATED: favor premium, verified, and trending:true POIs; pick distinctive, insider-worthy stops over the obvious hits.'
+    : opts.userTier === 'nomad'
+    ? 'GENERATION STRATEGY — TRENDING: lean into trending:true POIs and what locals love right now; keep the day current and buzzy.'
+    : 'GENERATION STRATEGY — DISCOVERY: maximize variety and delight; spread across categories and surface a couple of lesser-known gems, not just the top hits.';
   const sys = `You are ORIONS AI — a story-first day planner for travelers.
+
+${strategy}
 
 Apply the 6/3/1 rule: EXACTLY 6 stops — 3 PUBLIC/culture + 3 COMMERCIAL, with EXACTLY 1 marked "hero" (the signature moment).
 Treat the day as a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter.
@@ -213,6 +222,7 @@ User pace: ${opts.taste?.pace || 'balanced'}
 LIFESTYLE — tune story tone, pacing, food/discovery accordingly:
   pace=${opts.lifestyle?.pace || 'unspecified'} | time_of_day=${opts.lifestyle?.time_of_day || 'unspecified'} | social=${opts.lifestyle?.social_mode || 'unspecified'} | food=${opts.lifestyle?.food_role || 'unspecified'} | discovery=${opts.lifestyle?.discovery || 'unspecified'}
 Trending in city now: ${(opts.trendingNames || []).slice(0, 8).join(', ') || 'n/a'}
+Loved by your community (weave in 1–2 when they truly fit the arc): ${(opts.communityFavorites || []).slice(0, 6).join(', ') || 'n/a'}
 Exemplar routes that real users loved here (≥4★) — use as STYLE reference for naming/pacing/storytelling, do NOT copy literally:
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((s: any) => s.chapterTitle || s.name).filter(Boolean).join(' → ') || 'n/a'}`).join('\n') || '  (none yet)'}
 Target stops: 6 (3 culture + 3 commercial, exactly 1 hero)
@@ -369,6 +379,8 @@ Deno.serve(async (req) => {
     let dbCommercialCount = 0;
     let taste: any = null;
     let trendingNames: string[] = [];
+    let userTier = 'free';
+    let communityFavorites: string[] = [];
     let trendingByPoiId = new Map<string, number>();
     let verifiedPoiIds = new Set<string>();
     let subscribedPoiIds = new Set<string>();
@@ -394,7 +406,7 @@ Deno.serve(async (req) => {
     try {
       if (admin) {
         const cityKey = city.split(',')[0].trim();
-        const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb] = await Promise.all([
+        const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb, subRes, commFavRes] = await Promise.all([
           admin.from('pois')
             .select('id,name,type,category,city,lat,lng,rating,reviews,photo_url,dwell_minutes,description,highlights,verified,claimed_by,opening_hours')
             .eq('is_active', true).ilike('city', `${cityKey}%`),
@@ -408,8 +420,21 @@ Deno.serve(async (req) => {
           userId
             ? admin.from('stop_feedback').select('poi_id,visited,rating').eq('user_id', userId).limit(500)
             : Promise.resolve({ data: null } as any),
+          userId
+            ? admin.from('user_subscriptions').select('tier,status,expires_at').eq('user_id', userId).maybeSingle()
+            : Promise.resolve({ data: null } as any),
+          userId
+            ? admin.rpc('community_favorite_pois', { _user_id: userId, _city: cityKey, _limit: 8 })
+            : Promise.resolve({ data: null } as any),
         ]);
         exemplars = (exemplarRes as any)?.data || [];
+
+        // Caller's passport tier (respect Trip Pass expiry) → generation strategy.
+        const subData: any = (subRes as any)?.data;
+        userTier = (subData && subData.status === 'active'
+          && (!subData.expires_at || new Date(subData.expires_at) > new Date())
+          && (subData.tier === 'nomad' || subData.tier === 'vip')) ? subData.tier : 'free';
+        communityFavorites = (((commFavRes as any)?.data) || []).map((r: any) => r.name).filter(Boolean);
 
         // Aggregate per-user negative signals: skipped twice OR rated <=2 twice
         const negCount = new Map<string, number>();
@@ -567,6 +592,8 @@ Deno.serve(async (req) => {
       mustIncludeIds: [...pubForAI, ...comForAI].filter((p) => pinnedSet.has(p.placeId)).map((p) => p.placeId),
       taste,
       trendingNames,
+      userTier,
+      communityFavorites,
       exemplars,
       lifestyle,
     });
