@@ -42,8 +42,21 @@ Deno.serve(async (req) => {
     const meta = obj.metadata ?? {};
     const userId = meta.user_id;
     const tier = meta.tier;
+    const passDays = parseInt(meta.pass_days ?? '', 10);
 
-    if (['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.created'].includes(event.type) && userId && tier) {
+    // Trip Pass — one-time payment. Grant Routter for a fixed window.
+    if (event.type === 'checkout.session.completed' && obj.mode === 'payment' && userId && passDays > 0) {
+      const expires = new Date(Date.now() + passDays * 86400_000).toISOString();
+      await admin.from('user_subscriptions').upsert({
+        user_id: userId,
+        tier: tier || 'nomad',
+        status: 'active',
+        provider: 'stripe',
+        provider_subscription_id: obj.payment_intent ?? obj.id ?? null,
+        expires_at: expires,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
+    } else if (['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.created'].includes(event.type) && userId && tier) {
       await admin.from('user_subscriptions').upsert({
         user_id: userId,
         tier,
@@ -51,6 +64,7 @@ Deno.serve(async (req) => {
         provider: 'stripe',
         provider_subscription_id: obj.subscription ?? obj.id ?? null,
         current_period_end: obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null,
+        expires_at: null, // ongoing subscription — no expiry
         updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
     } else if (event.type === 'customer.subscription.deleted' && userId) {

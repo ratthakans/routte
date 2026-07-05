@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Check, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Sparkles, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getTier, TIER_META, type Tier } from '@/lib/passport';
-import { createCheckout, isNative, TIER_FEATURES, type PaidTier } from '@/lib/billing';
+import { createCheckout, buyTripPass, isNative, TIER_FEATURES, PLAN_PRICE, TRIP_PASS, type PaidTier, type BillingPlan } from '@/lib/billing';
 
 const ORDER: Tier[] = ['free', 'nomad', 'vip'];
 
 const Upgrade = () => {
   const navigate = useNavigate();
   const [current, setCurrent] = useState<Tier>('free');
-  const [busy, setBusy] = useState<PaidTier | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [plan, setPlan] = useState<Exclude<BillingPlan, 'trip'>>('monthly');
 
   useEffect(() => {
     (async () => {
@@ -26,19 +27,25 @@ const Upgrade = () => {
     })();
   }, [navigate]);
 
-  const upgrade = async (tier: PaidTier) => {
+  const go = async (label: string, run: () => Promise<{ url?: string; configured: boolean; error?: string }>) => {
     haptic('medium');
-    track('passport_upgrade_interest', { from: current, to: tier });
-    if (isNative()) {
-      toast('In-app purchase is coming to the app soon.');
-      return;
-    }
-    setBusy(tier);
-    const res = await createCheckout(tier);
+    if (isNative()) { toast('In-app purchase is coming to the app soon.'); return; }
+    setBusy(label);
+    const res = await run();
     setBusy(null);
     if (res.url) { window.location.href = res.url; return; }
     if (!res.configured) { toast.success("Payments are being set up — you're on the Founding list."); return; }
     toast.error(res.error || 'Could not start checkout.');
+  };
+
+  const upgrade = (tier: PaidTier) => {
+    track('passport_upgrade_interest', { from: current, to: tier, plan });
+    return go(`${tier}:${plan}`, () => createCheckout(tier, plan));
+  };
+
+  const tripPass = () => {
+    track('trip_pass_interest', { from: current });
+    return go('trip', buyTripPass);
   };
 
   return (
@@ -63,6 +70,40 @@ const Upgrade = () => {
             Unlock unlimited routes, the full perk network, and more.
           </p>
 
+          {/* Trip Pass — one-time, great for a single trip */}
+          {current === 'free' && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              className="rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent p-5 mb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
+                    <Ticket className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-display font-bold text-foreground">Trip Pass</h3>
+                    <p className="text-[11px] text-muted-foreground">Just travelling for a bit? {TRIP_PASS.days} days of Routter perks — no subscription.</p>
+                  </div>
+                </div>
+                <p className="text-lg font-display font-bold text-foreground tabular-nums shrink-0">{TRIP_PASS.price}</p>
+              </div>
+              <button onClick={tripPass} disabled={busy === 'trip'}
+                className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
+                {busy === 'trip' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Ticket className="w-4 h-4" /> Get a Trip Pass</>}
+              </button>
+            </motion.div>
+          )}
+
+          {/* Monthly / Annual toggle */}
+          <div className="flex items-center gap-1 p-1 rounded-full border border-border surface-2 w-fit mb-4">
+            {(['monthly', 'annual'] as const).map((p) => (
+              <button key={p} onClick={() => { haptic('light'); setPlan(p); }}
+                className={`px-4 h-9 rounded-full text-[13px] font-bold transition-colors ${plan === p ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
+                {p === 'monthly' ? 'Monthly' : 'Annual'}
+                {p === 'annual' && <span className={`ml-1.5 text-[10px] ${plan === p ? 'opacity-90' : 'text-accent'}`}>save 2mo</span>}
+              </button>
+            ))}
+          </div>
+
           {loading ? (
             <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
           ) : (
@@ -72,6 +113,10 @@ const Upgrade = () => {
                 const isCurrent = current === t;
                 const feats = TIER_FEATURES[t];
                 const featured = t === 'nomad';
+                const paid = t !== 'free';
+                const priceInfo = paid ? PLAN_PRICE[t as PaidTier] : null;
+                const priceLabel = priceInfo ? (plan === 'annual' ? priceInfo.annual : priceInfo.monthly) : 'Free';
+                const busyKey = `${t}:${plan}`;
                 return (
                   <motion.div key={t} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className={`rounded-2xl border p-5 ${featured ? 'border-accent/50 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
@@ -84,8 +129,10 @@ const Upgrade = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-display font-bold text-foreground tabular-nums">{meta.price || 'Free'}</p>
-                        {isCurrent && <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">Current</span>}
+                        <p className="text-lg font-display font-bold text-foreground tabular-nums">{priceLabel}</p>
+                        {isCurrent
+                          ? <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">Current</span>
+                          : (priceInfo && plan === 'annual') && <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{priceInfo.annualNote}</span>}
                       </div>
                     </div>
 
@@ -97,10 +144,10 @@ const Upgrade = () => {
                       ))}
                     </ul>
 
-                    {t !== 'free' && !isCurrent && (
-                      <button onClick={() => upgrade(t as PaidTier)} disabled={busy === t}
+                    {paid && !isCurrent && (
+                      <button onClick={() => upgrade(t as PaidTier)} disabled={busy === busyKey}
                         className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
-                        {busy === t ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Sparkles className="w-4 h-4" /> Upgrade to {meta.name}</>}
+                        {busy === busyKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Sparkles className="w-4 h-4" /> Upgrade to {meta.name}</>}
                       </button>
                     )}
                   </motion.div>

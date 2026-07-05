@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2 } from 'lucide-react';
+import * as htmlToImage from 'html-to-image';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Trophy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
+import PassportShareCard from '@/components/PassportShareCard';
 import {
   getTier, getBadges, getStamps, TIER_META,
   type Tier, type Badge, type Stamp,
 } from '@/lib/passport';
 import { getActivity, type ActivityItem } from '@/lib/community';
 import { getMyReferral, referralUrl, type Referral } from '@/lib/referral';
-import { getMyBase, type MyBase } from '@/lib/presence';
 import { getPassportProgress, awardAchievements, type PassportProgress } from '@/lib/passportGame';
 import { shareContent } from '@/lib/share';
-import { Trophy } from 'lucide-react';
 
 const Passport = () => {
   const navigate = useNavigate();
@@ -30,8 +30,9 @@ const Passport = () => {
   const [qrOpen, setQrOpen] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [referral, setReferral] = useState<Referral | null>(null);
-  const [base, setBase] = useState<MyBase | null>(null);
   const [progress, setProgress] = useState<PassportProgress | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     track('passport_opened');
@@ -47,8 +48,8 @@ const Passport = () => {
         const t = await getTier(user.id);
         setTier(t);
         await awardAchievements(); // grant anything newly earned from existing activity
-        const [b, s, a, r, bm, pg] = await Promise.all([
-          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getMyBase(user.id), getPassportProgress(),
+        const [b, s, a, r, pg] = await Promise.all([
+          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(),
         ]);
         setBadges(b);
         setStamps(s.stamps);
@@ -56,7 +57,6 @@ const Passport = () => {
         setCount(s.count);
         setActivity(a);
         setReferral(r);
-        setBase(bm);
         setProgress(pg);
       } catch {
         // Passport backend not applied yet, or transient — show the shell.
@@ -80,10 +80,54 @@ const Passport = () => {
     track('referral_shared', { code: referral.code });
     const ok = await shareContent({
       title: 'Join me on Routte',
-      text: `Trips with a story + nomad perks. Use my invite code ${referral.code}`,
+      text: `Trips with a story + real travel perks. Use my invite code ${referral.code}`,
       url: referralUrl(referral.code),
     });
     if (ok) toast.success('Invite ready to share');
+  };
+
+  const renderCard = async (): Promise<Blob | null> => {
+    if (!cardRef.current) return null;
+    try {
+      const dataUrl = await htmlToImage.toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
+      const res = await fetch(dataUrl);
+      return await res.blob();
+    } catch (e) {
+      console.error('render passport card failed', e);
+      return null;
+    }
+  };
+
+  const sharePassport = async () => {
+    haptic('medium');
+    track('passport_shared', { tier, level: progress?.level });
+    const blob = await renderCard();
+    if (!blob) { toast.error('Could not render card'); return; }
+    const file = new File([blob], `routte-passport.png`, { type: 'image/png' });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (nav.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'My Routte Passport',
+          text: `Level ${progress?.level ?? 1} on Routte — travel with a story. https://routte.to`,
+        });
+        return;
+      } catch {/* user cancelled */}
+    }
+    downloadCard(blob);
+  };
+
+  const downloadCard = async (precomputed?: Blob) => {
+    const blob = precomputed || (await renderCard());
+    if (!blob) { toast.error('Could not render card'); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'routte-passport.png';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Saved to device');
   };
 
   return (
@@ -98,13 +142,20 @@ const Passport = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div>
+          <div className="flex-1">
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
               <span className="text-accent font-medium">Passport</span>
             </p>
           </div>
+          <button
+            onClick={() => { haptic('light'); setShareOpen(true); }}
+            className="w-9 h-9 flex items-center justify-center rounded-full border border-border surface-2 text-foreground hover:border-accent/40 transition-colors"
+            aria-label="Share passport"
+          >
+            <Share2 className="w-4 h-4" />
+          </button>
         </header>
 
         <div className="px-5 pt-4 space-y-5">
@@ -157,26 +208,7 @@ const Passport = () => {
             </div>
           )}
 
-          {/* Base Mode */}
-          <button
-            onClick={() => navigate('/base')}
-            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
-              <MapPin className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">
-                {base ? `Basing in ${base.city}` : 'Set your base'}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {base ? 'See who else is here & tune your perks.' : 'Tell Routte where you’re staying.'}
-              </p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-          </button>
-
-          {/* Journey */}
+          {/* Travel map */}
           <button
             onClick={() => navigate('/journey')}
             className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
@@ -185,8 +217,8 @@ const Passport = () => {
               <Globe2 className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">Your journey</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Every city, stamp & saving — the story you carry.</p>
+              <p className="text-sm font-display font-bold text-foreground">Travel map</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Every city, trip & stamp — where you've been.</p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
           </button>
@@ -283,7 +315,7 @@ const Passport = () => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-display font-bold text-foreground">Meetups</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Nomad meetups & events near you — some badge-only.</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Events & meetups near you — some badge-only.</p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
           </button>
@@ -369,12 +401,12 @@ const Passport = () => {
           {!loading && tier === 'free' && (
             <section className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
               <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
-                <Sparkles className="w-3 h-3" /> Founding Nomad
+                <Sparkles className="w-3 h-3" /> Founding member
               </div>
               <h3 className="text-base font-display font-bold text-foreground mt-2">Unlock the full perk network</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                Nomad Passport ({TIER_META.nomad.price}) — unlimited routes, work-spot layer, and every partner perk.
-                A limited Founding cohort gets VIP perks for life.
+                {TIER_META.nomad.name} Passport ({TIER_META.nomad.price}) — unlimited routes, city guides, and every partner perk.
+                A limited Founding cohort keeps VIP perks for life.
               </p>
               <button
                 onClick={() => { haptic('light'); navigate('/upgrade'); }}
@@ -388,6 +420,30 @@ const Passport = () => {
       </div>
 
       <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={name} />
+
+      {/* Share sheet */}
+      {shareOpen && (
+        <motion.div
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-sm flex flex-col items-center justify-center p-5"
+          onClick={() => setShareOpen(false)}
+        >
+          <button aria-label="Close share" className="absolute top-5 right-5 w-10 h-10 rounded-full bg-background/80 flex items-center justify-center text-foreground" onClick={() => setShareOpen(false)}>
+            <X className="w-4 h-4" />
+          </button>
+          <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
+            <PassportShareCard ref={cardRef} name={name} tier={tier} progress={progress} saved={saved} badges={badges} />
+          </motion.div>
+          <div className="mt-5 flex gap-2 w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
+            <button onClick={sharePassport} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent">
+              <Share2 className="w-4 h-4" /> Share
+            </button>
+            <button onClick={() => downloadCard()} className="flex-1 h-12 rounded-2xl bg-background text-foreground font-bold text-sm flex items-center justify-center gap-2 border border-border">
+              <Download className="w-4 h-4" /> Save
+            </button>
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 };

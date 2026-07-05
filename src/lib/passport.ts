@@ -42,8 +42,9 @@ export function estimateSaved(valueDesc: string | null, amount: number | null): 
 
 export async function getTier(userId: string): Promise<Tier> {
   const { data } = await from('user_subscriptions')
-    .select('tier,status').eq('user_id', userId).maybeSingle();
-  if (data?.status === 'active' && (data.tier === 'nomad' || data.tier === 'vip')) return data.tier;
+    .select('tier,status,expires_at').eq('user_id', userId).maybeSingle();
+  const live = !data?.expires_at || new Date(data.expires_at) > new Date();
+  if (data?.status === 'active' && live && (data.tier === 'nomad' || data.tier === 'vip')) return data.tier;
   return 'free';
 }
 

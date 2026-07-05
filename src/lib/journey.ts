@@ -1,4 +1,5 @@
-// ROUTTE — Journey: cities based + stamps per city (the portable nomad story).
+// ROUTTE — Travel map: cities you've traveled (from completed trips + stamps).
+// Mass-friendly: driven by trips, not nomad "base stints".
 import { supabase } from '@/integrations/supabase/client';
 import { estimateSaved } from '@/lib/passport';
 
@@ -6,54 +7,49 @@ const from = (table: string) => (supabase.from as any)(table);
 
 export interface JourneyCity {
   city: string;
-  started_at: string;
-  ended_at: string | null;
-  days: number;
+  trips: number;
   stamps: number;
-  current: boolean;
+  first: string;
+  last: string;
 }
 
 export interface Journey {
   cities: JourneyCity[];
   totalCities: number;
+  totalTrips: number;
   totalStamps: number;
   totalSaved: number;
 }
 
-const daysBetween = (a: string, b: string | null) => {
-  const end = b ? new Date(b).getTime() : Date.now();
-  return Math.max(1, Math.round((end - new Date(a).getTime()) / 86400000));
-};
-
 export async function getJourney(userId: string): Promise<Journey> {
-  const [{ data: stints }, { data: reds }] = await Promise.all([
-    from('base_stints').select('city,started_at,ended_at').eq('user_id', userId).order('started_at', { ascending: false }),
-    from('redemptions').select('value_desc,amount,status,pois(city)').eq('user_id', userId).in('status', ['confirmed', 'verified']),
+  const [{ data: routes }, { data: reds }] = await Promise.all([
+    from('saved_routes').select('city,completed_at').eq('user_id', userId).not('completed_at', 'is', null),
+    from('redemptions').select('value_desc,amount,status,created_at,pois(city)').eq('user_id', userId).in('status', ['confirmed', 'verified']),
   ]);
 
-  // stamps + savings grouped by city
-  const byCity: Record<string, number> = {};
+  const map: Record<string, JourneyCity> = {};
+  const touch = (city: string, at: string) => {
+    const c = city || 'Somewhere';
+    if (!map[c]) map[c] = { city: c, trips: 0, stamps: 0, first: at, last: at };
+    if (at < map[c].first) map[c].first = at;
+    if (at > map[c].last) map[c].last = at;
+    return map[c];
+  };
+
+  ((routes || []) as any[]).forEach((r) => { touch(r.city, r.completed_at).trips += 1; });
   let totalSaved = 0;
   ((reds || []) as any[]).forEach((r) => {
-    const c = r.pois?.city || 'Somewhere';
-    byCity[c] = (byCity[c] || 0) + 1;
+    const m = touch(r.pois?.city, r.created_at);
+    m.stamps += 1;
     if (r.status === 'confirmed') totalSaved += estimateSaved(r.value_desc, r.amount);
   });
 
-  const cities: JourneyCity[] = ((stints || []) as any[]).map((s) => ({
-    city: s.city,
-    started_at: s.started_at,
-    ended_at: s.ended_at,
-    days: daysBetween(s.started_at, s.ended_at),
-    stamps: byCity[s.city] || 0,
-    current: s.ended_at == null,
-  }));
-
-  const totalStamps = Object.values(byCity).reduce((a, b) => a + b, 0);
+  const cities = Object.values(map).sort((a, b) => b.last.localeCompare(a.last));
   return {
     cities,
-    totalCities: new Set(cities.map((c) => c.city)).size,
-    totalStamps,
+    totalCities: cities.length,
+    totalTrips: cities.reduce((s, c) => s + c.trips, 0),
+    totalStamps: cities.reduce((s, c) => s + c.stamps, 0),
     totalSaved,
   };
 }

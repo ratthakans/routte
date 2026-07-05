@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Capacitor } from '@capacitor/core';
 
 export type PaidTier = 'nomad' | 'vip';
+export type BillingPlan = 'monthly' | 'annual' | 'trip';
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();
@@ -13,10 +14,17 @@ export function isNative(): boolean {
 
 export interface CheckoutResult { url?: string; configured: boolean; error?: string }
 
-export async function createCheckout(tier: PaidTier): Promise<CheckoutResult> {
-  const { data, error } = await supabase.functions.invoke('create-checkout', { body: { tier } });
+export async function createCheckout(tier: PaidTier, plan: BillingPlan = 'monthly'): Promise<CheckoutResult> {
+  const { data, error } = await supabase.functions.invoke('create-checkout', { body: { tier, plan } });
   if (error) return { configured: false, error: error.message };
   return data as CheckoutResult;
+}
+
+// Trip Pass — one-time purchase granting Routter perks for a short window.
+export const TRIP_PASS = { days: 14, price: '฿199', tier: 'nomad' as PaidTier };
+
+export async function buyTripPass(): Promise<CheckoutResult> {
+  return createCheckout('nomad', 'trip');
 }
 
 export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
@@ -26,15 +34,21 @@ export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
     'Join communities & meetups',
   ],
   nomad: [
-    'Unlimited AI routes + Base Mode',
-    'Full work-spot layer',
+    'Unlimited AI story routes',
     'Every partner perk (scan to save)',
-    'Unlimited concierge · offline guides',
+    'City guides + AI concierge',
+    'Meetups & community perks',
   ],
   vip: [
-    'Everything in Routte Pro',
+    'Everything in Routter',
     'Bigger, exclusive partner perks',
     'Priority concierge + booking help',
     'Founder badge · early access',
   ],
+};
+
+// Display prices per plan (THB). Annual = ~2 months free vs monthly.
+export const PLAN_PRICE: Record<PaidTier, { monthly: string; annual: string; annualNote: string }> = {
+  nomad: { monthly: '฿249/mo', annual: '฿2,490/yr', annualNote: '2 months free' },
+  vip: { monthly: '฿690/mo', annual: '฿6,900/yr', annualNote: '2 months free' },
 };
