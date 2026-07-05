@@ -11,9 +11,9 @@ const from = (table: string) => (supabase.from as any)(table);
 export type Tier = 'free' | 'nomad' | 'vip';
 
 export const TIER_META: Record<Tier, { name: string; icon: string; blurb: string; price?: string }> = {
-  free: { name: 'Routte Go', icon: '🟢', blurb: 'Just visiting' },
-  nomad: { name: 'Routte Pro', icon: '🟠', blurb: 'Living here', price: '฿249/mo' },
-  vip: { name: 'Routte Black', icon: '⚫', blurb: 'Belongs everywhere', price: '฿690/mo' },
+  free: { name: 'Visitor', icon: '🟢', blurb: 'Just visiting' },
+  nomad: { name: 'Routter', icon: '🟠', blurb: 'Living here', price: '฿249/mo' },
+  vip: { name: 'Vanguard', icon: '⚫', blurb: 'Belongs everywhere', price: '฿690/mo' },
 };
 
 export interface Badge { id: string; name: string; icon: string; source: string }
