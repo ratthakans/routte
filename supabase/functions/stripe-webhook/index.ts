@@ -1,0 +1,65 @@
+// Stripe webhook → keeps user_subscriptions in sync with billing.
+// verify_jwt=false (Stripe calls it directly); we verify the Stripe signature
+// with STRIPE_WEBHOOK_SECRET instead. Idempotent via billing_events.
+// Config: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const enc = new TextEncoder();
+
+// Verify Stripe's `Stripe-Signature` header without the SDK (Deno Web Crypto).
+async function verify(payload: string, header: string, secret: string): Promise<boolean> {
+  const parts = Object.fromEntries(header.split(',').map((kv) => kv.split('=')));
+  const t = parts['t']; const v1 = parts['v1'];
+  if (!t || !v1) return false;
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${t}.${payload}`));
+  const expected = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  // constant-time-ish compare
+  if (expected.length !== v1.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ v1.charCodeAt(i);
+  return diff === 0;
+}
+
+Deno.serve(async (req) => {
+  try {
+    const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
+    if (!secret) return new Response('not configured', { status: 200 });
+
+    const sig = req.headers.get('Stripe-Signature') || '';
+    const payload = await req.text();
+    if (!(await verify(payload, sig, secret))) return new Response('bad signature', { status: 400 });
+
+    const event = JSON.parse(payload);
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+    // idempotency: skip if we've already processed this event id
+    const { error: dupErr } = await admin.from('billing_events')
+      .insert({ provider: 'stripe', event_id: event.id, type: event.type });
+    if (dupErr) return new Response('ok (dup)', { status: 200 });
+
+    const obj = event.data?.object ?? {};
+    const meta = obj.metadata ?? {};
+    const userId = meta.user_id;
+    const tier = meta.tier;
+
+    if (['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.created'].includes(event.type) && userId && tier) {
+      await admin.from('user_subscriptions').upsert({
+        user_id: userId,
+        tier,
+        status: 'active',
+        provider: 'stripe',
+        provider_subscription_id: obj.subscription ?? obj.id ?? null,
+        current_period_end: obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
+    } else if (event.type === 'customer.subscription.deleted' && userId) {
+      await admin.from('user_subscriptions').update({ tier: 'free', status: 'canceled', updated_at: new Date().toISOString() })
+        .eq('user_id', userId);
+    }
+
+    return new Response('ok', { status: 200 });
+  } catch (e) {
+    return new Response((e as Error).message, { status: 500 });
+  }
+});

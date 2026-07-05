@@ -26,7 +26,6 @@ const Passport = () => {
   const [saved, setSaved] = useState(0);
   const [count, setCount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
-  const [waitlisted, setWaitlisted] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [referral, setReferral] = useState<Referral | null>(null);
   const [base, setBase] = useState<MyBase | null>(null);
@@ -321,17 +320,10 @@ const Passport = () => {
                 A limited Founding cohort gets VIP perks for life.
               </p>
               <button
-                onClick={() => {
-                  if (waitlisted) return;
-                  track('passport_upgrade_interest', { from: tier });
-                  haptic('light');
-                  setWaitlisted(true);
-                  toast.success("You're on the Founding Nomad list — we'll be in touch.");
-                }}
-                disabled={waitlisted}
-                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform disabled:opacity-70"
+                onClick={() => { haptic('light'); navigate('/upgrade'); }}
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform"
               >
-                {waitlisted ? "You're on the list ✓" : 'Join the waitlist'}
+                See plans
               </button>
             </section>
           )}
