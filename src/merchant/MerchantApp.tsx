@@ -13,6 +13,7 @@ const MerchantDashboard = lazy(() => import('./MerchantDashboard'));
 const MerchantRegister = lazy(() => import('./MerchantRegister'));
 const MerchantDeals = lazy(() => import('./MerchantDeals'));
 const DealBuilder = lazy(() => import('./DealBuilder'));
+const MerchantCommunity = lazy(() => import('./MerchantCommunity'));
 
 const Protected = ({ children }: { children: ReactNode }) => {
   const { session, loading } = useAuthSession();
@@ -32,6 +33,7 @@ const MerchantApp = () => (
           <Route path="/" element={<Protected><MerchantDashboard /></Protected>} />
           <Route path="/deals" element={<Protected><MerchantDeals /></Protected>} />
           <Route path="/deals/new" element={<Protected><DealBuilder /></Protected>} />
+          <Route path="/community" element={<Protected><MerchantCommunity /></Protected>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

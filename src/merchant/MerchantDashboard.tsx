@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { QrCode, LogOut, Store, Loader2, ChevronDown, Tag, PenLine, CloudOff } from 'lucide-react';
+import { QrCode, LogOut, Store, Loader2, ChevronDown, Tag, PenLine, CloudOff, Users, ChevronRight } from 'lucide-react';
+import { getMyAdminCommunities } from '@/lib/communityAdmin';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -22,6 +23,7 @@ const MerchantDashboard = () => {
   const [manual, setManual] = useState(false);
   const [pickVenue, setPickVenue] = useState(false);
   const [pending, setPending] = useState(0);
+  const [isCommAdmin, setIsCommAdmin] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -31,6 +33,7 @@ const MerchantDashboard = () => {
       if (!vs.length) { navigate('/register', { replace: true }); return; }
       setVenues(vs);
       setVenue(vs[0]);
+      getMyAdminCommunities(user.id).then((cs) => setIsCommAdmin(cs.length > 0)).catch(() => {});
       setLoading(false);
     })();
   }, [navigate]);
@@ -162,6 +165,18 @@ const MerchantDashboard = () => {
               })()}
             </div>
           </section>
+        )}
+
+        {/* Community admin entry */}
+        {isCommAdmin && (
+          <button onClick={() => navigate('/community')} className="mt-3 w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left">
+            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Users className="w-5 h-5" /></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground">Manage community</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Create events & see your members.</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </button>
         )}
 
         {/* Perks quick-view */}
