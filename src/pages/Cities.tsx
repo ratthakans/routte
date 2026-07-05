@@ -48,7 +48,7 @@ const Cities = () => {
         </header>
 
         <div className="px-5 pt-4">
-          <p className="text-sm text-muted-foreground mb-4">Cost, wifi, visa & season for nomad cities — pick your next base.</p>
+          <p className="text-sm text-muted-foreground mb-4">Cost, wifi, visa & best season — pick your next destination.</p>
           {loading ? (
             <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-28 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
           ) : (
