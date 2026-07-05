@@ -72,7 +72,182 @@ export type Database = {
           status?: string
           tier?: string | null
         }
+        Relationships: [
+          {
+            foreignKeyName: "badges_community_fk"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      base_stints: {
+        Row: {
+          city: string
+          ended_at: string | null
+          id: string
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          city: string
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          city?: string
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          user_id?: string
+        }
         Relationships: []
+      }
+      billing_events: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          provider: string
+          type: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          provider: string
+          type?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          provider?: string
+          type?: string | null
+        }
+        Relationships: []
+      }
+      city_intel: {
+        Row: {
+          best_months: string | null
+          city: string
+          country: string
+          emoji: string
+          id: string
+          monthly_cost_usd: number | null
+          nomad_score: number | null
+          status: string
+          updated_at: string
+          vibe: string | null
+          visa_note: string | null
+          wifi_mbps: number | null
+        }
+        Insert: {
+          best_months?: string | null
+          city: string
+          country: string
+          emoji?: string
+          id?: string
+          monthly_cost_usd?: number | null
+          nomad_score?: number | null
+          status?: string
+          updated_at?: string
+          vibe?: string | null
+          visa_note?: string | null
+          wifi_mbps?: number | null
+        }
+        Update: {
+          best_months?: string | null
+          city?: string
+          country?: string
+          emoji?: string
+          id?: string
+          monthly_cost_usd?: number | null
+          nomad_score?: number | null
+          status?: string
+          updated_at?: string
+          vibe?: string | null
+          visa_note?: string | null
+          wifi_mbps?: number | null
+        }
+        Relationships: []
+      }
+      communities: {
+        Row: {
+          badge_days: number | null
+          created_at: string
+          description: string | null
+          email_domain: string | null
+          icon: string
+          id: string
+          join_code: string | null
+          join_policy: string
+          name: string
+          slug: string
+          status: string
+          type: string
+          verified: boolean
+        }
+        Insert: {
+          badge_days?: number | null
+          created_at?: string
+          description?: string | null
+          email_domain?: string | null
+          icon?: string
+          id?: string
+          join_code?: string | null
+          join_policy?: string
+          name: string
+          slug: string
+          status?: string
+          type: string
+          verified?: boolean
+        }
+        Update: {
+          badge_days?: number | null
+          created_at?: string
+          description?: string | null
+          email_domain?: string | null
+          icon?: string
+          id?: string
+          join_code?: string | null
+          join_policy?: string
+          name?: string
+          slug?: string
+          status?: string
+          type?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
+      community_admins: {
+        Row: {
+          community_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_admins_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       concierge_messages: {
         Row: {
@@ -100,6 +275,38 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      corporate_accounts: {
+        Row: {
+          active: boolean
+          community_id: string
+          created_at: string
+          seats_total: number
+          tier_granted: string | null
+        }
+        Insert: {
+          active?: boolean
+          community_id: string
+          created_at?: string
+          seats_total?: number
+          tier_granted?: string | null
+        }
+        Update: {
+          active?: boolean
+          community_id?: string
+          created_at?: string
+          seats_total?: number
+          tier_granted?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corporate_accounts_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: true
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       deal_badge_overrides: {
         Row: {
@@ -200,6 +407,27 @@ export type Database = {
           },
         ]
       }
+      device_tokens: {
+        Row: {
+          platform: string | null
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          platform?: string | null
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          platform?: string | null
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       discover_cache: {
         Row: {
           cache_key: string
@@ -224,6 +452,132 @@ export type Database = {
           expires_at?: string
           hit_count?: number
           payload?: Json
+        }
+        Relationships: []
+      }
+      event_rsvps: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rsvps_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          capacity: number | null
+          community_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          location_text: string | null
+          poi_id: string | null
+          price: number
+          required_badges: string[]
+          starts_at: string
+          status: string
+          title: string
+        }
+        Insert: {
+          capacity?: number | null
+          community_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          location_text?: string | null
+          poi_id?: string | null
+          price?: number
+          required_badges?: string[]
+          starts_at: string
+          status?: string
+          title: string
+        }
+        Update: {
+          capacity?: number | null
+          community_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          location_text?: string | null
+          poi_id?: string | null
+          price?: number
+          required_badges?: string[]
+          starts_at?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "poi_quality"
+            referencedColumns: ["poi_id"]
+          },
+          {
+            foreignKeyName: "events_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "pois"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nomad_presence: {
+        Row: {
+          base_until: string | null
+          city: string
+          updated_at: string
+          user_id: string
+          visible: boolean
+        }
+        Insert: {
+          base_until?: string | null
+          city: string
+          updated_at?: string
+          user_id: string
+          visible?: boolean
+        }
+        Update: {
+          base_until?: string | null
+          city?: string
+          updated_at?: string
+          user_id?: string
+          visible?: boolean
         }
         Relationships: []
       }
@@ -825,6 +1179,45 @@ export type Database = {
           },
         ]
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_id: string
+          referrer_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_id: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
       route_cache: {
         Row: {
           cache_key: string
@@ -1154,6 +1547,30 @@ export type Database = {
         }
         Relationships: []
       }
+      waves: {
+        Row: {
+          city: string | null
+          created_at: string
+          from_user: string
+          id: string
+          to_user: string
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string
+          from_user: string
+          id?: string
+          to_user: string
+        }
+        Update: {
+          city?: string | null
+          created_at?: string
+          from_user?: string
+          id?: string
+          to_user?: string
+        }
+        Relationships: []
+      }
       web_vitals: {
         Row: {
           created_at: string
@@ -1219,6 +1636,81 @@ export type Database = {
           },
           {
             foreignKeyName: "wishlist_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "pois"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_spots: {
+        Row: {
+          area: string | null
+          city: string
+          close_hour: number | null
+          created_at: string
+          has_power: boolean
+          id: string
+          lat: number | null
+          lng: number | null
+          name: string
+          noise: string | null
+          open_hour: number | null
+          poi_id: string | null
+          price_band: string | null
+          status: string
+          verified: boolean
+          vibe: string | null
+          wifi_mbps: number | null
+        }
+        Insert: {
+          area?: string | null
+          city: string
+          close_hour?: number | null
+          created_at?: string
+          has_power?: boolean
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name: string
+          noise?: string | null
+          open_hour?: number | null
+          poi_id?: string | null
+          price_band?: string | null
+          status?: string
+          verified?: boolean
+          vibe?: string | null
+          wifi_mbps?: number | null
+        }
+        Update: {
+          area?: string | null
+          city?: string
+          close_hour?: number | null
+          created_at?: string
+          has_power?: boolean
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          noise?: string | null
+          open_hour?: number | null
+          poi_id?: string | null
+          price_band?: string | null
+          status?: string
+          verified?: boolean
+          vibe?: string | null
+          wifi_mbps?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_spots_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "poi_quality"
+            referencedColumns: ["poi_id"]
+          },
+          {
+            foreignKeyName: "work_spots_poi_id_fkey"
             columns: ["poi_id"]
             isOneToOne: false
             referencedRelation: "pois"
@@ -1317,6 +1809,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      cancel_rsvp: { Args: { p_event_id: string }; Returns: Json }
+      city_presence: { Args: { p_city: string }; Returns: Json }
+      community_member_count: {
+        Args: { _community_id: string }
+        Returns: number
+      }
       confirm_redemption: {
         Args: { p_amount?: number; p_redemption_id: string }
         Returns: Json
@@ -1329,6 +1827,7 @@ export type Database = {
           reset_at: string
         }[]
       }
+      corporate_seats_used: { Args: { _community_id: string }; Returns: number }
       deal_value_desc: { Args: { v: Json }; Returns: string }
       deal_value_rank: { Args: { v: Json }; Returns: number }
       effective_badges: { Args: { _user_id: string }; Returns: string[] }
@@ -1386,7 +1885,14 @@ export type Database = {
         Args: { _cache_key: string }
         Returns: undefined
       }
+      is_community_admin: { Args: { _community_id: string }; Returns: boolean }
       issue_redemption_token: { Args: never; Returns: Json }
+      join_community: {
+        Args: { p_code?: string; p_community_id: string }
+        Returns: Json
+      }
+      leave_community: { Args: { p_community_id: string }; Returns: Json }
+      my_referral: { Args: never; Returns: Json }
       record_manual_redemption: {
         Args: {
           p_amount?: number
@@ -1396,12 +1902,17 @@ export type Database = {
         }
         Returns: Json
       }
+      record_referral: { Args: { p_code: string }; Returns: Json }
       redemption_saved: {
         Args: { amount: number; value_desc: string }
         Returns: number
       }
       refresh_city_poi_trends: { Args: never; Returns: undefined }
       refresh_poi_quality: { Args: never; Returns: undefined }
+      register_push_token: {
+        Args: { p_platform?: string; p_token: string }
+        Returns: Json
+      }
       reject_poi_claim: {
         Args: { _claim_id: string; _note?: string }
         Returns: Json
@@ -1410,11 +1921,17 @@ export type Database = {
         Args: { p_action: string; p_deal_id: string; p_reason?: string }
         Returns: Json
       }
+      rsvp_event: { Args: { p_event_id: string }; Returns: Json }
+      set_base: {
+        Args: { p_city: string; p_until?: string; p_visible?: boolean }
+        Returns: Json
+      }
       verify_redemption: {
         Args: { p_poi_id: string; p_token: string }
         Returns: Json
       }
       void_stale_redemptions: { Args: never; Returns: number }
+      wave: { Args: { p_to: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"
