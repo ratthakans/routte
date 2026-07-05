@@ -7,7 +7,8 @@ const from = (table: string) => (supabase.from as any)(table);
 export const NOMAD_CITIES = ['Chiang Mai', 'Bangkok', 'Phuket', 'Koh Phangan', 'Pai', 'Krabi'];
 
 export interface MyBase { city: string; base_until: string | null; visible: boolean }
-export interface CityPresence { count: number; members: { name: string; icons: string[] }[] }
+export interface PresenceMember { user_id: string; is_me: boolean; name: string; icons: string[] }
+export interface CityPresence { count: number; members: PresenceMember[] }
 
 export async function getMyBase(userId: string): Promise<MyBase | null> {
   const { data } = await from('nomad_presence')
@@ -25,4 +26,10 @@ export async function getCityPresence(city: string): Promise<CityPresence> {
   const { data, error } = await rpc('city_presence', { p_city: city });
   if (error || !data) return { count: 0, members: [] };
   return data as CityPresence;
+}
+
+export async function wave(toUser: string): Promise<{ ok: boolean; reason?: string }> {
+  const { data, error } = await rpc('wave', { p_to: toUser });
+  if (error) return { ok: false, reason: error.message };
+  return data;
 }

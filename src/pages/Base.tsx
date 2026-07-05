@@ -5,7 +5,8 @@ import { ArrowLeft, Loader2, MapPin, Users, Check, Laptop, ChevronRight } from '
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { haptic } from '@/lib/haptic';
-import { NOMAD_CITIES, getMyBase, setBase, getCityPresence, type CityPresence } from '@/lib/presence';
+import { toast } from 'sonner';
+import { NOMAD_CITIES, getMyBase, setBase, getCityPresence, wave, type CityPresence } from '@/lib/presence';
 
 const Base = () => {
   const navigate = useNavigate();
@@ -98,9 +99,21 @@ const Base = () => {
               </div>
               {presence.members.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5 mt-3">
-                  {presence.members.map((m, i) => (
-                    <span key={i} className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-full surface-2 border border-border text-[12px] text-foreground">
+                  {presence.members.map((m) => (
+                    <span key={m.user_id} className="inline-flex items-center gap-1.5 pl-2.5 pr-1 h-8 rounded-full surface-2 border border-border text-[12px] text-foreground">
                       <span>{(m.icons[0]) || '🧭'}</span> {m.name}
+                      {!m.is_me && (
+                        <button
+                          onClick={async () => {
+                            haptic('light');
+                            const r = await wave(m.user_id);
+                            if (r.ok) toast.success(`Waved at ${m.name} 👋`);
+                            else toast.error(r.reason === 'too_many' ? 'Too many waves — slow down' : 'Could not wave');
+                          }}
+                          className="w-6 h-6 rounded-full bg-accent/15 hover:bg-accent/25 flex items-center justify-center text-[13px]"
+                          aria-label={`Wave at ${m.name}`}
+                        >👋</button>
+                      )}
                     </span>
                   ))}
                 </div>
