@@ -77,9 +77,27 @@ const Profile = () => {
   };
 
   const handleLogout = async () => {
+    // Drop this account's push tokens so a shared device stops its notifications.
+    try { await (supabase.rpc as any)('unregister_my_push_tokens'); } catch { /* best-effort */ }
     await supabase.auth.signOut();
     clearCurrentRoute();
     navigate('/');
+  };
+
+  const [deleting, setDeleting] = useState(false);
+  const handleDeleteAccount = async () => {
+    if (!window.confirm('Delete your account and all your data permanently? This cannot be undone.')) return;
+    setDeleting(true);
+    try {
+      const { error } = await (supabase.rpc as any)('delete_account');
+      if (error) throw error;
+      await supabase.auth.signOut();
+      clearCurrentRoute();
+      navigate('/');
+    } catch (e) {
+      setDeleting(false);
+      toast.error('Could not delete account. Please try again or contact support.');
+    }
   };
 
   const selectedInterests = ALL_INTERESTS.filter((i) => storedInterests.includes(i.id));
@@ -344,6 +362,14 @@ const Profile = () => {
           {/* Admin back-office moved to a separate web app — not shown in the mobile app. */}
           <button onClick={handleLogout} className="w-full p-3 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center gap-2 text-sm font-medium hover:bg-destructive/10 transition-colors">
             <LogOut className="w-4 h-4" /> {t('profile.signOut')}
+          </button>
+          <div className="flex items-center justify-center gap-4 pt-1">
+            <button onClick={() => navigate('/privacy')} className="text-[12px] text-muted-foreground hover:text-foreground">Privacy Policy</button>
+            <span className="text-border">·</span>
+            <button onClick={() => navigate('/terms')} className="text-[12px] text-muted-foreground hover:text-foreground">Terms</button>
+          </div>
+          <button onClick={handleDeleteAccount} disabled={deleting} className="w-full p-2.5 text-[12px] text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50">
+            {deleting ? 'Deleting…' : 'Delete account'}
           </button>
         </section>
 

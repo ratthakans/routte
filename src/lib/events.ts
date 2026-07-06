@@ -31,14 +31,14 @@ export async function getEvents(userId: string): Promise<EventItem[]> {
       .order('starts_at', { ascending: true }),
     getBadges(userId, tier),
     from('event_rsvps').select('event_id').eq('user_id', userId).eq('status', 'going'),
-    from('event_rsvps').select('event_id').eq('status', 'going'),
+    rpc('event_going_counts'),
   ]);
 
   const myBadgeIds = new Set(myBadges.map((b) => b.id));
   const iconById = new Map(myBadges.map((b) => [b.id, b.icon]));
   const rsvpSet = new Set((rsvps || []).map((r: any) => r.event_id));
   const goingCount: Record<string, number> = {};
-  (counts || []).forEach((r: any) => { goingCount[r.event_id] = (goingCount[r.event_id] || 0) + 1; });
+  (counts || []).forEach((r: any) => { goingCount[r.event_id] = Number(r.going) || 0; });
 
   // fetch icons for any required badges we don't already hold (for the lock label)
   const allReq = new Set<string>();

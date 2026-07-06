@@ -71,11 +71,18 @@ interface PlaceLite {
   hoursUnknown?: boolean;
 }
 
+// Warm-invocation cache for geocodes — the same handful of Thai cities recur
+// forever, so this saves a 200–400ms Google round-trip on most calls.
+const geocodeCache = new Map<string, { lat: number; lng: number } | null>();
 async function geocode(name: string): Promise<{ lat: number; lng: number } | null> {
+  const key = name.trim().toLowerCase();
+  if (geocodeCache.has(key)) return geocodeCache.get(key)!;
   const res = await gmapsFetch(`/maps/api/geocode/json?address=${encodeURIComponent(name)}`);
   const data = await res.json();
   const loc = data?.results?.[0]?.geometry?.location;
-  return loc ? { lat: loc.lat, lng: loc.lng } : null;
+  const out = loc ? { lat: loc.lat, lng: loc.lng } : null;
+  if (out) geocodeCache.set(key, out); // don't cache failures
+  return out;
 }
 
 async function searchNearby(
@@ -254,7 +261,7 @@ Respond JSON:
   ]
 }`;
 
-  return await aiJson({ system: sys, user, maxTokens: 12000 });
+  return await aiJson({ system: sys, user, maxTokens: 4000 });
 }
 
 async function computeDistance(
