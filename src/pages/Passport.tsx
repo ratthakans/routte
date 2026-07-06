@@ -15,7 +15,7 @@ import CityStamp from '@/components/CityStamp';
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
-  getTierInfo, getBadges, getStamps, TIER_META,
+  getTierInfo, getBadges, getStamps, getMemberPerks, TIER_META, type MemberPerk,
   type Tier, type Badge, type Stamp,
 } from '@/lib/passport';
 import { getActivity, type ActivityItem } from '@/lib/community';
@@ -30,6 +30,7 @@ const Passport = () => {
   const [name, setName] = useState('Member');
   const [tier, setTier] = useState<Tier>('free');
   const [tierExpiresAt, setTierExpiresAt] = useState<number | null>(null);
+  const [perks, setPerks] = useState<MemberPerk[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [stamps, setStamps] = useState<Stamp[]>([]);
   const [saved, setSaved] = useState(0);
@@ -59,6 +60,29 @@ const Passport = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Realtime: the instant a merchant confirms, celebrate on the member's phone.
+  useEffect(() => {
+    if (!uid) return;
+    const celebrate = (row: any) => {
+      if (!row || row.status !== 'confirmed') return;
+      const amt = Number(row.amount) || 0;
+      haptic('success');
+      confetti({ particleCount: 80, spread: 65, origin: { y: 0.4 }, colors: ['#f97316', '#fdba74', '#ffffff'] });
+      toast.success(amt > 0 ? `You just saved ฿${amt.toLocaleString()} 🎉` : `${row.value_desc || 'Perk'} applied 🎉`);
+      if (amt > 0) setSaved((s) => s + amt);
+      setCount((c) => c + 1);
+      setQrOpen(false);
+      track('redemption_confirmed_realtime', { amount: amt });
+    };
+    const ch = supabase
+      .channel(`redemptions:${uid}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+
   useEffect(() => {
     track('passport_opened');
     (async () => {
@@ -75,6 +99,7 @@ const Passport = () => {
           supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle(),
           getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(), getJourney(user.id),
         ]);
+        getMemberPerks().then(setPerks).catch(() => {});
         setName(prof.data?.display_name || user.email?.split('@')[0] || 'Member');
         setAvatar((prof.data as { avatar_url?: string } | null)?.avatar_url ?? null);
         setBadges(b);
@@ -319,6 +344,41 @@ const Passport = () => {
               </div>
             </div>
           </div>
+
+          {/* Perks you can use — closes the discovery gap (where to redeem) */}
+          {perks.length > 0 && (
+            <section>
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">Perks you can use</h2>
+                <span className="text-[10px] font-mono-data text-muted-foreground">{perks.length}</span>
+              </div>
+              <div className="space-y-2">
+                {perks.slice(0, 6).map((p) => {
+                  const maps = p.placeId
+                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.poiName)}&query_place_id=${p.placeId}`
+                    : (p.lat && p.lng ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null);
+                  return (
+                    <a
+                      key={p.dealId}
+                      href={maps || undefined}
+                      target={maps ? '_blank' : undefined} rel="noreferrer"
+                      className="flex items-center gap-3 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
+                        <Gift className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-display font-semibold text-foreground truncate">{p.poiName}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{p.title || 'Member perk'}{p.city ? ` · ${p.city}` : ''}</p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold whitespace-nowrap">{p.valueDesc}</span>
+                    </a>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground/70">Show your passport at these venues to redeem.</p>
+            </section>
+          )}
 
           {/* Badges — grouped by category */}
           <section>

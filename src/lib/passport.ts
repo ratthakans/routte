@@ -44,6 +44,23 @@ export async function getTier(userId: string): Promise<Tier> {
   return (await getTierInfo(userId)).tier;
 }
 
+export interface MemberPerk {
+  poiId: string; poiName: string; city: string | null;
+  lat: number | null; lng: number | null; placeId: string | null;
+  category: string | null; dealId: string; title: string | null; valueDesc: string;
+}
+
+/** Published deals the signed-in member is eligible for (perk discovery). */
+export async function getMemberPerks(city?: string): Promise<MemberPerk[]> {
+  const { data, error } = await rpc('member_perks', { p_city: city ?? null });
+  if (error) return [];
+  return ((data as any[]) || []).map((r) => ({
+    poiId: r.poi_id, poiName: r.poi_name, city: r.city,
+    lat: r.lat, lng: r.lng, placeId: r.place_id, category: r.category,
+    dealId: r.deal_id, title: r.title, valueDesc: r.value_desc,
+  }));
+}
+
 export interface TierInfo { tier: Tier; expiresAt: number | null }
 
 /** Tier plus the expiry timestamp (ms) — used to surface Trip Pass countdowns. */
