@@ -380,6 +380,7 @@ Deno.serve(async (req) => {
     let taste: any = null;
     let trendingNames: string[] = [];
     let userTier = 'free';
+    let overFreeLimit = false;
     let communityFavorites: string[] = [];
     let trendingByPoiId = new Map<string, number>();
     let verifiedPoiIds = new Set<string>();
@@ -435,6 +436,16 @@ Deno.serve(async (req) => {
           && (!subData.expires_at || new Date(subData.expires_at) > new Date())
           && (subData.tier === 'nomad' || subData.tier === 'vip')) ? subData.tier : 'free';
         communityFavorites = (((commFavRes as any)?.data) || []).map((r: any) => r.name).filter(Boolean);
+
+        // Free-tier monthly meter — stops the unmetered-COGS abuse vector.
+        if (userTier === 'free' && userId) {
+          const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+          const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '30', 10);
+          const { count } = await admin.from('route_generations')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', userId).gte('created_at', monthStart.toISOString());
+          overFreeLimit = (count ?? 0) >= limit;
+        }
 
         // Aggregate per-user negative signals: skipped twice OR rated <=2 twice
         const negCount = new Map<string, number>();
@@ -578,6 +589,14 @@ Deno.serve(async (req) => {
     const pubForAI = hoist(publicPois).slice(0, 12);
     const comForAI = hoist(commercialPois).slice(0, 12);
 
+    // Free-tier monthly cap reached → stop before the paid AI/Places calls.
+    if (overFreeLimit) {
+      return new Response(JSON.stringify({
+        error: "You've used all your free routes this month. Upgrade for unlimited AI routes.",
+        code: 'free_limit',
+      }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     const ai = await aiCurate({
       city,
       transport,
@@ -597,6 +616,11 @@ Deno.serve(async (req) => {
       exemplars,
       lifestyle,
     });
+
+    // Meter this fresh generation (fire-and-forget) — counted against the free cap.
+    if (userId && admin) {
+      admin.from('route_generations').insert({ user_id: userId }).then(() => {}, () => {});
+    }
 
     const poiById = new Map<string, PlaceLite>();
     [...publicPois, ...commercialPois].forEach((p) => poiById.set(p.placeId, p));
