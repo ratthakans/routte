@@ -50,12 +50,11 @@ export async function getTier(userId: string): Promise<Tier> {
 
 export async function getBadges(userId: string, tier: Tier): Promise<Badge[]> {
   const out: Badge[] = [];
-  const { data: tierB } = await from('badges')
-    .select('id,name,icon,source,design').eq('source', 'tier').eq('tier', tier).maybeSingle();
+  const [{ data: tierB }, { data: ub }] = await Promise.all([
+    from('badges').select('id,name,icon,source,design').eq('source', 'tier').eq('tier', tier).maybeSingle(),
+    from('user_badges').select('expires_at, badges(id,name,icon,source,design)').eq('user_id', userId),
+  ]);
   if (tierB) out.push(tierB as Badge);
-
-  const { data: ub } = await from('user_badges')
-    .select('expires_at, badges(id,name,icon,source,design)').eq('user_id', userId);
   (ub || []).forEach((r: any) => {
     if (r.badges && (!r.expires_at || new Date(r.expires_at) > new Date())) out.push(r.badges);
   });

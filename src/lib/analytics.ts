@@ -85,3 +85,14 @@ export const track = async (event: AnalyticsEvent, props: Record<string, unknown
     // fail silently — telemetry never blocks UX
   }
 };
+
+/**
+ * Report a caught error to the analytics sink instead of swallowing it.
+ * Use in money/data paths where a silent failure would otherwise render "฿0"
+ * or an empty screen indistinguishable from a genuine empty state.
+ */
+export const reportError = (context: string, error: unknown, extra: Record<string, unknown> = {}) => {
+  const message = error instanceof Error ? error.message : String(error);
+  if (import.meta.env.DEV) console.warn(`[${context}]`, message);
+  void track('client_error', { context, message, ...extra });
+};

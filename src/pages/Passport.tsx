@@ -5,7 +5,7 @@ import * as htmlToImage from 'html-to-image';
 import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Camera } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { track } from '@/lib/analytics';
+import { track, reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
@@ -50,17 +50,15 @@ const Passport = () => {
       if (!user) { navigate('/auth'); return; }
       setUid(user.id);
 
-      const { data: prof } = await supabase
-        .from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle();
-      setName(prof?.display_name || user.email?.split('@')[0] || 'Member');
-      setAvatar((prof as { avatar_url?: string } | null)?.avatar_url ?? null);
-
       try {
         const t = await getTier(user.id);
         setTier(t);
-        const [b, s, a, r, pg, j] = await Promise.all([
+        const [prof, b, s, a, r, pg, j] = await Promise.all([
+          supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle(),
           getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(), getJourney(user.id),
         ]);
+        setName(prof.data?.display_name || user.email?.split('@')[0] || 'Member');
+        setAvatar((prof.data as { avatar_url?: string } | null)?.avatar_url ?? null);
         setBadges(b);
         setStamps(s.stamps);
         setSaved(s.savedTotal);
@@ -69,8 +67,10 @@ const Passport = () => {
         setReferral(r);
         setProgress(pg);
         setCities(j.cities);
-      } catch {
-        // Passport backend not applied yet, or transient — show the shell.
+      } catch (e) {
+        // Transient/backend error — surfaced to telemetry so ฿0 isn't mistaken
+        // for a genuine new user.
+        reportError('passport_load', e);
       } finally {
         setLoading(false);
       }
