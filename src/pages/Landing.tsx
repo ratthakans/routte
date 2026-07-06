@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, Globe, ChevronRight, QrCode, TrendingUp } from 'lucide-react';
+import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp } from 'lucide-react';
 import heroImg from '@/assets/hero-home-new.webp';
 import Shield from '@/components/Shield';
 import CityStamp from '@/components/CityStamp';
@@ -65,7 +65,8 @@ const PassportArtifact = () => (
 
 const Landing = () => {
   const navigate = useNavigate();
-  const open = () => navigate('/auth');
+  // Routte is app-only — routte.to promotes the download, it doesn't open the web app.
+  const getApp = () => document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' });
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
@@ -75,8 +76,8 @@ const Landing = () => {
           <span className="font-logo text-lg">ROUTTE</span>
           <div className="flex items-center gap-2">
             <a href={BUSINESS} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">For business</a>
-            <button onClick={open} className="px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[13px] font-bold flex items-center gap-1.5">
-              Open app <ArrowRight className="w-3.5 h-3.5" />
+            <button onClick={getApp} className="px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[13px] font-bold flex items-center gap-1.5">
+              Get the app <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -100,13 +101,12 @@ const Landing = () => {
               Routte turns your mood and your hours into a route worth living — with real perks, and a passport that remembers every city you've been.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button onClick={open} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-                <Globe className="w-4 h-4" /> Open Routte — it's free
+              <button onClick={getApp} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+                <Apple className="w-4 h-4" /> Get the app — free
               </button>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl border border-border surface-2 text-[12px] font-semibold text-muted-foreground"><Apple className="w-4 h-4" /> iOS soon</span>
-                <span className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl border border-border surface-2 text-[12px] font-semibold text-muted-foreground"><Play className="w-4 h-4" /> Android soon</span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl border border-border surface-2 text-[12px] font-semibold text-muted-foreground">
+                iOS &amp; Android · coming soon
+              </span>
             </div>
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} className="pt-6 md:pt-0">
@@ -123,8 +123,8 @@ const Landing = () => {
           <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
             Every Routte reads like a short story with an arc — timed to the light, paced to your energy, with one signature moment. Open hours, travel legs and your taste are all handled for you.
           </p>
-          <button onClick={open} className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform">
-            Plan a day <ChevronRight className="w-4 h-4" />
+          <button onClick={getApp} className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform">
+            Get the app <ChevronRight className="w-4 h-4" />
           </button>
         </div>
         <div className="rounded-3xl border border-border surface-2 p-4 sm:p-5">
@@ -197,20 +197,23 @@ const Landing = () => {
       </section>
 
       {/* Download band */}
-      <section className="max-w-6xl mx-auto px-5 pb-20">
+      <section id="download" className="max-w-6xl mx-auto px-5 pb-20 scroll-mt-20">
         <div className="relative rounded-3xl overflow-hidden border border-accent/30 bg-gradient-to-br from-accent/15 to-transparent">
           <div className="absolute inset-0 noise opacity-40" />
           <div className="relative p-8 md:p-14 text-center">
-            <h2 className="text-2xl md:text-4xl font-display font-bold tracking-tight text-balance">Your next day out is 30 seconds away.</h2>
-            <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">Open Routte in your browser now — the iOS and Android apps are on the way.</p>
+            <h2 className="text-2xl md:text-4xl font-display font-bold tracking-tight text-balance">Get Routte on your phone.</h2>
+            <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">Routte lives in the app — the iOS and Android apps are launching soon. Get notified the day they drop.</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button onClick={open} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent">
-                <Globe className="w-4 h-4" /> Open Routte
-              </button>
-              <a href={BUSINESS} className="h-[52px] px-6 rounded-2xl border border-border surface-2 font-bold text-sm flex items-center gap-2">
-                <MapPin className="w-4 h-4" /> List your business
-              </a>
+              <div className="h-[52px] px-6 rounded-2xl bg-foreground/10 border border-border font-bold text-sm flex items-center gap-2 text-muted-foreground cursor-default">
+                <Apple className="w-5 h-5" /> App Store <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">soon</span>
+              </div>
+              <div className="h-[52px] px-6 rounded-2xl bg-foreground/10 border border-border font-bold text-sm flex items-center gap-2 text-muted-foreground cursor-default">
+                <Play className="w-5 h-5" /> Google Play <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">soon</span>
+              </div>
             </div>
+            <a href={BUSINESS} className="mt-5 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground">
+              <MapPin className="w-3.5 h-3.5" /> Own a venue? List your business →
+            </a>
           </div>
         </div>
       </section>
