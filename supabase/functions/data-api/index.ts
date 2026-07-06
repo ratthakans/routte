@@ -42,15 +42,27 @@ Deno.serve(async (req) => {
   const days = Math.min(Math.max(parseInt(url.searchParams.get('days') || '30', 10) || 30, 1), 365);
   // k-anonymity floor: never below 1; production sales should pass a higher floor.
   const k = Math.max(parseInt(url.searchParams.get('k') || '1', 10) || 1, 1);
+  const history = Math.min(Math.max(parseInt(url.searchParams.get('history') || '0', 10) || 0, 0), 52);
 
-  const { data: report, error } = await admin.rpc('_market_intelligence_compute', { p_days: days, p_k: k });
-  if (error) return json({ error: 'compute_failed', detail: error.message }, 500);
-
-  // best-effort usage accounting
+  // best-effort usage accounting (charged once per call, either mode)
   await admin
     .from('data_api_keys')
     .update({ last_used_at: new Date().toISOString(), call_count: (keyRow.call_count ?? 0) + 1 })
     .eq('id', keyRow.id);
+
+  // Time series: recent weekly snapshots (the Trends subscription).
+  if (history > 0) {
+    const { data: snaps, error: sErr } = await admin
+      .from('data_report_snapshots')
+      .select('window_days, created_at, payload')
+      .order('created_at', { ascending: false })
+      .limit(history);
+    if (sErr) return json({ error: 'history_failed', detail: sErr.message }, 500);
+    return json({ ok: true, plan: keyRow.plan, query: { history }, snapshots: snaps });
+  }
+
+  const { data: report, error } = await admin.rpc('_market_intelligence_compute', { p_days: days, p_k: k });
+  if (error) return json({ error: 'compute_failed', detail: error.message }, 500);
 
   return json({ ok: true, plan: keyRow.plan, query: { days, k }, report });
 });

@@ -52,10 +52,15 @@ const AdminMarket = () => {
   const [keys, setKeys] = useState<KeyRow[]>([]);
   const [newOrg, setNewOrg] = useState('');
   const [minted, setMinted] = useState<string | null>(null);
+  const [snapCount, setSnapCount] = useState<number | null>(null);
 
   const loadKeys = useCallback(async () => {
-    const { data: k } = await rpc('list_data_api_keys');
+    const [{ data: k }, { data: snaps }] = await Promise.all([
+      rpc('list_data_api_keys'),
+      rpc('list_report_snapshots', { p_limit: 52 }),
+    ]);
     setKeys((k as KeyRow[]) || []);
+    setSnapCount(Array.isArray(snaps) ? snaps.length : 0);
   }, []);
 
   const mintKey = async () => {
@@ -244,7 +249,8 @@ const AdminMarket = () => {
             {/* Market API keys */}
             <Card className="mt-4 bg-card/40 border-border/60">
               <CardContent className="p-5">
-                <div className="flex items-center gap-2 mb-3"><KeyRound className="w-4 h-4 text-accent" /><h2 className="text-sm font-display font-bold">Market API keys</h2><span className="text-[11px] text-muted-foreground">/functions/v1/data-api</span></div>
+                <div className="flex items-center gap-2 mb-1"><KeyRound className="w-4 h-4 text-accent" /><h2 className="text-sm font-display font-bold">Market API keys</h2><span className="text-[11px] text-muted-foreground">/functions/v1/data-api</span></div>
+                <p className="text-[11px] text-muted-foreground mb-3">Report snapshots: <span className="text-foreground tabular-nums">{snapCount ?? '…'}</span> · auto-captured weekly (Mon 00:00 UTC) · served via <code className="text-accent">?history=N</code></p>
 
                 {minted && (
                   <div className="mb-3 rounded-lg border border-accent/40 bg-accent/10 p-3">

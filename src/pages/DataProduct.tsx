@@ -27,7 +27,7 @@ const INSIDE = [
 
 const PLANS = [
   { id: 'snapshot', name: 'Snapshot report', price: '฿15,000', unit: 'per city / quarter', points: ['One-off PDF + CSV', 'Demand + category ranking', 'Peak-hour breakdown'] },
-  { id: 'trends', name: 'Trends subscription', price: '฿9,000', unit: 'per month', points: ['Monthly city dashboards', 'CSV export', 'Up to 5 cities', 'Quarter-over-quarter deltas'], featured: true },
+  { id: 'trends', name: 'Trends subscription', price: '฿9,000', unit: 'per month', points: ['Weekly snapshots', 'CSV export', 'Up to 5 cities', 'Quarter-over-quarter deltas'], featured: true },
   { id: 'api', name: 'Market API', price: 'Custom', unit: 'annual', points: ['Real-time endpoints', 'All cities', 'Your BI tools & models', 'SLA + support'] },
 ];
 
