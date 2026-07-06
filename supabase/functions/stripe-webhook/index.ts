@@ -11,6 +11,8 @@ async function verify(payload: string, header: string, secret: string): Promise<
   const parts = Object.fromEntries(header.split(',').map((kv) => kv.split('=')));
   const t = parts['t']; const v1 = parts['v1'];
   if (!t || !v1) return false;
+  // Reject stale signatures (replay protection) — 5-minute tolerance like Stripe's SDK.
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${t}.${payload}`));
   const expected = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -69,19 +71,30 @@ Deno.serve(async (req) => {
       return new Response('ok', { status: 200 });
     }
 
-    // Trip Pass — one-time payment. Grant Routter for a fixed window.
+    const VALID_TIERS = ['nomad', 'vip'];
+
+    // Trip Pass — one-time payment, time-limited grant.
     if (event.type === 'checkout.session.completed' && obj.mode === 'payment' && userId && passDays > 0) {
-      const expires = new Date(Date.now() + passDays * 86400_000).toISOString();
-      await admin.from('user_subscriptions').upsert({
-        user_id: userId,
-        tier: tier || 'nomad',
-        status: 'active',
-        provider: 'stripe',
-        provider_subscription_id: obj.payment_intent ?? obj.id ?? null,
-        expires_at: expires,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id' });
-    } else if (['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.created'].includes(event.type) && userId && tier) {
+      const passTier = VALID_TIERS.includes(tier) ? tier : 'nomad';
+      // Don't clobber an ongoing (no-expiry) subscription — a Trip Pass may only lift free users.
+      const { data: existing } = await admin.from('user_subscriptions')
+        .select('tier,status,expires_at').eq('user_id', userId).maybeSingle();
+      const hasOngoing = !!existing && existing.status === 'active' && !existing.expires_at
+        && VALID_TIERS.includes(existing.tier);
+      if (!hasOngoing) {
+        const expires = new Date(Date.now() + passDays * 86400_000).toISOString();
+        await admin.from('user_subscriptions').upsert({
+          user_id: userId,
+          tier: passTier,
+          status: 'active',
+          provider: 'stripe',
+          provider_subscription_id: obj.payment_intent ?? obj.id ?? null,
+          expires_at: expires,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id' });
+      }
+    } else if (['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.created'].includes(event.type) && userId && VALID_TIERS.includes(tier)) {
+      // Reject unknown/absent tier — never grant a paid tier off malformed metadata.
       await admin.from('user_subscriptions').upsert({
         user_id: userId,
         tier,

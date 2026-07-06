@@ -25,8 +25,9 @@ describe('estimateSaved', () => {
 
 describe('TIER_META', () => {
   it('has the three passport tiers with icons', () => {
-    expect(TIER_META.free.name).toBe('Free Passport');
-    expect(TIER_META.nomad.icon).toBe('🟠');
+    expect(TIER_META.free.name).toBe('Visitor');
+    expect(TIER_META.nomad.name).toBe('Routter');
+    expect(TIER_META.vip.name).toBe('Vanguard');
     expect(TIER_META.vip.price).toContain('฿');
   });
 });

@@ -27,6 +27,9 @@ const RouteView = () => {
   const routeId = (location.state as any)?.routeId;
   const { currentRoute: storeRoute, setCurrentRoute } = useRouteStore();
 
+  // No live route and no explicit routeId → don't render a mock; go home.
+  useEffect(() => { if (!storeRoute && !routeId) navigate('/home', { replace: true }); }, [storeRoute, routeId, navigate]);
+
   const currentRoute: GeneratedRoute = storeRoute || allRoutes.find((r) => r.id === routeId) || allRoutes[0];
 
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);

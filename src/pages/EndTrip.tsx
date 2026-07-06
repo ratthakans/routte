@@ -45,13 +45,19 @@ const EndTrip = () => {
   const route = currentRoute || allRoutes.find((r) => r.id === state?.routeId) || allRoutes[0];
   const visitedCount = state?.visited ?? route.stops.length;
   const durationLabel = formatDuration(state?.durationMs);
+  const completedRealTrip = visitedCount > 0; // don't record abandoned trips
 
   const [shareOpen, setShareOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
+  // Reached without a live route (refresh / deep link) → nothing to recap.
   useEffect(() => {
-    if (currentRoute) {
+    if (!currentRoute && !state?.routeId) navigate('/home', { replace: true });
+  }, [currentRoute, state?.routeId, navigate]);
+
+  useEffect(() => {
+    if (currentRoute && completedRealTrip) {
       addSavedRoute(currentRoute, true);
       addNotification({
         title: 'Trip saved',

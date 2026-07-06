@@ -1,6 +1,6 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { useRef } from 'react';
+import { useRef, useEffect } from 'react';
 import { ChevronLeft, Clock, MapPin, Star, Footprints, Share2, Sun } from 'lucide-react';
 import { allRoutes } from '@/data/mockData';
 import { useRouteStore } from '@/stores/useRouteStore';
@@ -11,6 +11,7 @@ import topoPattern from '@/assets/topo-pattern.webp';
 const RouteMap = () => {
   const navigate = useNavigate();
   const { currentRoute } = useRouteStore();
+  useEffect(() => { if (!currentRoute) navigate('/home', { replace: true }); }, [currentRoute, navigate]);
   const route = currentRoute || allRoutes[0];
   const stops = route.stops;
 

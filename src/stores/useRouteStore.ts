@@ -126,13 +126,6 @@ const seedNotifications = (): Notification[] => [
     read: false,
     createdAt: new Date().toISOString(),
   },
-  {
-    id: 'n_golden',
-    title: 'Golden hour nearby',
-    body: 'Best sunset spots within 2km — perfect for an evening route.',
-    read: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-  },
 ];
 
 // Merge DB-loaded items first, then any local items not present in DB (by id)

@@ -26,8 +26,10 @@ type StopEvent = {
 const ActiveTrip = () => {
   const navigate = useNavigate();
   const { currentRoute, voiceCues, replaceStop, removeStop } = useRouteStore();
-  
-  // Use current route from store, fallback to first route
+
+  // No live route (refresh / OS memory-kill / deep link) → don't start a mock trip.
+  useEffect(() => { if (!currentRoute) navigate('/home', { replace: true }); }, [currentRoute, navigate]);
+
   const route = currentRoute || allRoutes[0];
   const stops = route.stops;
   

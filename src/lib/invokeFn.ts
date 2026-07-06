@@ -20,12 +20,18 @@ export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {})
   let lastErr: unknown;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // supabase-js doesn't forward an AbortSignal, so enforce the timeout by
+    // racing the invoke against a rejecting timer — a hung function now fails
+    // loudly instead of spinning forever.
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`Timed out after ${timeoutMs}ms`)), timeoutMs);
+    });
     try {
-      const { data, error } = await supabase.functions.invoke(name, {
-        body,
-      });
+      const { data, error } = await Promise.race([
+        supabase.functions.invoke(name, { body }),
+        timeout,
+      ]);
       clearTimeout(timer);
       if (error) throw error;
       if (data && typeof data === 'object' && 'error' in (data as any) && (data as any).error) {
