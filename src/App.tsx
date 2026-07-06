@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
+import AppOnlyWall from "@/components/AppOnlyWall";
 import { MotionConfig } from "framer-motion";
 import Auth from "./pages/Auth";
 // Hot-path pages — statically imported so nav between them is instant.
@@ -85,6 +87,11 @@ const queryClient = new QueryClient({
 const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname);
 
+// Routte is app-only: on a web browser (not the native app) only the public
+// marketing/legal pages are reachable — every in-app screen shows the download wall.
+const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+const isWebBrowser = !Capacitor.isNativePlatform();
+
 const Protected = ({ children, session, loading, redirectTo = '/auth' }: { children: ReactNode; session: any; loading: boolean; redirectTo?: string }) => {
   if (loading) return <div className="min-h-screen bg-background" />;
   if (!session) return <Navigate to={redirectTo} replace />;
@@ -100,6 +107,9 @@ const ShellSwitch = () => {
   const { pathname } = useLocation();
   const { session, loading } = useAuthSession();
   const fullBleed = isFullBleed(pathname);
+
+  // Block the app experience in a web browser — app only.
+  if (isWebBrowser && !WEB_OK.has(pathname)) return <AppOnlyWall />;
 
   // Register for push notifications once the user is signed in (native only).
   useEffect(() => {
