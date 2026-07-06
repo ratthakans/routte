@@ -70,6 +70,13 @@ const AdminMarket = () => {
     setMinted(res.key); setNewOrg(''); loadKeys();
   };
 
+  const setLeadStatus = async (id: string, status: string) => {
+    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status } : l)));
+    const { error } = await rpc('update_data_access_status', { p_id: id, p_status: status });
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Marked ${status}`);
+  };
+
   const revokeKey = async (id: string) => {
     if (!window.confirm('Revoke this key? API calls with it will start failing immediately.')) return;
     const { error } = await rpc('revoke_data_api_key', { p_id: id });
@@ -226,7 +233,7 @@ const AdminMarket = () => {
                         <tr className="border-b border-border/50">
                           <th className="py-2 pr-3 font-medium">Org</th><th className="py-2 pr-3 font-medium">Contact</th>
                           <th className="py-2 pr-3 font-medium">Plan</th><th className="py-2 pr-3 font-medium">Use case</th>
-                          <th className="py-2 pr-3 font-medium">When</th>
+                          <th className="py-2 pr-3 font-medium">Status</th><th className="py-2 pr-3 font-medium">When</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -236,6 +243,12 @@ const AdminMarket = () => {
                             <td className="py-2 pr-3 text-muted-foreground"><a href={`mailto:${l.email}`} className="hover:text-accent">{l.email}</a>{l.contact_name ? <div className="text-muted-foreground/70">{l.contact_name}</div> : null}</td>
                             <td className="py-2 pr-3"><span className="capitalize text-accent">{l.plan || '—'}</span></td>
                             <td className="py-2 pr-3 text-muted-foreground max-w-[280px]">{l.use_case || '—'}{l.cities?.length ? <div className="text-muted-foreground/70 mt-0.5">{l.cities.join(', ')}</div> : null}</td>
+                            <td className="py-2 pr-3">
+                              <select value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value)}
+                                className="bg-card border border-border/60 rounded-md px-1.5 py-1 text-[12px] text-foreground outline-none capitalize">
+                                {['new','contacted','closed'].map((s) => <option key={s} value={s}>{s}</option>)}
+                              </select>
+                            </td>
                             <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">{new Date(l.created_at).toLocaleDateString()}</td>
                           </tr>
                         ))}

@@ -21,6 +21,11 @@ export function captureRef(search: string) {
   } catch { /* ignore */ }
 }
 
+/** The referral code captured from the URL, if any (for waitlist/attribution). */
+export function getStoredRef(): string | null {
+  try { return localStorage.getItem(REF_KEY); } catch { return null; }
+}
+
 /** After a successful signup, link the new member to their referrer (once). */
 export async function redeemStoredRef(): Promise<void> {
   let code: string | null = null;

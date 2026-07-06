@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { AlertCircle, RotateCw } from 'lucide-react';
+import { AlertCircle, RotateCw, Sparkles, Crown } from 'lucide-react';
 import topoPattern from '@/assets/topo-pattern.webp';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { invokeFn } from '@/lib/invokeFn';
@@ -26,6 +26,7 @@ const Generating = () => {
   const [phase, setPhase] = useState(0);
   const [progress, setProgress] = useState(5);
   const [error, setError] = useState<string | null>(null);
+  const [errCode, setErrCode] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [slowHint, setSlowHint] = useState(false);
   const ran = useRef(false);
@@ -37,6 +38,7 @@ const Generating = () => {
 
   const run = useCallback(async () => {
     setError(null);
+    setErrCode(null);
     setPhase(0);
     setProgress(5);
     setSlowHint(false);
@@ -74,6 +76,15 @@ const Generating = () => {
         timeoutMs: 75_000,
         retries: 0,
       });
+
+      // Server returns a 200 with { error, code } for expected states (free limit,
+      // no POIs) — surface those distinctly instead of a generic failure.
+      if (data && (data as any).error) {
+        setErrCode((data as any).code || 'error');
+        setError((data as any).error);
+        haptic('heavy');
+        return;
+      }
 
       if (!data || !data.stops || data.stops.length === 0) throw new Error('No route returned');
 
@@ -114,19 +125,55 @@ const Generating = () => {
   }, [run, attempt]);
 
   if (error) {
+    // Free monthly limit reached → turn the wall into an upgrade moment.
+    if (errCode === 'free_limit') {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center mb-4">
+            <Crown className="w-7 h-7" />
+          </div>
+          <h1 className="text-xl font-display font-bold text-foreground mb-1.5">You’ve used all your free routes this month 🎉</h1>
+          <p className="text-sm text-muted-foreground mb-7 max-w-xs">Upgrade to Routter for unlimited AI story routes, every partner perk, and your concierge.</p>
+          <div className="flex flex-col gap-2 w-full max-w-[240px]">
+            <button
+              onClick={() => navigate('/upgrade?from=gen_limit')}
+              className="h-12 px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent"
+            >
+              <Sparkles className="w-4 h-4" /> Upgrade for unlimited
+            </button>
+            <button
+              onClick={() => navigate('/explore')}
+              className="h-11 px-6 rounded-xl border border-border surface-2 text-foreground font-medium text-xs"
+            >
+              Browse places instead
+            </button>
+            <button
+              onClick={() => navigate('/home', { replace: true })}
+              className="h-9 text-[12px] text-muted-foreground hover:text-foreground"
+            >
+              Back to Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const noPois = errCode === 'no_pois';
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
         <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
           <AlertCircle className="w-6 h-6 text-destructive" />
         </div>
         <h1 className="text-lg font-display font-bold text-foreground mb-1">Couldn't create your ROUTTE</h1>
-        <p className="text-xs text-muted-foreground mb-6 max-w-xs">{error}</p>
+        <p className="text-xs text-muted-foreground mb-6 max-w-xs">
+          {error}{noPois ? ' — try a bigger city nearby or a different transport mode.' : ''}
+        </p>
         <div className="flex flex-col gap-2 w-full max-w-[200px]">
           <button
-            onClick={() => setAttempt((a) => a + 1)}
+            onClick={() => (noPois ? navigate('/home', { replace: true }) : setAttempt((a) => a + 1))}
             className="h-11 px-6 rounded-xl bg-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2"
           >
-            <RotateCw className="w-4 h-4" /> Try again
+            {noPois ? 'Change city' : <><RotateCw className="w-4 h-4" /> Try again</>}
           </button>
           <button
             onClick={() => navigate('/home', { replace: true })}

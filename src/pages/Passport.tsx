@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
+import confetti from 'canvas-confetti';
 import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Camera } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -14,7 +15,7 @@ import CityStamp from '@/components/CityStamp';
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
-  getTier, getBadges, getStamps, TIER_META,
+  getTierInfo, getBadges, getStamps, TIER_META,
   type Tier, type Badge, type Stamp,
 } from '@/lib/passport';
 import { getActivity, type ActivityItem } from '@/lib/community';
@@ -24,9 +25,11 @@ import { shareContent } from '@/lib/share';
 
 const Passport = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('Member');
   const [tier, setTier] = useState<Tier>('free');
+  const [tierExpiresAt, setTierExpiresAt] = useState<number | null>(null);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [stamps, setStamps] = useState<Stamp[]>([]);
   const [saved, setSaved] = useState(0);
@@ -43,6 +46,19 @@ const Passport = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
 
+  // Post-checkout celebration.
+  useEffect(() => {
+    if (searchParams.get('upgraded') !== '1') return;
+    haptic('success');
+    toast.success('Welcome aboard — your upgrade is live! 🎉');
+    const colors = ['#f97316', '#fdba74', '#ffffff'];
+    setTimeout(() => confetti({ particleCount: 90, spread: 70, origin: { y: 0.35 }, colors }), 250);
+    track('upgrade_confirmed');
+    searchParams.delete('upgraded');
+    setSearchParams(searchParams, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     track('passport_opened');
     (async () => {
@@ -51,8 +67,10 @@ const Passport = () => {
       setUid(user.id);
 
       try {
-        const t = await getTier(user.id);
+        const info = await getTierInfo(user.id);
+        const t = info.tier;
         setTier(t);
+        setTierExpiresAt(info.expiresAt);
         const [prof, b, s, a, r, pg, j] = await Promise.all([
           supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle(),
           getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(), getJourney(user.id),
@@ -216,6 +234,23 @@ const Passport = () => {
               >
                 <QrCode className="w-5 h-5" /> Show my passport
               </button>
+
+              {/* Trip Pass / subscription countdown */}
+              {tierExpiresAt && (() => {
+                const days = Math.ceil((tierExpiresAt - Date.now()) / 86400000);
+                const soon = days <= 3;
+                return (
+                  <button
+                    onClick={() => navigate('/upgrade')}
+                    className={`mt-2 w-full h-10 rounded-xl border flex items-center justify-center gap-1.5 text-[12px] font-semibold transition-colors ${
+                      soon ? 'border-accent/50 bg-accent/10 text-accent' : 'border-border surface-2 text-muted-foreground'
+                    }`}
+                  >
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    {days <= 0 ? 'Your pass has ended — renew' : `${meta.name} · ${days} day${days > 1 ? 's' : ''} left${soon ? ' — tap to extend' : ''}`}
+                  </button>
+                );
+              })()}
             </div>
           </motion.div>
 

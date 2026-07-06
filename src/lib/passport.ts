@@ -41,11 +41,21 @@ export function estimateSaved(valueDesc: string | null, amount: number | null): 
 }
 
 export async function getTier(userId: string): Promise<Tier> {
+  return (await getTierInfo(userId)).tier;
+}
+
+export interface TierInfo { tier: Tier; expiresAt: number | null }
+
+/** Tier plus the expiry timestamp (ms) — used to surface Trip Pass countdowns. */
+export async function getTierInfo(userId: string): Promise<TierInfo> {
   const { data } = await from('user_subscriptions')
     .select('tier,status,expires_at').eq('user_id', userId).maybeSingle();
-  const live = !data?.expires_at || new Date(data.expires_at) > new Date();
-  if (data?.status === 'active' && live && (data.tier === 'nomad' || data.tier === 'vip')) return data.tier;
-  return 'free';
+  const expiresAt = data?.expires_at ? new Date(data.expires_at).getTime() : null;
+  const live = !expiresAt || expiresAt > Date.now();
+  if (data?.status === 'active' && live && (data.tier === 'nomad' || data.tier === 'vip')) {
+    return { tier: data.tier, expiresAt };
+  }
+  return { tier: 'free', expiresAt: null };
 }
 
 export async function getBadges(userId: string, tier: Tier): Promise<Badge[]> {

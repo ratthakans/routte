@@ -66,7 +66,10 @@
       "calm": "Calm",
       "cultural": "Cultural",
       "romantic": "Romantic"
-    }
+    },
+    "step3Title": "Your lifestyle",
+    "step3Desc": "Help ORIONS AI shape trips around how you actually travel. All optional.",
+    "skipExplore": "Skip — explore {{city}}"
   },
   "home": {
     "spatialAi": "ORIONS AI",

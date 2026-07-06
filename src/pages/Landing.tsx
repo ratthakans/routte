@@ -1,9 +1,52 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp } from 'lucide-react';
+import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp, Check, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { getStoredRef, captureRef } from '@/lib/referral';
 import heroImg from '@/assets/hero-home-new.webp';
 import Shield from '@/components/Shield';
 import CityStamp from '@/components/CityStamp';
+
+/** Capture demand while the app is download-only — no more dead-end store chips. */
+const WaitlistForm = () => {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const submit = async () => {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error('Enter a valid email.'); return; }
+    setBusy(true);
+    captureRef(window.location.search); // carry any ?ref= into the waitlist
+    const platform = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios'
+      : /Android/i.test(navigator.userAgent) ? 'android' : 'web';
+    const { data, error } = await (supabase.rpc as any)('join_waitlist', { p_email: email, p_platform: platform, p_ref: getStoredRef() || null });
+    setBusy(false);
+    if (error || !data?.ok) { toast.error('Could not sign up — try again.'); return; }
+    setDone(true);
+  };
+
+  if (done) return (
+    <div className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl border border-accent/40 bg-accent/10 text-accent font-semibold text-sm">
+      <Check className="w-4 h-4" /> You're on the list — we'll email you the day it drops.
+    </div>
+  );
+
+  return (
+    <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 max-w-md mx-auto">
+      <input
+        value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="you@email.com"
+        onKeyDown={(e) => e.key === 'Enter' && submit()}
+        className="w-full sm:flex-1 h-12 px-4 rounded-2xl border border-border surface-2 text-sm text-foreground outline-none focus:border-accent"
+      />
+      <button onClick={submit} disabled={busy}
+        className="w-full sm:w-auto h-12 px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} Notify me
+      </button>
+    </div>
+  );
+};
 
 const BUSINESS = 'https://partner.routte.to';
 
@@ -202,14 +245,13 @@ const Landing = () => {
           <div className="absolute inset-0 noise opacity-40" />
           <div className="relative p-8 md:p-14 text-center">
             <h2 className="text-2xl md:text-4xl font-display font-bold tracking-tight text-balance">Get Routte on your phone.</h2>
-            <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">Routte lives in the app — the iOS and Android apps are launching soon. Get notified the day they drop.</p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <div className="h-[52px] px-6 rounded-2xl bg-foreground/10 border border-border font-bold text-sm flex items-center gap-2 text-muted-foreground cursor-default">
-                <Apple className="w-5 h-5" /> App Store <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">soon</span>
-              </div>
-              <div className="h-[52px] px-6 rounded-2xl bg-foreground/10 border border-border font-bold text-sm flex items-center gap-2 text-muted-foreground cursor-default">
-                <Play className="w-5 h-5" /> Google Play <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">soon</span>
-              </div>
+            <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">Routte lives in the app — the iOS and Android apps are launching soon. Drop your email and we'll tell you the day they land.</p>
+            <WaitlistForm />
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[12px] text-muted-foreground/70">
+              <span className="inline-flex items-center gap-1.5"><Apple className="w-3.5 h-3.5" /> App Store</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1.5"><Play className="w-3.5 h-3.5" /> Google Play</span>
+              <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">soon</span>
             </div>
             <a href={BUSINESS} className="mt-5 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground">
               <MapPin className="w-3.5 h-3.5" /> Own a venue? List your business →

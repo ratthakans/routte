@@ -61,7 +61,7 @@ const Onboarding = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const {
-    setInterests, setMood, setOnboardingComplete, setLastLocation, hasCompletedOnboarding,
+    setInterests, setMood, setOnboardingComplete, setLastLocation, hasCompletedOnboarding, lastLocation,
     setPace, setTimeOfDay, setSocialMode, setFoodRole, setDiscovery,
   } = useRouteStore();
 
@@ -103,10 +103,12 @@ const Onboarding = () => {
     await finish();
   };
 
-  const skipToBangkok = () => {
-    setLastLocation('Bangkok, Thailand');
+  // Respect wherever the traveller already is instead of forcing Bangkok.
+  const skipCity = (lastLocation || 'Bangkok, Thailand').split(',')[0].trim();
+  const skipOnboarding = () => {
+    if (!lastLocation) setLastLocation('Bangkok, Thailand');
     setOnboardingComplete();
-    track('onboarding_skipped', { destination: 'Bangkok' });
+    track('onboarding_skipped', { destination: skipCity });
     navigate('/home', { replace: true });
   };
 
@@ -196,8 +198,8 @@ const Onboarding = () => {
 
           {step === 2 && (
             <>
-              <h1 className="text-2xl font-display font-bold text-foreground mb-1">Your lifestyle</h1>
-              <p className="text-sm text-muted-foreground mb-6">Help ORIONS AI shape trips around how you actually travel. All optional.</p>
+              <h1 className="text-2xl font-display font-bold text-foreground mb-1">{t('onboarding.step3Title')}</h1>
+              <p className="text-sm text-muted-foreground mb-6">{t('onboarding.step3Desc')}</p>
 
               <LifestyleRow label="Pace" defs={paceDefs} value={pace} onChange={(v) => setPaceLocal(pace === v ? null : v)} />
               <LifestyleRow label="Time of day" defs={todDefs} value={tod} onChange={(v) => setTod(tod === v ? null : v)} />
@@ -223,10 +225,10 @@ const Onboarding = () => {
           )}
         </button>
         <button
-          onClick={skipToBangkok}
+          onClick={skipOnboarding}
           className="w-full h-11 rounded-2xl border border-border text-foreground/80 text-xs font-semibold hover:border-accent/40 hover:text-foreground transition-colors flex items-center justify-center gap-1.5"
         >
-          Skip — explore Bangkok <ArrowRight className="w-3.5 h-3.5" />
+          {t('onboarding.skipExplore', { city: skipCity })} <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
       </div>
