@@ -147,6 +147,21 @@ const DataProduct = () => {
         </div>
       </section>
 
+      {/* Live API preview */}
+      <section className="max-w-6xl mx-auto px-5 py-14 border-t border-border/50">
+        <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">For developers</div>
+        <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">One endpoint. Your BI stack.</h2>
+        <p className="mt-3 text-sm text-muted-foreground max-w-2xl">Approved partners get a key and pull the anonymized aggregate straight into dashboards, models, and planning tools — no scraping, no PII.</p>
+        <div className="mt-5 rounded-2xl border border-border bg-[#0b0e14] p-5 overflow-x-auto">
+          <pre className="text-[12.5px] leading-relaxed font-mono-data text-muted-foreground"><span className="text-accent">curl</span> -H <span className="text-foreground">"x-api-key: rtk_live_…"</span> \{'\n'}  <span className="text-foreground">"https://api.routte.to/data-api?days=30&k=25"</span></pre>
+          <pre className="mt-3 text-[12px] leading-relaxed font-mono-data text-muted-foreground/80">{`{ "ok": true, "plan": "api", "report": {
+    "totals": { "trips": …, "baht_saved": …, "active_users": … },
+    "top_cities": [ { "city": "Bangkok", "activity": … } ],
+    "engagement": { … }, "daypart": { … }, "transport": { … }
+} }`}</pre>
+        </div>
+      </section>
+
       {/* Request form */}
       <section id="request" className="max-w-3xl mx-auto px-5 py-16 border-t border-border/50 scroll-mt-16">
         {done ? (

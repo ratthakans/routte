@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, RotateCw, Download, TrendingUp, Users, Route as RouteIcon, Ticket, Sparkles, Building2 } from 'lucide-react';
+import { ArrowLeft, RotateCw, Download, TrendingUp, Users, Route as RouteIcon, Ticket, Sparkles, Building2, KeyRound, Trash2, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { supabase } from '@/integrations/supabase/client';
@@ -41,6 +41,7 @@ function Kpi({ icon: Icon, label, value }: { icon: any; label: string; value: st
 }
 
 type LeadRow = { id: string; org: string; email: string; contact_name: string | null; use_case: string | null; plan: string | null; cities: string[] | null; status: string; created_at: string };
+type KeyRow = { id: string; org: string; key_prefix: string; plan: string; active: boolean; created_at: string; last_used_at: string | null; call_count: number };
 
 const AdminMarket = () => {
   const navigate = useNavigate();
@@ -48,6 +49,28 @@ const AdminMarket = () => {
   const [data, setData] = useState<Intel | null>(null);
   const [loading, setLoading] = useState(true);
   const [leads, setLeads] = useState<LeadRow[]>([]);
+  const [keys, setKeys] = useState<KeyRow[]>([]);
+  const [newOrg, setNewOrg] = useState('');
+  const [minted, setMinted] = useState<string | null>(null);
+
+  const loadKeys = useCallback(async () => {
+    const { data: k } = await rpc('list_data_api_keys');
+    setKeys((k as KeyRow[]) || []);
+  }, []);
+
+  const mintKey = async () => {
+    if (!newOrg.trim()) { toast.error('Add a partner name.'); return; }
+    const { data: res, error } = await rpc('mint_data_api_key', { p_org: newOrg, p_plan: 'api' });
+    if (error || !res?.ok) { toast.error(error?.message || 'Could not mint.'); return; }
+    setMinted(res.key); setNewOrg(''); loadKeys();
+  };
+
+  const revokeKey = async (id: string) => {
+    if (!window.confirm('Revoke this key? API calls with it will start failing immediately.')) return;
+    const { error } = await rpc('revoke_data_api_key', { p_id: id });
+    if (error) { toast.error(error.message); return; }
+    toast.success('Key revoked'); loadKeys();
+  };
 
   const load = useCallback(async (d: number) => {
     setLoading(true);
@@ -62,6 +85,7 @@ const AdminMarket = () => {
   }, []);
 
   useEffect(() => { load(days); }, [days, load]);
+  useEffect(() => { loadKeys(); }, [loadKeys]);
 
   const exportCsv = () => {
     if (!data) return;
@@ -214,6 +238,56 @@ const AdminMarket = () => {
                     </table>
                   </div>
                 ) : <p className="text-xs text-muted-foreground py-4 text-center">No requests yet.</p>}
+              </CardContent>
+            </Card>
+
+            {/* Market API keys */}
+            <Card className="mt-4 bg-card/40 border-border/60">
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2 mb-3"><KeyRound className="w-4 h-4 text-accent" /><h2 className="text-sm font-display font-bold">Market API keys</h2><span className="text-[11px] text-muted-foreground">/functions/v1/data-api</span></div>
+
+                {minted && (
+                  <div className="mb-3 rounded-lg border border-accent/40 bg-accent/10 p-3">
+                    <p className="text-[11px] text-muted-foreground mb-1">New key — copy it now, it won’t be shown again:</p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 text-[12px] font-mono-data text-foreground break-all">{minted}</code>
+                      <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(minted); toast.success('Copied'); }}><Copy className="w-3.5 h-3.5" /></Button>
+                      <Button size="sm" variant="ghost" onClick={() => setMinted(null)}>Done</Button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2 mb-4">
+                  <input value={newOrg} onChange={(e) => setNewOrg(e.target.value)} placeholder="Partner name (e.g. TAT)"
+                    className="flex-1 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-[13px] text-foreground outline-none focus:border-accent" />
+                  <Button size="sm" onClick={mintKey}><KeyRound className="w-4 h-4 mr-1.5" /> Mint key</Button>
+                </div>
+
+                {keys.length ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[12px]">
+                      <thead className="text-muted-foreground text-left">
+                        <tr className="border-b border-border/50">
+                          <th className="py-2 pr-3 font-medium">Partner</th><th className="py-2 pr-3 font-medium">Key</th>
+                          <th className="py-2 pr-3 font-medium">Calls</th><th className="py-2 pr-3 font-medium">Last used</th>
+                          <th className="py-2 pr-3 font-medium">Status</th><th className="py-2 font-medium"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {keys.map((k) => (
+                          <tr key={k.id} className="border-b border-border/30">
+                            <td className="py-2 pr-3 text-foreground font-medium">{k.org}</td>
+                            <td className="py-2 pr-3 font-mono-data text-muted-foreground">{k.key_prefix}…</td>
+                            <td className="py-2 pr-3 tabular-nums text-muted-foreground">{k.call_count}</td>
+                            <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">{k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : '—'}</td>
+                            <td className="py-2 pr-3"><span className={k.active ? 'text-emerald-400' : 'text-muted-foreground'}>{k.active ? 'active' : 'revoked'}</span></td>
+                            <td className="py-2 text-right">{k.active && <Button size="icon" variant="ghost" onClick={() => revokeKey(k.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <p className="text-xs text-muted-foreground py-4 text-center">No keys yet. Mint one for a data partner.</p>}
               </CardContent>
             </Card>
 
