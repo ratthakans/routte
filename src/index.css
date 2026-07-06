@@ -126,6 +126,9 @@
 
   html, body, #root {
     height: 100%;
+    /* Stop iOS WKWebView font-boosting (auto-inflated text on device). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -133,6 +136,8 @@
     font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;
     font-feature-settings: 'cv11', 'ss01', 'ss03';
     -webkit-font-smoothing: antialiased;
+    width: 100%;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
