@@ -7,8 +7,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { supabase } from "@/integrations/supabase/client";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import RouteFallback from "@/components/RouteFallback";
 
@@ -27,8 +28,24 @@ const queryClient = new QueryClient({
 
 const Protected = ({ children }: { children: ReactNode }) => {
   const { session, loading } = useAuthSession();
-  if (loading) return <div className="min-h-screen bg-background" />;
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!session) { setIsAdmin(null); return; }
+    supabase.rpc('has_role', { _user_id: session.user.id, _role: 'admin' })
+      .then(({ data }) => setIsAdmin(!!data), () => setIsAdmin(false));
+  }, [session]);
+
+  if (loading || (session && isAdmin === null)) return <div className="min-h-screen bg-background" />;
   if (!session) return <Navigate to="/admin/login" replace />;
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 px-8 text-center">
+        <p className="text-sm text-muted-foreground">Admin access only.</p>
+        <button onClick={() => supabase.auth.signOut()} className="text-xs font-semibold text-accent">Sign out</button>
+      </div>
+    );
+  }
   return <>{children}</>;
 };
 
