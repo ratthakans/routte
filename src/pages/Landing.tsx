@@ -1,24 +1,67 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, Globe, ChevronRight } from 'lucide-react';
+import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, Globe, ChevronRight, QrCode, TrendingUp } from 'lucide-react';
 import heroImg from '@/assets/hero-home-new.webp';
-import stampImg from '@/assets/stop-temple.webp';
-import perkImg from '@/assets/stop-coffee.webp';
+import Shield from '@/components/Shield';
+import CityStamp from '@/components/CityStamp';
 
-const WEB_APP = 'https://app.routte.to';
 const BUSINESS = 'https://partner.routte.to';
 
 const FEATURES = [
-  { icon: Sparkles, title: 'AI story routes', body: 'Tell Routte your mood and time — get a day told as a story, not a list of pins.' },
-  { icon: Ticket, title: 'Passport perks', body: 'Scan at partner venues to save. Every redemption stamps your digital passport.' },
-  { icon: Users, title: 'Communities & meetups', body: 'Earn shield badges, join member events, and travel with people who move like you.' },
+  { icon: Sparkles, title: 'AI story routes', body: 'Tell Routte your mood and your hours — get a day told as a story, not a list of pins.' },
+  { icon: Ticket, title: 'Passport perks', body: 'Scan at partner venues to save real baht. Every redemption stamps your digital passport.' },
+  { icon: Users, title: 'Communities & meetups', body: 'Earn shield crests, join member events, and meet people who travel like you.' },
+];
+
+const CHAPTERS = [
+  { t: '08:00', c: 'First Light', d: 'Doi Suthep before the crowds', hero: false },
+  { t: '10:30', c: 'Slow Coffee', d: 'A Nimman roaster, corner table', hero: false },
+  { t: '13:00', c: 'Market Wander', d: 'Warorot, mango sticky rice', hero: false },
+  { t: '16:30', c: 'Golden Hush', d: 'Rooftop as the light turns', hero: true },
 ];
 
 const UPDATES = [
-  { tag: 'New', date: 'Jul 2026', title: 'Routte Passport + shield badges', body: 'A designable crest for every community, a travel map, and a shareable passport card.' },
-  { tag: 'New', date: 'Jul 2026', title: 'Trip Pass', body: 'Just travelling for a bit? Unlock every perk for 14 days — no subscription.' },
+  { tag: 'New', date: 'Jul 2026', title: 'Routte Passport + shield crests', body: 'A designable crest for every community, a travel map, and a shareable passport card.' },
+  { tag: 'New', date: 'Jul 2026', title: 'Trip Pass', body: 'Here for a short trip? Unlock every perk for 14 days — no subscription.' },
   { tag: 'Live', date: 'Jul 2026', title: 'Scan-to-save perk network', body: 'Real discounts at partner cafés, studios and shops — verified in seconds.' },
 ];
+
+const ROUTTER = { shape: 'heater' as const, color: '#f97316', finish: 'enamel' as const, rim: 'gold' as const, emblem: '🧭' };
+
+/** The passport artifact — the same object the app renders, used as the hero visual. */
+const PassportArtifact = () => (
+  <div className="relative mx-auto w-full max-w-[380px]">
+    <div className="absolute -top-5 -left-7 w-20 z-20 hidden sm:block"><CityStamp city="Bangkok" date="2026-06-02" trips={2} index={1} /></div>
+    <div className="absolute -bottom-7 -right-6 w-20 z-20 hidden sm:block"><CityStamp city="Pai" date="2026-05-11" trips={1} index={3} /></div>
+
+    <div className="relative z-10 rounded-3xl overflow-hidden border border-border shadow-elevated" style={{ transform: 'rotate(-2deg)' }}>
+      <div className="absolute inset-0 bg-gradient-to-br from-accent/25 via-background to-background" />
+      <div className="absolute inset-0 noise opacity-60" />
+      <div className="relative p-6">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">Routte Passport</span>
+          <span className="text-[10px] font-mono-data text-muted-foreground">LVL 7</span>
+        </div>
+        <div className="flex items-center gap-4 mt-4">
+          <div className="w-16 shrink-0"><Shield design={ROUTTER} name="Routter" showBanner /></div>
+          <div>
+            <p className="text-xl font-display font-bold text-foreground">Routter</p>
+            <p className="text-[12px] text-muted-foreground italic">“Living here”</p>
+          </div>
+        </div>
+        <div className="mt-5 rounded-2xl border border-accent/25 bg-accent/10 p-4 flex items-center justify-between">
+          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-accent" /> Saved so far</span>
+          <span className="text-2xl font-display font-bold text-accent tabular-nums">฿12,480</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1 mt-4">
+          <CityStamp city="Chiang Mai" date="2026-07-01" trips={4} index={0} />
+          <CityStamp city="Krabi" date="2026-04-08" trips={1} index={2} />
+          <CityStamp city="Lampang" date="2026-03-20" trips={1} index={4} />
+        </div>
+      </div>
+    </div>
+  </div>
+);
 
 const Landing = () => {
   const navigate = useNavigate();
@@ -39,25 +82,23 @@ const Landing = () => {
         </div>
       </header>
 
-      {/* Hero */}
+      {/* Hero — copy + the real passport artifact */}
       <section className="relative">
         <div className="absolute inset-0">
-          <img src={heroImg} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/40 to-background" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/70 to-transparent" />
+          <img src={heroImg} alt="" className="w-full h-full object-cover opacity-40" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/85 to-background" />
         </div>
-        <div className="relative max-w-6xl mx-auto px-5 pt-20 pb-24 md:pt-32 md:pb-36">
-          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="max-w-2xl">
+        <div className="relative max-w-6xl mx-auto px-5 pt-16 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
+          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent border border-accent/30 bg-accent/10 rounded-full px-3 py-1">
               <Sparkles className="w-3 h-3" /> AI travel, told as a story
             </div>
             <h1 className="mt-5 text-4xl md:text-6xl font-display font-bold leading-[1.05] tracking-tight text-balance">
-              Every day is<br /> a story.
+              Every day is<br />a story.
             </h1>
             <p className="mt-4 text-base md:text-lg text-muted-foreground max-w-lg">
-              Routte turns your mood and your hours into a route worth living — with real perks, a passport that remembers every city, and people to meet along the way.
+              Routte turns your mood and your hours into a route worth living — with real perks, and a passport that remembers every city you've been.
             </p>
-
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button onClick={open} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
                 <Globe className="w-4 h-4" /> Open Routte — it's free
@@ -68,11 +109,42 @@ const Landing = () => {
               </div>
             </div>
           </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} className="pt-6 md:pt-0">
+            <PassportArtifact />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* The story — a route rendered as chapters */}
+      <section className="max-w-6xl mx-auto px-5 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+        <div>
+          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">The day, as a story</div>
+          <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">Six chapters, not fifteen pins.</h2>
+          <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
+            Every Routte reads like a short story with an arc — timed to the light, paced to your energy, with one signature moment. Open hours, travel legs and your taste are all handled for you.
+          </p>
+          <button onClick={open} className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform">
+            Plan a day <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="rounded-3xl border border-border surface-2 p-4 sm:p-5">
+          <div className="space-y-1.5">
+            {CHAPTERS.map((s, i) => (
+              <div key={s.c} className={`flex items-center gap-3 rounded-2xl p-3 ${s.hero ? 'border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent' : 'bg-card'}`}>
+                <span className="font-mono-data text-[11px] text-muted-foreground w-10 shrink-0">{s.t}</span>
+                <div className="w-8 h-8 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center text-[11px] font-bold shrink-0">{i + 1}</div>
+                <div className="min-w-0">
+                  <p className="text-sm font-display font-bold text-foreground truncate">{s.c} {s.hero && <span className="text-[9px] font-mono-data uppercase tracking-wider text-accent align-middle ml-1">hero</span>}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{s.d}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Features */}
-      <section className="max-w-6xl mx-auto px-5 py-16 md:py-24">
+      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="grid gap-4 md:grid-cols-3">
           {FEATURES.map((f, i) => (
             <motion.div key={f.title} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
@@ -85,22 +157,21 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Passport showcase */}
+      {/* Scan-to-save proof */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <div className="grid md:grid-cols-2 gap-6 items-center rounded-[28px] border border-border overflow-hidden bg-gradient-to-br from-accent/10 to-transparent">
-          <div className="p-8 md:p-12">
-            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">The Routte Passport</div>
-            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">One card that remembers every trip.</h2>
+        <div className="rounded-3xl border border-border overflow-hidden bg-gradient-to-br from-accent/10 to-transparent p-8 md:p-12 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
+          <div>
+            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Real savings, not points</div>
+            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">Show your passport. Scan. Save.</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-              Every city stamps your passport. Every perk you scan adds to your savings. Earn shield badges from the communities you join — then share the whole thing in one tap.
+              Partner venues appear inside your route. Flash your passport QR at the counter and the discount is applied and stamped — no coupons, no screenshots. Your passport keeps the running total.
             </p>
-            <button onClick={open} className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform">
-              Start your passport <ChevronRight className="w-4 h-4" />
-            </button>
           </div>
-          <div className="relative h-64 md:h-80">
-            <img src={stampImg} alt="" className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-background/40 to-transparent md:from-background/20" />
+          <div className="flex items-center justify-center">
+            <div className="w-40 h-40 rounded-3xl bg-background border border-border flex items-center justify-center relative">
+              <QrCode className="w-24 h-24 text-foreground" />
+              <span className="absolute -bottom-3 px-3 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[11px] font-bold">฿30 saved · +1 stamp</span>
+            </div>
           </div>
         </div>
       </section>
@@ -127,9 +198,8 @@ const Landing = () => {
 
       {/* Download band */}
       <section className="max-w-6xl mx-auto px-5 pb-20">
-        <div className="relative rounded-[28px] overflow-hidden border border-border">
-          <img src={perkImg} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-[2px]" />
+        <div className="relative rounded-3xl overflow-hidden border border-accent/30 bg-gradient-to-br from-accent/15 to-transparent">
+          <div className="absolute inset-0 noise opacity-40" />
           <div className="relative p-8 md:p-14 text-center">
             <h2 className="text-2xl md:text-4xl font-display font-bold tracking-tight text-balance">Your next day out is 30 seconds away.</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">Open Routte in your browser now — the iOS and Android apps are on the way.</p>
