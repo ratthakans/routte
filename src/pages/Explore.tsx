@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -104,35 +104,34 @@ const Explore = () => {
     return null;
   };
 
-  const searchFiltered = debouncedQuery
-    ? items.filter((i) => i.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
-    : items;
+  // Filter + sort + featured are recomputed only when inputs change (was running
+  // the whole chain — incl. haversine in the sort comparator — on every render).
+  const { sorted, featured, gridPool } = useMemo(() => {
+    const q = debouncedQuery.toLowerCase();
+    const searchFiltered = q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items;
+    const filtered = searchFiltered
+      .filter((p) => poiMatchesInterests(p, interestFilter))
+      .filter((p) => (minRating === 0 ? true : (Number(p.rating) || 0) >= minRating))
+      .filter((p) => poiMatchesPrice(p, priceFilter))
+      .filter((p) => (openNowOnly ? poiIsOpenNow(p) !== false : true)); // keep unknown-hours
 
-  const filtered = searchFiltered
-    .filter((p) => poiMatchesInterests(p, interestFilter))
-    .filter((p) => (minRating === 0 ? true : (Number(p.rating) || 0) >= minRating))
-    .filter((p) => poiMatchesPrice(p, priceFilter))
-    .filter((p) => (openNowOnly ? poiIsOpenNow(p) !== false : true)); // keep unknown-hours
+    const dist = (p: ExplorePOI) =>
+      (gps.position && typeof p.lat === 'number' && typeof p.lng === 'number')
+        ? haversineMeters(gps.position, { lat: p.lat, lng: p.lng }) : Number.POSITIVE_INFINITY;
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+      if (sortBy === 'nearest') return dist(a) - dist(b);
+      const score = (p: any) => (Number(p.rating) || 0) * Math.log10(Math.max(10, Number(p.reviews) || 10));
+      return score(b) - score(a);
+    });
 
-  const sorted = [...filtered].sort((a, b) => {
-    if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
-    if (sortBy === 'nearest') {
-      const da = distMeters(a) ?? Number.POSITIVE_INFINITY;
-      const db = distMeters(b) ?? Number.POSITIVE_INFINITY;
-      return da - db;
-    }
-    // trending
-    const score = (p: any) => (Number(p.rating) || 0) * Math.log10(Math.max(10, Number((p as any).reviews) || 10));
-    return score(b) - score(a);
-  });
+    const featured = (!q ? sorted.filter((p) => p.trustLevel === 'verified') : []).slice(0, 8);
+    const featuredIds = new Set(featured.map((p) => p.id));
+    const gridPool = featuredIds.size ? sorted.filter((p) => !featuredIds.has(p.id)) : sorted;
+    return { sorted, featured, gridPool };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, debouncedQuery, interestFilter, minRating, priceFilter, openNowOnly, sortBy, gps.position]);
 
-  // Sponsored placement: businesses on a paid package (trustLevel 'verified')
-  // get a promoted "Featured partners" strip so Routte users see them.
-  const featured = (!debouncedQuery ? sorted.filter((p) => p.trustLevel === 'verified') : []).slice(0, 8);
-  const featuredIds = new Set(featured.map((p) => p.id));
-
-  // The main grid excludes anything already promoted above (no duplicate cards).
-  const gridPool = featuredIds.size ? sorted.filter((p) => !featuredIds.has(p.id)) : sorted;
   const visible = gridPool.slice(0, visibleCount);
   const hasMore = gridPool.length > visibleCount;
 

@@ -49,13 +49,17 @@ const describeValue = (v: any) => (v && typeof v === 'object')
 
 async function liveContext(admin: any, userId: string): Promise<string> {
   try {
+    // City from the member's most recent trip first (nomad base is a fallback).
+    const { data: trip } = await admin.from('saved_routes').select('city').eq('user_id', userId)
+      .not('city', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
     const { data: pres } = await admin.from('nomad_presence').select('city').eq('user_id', userId).maybeSingle();
-    const city = pres?.city || 'Chiang Mai';
+    const city = trip?.city || pres?.city || 'Chiang Mai';
     const { data: sub } = await admin.from('user_subscriptions').select('tier,status').eq('user_id', userId).maybeSingle();
     const tier = sub?.status === 'active' ? sub.tier : 'free';
     const [{ data: spots }, { data: deals }, { data: events }] = await Promise.all([
       admin.from('work_spots').select('name,area,wifi_mbps,has_power,noise').eq('city', city).eq('status', 'active').limit(6),
-      admin.from('deals').select('base_value, pois(name)').eq('status', 'published').limit(8),
+      // Only perks in the member's city — no more Chiang Mai perks for a Bangkok user.
+      admin.from('deals').select('base_value, pois!inner(name,city)').eq('status', 'published').eq('pois.city', city).limit(8),
       admin.from('events').select('title,starts_at,required_badges').eq('status', 'published').gte('starts_at', new Date().toISOString()).order('starts_at').limit(5),
     ]);
     return [
