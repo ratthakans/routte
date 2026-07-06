@@ -224,6 +224,7 @@ const Landing = () => {
           <span className="font-logo text-sm">ROUTTE</span>
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground">
             <a href={BUSINESS} className="hover:text-foreground">For business</a>
+            <button onClick={() => navigate('/data')} className="hover:text-foreground">Data</button>
             <button onClick={() => navigate('/privacy')} className="hover:text-foreground">Privacy</button>
             <button onClick={() => navigate('/terms')} className="hover:text-foreground">Terms</button>
           </div>

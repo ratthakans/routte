@@ -40,18 +40,25 @@ function Kpi({ icon: Icon, label, value }: { icon: any; label: string; value: st
   );
 }
 
+type LeadRow = { id: string; org: string; email: string; contact_name: string | null; use_case: string | null; plan: string | null; cities: string[] | null; status: string; created_at: string };
+
 const AdminMarket = () => {
   const navigate = useNavigate();
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<Intel | null>(null);
   const [loading, setLoading] = useState(true);
+  const [leads, setLeads] = useState<LeadRow[]>([]);
 
   const load = useCallback(async (d: number) => {
     setLoading(true);
-    const { data: res, error } = await rpc('market_intelligence', { p_days: d, p_k: 1 });
+    const [{ data: res, error }, { data: reqs }] = await Promise.all([
+      rpc('market_intelligence', { p_days: d, p_k: 1 }),
+      rpc('list_data_access_requests'),
+    ]);
     setLoading(false);
     if (error) { toast.error(error.message === 'forbidden' ? 'Admin access only.' : error.message); return; }
     setData(res as Intel);
+    setLeads((reqs as LeadRow[]) || []);
   }, []);
 
   useEffect(() => { load(days); }, [days, load]);
@@ -178,6 +185,37 @@ const AdminMarket = () => {
                 </Card>
               ))}
             </div>
+
+            {/* Data-buyer leads */}
+            <Card className="mt-4 bg-card/40 border-border/60">
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2 mb-3"><Building2 className="w-4 h-4 text-accent" /><h2 className="text-sm font-display font-bold">Data access requests</h2><span className="text-[11px] text-muted-foreground">from /data</span></div>
+                {leads.length ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[12px]">
+                      <thead className="text-muted-foreground text-left">
+                        <tr className="border-b border-border/50">
+                          <th className="py-2 pr-3 font-medium">Org</th><th className="py-2 pr-3 font-medium">Contact</th>
+                          <th className="py-2 pr-3 font-medium">Plan</th><th className="py-2 pr-3 font-medium">Use case</th>
+                          <th className="py-2 pr-3 font-medium">When</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {leads.map((l) => (
+                          <tr key={l.id} className="border-b border-border/30 align-top">
+                            <td className="py-2 pr-3 text-foreground font-medium">{l.org}</td>
+                            <td className="py-2 pr-3 text-muted-foreground"><a href={`mailto:${l.email}`} className="hover:text-accent">{l.email}</a>{l.contact_name ? <div className="text-muted-foreground/70">{l.contact_name}</div> : null}</td>
+                            <td className="py-2 pr-3"><span className="capitalize text-accent">{l.plan || '—'}</span></td>
+                            <td className="py-2 pr-3 text-muted-foreground max-w-[280px]">{l.use_case || '—'}{l.cities?.length ? <div className="text-muted-foreground/70 mt-0.5">{l.cities.join(', ')}</div> : null}</td>
+                            <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">{new Date(l.created_at).toLocaleDateString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <p className="text-xs text-muted-foreground py-4 text-center">No requests yet.</p>}
+              </CardContent>
+            </Card>
 
             <p className="mt-5 text-[11px] text-muted-foreground/70">
               Generated {new Date(data.generated_at).toLocaleString()} · k-anonymity {data.k_anonymity} · No individual traveller is identifiable. Set a higher k in production before selling reports.
