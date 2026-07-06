@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2,
-  ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity, Info, Tag,
+  ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity, Info, Tag, TrendingUp,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -237,6 +237,12 @@ const Admin = () => {
                     <SidebarMenuButton onClick={() => navigate('/admin/analytics')}>
                       <BarChart3 className="w-4 h-4" />
                       <span>Analytics</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton onClick={() => navigate('/admin/market')}>
+                      <TrendingUp className="w-4 h-4" />
+                      <span>Market Intel</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>

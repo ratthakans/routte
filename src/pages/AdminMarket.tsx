@@ -1,0 +1,192 @@
+import { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, RotateCw, Download, TrendingUp, Users, Route as RouteIcon, Ticket, Sparkles, Building2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+
+const ACCENT = 'hsl(24 95% 56%)';
+const GRID = 'hsl(0 0% 100% / 0.06)';
+const AXIS = 'hsl(0 0% 100% / 0.4)';
+const tooltipStyle = { background: 'hsl(222 30% 8%)', border: '1px solid hsl(0 0% 100% / 0.1)', borderRadius: 12, fontSize: 12, color: '#fff' };
+
+const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
+
+type Intel = {
+  generated_at: string;
+  window_days: number;
+  k_anonymity: number;
+  totals: { trips: number; generations: number; redemptions: number; baht_saved: number; active_users: number };
+  top_cities: { city: string; activity: number; users: number }[];
+  engagement: Record<string, number>;
+  daypart: Record<string, number>;
+  transport: Record<string, number>;
+};
+
+const WINDOWS = [7, 30, 90] as const;
+
+function Kpi({ icon: Icon, label, value }: { icon: any; label: string; value: string | number }) {
+  return (
+    <Card className="bg-card/40 border-border/60">
+      <CardContent className="p-4">
+        <div className="flex items-center gap-2 text-muted-foreground mb-1.5">
+          <Icon className="w-4 h-4" /><span className="text-[11px] uppercase tracking-wider">{label}</span>
+        </div>
+        <p className="text-2xl font-display font-bold tabular-nums text-foreground">{value}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+const AdminMarket = () => {
+  const navigate = useNavigate();
+  const [days, setDays] = useState<number>(30);
+  const [data, setData] = useState<Intel | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async (d: number) => {
+    setLoading(true);
+    const { data: res, error } = await rpc('market_intelligence', { p_days: d, p_k: 1 });
+    setLoading(false);
+    if (error) { toast.error(error.message === 'forbidden' ? 'Admin access only.' : error.message); return; }
+    setData(res as Intel);
+  }, []);
+
+  useEffect(() => { load(days); }, [days, load]);
+
+  const exportCsv = () => {
+    if (!data) return;
+    const lines: string[] = [];
+    lines.push('Routte Market Intelligence');
+    lines.push(`generated_at,${data.generated_at}`);
+    lines.push(`window_days,${data.window_days}`);
+    lines.push(`k_anonymity,${data.k_anonymity}`);
+    lines.push('');
+    lines.push('metric,value');
+    Object.entries(data.totals).forEach(([k, v]) => lines.push(`${k},${v}`));
+    lines.push('');
+    lines.push('city,activity,users');
+    data.top_cities.forEach((c) => lines.push(`${c.city},${c.activity},${c.users}`));
+    lines.push('');
+    lines.push('section,key,count');
+    Object.entries(data.engagement).forEach(([k, v]) => lines.push(`engagement,${k},${v}`));
+    Object.entries(data.daypart).forEach(([k, v]) => lines.push(`daypart,${k},${v}`));
+    Object.entries(data.transport).forEach(([k, v]) => lines.push(`transport,${k},${v}`));
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `routte-market-intel-${days}d.csv`; a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV exported');
+  };
+
+  const barData = (obj: Record<string, number> | undefined) =>
+    Object.entries(obj || {}).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="max-w-5xl mx-auto px-5 py-6">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}><ArrowLeft className="w-5 h-5" /></Button>
+            <div>
+              <h1 className="text-2xl font-display font-bold tracking-tight flex items-center gap-2"><TrendingUp className="w-5 h-5 text-accent" /> Market Intelligence</h1>
+              <p className="text-[12px] text-muted-foreground">Anonymized platform demand — the data product you sell to tourism boards & chains.</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => load(days)}><RotateCw className="w-4 h-4 mr-1.5" /> Refresh</Button>
+            <Button size="sm" onClick={exportCsv} disabled={!data}><Download className="w-4 h-4 mr-1.5" /> Export CSV</Button>
+          </div>
+        </div>
+
+        {/* Window tabs */}
+        <div className="mt-4 flex gap-2">
+          {WINDOWS.map((d) => (
+            <button key={d} onClick={() => setDays(d)}
+              className={`px-4 h-9 rounded-lg text-[13px] font-semibold transition-colors ${days === d ? 'bg-accent text-accent-foreground' : 'bg-card/40 border border-border/60 text-muted-foreground'}`}>
+              {d} days
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="py-24 text-center text-muted-foreground">Loading…</div>
+        ) : !data ? (
+          <div className="py-24 text-center text-muted-foreground">No data.</div>
+        ) : (
+          <>
+            {/* Totals */}
+            <div className="mt-5 grid grid-cols-2 md:grid-cols-5 gap-3">
+              <Kpi icon={RouteIcon} label="Trips" value={data.totals.trips.toLocaleString()} />
+              <Kpi icon={Sparkles} label="Generations" value={data.totals.generations.toLocaleString()} />
+              <Kpi icon={Ticket} label="Redemptions" value={data.totals.redemptions.toLocaleString()} />
+              <Kpi icon={TrendingUp} label="฿ Saved (GMV proxy)" value={`฿${data.totals.baht_saved.toLocaleString()}`} />
+              <Kpi icon={Users} label="Active users" value={data.totals.active_users.toLocaleString()} />
+            </div>
+
+            {/* Top cities */}
+            <Card className="mt-4 bg-card/40 border-border/60">
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2 mb-3"><Building2 className="w-4 h-4 text-accent" /><h2 className="text-sm font-display font-bold">Demand by city</h2><span className="text-[11px] text-muted-foreground">(≥{data.k_anonymity} users)</span></div>
+                {data.top_cities.length ? (
+                  <ResponsiveContainer width="100%" height={Math.max(120, data.top_cities.length * 40)}>
+                    <BarChart data={data.top_cities} layout="vertical" margin={{ left: 8, right: 16 }}>
+                      <CartesianGrid stroke={GRID} horizontal={false} />
+                      <XAxis type="number" stroke={AXIS} fontSize={11} />
+                      <YAxis type="category" dataKey="city" stroke={AXIS} fontSize={11} width={90} />
+                      <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'hsl(0 0% 100% / 0.04)' }} />
+                      <Bar dataKey="activity" fill={ACCENT} radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : <p className="text-xs text-muted-foreground py-6 text-center">No city meets the anonymity threshold yet.</p>}
+              </CardContent>
+            </Card>
+
+            {/* Breakdowns */}
+            <div className="mt-4 grid md:grid-cols-3 gap-3">
+              {[
+                { title: 'Engagement', obj: data.engagement },
+                { title: 'Time of day', obj: data.daypart },
+                { title: 'Transport', obj: data.transport },
+              ].map(({ title, obj }) => (
+                <Card key={title} className="bg-card/40 border-border/60">
+                  <CardContent className="p-5">
+                    <h3 className="text-sm font-display font-bold mb-3">{title}</h3>
+                    {barData(obj).length ? (
+                      <div className="space-y-2">
+                        {barData(obj).map(({ name, value }) => {
+                          const max = Math.max(1, ...barData(obj).map((x) => x.value));
+                          return (
+                            <div key={name}>
+                              <div className="flex items-center justify-between text-[12px] mb-0.5">
+                                <span className="capitalize text-muted-foreground">{name}</span>
+                                <span className="tabular-nums text-foreground">{value}</span>
+                              </div>
+                              <div className="h-1.5 rounded-full bg-secondary/40 overflow-hidden">
+                                <div className="h-full rounded-full bg-accent" style={{ width: `${(value / max) * 100}%` }} />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : <p className="text-xs text-muted-foreground">No data yet.</p>}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <p className="mt-5 text-[11px] text-muted-foreground/70">
+              Generated {new Date(data.generated_at).toLocaleString()} · k-anonymity {data.k_anonymity} · No individual traveller is identifiable. Set a higher k in production before selling reports.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default AdminMarket;
