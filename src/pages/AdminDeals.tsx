@@ -65,6 +65,15 @@ const AdminDeals = () => {
     if (error) { toast.error(error.message); return; }
     if (data?.ok === false) { toast.error(data.reason || 'Failed'); return; }
     toast.success(`Deal ${action}d`);
+    // Notify the merchant on approve/reject (no-ops until RESEND_API_KEY is set).
+    if ((action === 'approve' || action === 'reject') && data?.email) {
+      const live = action === 'approve';
+      const subject = live ? 'Your Routte perk is live 🎉' : 'Update on your Routte perk';
+      const html = live
+        ? `<p>Good news — your perk <b>${data.title}</b>${data.venue ? ` at ${data.venue}` : ''} is now live for Routte members and will start appearing in the app.</p><p>— Routte</p>`
+        : `<p>Your perk <b>${data.title}</b> wasn't approved this time${notes[d.id] ? `: <i>${notes[d.id]}</i>` : '.'}</p><p>You can edit and resubmit it from the partner app.</p><p>— Routte</p>`;
+      supabase.functions.invoke('send-email', { body: { to: data.email, subject, html } }).catch(() => {});
+    }
     load();
   };
 
