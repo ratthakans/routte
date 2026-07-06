@@ -42,6 +42,7 @@ const Notifications = lazy(() => import("./pages/Notifications"));
 const Concierge = lazy(() => import("./pages/Concierge"));
 const Privacy = lazy(() => import("./pages/legal/Privacy"));
 const Terms = lazy(() => import("./pages/legal/Terms"));
+const DataTerms = lazy(() => import("./pages/legal/DataTerms"));
 const Demo = lazy(() => import("./pages/Demo"));
 const Landing = lazy(() => import("./pages/Landing"));
 const DataProduct = lazy(() => import("./pages/DataProduct"));
@@ -81,7 +82,7 @@ const queryClient = new QueryClient({
   },
 });
 
-const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', '/privacy', '/terms', '/demo', '/data', ...SEO_PATHS]);
+const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname);
 
 const Protected = ({ children, session, loading, redirectTo = '/auth' }: { children: ReactNode; session: any; loading: boolean; redirectTo?: string }) => {
@@ -142,6 +143,7 @@ const ShellSwitch = () => {
           <Route path="/terms" element={<Terms />} />
           <Route path="/demo" element={<Demo />} />
           <Route path="/data" element={<DataProduct />} />
+          <Route path="/data-terms" element={<DataTerms />} />
           <Route path="/personalized-travel-itinerary" element={<PersonalizedItinerary />} />
           <Route path="/ai-trip-planner-thailand" element={<AiTripPlannerThailand />} />
           <Route path="/bangkok-itinerary-ai" element={<BangkokItineraryAi />} />

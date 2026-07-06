@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   const hash = await sha256Hex(key);
   const { data: keyRow } = await admin
     .from('data_api_keys')
-    .select('id, plan, active, call_count')
+    .select('id, plan, active, call_count, min_k')
     .eq('key_hash', hash)
     .maybeSingle();
 
@@ -40,8 +40,9 @@ Deno.serve(async (req) => {
 
   const url = new URL(req.url);
   const days = Math.min(Math.max(parseInt(url.searchParams.get('days') || '30', 10) || 30, 1), 365);
-  // k-anonymity floor: never below 1; production sales should pass a higher floor.
-  const k = Math.max(parseInt(url.searchParams.get('k') || '1', 10) || 1, 1);
+  // k-anonymity: honor the per-key floor (default 5) so a buyer can't de-anonymize.
+  const floor = Math.max(Number(keyRow.min_k) || 5, 1);
+  const k = Math.max(parseInt(url.searchParams.get('k') || String(floor), 10) || floor, floor);
   const history = Math.min(Math.max(parseInt(url.searchParams.get('history') || '0', 10) || 0, 0), 52);
 
   // best-effort usage accounting (charged once per call, either mode)

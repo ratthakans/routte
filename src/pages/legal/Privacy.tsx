@@ -51,6 +51,17 @@ const Privacy = () => {
             </p>
           </Section>
 
+          <Section title="Aggregate insights">
+            <p>
+              We combine trip activity across all members into anonymized, aggregate market
+              intelligence (e.g. which cities and categories are trending) that we may sell to
+              tourism boards, businesses, and researchers. This never includes your identity, exact
+              location, or messages — only counts and trends, and only above a minimum group size.
+              You can exclude yourself anytime in <span className="text-foreground">Profile → Data &amp; privacy</span>.
+              See <button onClick={() => navigate('/data-terms')} className="text-accent underline underline-offset-2">how we use data</button>.
+            </p>
+          </Section>
+
           <Section title="Service providers">
             <p>Your data is processed by the infrastructure we run on:</p>
             <ul className="list-disc pl-5 space-y-1">

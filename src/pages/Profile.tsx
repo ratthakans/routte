@@ -41,6 +41,7 @@ const Profile = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [showMood, setShowMood] = useState(false);
+  const [dataOptOut, setDataOptOut] = useState(false);
 
   const currentMoodLabel = mood ? t(`onboarding.moods.${mood}`) : t('profile.pickVibe');
 
@@ -57,8 +58,17 @@ const Profile = () => {
         .eq('role', 'admin')
         .maybeSingle();
       setIsAdmin(!!data);
+      const { data: oo } = await (supabase.rpc as any)('get_data_consent');
+      setDataOptOut(oo === true);
     })();
   }, []);
+
+  const toggleDataConsent = async () => {
+    const next = !dataOptOut;
+    setDataOptOut(next);
+    const { error } = await (supabase.rpc as any)('set_data_consent', { p_opted_out: next });
+    if (error) { setDataOptOut(!next); return; }
+  };
 
   // Sync preference changes back to the user's profile row (debounced)
   useEffect(() => {
@@ -356,6 +366,28 @@ const Profile = () => {
         </section>
 
         {/* Account */}
+        <section className="space-y-2">
+          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">Data &amp; privacy</h2>
+          <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center gap-3">
+            <Shield className="w-4 h-4 text-accent shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground">Share anonymized trip insights</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Helps Routte build city trends. Aggregate only — never your identity.</p>
+            </div>
+            <button
+              onClick={toggleDataConsent}
+              role="switch" aria-checked={!dataOptOut}
+              className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${!dataOptOut ? 'bg-accent' : 'bg-secondary'}`}
+            >
+              <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${!dataOptOut ? 'translate-x-5' : ''}`} />
+            </button>
+          </div>
+          <button onClick={() => navigate('/data-terms')} className="w-full flex items-center justify-between p-3 rounded-xl border border-border surface-2 text-left hover:border-accent/40 transition-colors">
+            <span className="text-[13px] text-foreground">How we use data</span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </button>
+        </section>
+
         <section className="space-y-2">
           <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.account')}</h2>
           {/* Language switcher removed — app is English-only */}

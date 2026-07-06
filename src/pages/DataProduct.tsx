@@ -202,7 +202,7 @@ const DataProduct = () => {
             <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-border surface-2 p-4">
               <ShieldCheck className="w-4 h-4 text-accent mt-0.5 shrink-0" />
               <p className="text-[12px] text-muted-foreground leading-relaxed">
-                Aggregate and anonymized only. No individual traveller is ever identified — figures are k-thresholded and PDPA-aligned. You buy market signal, not people.
+                Aggregate and anonymized only. No individual traveller is ever identified — figures are k-thresholded (min 5) and PDPA-aligned. You buy market signal, not people. See <Link to="/data-terms" className="text-accent underline underline-offset-2">how we use data</Link>.
               </p>
             </div>
           </>
