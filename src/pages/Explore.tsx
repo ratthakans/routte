@@ -112,7 +112,7 @@ const Explore = () => {
     .filter((p) => poiMatchesInterests(p, interestFilter))
     .filter((p) => (minRating === 0 ? true : (Number(p.rating) || 0) >= minRating))
     .filter((p) => poiMatchesPrice(p, priceFilter))
-    .filter((p) => (openNowOnly ? poiIsOpenNow(p) === true : true));
+    .filter((p) => (openNowOnly ? poiIsOpenNow(p) !== false : true)); // keep unknown-hours
 
   const sorted = [...filtered].sort((a, b) => {
     if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
@@ -126,12 +126,15 @@ const Explore = () => {
     return score(b) - score(a);
   });
 
-  const visible = sorted.slice(0, visibleCount);
-  const hasMore = sorted.length > visibleCount;
-
   // Sponsored placement: businesses on a paid package (trustLevel 'verified')
   // get a promoted "Featured partners" strip so Routte users see them.
-  const featured = sorted.filter((p) => p.trustLevel === 'verified').slice(0, 8);
+  const featured = (!debouncedQuery ? sorted.filter((p) => p.trustLevel === 'verified') : []).slice(0, 8);
+  const featuredIds = new Set(featured.map((p) => p.id));
+
+  // The main grid excludes anything already promoted above (no duplicate cards).
+  const gridPool = featuredIds.size ? sorted.filter((p) => !featuredIds.has(p.id)) : sorted;
+  const visible = gridPool.slice(0, visibleCount);
+  const hasMore = gridPool.length > visibleCount;
 
   // Reset pagination when tab / search / filters change
   useEffect(() => { setVisibleCount(12); }, [tab, debouncedQuery, interestFilter, minRating, priceFilter, openNowOnly, sortBy]);

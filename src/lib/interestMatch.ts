@@ -32,7 +32,7 @@ export function poiMatchesInterests(poi: any, interestIds: string[]): boolean {
 
 export function poiMatchesPrice(poi: any, priceFilter: string[]): boolean {
   if (!priceFilter || priceFilter.length === 0) return true;
-  if (!poi?.priceLevel) return false;
+  if (!poi?.priceLevel) return true; // unknown price → keep (don't empty the grid)
   return priceFilter.includes(poi.priceLevel);
 }
 
