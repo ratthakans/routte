@@ -2,7 +2,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
-const from = (table: string) => (supabase.from as any)(table);
+const from = supabase.from.bind(supabase) as typeof supabase.from;
 
 export interface AdminCommunity { id: string; slug: string; name: string; icon: string; members: number }
 export interface CommEvent { id: string; title: string; starts_at: string; location_text: string | null; capacity: number | null; status: string; members_only: boolean; cover_url: string | null }

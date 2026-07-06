@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { getTier, getBadges } from '@/lib/passport';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
-const from = (table: string) => (supabase.from as any)(table);
+const from = supabase.from.bind(supabase) as typeof supabase.from;
 
 export interface EventItem {
   id: string;

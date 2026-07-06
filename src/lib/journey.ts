@@ -3,7 +3,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { estimateSaved } from '@/lib/passport';
 
-const from = (table: string) => (supabase.from as any)(table);
+const from = supabase.from.bind(supabase) as typeof supabase.from;
 
 export interface JourneyCity {
   city: string;

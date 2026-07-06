@@ -1,7 +1,7 @@
 // ROUTTE — work-spot layer.
 import { supabase } from '@/integrations/supabase/client';
 
-const from = (table: string) => (supabase.from as any)(table);
+const from = supabase.from.bind(supabase) as typeof supabase.from;
 
 export interface WorkSpot {
   id: string;
