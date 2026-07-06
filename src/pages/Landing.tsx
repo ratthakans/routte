@@ -43,7 +43,7 @@ const PassportArtifact = () => (
           <span className="text-[10px] font-mono-data text-muted-foreground">LVL 7</span>
         </div>
         <div className="flex items-center gap-4 mt-4">
-          <div className="w-16 shrink-0"><Shield design={ROUTTER} name="Routter" showBanner /></div>
+          <div className="w-11 shrink-0"><Shield design={ROUTTER} name="Routter" /></div>
           <div>
             <p className="text-xl font-display font-bold text-foreground">Routter</p>
             <p className="text-[12px] text-muted-foreground italic">“Living here”</p>

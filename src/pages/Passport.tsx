@@ -304,11 +304,11 @@ const Passport = () => {
                   return (
                     <div key={src}>
                       <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-faint mb-1.5" style={{ color: 'hsl(var(--muted-foreground))', opacity: 0.7 }}>{label}</p>
-                      <div className="flex flex-wrap gap-4">
+                      <div className="flex flex-wrap gap-3">
                         {group.map((b) => (
-                          <div key={b.id} className="flex flex-col items-center gap-1 w-16">
+                          <div key={b.id} className="flex flex-col items-center gap-1 w-11">
                             <Shield design={b.design as Record<string, unknown> | null} fallbackEmoji={b.icon} name={b.name} />
-                            <span className="text-[10px] font-semibold text-muted-foreground text-center leading-tight line-clamp-2">{b.name}</span>
+                            <span className="text-[9px] font-medium text-muted-foreground text-center leading-tight line-clamp-2">{b.name}</span>
                           </div>
                         ))}
                       </div>
