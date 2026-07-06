@@ -246,6 +246,12 @@ const Admin = () => {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
+                    <SidebarMenuButton onClick={() => navigate('/admin/inbox')}>
+                      <Inbox className="w-4 h-4" />
+                      <span>Inbox</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
                     <SidebarMenuButton onClick={() => navigate('/admin/claims')}>
                       <Inbox className="w-4 h-4" />
                       <span>Claims</span>

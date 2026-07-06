@@ -22,6 +22,7 @@ const AdminRedemptions = lazy(() => import("@/pages/AdminRedemptions"));
 const AdminWebVitals = lazy(() => import("@/pages/AdminWebVitals"));
 const AdminAnalytics = lazy(() => import("@/pages/AdminAnalytics"));
 const AdminMarket = lazy(() => import("@/pages/AdminMarket"));
+const AdminInbox = lazy(() => import("@/pages/AdminInbox"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 5 * 60 * 1000 } },
@@ -69,6 +70,7 @@ const AdminApp = () => (
               <Route path="/admin/web-vitals" element={<Protected><AdminWebVitals /></Protected>} />
               <Route path="/admin/analytics" element={<Protected><AdminAnalytics /></Protected>} />
               <Route path="/admin/market" element={<Protected><AdminMarket /></Protected>} />
+              <Route path="/admin/inbox" element={<Protected><AdminInbox /></Protected>} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>
