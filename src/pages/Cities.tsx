@@ -72,10 +72,10 @@ const Cities = () => {
                   </div>
                   {c.vibe && <p className="text-[12px] text-muted-foreground mt-2">{c.vibe}</p>}
                   <div className="grid grid-cols-2 gap-y-1.5 gap-x-3 mt-3 text-[11px] text-foreground/85">
-                    <span className="flex items-center gap-1.5"><Wallet className="w-3 h-3 text-accent" />~${c.monthly_cost_usd}/mo</span>
-                    <span className="flex items-center gap-1.5"><Wifi className="w-3 h-3 text-accent" />{c.wifi_mbps} Mbps</span>
-                    <span className="flex items-center gap-1.5"><CalendarDays className="w-3 h-3 text-accent" />{c.best_months}</span>
-                    <span className="flex items-center gap-1.5"><StickyNote className="w-3 h-3 text-accent" />{c.visa_note}</span>
+                    {c.monthly_cost_usd != null && <span className="flex items-center gap-1.5"><Wallet className="w-3 h-3 text-accent" />~${c.monthly_cost_usd}/mo</span>}
+                    {c.wifi_mbps != null && <span className="flex items-center gap-1.5"><Wifi className="w-3 h-3 text-accent" />{c.wifi_mbps} Mbps</span>}
+                    {c.best_months && <span className="flex items-center gap-1.5"><CalendarDays className="w-3 h-3 text-accent" />{c.best_months}</span>}
+                    {c.visa_note && <span className="flex items-center gap-1.5"><StickyNote className="w-3 h-3 text-accent" />{c.visa_note}</span>}
                   </div>
                 </motion.div>
               ))}

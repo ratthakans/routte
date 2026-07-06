@@ -108,7 +108,13 @@ const Explore = () => {
   // the whole chain — incl. haversine in the sort comparator — on every render).
   const { sorted, featured, gridPool } = useMemo(() => {
     const q = debouncedQuery.toLowerCase();
-    const searchFiltered = q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items;
+    // Search the whole card, not just the name — "coffee", "vegan", "temple"
+    // now match category / highlights / description, not only venue names.
+    const searchFiltered = q
+      ? items.filter((i) => [
+          i.name, i.category, i.mood, i.description, (i.highlights || []).join(' '), i.exploreCategory,
+        ].filter(Boolean).join(' ').toLowerCase().includes(q))
+      : items;
     const filtered = searchFiltered
       .filter((p) => poiMatchesInterests(p, interestFilter))
       .filter((p) => (minRating === 0 ? true : (Number(p.rating) || 0) >= minRating))
