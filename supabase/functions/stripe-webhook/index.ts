@@ -71,6 +71,12 @@ Deno.serve(async (req) => {
       return new Response('ok', { status: 200 });
     }
 
+    // Paid event ticket (member side) → seat the member on payment.
+    if (meta.kind === 'event_ticket' && meta.event_id && userId && event.type === 'checkout.session.completed') {
+      await admin.rpc('grant_event_ticket', { p_event_id: meta.event_id, p_user_id: userId, p_ref: obj.id ?? null });
+      return new Response('ok', { status: 200 });
+    }
+
     const VALID_TIERS = ['nomad', 'vip'];
 
     // Trip Pass — one-time payment, time-limited grant.

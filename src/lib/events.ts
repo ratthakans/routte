@@ -88,3 +88,13 @@ export async function cancelRsvp(id: string): Promise<{ ok: boolean; reason?: st
   if (error) return { ok: false, reason: error.message };
   return data;
 }
+
+/** Start Stripe checkout for a paid event; returns a URL to redirect to. */
+export async function createEventCheckout(eventId: string): Promise<{ url?: string; configured?: boolean; error?: string }> {
+  const { invokeFn } = await import('@/lib/invokeFn');
+  try {
+    return await invokeFn('create-event-checkout', { body: { event_id: eventId } });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : 'checkout_failed' };
+  }
+}

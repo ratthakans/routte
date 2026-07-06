@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
-import { getEvents, rsvpEvent, cancelRsvp, EVENT_REASON, type EventItem } from '@/lib/events';
+import { getEvents, rsvpEvent, cancelRsvp, createEventCheckout, EVENT_REASON, type EventItem } from '@/lib/events';
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -26,9 +26,26 @@ const Events = () => {
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
+  // Returning from a successful ticket checkout.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('ticket') === 'ok') {
+      haptic('success');
+      toast.success("Ticket confirmed — you're going 🎉");
+      window.history.replaceState({}, '', '/events');
+    }
+  }, []);
+
   const toggle = async (e: EventItem) => {
     setBusy(e.id);
     const res = e.rsvped ? await cancelRsvp(e.id) : await rsvpEvent(e.id);
+    // Paid event → go through Stripe checkout instead of a free seat.
+    if (!res.ok && res.reason === 'payment_required') {
+      const co = await createEventCheckout(e.id);
+      setBusy(null);
+      if (co.url) { window.location.href = co.url; return; }
+      toast(co.configured === false ? 'Payments are being set up — try again soon.' : (co.error || 'Could not start checkout.'));
+      return;
+    }
     setBusy(null);
     if (!res.ok) { toast.error(EVENT_REASON[res.reason || ''] || res.reason || 'Could not update.'); return; }
     if (!e.rsvped) { haptic('medium'); track('event_rsvp', { id: e.id }); toast.success("You're going 🎉"); }
