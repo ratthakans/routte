@@ -276,55 +276,24 @@ const Passport = () => {
                   </button>
                 );
               })()}
-            </div>
-          </motion.div>
 
-          {/* Travel summary */}
-          {progress && (
-            <div className="grid grid-cols-3 rounded-2xl border border-border surface-2 divide-x divide-border/60 overflow-hidden">
-              {[
-                { v: progress.cities, l: 'cities' },
-                { v: progress.trips, l: 'trips' },
-                { v: progress.stamps, l: 'stamps' },
-              ].map((s) => (
-                <div key={s.l} className="p-3.5 text-center">
-                  <p className="text-2xl font-display font-bold text-foreground tabular-nums">{s.v}</p>
-                  <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground mt-0.5">{s.l}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* City stamps — the passport gimmick */}
-          {cities.length > 0 && (
-            <section>
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
-                Cities stamped · {cities.length}
-              </h2>
-              <div className="rounded-2xl border border-border p-3 bg-gradient-to-br from-amber-500/[0.06] to-transparent">
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
-                  {cities.map((c, i) => (
-                    <CityStamp key={c.city} city={c.city} date={c.first} trips={c.trips} index={i} />
+              {/* Travel counts — folded into the card */}
+              {progress && (
+                <div className="mt-5 pt-4 border-t border-border/50 grid grid-cols-3 divide-x divide-border/40">
+                  {[
+                    { v: progress.cities, l: 'cities' },
+                    { v: progress.trips, l: 'trips' },
+                    { v: progress.stamps, l: 'stamps' },
+                  ].map((s) => (
+                    <div key={s.l} className="text-center">
+                      <p className="text-xl font-display font-bold text-foreground tabular-nums">{s.v}</p>
+                      <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground mt-0.5">{s.l}</p>
+                    </div>
                   ))}
                 </div>
-              </div>
-            </section>
-          )}
-
-          {/* Travel map */}
-          <button
-            onClick={() => navigate('/journey')}
-            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
-              <Globe2 className="w-5 h-5" />
+              )}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">Travel map</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Every city, trip & stamp — where you've been.</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-          </button>
+          </motion.div>
 
           {/* Savings — the headline number */}
           <div className="relative rounded-2xl overflow-hidden border border-accent/30 bg-gradient-to-br from-accent/15 to-transparent p-5">
@@ -353,7 +322,7 @@ const Passport = () => {
                 <span className="text-[10px] font-mono-data text-muted-foreground">{perks.length}</span>
               </div>
               <div className="space-y-2">
-                {perks.slice(0, 6).map((p) => {
+                {perks.slice(0, 3).map((p) => {
                   const maps = p.placeId
                     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.poiName)}&query_place_id=${p.placeId}`
                     : (p.lat && p.lng ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null);
@@ -378,6 +347,23 @@ const Passport = () => {
               </div>
               <p className="mt-2 text-[11px] text-muted-foreground/70">Show your passport at these venues to redeem.</p>
             </section>
+          )}
+
+          {/* City stamps — the gimmick; whole block taps through to the travel map */}
+          {cities.length > 0 && (
+            <button onClick={() => navigate('/journey')} className="w-full text-left">
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">Cities stamped · {cities.length}</h2>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-accent">Travel map <ChevronRight className="w-3 h-3" /></span>
+              </div>
+              <div className="rounded-2xl border border-border p-3 bg-gradient-to-br from-amber-500/[0.06] to-transparent">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
+                  {cities.slice(0, 8).map((c, i) => (
+                    <CityStamp key={c.city} city={c.city} date={c.first} trips={c.trips} index={i} />
+                  ))}
+                </div>
+              </div>
+            </button>
           )}
 
           {/* Badges — grouped by category */}
@@ -414,113 +400,6 @@ const Passport = () => {
             )}
           </section>
 
-
-          {/* Communities entry */}
-          <button
-            onClick={() => navigate('/communities')}
-            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">Communities</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Join to earn badges & unlock members-only perks.</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-          </button>
-
-          {/* Meetups entry */}
-          <button
-            onClick={() => navigate('/events')}
-            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left"
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
-              <CalendarDays className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">Meetups</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Events & meetups near you — some badge-only.</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-          </button>
-
-          {/* Invite friends */}
-          {referral && (
-            <div className="rounded-2xl border border-border surface-2 p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">
-                  <Gift className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-display font-bold text-foreground">Invite friends</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Code <span className="font-mono-data text-accent tracking-wider">{referral.code}</span>
-                    {referral.count > 0 && <> · {referral.count} joined</>}
-                  </p>
-                </div>
-                <button onClick={invite} className="shrink-0 px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center gap-1.5">
-                  <Share2 className="w-3.5 h-3.5" /> Share
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Stamps */}
-          <section>
-            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
-              Recent perks
-            </h2>
-            {loading ? (
-              <div className="space-y-2">
-                {[0, 1].map((i) => <div key={i} className="h-14 rounded-2xl bg-secondary/40 animate-pulse" />)}
-              </div>
-            ) : stamps.length === 0 ? (
-              <div className="text-center py-8 rounded-2xl border border-dashed border-border">
-                <p className="text-xs text-muted-foreground">No stamps yet. Redeem a perk at a partner venue to start your collection.</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {stamps.map((s) => (
-                  <div key={s.id} className="rounded-2xl border border-border bg-card p-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-display font-semibold text-foreground truncate">{s.venue}</p>
-                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
-                        {s.city && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{s.city}</span>}
-                        <span>{new Date(s.created_at).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                    <span className="shrink-0 px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold whitespace-nowrap">
-                      {s.value_desc || 'perk'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* History / activity */}
-          {!loading && activity.length > 0 && (
-            <section>
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2 flex items-center gap-1.5">
-                <History className="w-3 h-3" /> History
-              </h2>
-              <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
-                {activity.slice(0, 8).map((a) => (
-                  <div key={a.id} className="flex items-center gap-3 p-3">
-                    <span className="text-lg leading-none">{a.icon}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-medium text-foreground truncate">{a.title}</p>
-                      <p className="text-[10px] text-muted-foreground">{a.subtitle}</p>
-                    </div>
-                    <span className="text-[10px] text-muted-foreground font-mono-data shrink-0">
-                      {new Date(a.at).toLocaleDateString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
 
           {/* Upgrade teaser — free tier only */}
           {!loading && tier === 'free' && (

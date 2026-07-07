@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
   Flame, Sun, BookOpen, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
+  Users, CalendarDays,
 } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -191,6 +192,20 @@ const Profile = () => {
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
         </button>
+
+        {/* Explore Routte — moved off the passport card to keep it clean */}
+        <section className="grid grid-cols-2 gap-2">
+          <button onClick={() => navigate('/communities')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
+            <Users className="w-5 h-5 text-accent" />
+            <p className="text-sm font-display font-bold text-foreground mt-2">Communities</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Earn badges & member perks</p>
+          </button>
+          <button onClick={() => navigate('/events')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
+            <CalendarDays className="w-5 h-5 text-accent" />
+            <p className="text-sm font-display font-bold text-foreground mt-2">Meetups</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Events near you</p>
+          </button>
+        </section>
 
         {/* Inline interests editor */}
         <section>
