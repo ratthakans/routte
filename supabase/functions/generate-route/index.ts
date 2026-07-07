@@ -261,7 +261,9 @@ Respond JSON:
   ]
 }`;
 
-  return await aiJson({ system: sys, user, maxTokens: 4000 });
+  // Haiku for route generation — much faster gen; the story quality holds up
+  // well for this structured task. (Concierge etc. keep the default model.)
+  return await aiJson({ system: sys, user, maxTokens: 4000, model: 'claude-haiku-4-5-20251001' });
 }
 
 async function computeDistance(

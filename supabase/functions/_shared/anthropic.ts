@@ -42,6 +42,8 @@ export async function aiJson(opts: {
   system: string;
   user: string;
   maxTokens?: number;
+  /** Override the model for this call (else ANTHROPIC_MODEL / default). */
+  model?: string;
 }): Promise<any> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('ANTHROPIC_API_KEY missing');
@@ -59,7 +61,7 @@ export async function aiJson(opts: {
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          model: model(),
+          model: opts.model || model(),
           max_tokens: opts.maxTokens ?? 8000,
           system: `${opts.system}\n\nReturn ONLY raw JSON — no markdown, no code fences, no commentary.`,
           messages: [{ role: 'user', content: opts.user }],
