@@ -5,7 +5,6 @@ import { ArrowLeft, Loader2, MapPin, Users, Check, Laptop, ChevronRight } from '
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { haptic } from '@/lib/haptic';
-import { toast } from 'sonner';
 import { NOMAD_CITIES, getMyBase, setBase, getCityPresence, wave, type CityPresence } from '@/lib/presence';
 
 const Base = () => {
