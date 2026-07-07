@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, MapPin, Users, ChevronRight, History, CalendarDays, Gift, Share2, Globe2, Download, X, Camera } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
@@ -16,12 +16,9 @@ import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
   getTierInfo, getBadges, getStamps, getMemberPerks, TIER_META, type MemberPerk,
-  type Tier, type Badge, type Stamp,
+  type Tier, type Badge,
 } from '@/lib/passport';
-import { getActivity, type ActivityItem } from '@/lib/community';
-import { getMyReferral, referralUrl, type Referral } from '@/lib/referral';
 import { getPassportProgress, type PassportProgress } from '@/lib/passportGame';
-import { shareContent } from '@/lib/share';
 
 const Passport = () => {
   const navigate = useNavigate();
@@ -32,12 +29,9 @@ const Passport = () => {
   const [tierExpiresAt, setTierExpiresAt] = useState<number | null>(null);
   const [perks, setPerks] = useState<MemberPerk[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
-  const [stamps, setStamps] = useState<Stamp[]>([]);
   const [saved, setSaved] = useState(0);
   const [count, setCount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
-  const [activity, setActivity] = useState<ActivityItem[]>([]);
-  const [referral, setReferral] = useState<Referral | null>(null);
   const [progress, setProgress] = useState<PassportProgress | null>(null);
   const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
@@ -95,19 +89,16 @@ const Passport = () => {
         const t = info.tier;
         setTier(t);
         setTierExpiresAt(info.expiresAt);
-        const [prof, b, s, a, r, pg, j] = await Promise.all([
+        const [prof, b, s, pg, j] = await Promise.all([
           supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle(),
-          getBadges(user.id, t), getStamps(user.id), getActivity(user.id), getMyReferral(), getPassportProgress(), getJourney(user.id),
+          getBadges(user.id, t), getStamps(user.id), getPassportProgress(), getJourney(user.id),
         ]);
         getMemberPerks().then(setPerks).catch(() => {});
         setName(prof.data?.display_name || user.email?.split('@')[0] || 'Member');
         setAvatar((prof.data as { avatar_url?: string } | null)?.avatar_url ?? null);
         setBadges(b);
-        setStamps(s.stamps);
         setSaved(s.savedTotal);
         setCount(s.count);
-        setActivity(a);
-        setReferral(r);
         setProgress(pg);
         setCities(j.cities);
       } catch (e) {
@@ -126,18 +117,6 @@ const Passport = () => {
     haptic('medium');
     track('passport_qr_shown', { tier });
     setQrOpen(true);
-  };
-
-  const invite = async () => {
-    if (!referral) return;
-    haptic('light');
-    track('referral_shared', { code: referral.code });
-    const ok = await shareContent({
-      title: 'Join me on Routte',
-      text: `Trips with a story + real travel perks. Use my invite code ${referral.code}`,
-      url: referralUrl(referral.code),
-    });
-    if (ok) toast.success('Invite ready to share');
   };
 
   const pickAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -276,22 +255,6 @@ const Passport = () => {
                   </button>
                 );
               })()}
-
-              {/* Travel counts — folded into the card */}
-              {progress && (
-                <div className="mt-5 pt-4 border-t border-border/50 grid grid-cols-3 divide-x divide-border/40">
-                  {[
-                    { v: progress.cities, l: 'cities' },
-                    { v: progress.trips, l: 'trips' },
-                    { v: progress.stamps, l: 'stamps' },
-                  ].map((s) => (
-                    <div key={s.l} className="text-center">
-                      <p className="text-xl font-display font-bold text-foreground tabular-nums">{s.v}</p>
-                      <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground mt-0.5">{s.l}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           </motion.div>
 
@@ -326,13 +289,8 @@ const Passport = () => {
                   const maps = p.placeId
                     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.poiName)}&query_place_id=${p.placeId}`
                     : (p.lat && p.lng ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null);
-                  return (
-                    <a
-                      key={p.dealId}
-                      href={maps || undefined}
-                      target={maps ? '_blank' : undefined} rel="noreferrer"
-                      className="flex items-center gap-3 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors"
-                    >
+                  const inner = (
+                    <>
                       <div className="w-9 h-9 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
                         <Gift className="w-4 h-4" />
                       </div>
@@ -341,7 +299,26 @@ const Passport = () => {
                         <p className="text-[11px] text-muted-foreground truncate">{p.title || 'Member perk'}{p.city ? ` · ${p.city}` : ''}</p>
                       </div>
                       <span className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold whitespace-nowrap">{p.valueDesc}</span>
+                    </>
+                  );
+                  // Only render a tappable link when there's a real map destination;
+                  // otherwise a plain row (no dead tap that looks clickable).
+                  return maps ? (
+                    <a
+                      key={p.dealId}
+                      href={maps}
+                      target="_blank" rel="noreferrer"
+                      className="flex items-center gap-3 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors"
+                    >
+                      {inner}
                     </a>
+                  ) : (
+                    <div
+                      key={p.dealId}
+                      className="flex items-center gap-3 rounded-2xl border border-border surface-2 p-3"
+                    >
+                      {inner}
+                    </div>
                   );
                 })}
               </div>

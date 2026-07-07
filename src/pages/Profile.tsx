@@ -1,10 +1,11 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
-  Flame, Sun, BookOpen, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
+  Flame, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
   Users, CalendarDays,
 } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
@@ -18,19 +19,11 @@ import { handleImgFallback } from '@/lib/imgFallback';
 import heroProfile from '@/assets/hero-home.webp';
 
 
-const moodDefs = [
-  { id: 'energetic', icon: Flame },
-  { id: 'calm', icon: Sun },
-  { id: 'cultural', icon: BookOpen },
-  { id: 'romantic', icon: Heart },
-];
-
-
 const Profile = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const {
-    interests: storedInterests, setInterests, mood, setMood, transport, setTransport, energy, setEnergy,
+    interests: storedInterests, setInterests, mood, transport, setTransport, energy, setEnergy,
     clearCurrentRoute, savedRoutes, wishlist, toggleWishlist, removeSavedRoute, setCurrentRoute, streakDays,
   } = useRouteStore();
   const streak = streakDays();
@@ -41,7 +34,6 @@ const Profile = () => {
   const [savedTab, setSavedTab] = useState<'trips' | 'places'>('trips');
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [showMood, setShowMood] = useState(false);
   const [dataOptOut, setDataOptOut] = useState(false);
 
   const currentMoodLabel = mood ? t(`onboarding.moods.${mood}`) : t('profile.pickVibe');
@@ -434,46 +426,6 @@ const Profile = () => {
         energy={energy}
         onEnergyChange={setEnergy}
       />
-
-      {/* Mood sheet */}
-      <AnimatePresence>
-        {showMood && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm flex items-end md:items-center justify-center"
-            onClick={() => setShowMood(false)}
-          >
-            <motion.div
-              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-              transition={{ type: 'tween', duration: 0.25 }}
-              className="w-full max-w-lg md:max-w-xl bg-card rounded-t-3xl md:rounded-3xl md:my-8 p-5 space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-center"><div className="w-10 h-1 rounded-full bg-border" /></div>
-              <h3 className="text-sm font-display font-bold text-foreground">{t('profile.pickMood')}</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {moodDefs.map((m) => {
-                  const Icon = m.icon;
-                  const sel = mood === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      onClick={() => { setMood(sel ? null : m.id); flashSaved(); setShowMood(false); }}
-                      className={`relative h-16 rounded-2xl flex items-center justify-center gap-2 text-sm font-bold transition-colors ${sel ? 'text-accent-foreground' : 'text-foreground hover:text-foreground'}`}
-                    >
-                      {sel && <motion.span layoutId="profile-mood-pill" className="absolute inset-0 rounded-2xl bg-gradient-accent" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                      {!sel && <span className="absolute inset-0 rounded-2xl surface-2 border border-border" />}
-                      <Icon className="relative w-4 h-4" />
-                      <span className="relative">{t(`onboarding.moods.${m.id}`)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
       </div>
     </div>
   );
