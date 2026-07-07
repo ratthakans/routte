@@ -1,5 +1,5 @@
 import { motion, Reorder, useDragControls } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints, X as XIcon, GripVertical, Sparkles, Share2, RotateCw } from 'lucide-react';
 import CoRoutteSheet from '@/components/CoRoutteSheet';
