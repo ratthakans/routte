@@ -36,7 +36,11 @@ const AdminRedemptions = () => {
       const od = o.data as any;
       if (od?.error) toast.error(od.error);
       else setOv(od);
-      setAn((a.data as any) || null);
+      // Only accept a well-formed anomalies payload; an error-shaped object
+      // (e.g. {error:'forbidden'} after a mid-session role change) must not
+      // reach render, where `.repeat_members.length` would throw.
+      const ad = a.data as any;
+      setAn(a.error || ad?.error || !ad?.repeat_members ? null : ad);
       setLoading(false);
     })();
   }, [days]);
@@ -49,7 +53,7 @@ const AdminRedemptions = () => {
   ] : [];
 
   const maxDay = ov ? Math.max(1, ...ov.daily.map((d) => d.confirmed)) : 1;
-  const anomalyCount = (an?.repeat_members.length || 0) + (an?.venue_spikes.length || 0);
+  const anomalyCount = (an?.repeat_members?.length || 0) + (an?.venue_spikes?.length || 0);
 
   return (
     <div className="min-h-screen bg-background">

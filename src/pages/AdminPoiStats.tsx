@@ -117,7 +117,7 @@ const AdminPoiStats = () => {
         <div className="mt-8 surface-2 border hairline rounded-xl p-5">
           <h3 className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mb-2">Benchmark</h3>
           <p className="text-sm text-foreground/80 leading-relaxed">
-            Compared against <span className="font-bold text-foreground">{stats.peer.sample_size}</span> other POIs in {stats.poi.city.split(',')[0]} over the same 30-day window.
+            Compared against <span className="font-bold text-foreground">{stats.peer.sample_size}</span> other POIs in {stats.poi.city?.split(',')[0] || 'this city'} over the same 30-day window.
           </p>
         </div>
       </div>
