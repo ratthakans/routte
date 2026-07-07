@@ -147,7 +147,7 @@ const EndTrip = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-background flex flex-col">
+    <div className="min-h-dvh bg-background safe-area-top flex flex-col">
       {/* Header — back to home */}
       <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] shrink-0">
         <button

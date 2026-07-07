@@ -11,7 +11,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 const Terms = () => {
   const navigate = useNavigate();
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground safe-area-top">
       <div className="mx-auto max-w-2xl px-5 py-8">
         <button
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/auth'))}

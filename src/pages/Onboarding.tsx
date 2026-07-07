@@ -118,7 +118,7 @@ const Onboarding = () => {
     true; // lifestyle step is fully optional
 
   return (
-    <div className="min-h-dvh flex flex-col bg-background px-5 py-6">
+    <div className="min-h-dvh flex flex-col bg-background safe-area-top px-5 py-6">
       <div className="w-full max-w-2xl mx-auto flex flex-col flex-1">
       <div className="flex items-center justify-between mb-6">
         <span className="text-sm font-logo">ROUTTE</span>

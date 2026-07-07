@@ -128,7 +128,7 @@ const RouteView = () => {
   const heroImg = stopImage(currentRoute.stops[0]);
 
   return (
-    <div className="min-h-dvh bg-background pb-32 md:pb-24 lg:pb-12">
+    <div className="min-h-dvh bg-background safe-area-top pb-32 md:pb-24 lg:pb-12">
       <div className="w-full max-w-3xl md:max-w-4xl mx-auto md:px-8">
       {/* Header — minimal, Home-aligned */}
       <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
