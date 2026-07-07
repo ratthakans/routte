@@ -90,7 +90,19 @@ const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname);
 // Routte is app-only: on a web browser (not the native app) only the public
 // marketing/legal pages are reachable — every in-app screen shows the download wall.
 const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
-const isWebBrowser = !Capacitor.isNativePlatform();
+
+// Tester escape hatch: opening any link with `?preview` unlocks the full web app
+// for that browser (stored so it survives later visits). The public still hits
+// the wall; clear localStorage `routte_web_preview` to revoke.
+const webPreviewUnlocked = (() => {
+  try {
+    if (new URLSearchParams(window.location.search).has('preview')) {
+      localStorage.setItem('routte_web_preview', '1');
+    }
+    return localStorage.getItem('routte_web_preview') === '1';
+  } catch { return false; }
+})();
+const isWebBrowser = !Capacitor.isNativePlatform() && !webPreviewUnlocked;
 
 const Protected = ({ children, session, loading, redirectTo = '/auth' }: { children: ReactNode; session: any; loading: boolean; redirectTo?: string }) => {
   if (loading) return <div className="min-h-screen bg-background" />;
