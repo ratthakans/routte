@@ -120,13 +120,17 @@ const ShellSwitch = () => {
   const { session, loading } = useAuthSession();
   const fullBleed = isFullBleed(pathname);
 
-  // Block the app experience in a web browser — app only.
-  if (isWebBrowser && !WEB_OK.has(pathname)) return <AppOnlyWall />;
-
   // Register for push notifications once the user is signed in (native only).
   useEffect(() => {
     if (session) import('./lib/push').then((m) => m.initPush());
   }, [session]);
+
+  // Block the app experience in a web browser — app only.
+  // NOTE: must come AFTER every hook — an early return above a hook makes the
+  // hook count differ between public and walled paths and crashes React with
+  // "Rendered fewer hooks than expected" when a web visitor navigates across
+  // the boundary (e.g. landing → /auth).
+  if (isWebBrowser && !WEB_OK.has(pathname)) return <AppOnlyWall />;
 
   const guard = (el: ReactNode) => (
     <Protected session={session} loading={loading}>{el}</Protected>

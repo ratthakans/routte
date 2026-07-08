@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import BoostPoiSheet from '@/components/BoostPoiSheet';
+import BoostPoiSheet, { type BoostTier } from '@/components/BoostPoiSheet';
+import { createPoiCheckout } from '@/lib/merchant';
 
 interface Poi {
   id: string;
@@ -37,6 +38,15 @@ const ClaimPoi = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showBoost, setShowBoost] = useState(false);
+
+  // Same flow as MerchantMore.promote — the sheet delegates tier choice to us.
+  const promote = async (tier: BoostTier) => {
+    if (tier === 'free' || !id) { setShowBoost(false); return; }
+    const res = await createPoiCheckout(id, tier === 'featured' ? 'premium' : 'pro');
+    if (res.url) { window.location.href = res.url; return; }
+    if (!res.configured) { toast('Payments are being set up — you’re on the list.'); setShowBoost(false); return; }
+    toast.error(res.error || 'Could not start checkout.');
+  };
   const [form, setForm] = useState({
     business_name: '',
     contact_email: '',
@@ -196,7 +206,7 @@ const ClaimPoi = () => {
           </Button>
         </div>
       </div>
-      <BoostPoiSheet open={showBoost} onClose={() => setShowBoost(false)} />
+      <BoostPoiSheet open={showBoost} onClose={() => setShowBoost(false)} onChoose={promote} />
     </div>
   );
 };
