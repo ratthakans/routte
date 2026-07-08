@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { X, Loader2, CheckCircle2, XCircle, ScanLine } from 'lucide-react';
+import { useQrScanner } from './useQrScanner';
+import {
+  parseToken, verifyRedemption, confirmRedemption, voidRedemption, REASON_TEXT,
+  type Verdict, type Venue,
+} from '@/lib/merchant';
+
+type Phase = 'scanning' | 'verifying' | 'verdict' | 'confirming' | 'done';
+
+interface Props {
+  venue: Venue;
+  onClose: () => void;
+  onRecorded: () => void;
+}
+
+const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
+  const [phase, setPhase] = useState<Phase>('scanning');
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+
+  const handleResult = useCallback(async (raw: string) => {
+    const token = parseToken(raw);
+    if (!token) { setNote('Not a Routte passport code.'); setTimeout(() => setNote(null), 1500); start(); return; }
+    setPhase('verifying');
+    const v = await verifyRedemption(token, venue.id);
+    setVerdict(v);
+    setPhase('verdict');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venue.id]);
+
+  const { videoRef, canvasRef, start, stop, state, error } = useQrScanner(handleResult);
+
+  useEffect(() => { start(); return () => stop(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A previewed-but-not-confirmed redemption ('verdict' phase) is 'verified' in
+  // the DB — void it so it stops counting against the member's daily limit.
+  const dropPending = () => {
+    if (phase === 'verdict' && verdict?.ok && verdict.redemption_id) voidRedemption(verdict.redemption_id);
+  };
+  const rescan = () => { dropPending(); setVerdict(null); setAmount(''); setPhase('scanning'); start(); };
+  const closeScan = () => { dropPending(); stop(); onClose(); };
+
+  const confirm = async () => {
+    if (!verdict?.redemption_id) return;
+    setPhase('confirming');
+    const amt = amount ? parseFloat(amount) : undefined;
+    const res = await confirmRedemption(verdict.redemption_id, Number.isFinite(amt as number) ? amt : undefined);
+    if (res.ok) { setPhase('done'); onRecorded(); setTimeout(onClose, 1100); }
+    else { setVerdict({ ...verdict, ok: false, reason: res.reason }); setPhase('verdict'); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-black flex flex-col">
+      {/* Camera */}
+      <div className="relative flex-1 overflow-hidden">
+        <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" muted playsInline />
+        <canvas ref={canvasRef} className="hidden" />
+
+        {/* frame guide */}
+        {phase === 'scanning' && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="w-64 h-64 rounded-3xl border-2 border-white/70 relative">
+              <motion.div
+                className="absolute left-2 right-2 h-0.5 bg-accent shadow-[0_0_12px_hsl(var(--accent))]"
+                animate={{ top: ['8%', '92%', '8%'] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+              />
+            </div>
+          </div>
+        )}
+
+        <button
+          onClick={closeScan}
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
+          className="absolute right-4 w-10 h-10 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white"
+          aria-label="Close"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }} className="absolute left-4 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur text-white text-[11px] font-mono-data flex items-center gap-1.5">
+          <ScanLine className="w-3.5 h-3.5 text-accent" /> {venue.name}
+        </div>
+
+        {(state === 'starting' || phase === 'verifying') && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+            <Loader2 className="w-8 h-8 animate-spin text-white" />
+          </div>
+        )}
+        {note && (
+          <div className="absolute bottom-6 left-0 right-0 flex justify-center">
+            <span className="px-3 py-1.5 rounded-full bg-black/70 text-white text-xs">{note}</span>
+          </div>
+        )}
+        {error && (
+          <div className="absolute inset-0 flex items-center justify-center px-8 text-center">
+            <p className="text-white/90 text-sm">{error}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Verdict sheet */}
+      {(phase === 'verdict' || phase === 'confirming' || phase === 'done') && verdict && (
+        <motion.div
+          initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+          className="bg-card rounded-t-3xl p-6 pb-8 safe-area-bottom"
+        >
+          {phase === 'done' ? (
+            <div className="flex flex-col items-center py-4">
+              <CheckCircle2 className="w-12 h-12 text-emerald-400" />
+              <p className="text-base font-display font-bold text-foreground mt-3">Perk applied</p>
+            </div>
+          ) : verdict.ok ? (
+            <>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-11 h-11 rounded-full bg-emerald-500/15 flex items-center justify-center">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-display font-bold text-foreground truncate">{verdict.member_name}</p>
+                  <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                    <span>{(verdict.badge_icons || []).join(' ')}</span>
+                    <span className="uppercase tracking-wider">{verdict.tier}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-coral-light text-accent text-center py-4 mb-4">
+                <p className="text-[10px] font-mono-data uppercase tracking-wider opacity-70">Apply</p>
+                <p className="text-2xl font-display font-bold mt-0.5">{verdict.value_desc}</p>
+              </div>
+
+              <div className="mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground shrink-0">Bill ฿</span>
+                  <input
+                    type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+                    placeholder="e.g. 120" autoFocus={(verdict.value_desc || '').includes('%')}
+                    className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  />
+                </div>
+                {(verdict.value_desc || '').includes('%') && !amount && (
+                  <p className="text-[10px] text-muted-foreground mt-1.5">Add the bill to log how much the member saved (optional).</p>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <button onClick={rescan} className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm">
+                  Cancel
+                </button>
+                <button
+                  onClick={confirm} disabled={phase === 'confirming'}
+                  className="flex-[2] h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  {phase === 'confirming' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm & apply'}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center py-2 text-center">
+              <XCircle className="w-11 h-11 text-destructive" />
+              <p className="text-base font-display font-bold text-foreground mt-3">Can't apply</p>
+              <p className="text-sm text-muted-foreground mt-1 max-w-[280px]">
+                {REASON_TEXT[verdict.reason || ''] || verdict.reason || 'Something went wrong.'}
+              </p>
+              <button onClick={rescan} className="mt-5 px-6 h-11 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm">
+                Scan again
+              </button>
+            </div>
+          )}
+        </motion.div>
+      )}
+    </div>
+  );
+};
+
+export default MerchantScan;

@@ -1,6 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check, Sparkles, Crown } from 'lucide-react';
-import { toast } from 'sonner';
 import { haptic } from '@/lib/haptic';
 
 export type BoostTier = 'free' | 'verified' | 'featured';
@@ -21,27 +20,22 @@ const TIERS: Array<{
     features: ['Discovered tag', 'Standard placement', 'Basic profile'],
   },
   {
-    id: 'verified', name: 'Verified', price: '$9', cadence: '/mo',
+    id: 'verified', name: 'Verified', price: '฿290', cadence: '/mo',
     highlight: true, icon: 'sparkle',
-    features: ['Verified pill on every stop', 'Priority in search & rails', 'Basic partner analytics'],
+    features: ['Verified pill on every stop', 'Priority in AI route picks', 'Basic partner analytics'],
   },
   {
-    id: 'featured', name: 'Featured', price: '$29', cadence: '/mo',
+    id: 'featured', name: 'Featured', price: '฿990', cadence: '/mo',
     icon: 'crown',
-    features: ['Top of city rails', 'Hero card slots', 'Full partner stats + benchmarks'],
+    features: ['Top of Explore “Featured partners”', 'Sponsored placement to members', 'Full partner stats + benchmarks'],
   },
 ];
 
 const BoostPoiSheet = ({ open, onClose, onChoose }: Props) => {
   const handlePick = (tier: BoostTier) => {
     haptic('light');
+    // Parent owns the flow (Stripe checkout for paid tiers, close for free).
     onChoose?.(tier);
-    if (tier === 'free') {
-      onClose();
-      return;
-    }
-    toast.success('Coming soon — payments will activate this plan');
-    onClose();
   };
 
   return (
@@ -118,7 +112,7 @@ const BoostPoiSheet = ({ open, onClose, onChoose }: Props) => {
             </div>
 
             <p className="text-[10px] text-muted-foreground text-center pt-1">
-              Cancel anytime. Payments activate once Pro billing is enabled.
+              Cancel anytime. Prices in THB · secure checkout by Stripe.
             </p>
           </motion.div>
         </motion.div>

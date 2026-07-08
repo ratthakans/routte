@@ -4,7 +4,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
-const from = (table: string) => (supabase.from as any)(table);
+const from = supabase.from.bind(supabase) as typeof supabase.from;
 
 export interface Venue { id: string; name: string; city: string | null }
 
@@ -143,6 +143,35 @@ export async function getVenueStats(poiId: string, days: number): Promise<VenueS
   };
 }
 
+// ── Venue insights (data product) — backed by merchant_poi_analytics RPC ────
+export interface VenueInsights {
+  days: number;
+  redemptions: { count: number; baht_saved: number; customers: number };
+  redemptionDaily: { d: string; n: number; baht: number }[];
+  funnel: { matched: boolean; appeared?: number; picked?: number; visited?: number; skipped?: number };
+  peakHours: { hour: number; n: number }[];   // 0..23, only non-zero hours
+}
+
+export async function getVenueInsights(poiId: string, days: number): Promise<VenueInsights> {
+  const { data, error } = await rpc('merchant_poi_analytics', { p_poi_id: poiId, p_days: days });
+  if (error) throw new Error(error.message);
+  const r = (data || {}) as any;
+  const peak = r.peak_hours || {};
+  return {
+    days: r.days ?? days,
+    redemptions: {
+      count: Number(r.redemptions?.count ?? 0),
+      baht_saved: Number(r.redemptions?.baht_saved ?? 0),
+      customers: Number(r.redemptions?.customers ?? 0),
+    },
+    redemptionDaily: (r.redemption_daily || []).map((x: any) => ({ d: x.d, n: Number(x.n), baht: Number(x.baht) })),
+    funnel: r.funnel || { matched: false },
+    peakHours: Object.entries(peak)
+      .map(([h, n]) => ({ hour: Number(h), n: Number(n) }))
+      .sort((a, b) => a.hour - b.hour),
+  };
+}
+
 export async function getMyVenues(userId: string): Promise<Venue[]> {
   const { data } = await from('pois')
     .select('id,name,city').eq('claimed_by', userId).eq('is_active', true).order('name');
@@ -237,7 +266,7 @@ export async function getBadgeCatalog(): Promise<BadgeOption[]> {
   return (data || []) as BadgeOption[];
 }
 
-export async function createDeal(d: DealDraft): Promise<{ ok: boolean; error?: string }> {
+export async function createDeal(d: DealDraft, submit = false): Promise<{ ok: boolean; error?: string }> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Not signed in.' };
 
@@ -249,7 +278,7 @@ export async function createDeal(d: DealDraft): Promise<{ ok: boolean; error?: s
     base_value: valueOf(d.kind, d.pct, d.item),
     required_badges: d.requiredBadges,
     limit_per_day: d.limitPerDay,
-    status: 'draft',
+    status: submit ? 'pending' : 'draft', // "Submit for approval" → admin queue
   }).select('id').single();
   if (error) return { ok: false, error: error.message };
 
@@ -313,4 +342,37 @@ export async function submitClaim(
     message: message || null,
   });
   return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+// Request Routte add a venue that isn't in the directory yet (closes the
+// "No match" dead-end in registration).
+export type VenueType = 'activity' | 'place' | 'restaurant';
+
+export async function requestVenue(
+  name: string, city: string, googleUrl: string, note: string, type?: VenueType | null,
+): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await rpc('request_venue', {
+    p_name: name, p_city: city || null, p_google_url: googleUrl || null, p_note: note || null, p_type: type || null,
+  });
+  if (error || !data?.ok) return { ok: false, error: error?.message || 'Could not send request.' };
+  return { ok: true };
+}
+
+// Buy a POI promotion package (Verified='pro' / Featured='premium').
+// Returns a Stripe Checkout URL to redirect to.
+export async function createPoiCheckout(
+  poiId: string, tier: 'pro' | 'premium',
+): Promise<{ url?: string; configured: boolean; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('create-poi-checkout', {
+    body: { poi_id: poiId, tier },
+  });
+  if (error) return { configured: false, error: error.message };
+  return data as { url?: string; configured: boolean; error?: string };
+}
+
+// Void a still-'verified' (previewed, not confirmed) redemption — used when the
+// merchant cancels/closes the scan before applying it.
+export async function voidRedemption(redemptionId: string): Promise<void> {
+  try { await (supabase.rpc as any)('void_redemption', { p_redemption_id: redemptionId }); }
+  catch { /* best-effort; the row auto-voids via the stale sweep anyway */ }
 }

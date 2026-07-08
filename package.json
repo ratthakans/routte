@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "cap:sync": "vite build && cap sync",
     "ios": "vite build && cap sync ios && cap open ios",
-    "android": "vite build && cap sync android && cap open android"
+    "android": "vite build && cap sync android && cap open android",
+    "build:merchant": "tsc -p tsconfig.app.json --noEmit && vite build --config vite.merchant.config.ts && mv dist-merchant/merchant.html dist-merchant/index.html && cp merchant-vercel.json dist-merchant/vercel.json"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.47",

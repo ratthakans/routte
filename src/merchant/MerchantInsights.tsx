@@ -1,0 +1,197 @@
+import { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Loader2, TrendingUp, Users, Ticket, Eye, MousePointerClick, Footprints, Store, ChevronDown } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { getMyVenues, getVenueInsights, type Venue, type VenueInsights } from '@/lib/merchant';
+import MerchantNav from './MerchantNav';
+
+const WINDOWS = [7, 30, 90] as const;
+
+const MerchantInsights = () => {
+  const navigate = useNavigate();
+  const [venues, setVenues] = useState<Venue[]>([]);
+  const [venue, setVenue] = useState<Venue | null>(null);
+  const [pickVenue, setPickVenue] = useState(false);
+  const [days, setDays] = useState<number>(30);
+  const [data, setData] = useState<VenueInsights | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { navigate('/login', { replace: true }); return; }
+      const vs = await getMyVenues(user.id);
+      if (!vs.length) { navigate('/register', { replace: true }); return; }
+      setVenues(vs);
+      setVenue(vs[0]);
+    })();
+  }, [navigate]);
+
+  const load = useCallback(async (v: Venue, d: number) => {
+    setLoading(true); setErr(null);
+    try { setData(await getVenueInsights(v.id, d)); }
+    catch (e: any) { setErr(e?.message || 'Could not load insights.'); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { if (venue) load(venue, days); }, [venue, days, load]);
+
+  const f = data?.funnel;
+  const peakMax = Math.max(1, ...(data?.peakHours.map((h) => h.n) || [1]));
+  const trendMax = Math.max(1, ...(data?.redemptionDaily.map((x) => x.n) || [1]));
+
+  return (
+    <div className="min-h-screen bg-background safe-area-top pb-24">
+      <div className="w-full max-w-[480px] mx-auto px-5">
+        {/* Header */}
+        <header className="pt-5">
+          <h1 className="text-lg font-display font-bold text-foreground">Insights</h1>
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent">Venue performance</p>
+        </header>
+
+        {/* Venue selector */}
+        <div className="mt-4 relative">
+          <button
+            onClick={() => venues.length > 1 && setPickVenue((v) => !v)}
+            className="w-full rounded-2xl border border-border surface-2 p-3.5 flex items-center gap-3 text-left"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Store className="w-4.5 h-4.5" /></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground truncate">{venue?.name || '…'}</p>
+              {venue?.city && <p className="text-[11px] text-muted-foreground">{venue.city}</p>}
+            </div>
+            {venues.length > 1 && <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
+          </button>
+          {pickVenue && (
+            <div className="absolute z-10 mt-2 left-0 right-0 rounded-2xl border border-border bg-card shadow-elevated overflow-hidden">
+              {venues.map((v) => (
+                <button key={v.id} onClick={() => { setVenue(v); setPickVenue(false); }}
+                  className="w-full px-4 py-3 text-left text-sm text-foreground hover:bg-secondary/50 border-b border-border/50 last:border-0">
+                  {v.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Window tabs */}
+        <div className="mt-4 flex gap-2">
+          {WINDOWS.map((d) => (
+            <button key={d} onClick={() => setDays(d)}
+              className={`flex-1 h-9 rounded-xl text-[12px] font-bold transition-colors ${
+                days === d ? 'bg-gradient-accent text-accent-foreground' : 'surface-2 border border-border text-muted-foreground'
+              }`}>
+              {d} days
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+        ) : err ? (
+          <div className="mt-6 text-center py-10 rounded-2xl border border-dashed border-border">
+            <p className="text-sm text-muted-foreground">{err}</p>
+          </div>
+        ) : data ? (
+          <>
+            {/* KPI cards */}
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <Kpi icon={<TrendingUp className="w-4 h-4" />} value={`฿${data.redemptions.baht_saved.toLocaleString()}`} label="saved for members" accent />
+              <Kpi icon={<Ticket className="w-4 h-4" />} value={String(data.redemptions.count)} label="perks given" />
+              <Kpi icon={<Users className="w-4 h-4" />} value={String(data.redemptions.customers)} label="customers" />
+            </div>
+
+            {/* Discovery funnel */}
+            <section className="mt-4 rounded-2xl border border-border surface-2 p-4">
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">Discovery funnel</h2>
+              {f?.matched ? (
+                <div className="space-y-2.5">
+                  <FunnelRow icon={<Eye className="w-3.5 h-3.5" />} label="Appeared in routes" n={f.appeared ?? 0} base={f.appeared ?? 0} />
+                  <FunnelRow icon={<MousePointerClick className="w-3.5 h-3.5" />} label="Chosen" n={f.picked ?? 0} base={f.appeared ?? 0} />
+                  <FunnelRow icon={<Footprints className="w-3.5 h-3.5" />} label="Visited" n={f.visited ?? 0} base={f.appeared ?? 0} />
+                  <p className="text-[10px] text-muted-foreground pt-1">
+                    {(f.appeared ?? 0) > 0
+                      ? `${Math.round(((f.picked ?? 0) / (f.appeared ?? 1)) * 100)}% pick rate · ${f.skipped ?? 0} skipped`
+                      : 'No route appearances yet in this window.'}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Link this venue to its Google place to unlock the discovery funnel — how often it appears in AI routes, gets chosen, and gets visited.
+                </p>
+              )}
+            </section>
+
+            {/* Peak hours */}
+            <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">Peak hours</h2>
+              {data.peakHours.length ? (
+                <div className="flex items-end gap-1 h-16">
+                  {Array.from({ length: 24 }, (_, h) => {
+                    const found = data.peakHours.find((x) => x.hour === h);
+                    const n = found?.n ?? 0;
+                    return (
+                      <div key={h} className="flex-1 flex flex-col items-center gap-1" title={`${h}:00 — ${n}`}>
+                        <div className={`w-full rounded-t ${n ? 'bg-gradient-accent' : 'bg-secondary/40'}`} style={{ height: `${(n / peakMax) * 100}%`, minHeight: n ? 3 : 2 }} />
+                        {h % 6 === 0 && <span className="text-[7px] text-muted-foreground">{h}</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">Not enough activity yet.</p>
+              )}
+            </section>
+
+            {/* Daily trend */}
+            <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">Redemptions over time</h2>
+              {data.redemptionDaily.length ? (
+                <div className="flex items-end gap-0.5 h-16">
+                  {data.redemptionDaily.map((x) => (
+                    <div key={x.d} className="flex-1 flex flex-col items-center" title={`${x.d} — ${x.n} (฿${x.baht})`}>
+                      <div className="w-full rounded-t bg-gradient-accent" style={{ height: `${(x.n / trendMax) * 100}%`, minHeight: x.n ? 3 : 0 }} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No redemptions in this window yet.</p>
+              )}
+            </section>
+
+            <p className="mt-4 text-center text-[10px] text-muted-foreground/70">
+              Figures are for your venue only. Aggregate city trends are available to Routte data partners.
+            </p>
+          </>
+        ) : null}
+      </div>
+      <MerchantNav />
+    </div>
+  );
+};
+
+const Kpi = ({ icon, value, label, accent }: { icon: React.ReactNode; value: string; label: string; accent?: boolean }) => (
+  <div className="rounded-2xl border border-border surface-2 p-3">
+    <div className={`w-7 h-7 rounded-lg flex items-center justify-center mb-2 ${accent ? 'bg-gradient-accent text-accent-foreground' : 'bg-secondary text-muted-foreground'}`}>{icon}</div>
+    <p className={`text-lg font-display font-bold tabular-nums leading-none ${accent ? 'text-accent' : 'text-foreground'}`}>{value}</p>
+    <p className="text-[9px] text-muted-foreground uppercase tracking-wider mt-1 leading-tight">{label}</p>
+  </div>
+);
+
+const FunnelRow = ({ icon, label, n, base }: { icon: React.ReactNode; label: string; n: number; base: number }) => {
+  const pct = base > 0 ? Math.round((n / base) * 100) : 0;
+  return (
+    <div>
+      <div className="flex items-center justify-between text-[12px] mb-1">
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground">{icon} {label}</span>
+        <span className="font-mono-data text-foreground tabular-nums">{n}</span>
+      </div>
+      <div className="h-2 rounded-full bg-secondary/50 overflow-hidden">
+        <div className="h-full rounded-full bg-gradient-accent" style={{ width: `${Math.max(pct, n > 0 ? 4 : 0)}%` }} />
+      </div>
+    </div>
+  );
+};
+
+export default MerchantInsights;
