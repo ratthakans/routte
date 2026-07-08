@@ -212,7 +212,7 @@ const Explore = () => {
   const filteredLocs = popularLocations.filter((l) => l.toLowerCase().includes(locSearch.toLowerCase()));
 
   return (
-    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-8">
+    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
       <div className="w-full max-w-4xl md:max-w-6xl lg:max-w-7xl mx-auto md:px-8 flex flex-col flex-1">
       {/* Header — Home-aligned */}
       <header className="flex items-center justify-between px-5 pt-4 shrink-0">

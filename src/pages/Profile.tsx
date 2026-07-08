@@ -107,7 +107,7 @@ const Profile = () => {
   const sortedRoutes = [...savedRoutes].sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
 
   return (
-    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-8">
+    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
       <div className="w-full max-w-3xl md:max-w-4xl mx-auto md:px-8 flex flex-col flex-1">
       {/* Header — Home-aligned */}
       <header className="flex items-center justify-between px-5 pt-4 shrink-0">

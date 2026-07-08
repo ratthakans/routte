@@ -53,7 +53,7 @@ const Preferences = () => {
   const selectedInterests = ALL_INTERESTS.filter((i) => storedInterests.includes(i.id));
 
   return (
-    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-8">
+    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
       <div className="w-full max-w-2xl mx-auto md:px-8 flex flex-col flex-1">
         <header className="flex items-center gap-3 px-5 pt-4 shrink-0">
           <button onClick={() => navigate(-1)} className="w-9 h-9 -ml-2 flex items-center justify-center text-foreground" aria-label="Back">

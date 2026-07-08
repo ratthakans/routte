@@ -103,7 +103,7 @@ const Home = () => {
   const cityShort = lastLocation.split(',')[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-8">
+    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
       <div className="w-full max-w-4xl md:max-w-5xl lg:max-w-6xl mx-auto md:px-8 flex flex-col flex-1">
       {/* Header — quiet, editorial */}
       <header className="flex items-center justify-between px-5 pt-4 shrink-0">

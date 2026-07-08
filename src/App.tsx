@@ -177,7 +177,16 @@ const ShellSwitch = () => {
     </ErrorBoundary>
   );
 
-  return fullBleed ? routes : <AppShell>{routes}</AppShell>;
+  // App-first presentation on the web: full-bleed *app* screens (auth, onboarding,
+  // route, trip, concierge…) render in the same centered ~480px column as the
+  // shell, so the browser looks like the app. Public marketing/legal pages
+  // (the WEB_OK set: landing, privacy, terms, data…) stay full-width.
+  if (fullBleed) {
+    return WEB_OK.has(pathname)
+      ? routes
+      : <div className="relative mx-auto w-full max-w-[480px] min-h-dvh bg-background overflow-x-hidden">{routes}</div>;
+  }
+  return <AppShell>{routes}</AppShell>;
 };
 
 const App = () => (

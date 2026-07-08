@@ -173,7 +173,7 @@ const Passport = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-28 md:pb-10">
+    <div className="min-h-screen bg-background pb-28 md:pb-24">
       <div className="w-full max-w-2xl mx-auto md:px-8">
         {/* Header */}
         <header className="flex items-center gap-3 px-5 pt-4">

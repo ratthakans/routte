@@ -23,7 +23,7 @@ const Notifications = () => {
   }, [markAllNotificationsRead]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-8">
+    <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
       <div className="w-full max-w-2xl mx-auto md:px-8 flex flex-col flex-1">
       <header className="flex items-center justify-between px-5 pt-5 pb-3">
         <button onClick={() => navigate(-1)} aria-label="Back" className="text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full p-1 -m-1"><ChevronLeft className="w-5 h-5" /></button>
