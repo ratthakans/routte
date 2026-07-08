@@ -40,7 +40,6 @@ const AdminInbox = () => {
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}><ArrowLeft className="w-5 h-5" /></Button>
             <div>
               <h1 className="text-2xl font-display font-bold tracking-tight">Inbox</h1>
               <p className="text-[12px] text-muted-foreground">Incoming waitlist signups & merchant venue requests.</p>

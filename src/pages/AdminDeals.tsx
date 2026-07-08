@@ -80,9 +80,6 @@ const AdminDeals = () => {
   return (
     <div className="w-full">
       <div className="max-w-6xl mx-auto">
-        <button onClick={() => navigate('/admin')} className="inline-flex items-center gap-1 text-[11px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground hover:text-accent mb-4">
-          <ChevronLeft className="w-3.5 h-3.5" /> Admin
-        </button>
 
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Moderation</p>

@@ -142,7 +142,6 @@ const AdminAnalytics = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}><ArrowLeft className="w-4 h-4" /></Button>
             <div>
               <h1 className="text-xl font-display font-bold">Analytics</h1>
               <p className="text-xs text-muted-foreground">User behavior & popular places</p>

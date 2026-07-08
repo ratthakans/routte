@@ -250,7 +250,9 @@ const Overview = ({ pois, users, reviews, subs, onJump }: { pois: POI[]; users: 
     { label: 'Commercial', value: pois.filter((p) => p.type === 'commercial').length, hint: `${activeSubs.length} subscribed` },
     { label: 'Expiring ≤7d', value: expiringSoon, hint: 'Renewal needed' },
     { label: 'Users', value: users.length, hint: `${users.filter((u) => u.is_admin).length} admin` },
-    { label: 'Reviews', value: reviews.length, hint: 'Last 200' },
+    // "Load more" grows the list past the initial 200, so the hint reflects
+    // what's actually loaded instead of a stale fixed number.
+    { label: 'Reviews', value: reviews.length, hint: 'Loaded' },
   ];
   return (
     <div className="space-y-6">

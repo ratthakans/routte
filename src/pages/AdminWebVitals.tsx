@@ -75,9 +75,6 @@ export default function AdminWebVitals() {
     <div className="w-full">
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
           <Activity className="w-5 h-5 text-primary" />
           <h1 className="text-2xl font-bold">Web Vitals</h1>
           <div className="ml-auto flex gap-2">

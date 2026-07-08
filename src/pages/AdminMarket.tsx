@@ -134,7 +134,6 @@ const AdminMarket = () => {
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}><ArrowLeft className="w-5 h-5" /></Button>
             <div>
               <h1 className="text-2xl font-display font-bold tracking-tight flex items-center gap-2"><TrendingUp className="w-5 h-5 text-accent" /> Market Intelligence</h1>
               <p className="text-[12px] text-muted-foreground">Anonymized platform demand — the data product you sell to tourism boards & chains.</p>
