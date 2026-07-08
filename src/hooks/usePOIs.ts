@@ -100,7 +100,16 @@ const discoverToExplorePOI = (d: DiscoverItem, city: string, ec: ExploreCategory
   return base;
 };
 
-const TARGET = 48;
+// Two different concerns previously conflated into one constant:
+//  - LIVE_FILL_TRIGGER: below this many DB rows in a category, top up with a
+//    live Google Places call (kept modest — no need to hit the API when the
+//    DB already has a healthy list).
+//  - DISPLAY_CAP: the ceiling on how many POIs the Explore grid can show per
+//    category. Matches the underlying `pois` query's `.limit(200)` so a city
+//    with real inventory scrolls all the way through instead of being cut at
+//    an arbitrary 48.
+const LIVE_FILL_TRIGGER = 24;
+const DISPLAY_CAP = 200;
 
 export interface GroupedPOIs {
   places: ExplorePOI[];
@@ -114,7 +123,7 @@ export interface GroupedPOIs {
 async function fetchDiscover(city: string, ec: ExploreCategory, near?: { lat: number; lng: number } | null): Promise<ExplorePOI[]> {
   try {
     const { data, error } = await supabase.functions.invoke('discover-pois', {
-      body: { city, exploreCategory: ec, limit: TARGET, near: near || undefined },
+      body: { city, exploreCategory: ec, limit: LIVE_FILL_TRIGGER, near: near || undefined },
     });
     if (error || !data?.items) return [];
     return (data.items as DiscoverItem[]).map((d) => discoverToExplorePOI(d, city, ec));
@@ -202,8 +211,8 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
       };
 
       const [placesFill, foodFill, trends] = await Promise.all([
-        dbGroups.places.length >= TARGET ? Promise.resolve([] as ExplorePOI[]) : fetchDiscover(city, 'places', near),
-        dbGroups.food.length >= TARGET ? Promise.resolve([] as ExplorePOI[]) : fetchDiscover(city, 'food', near),
+        dbGroups.places.length >= LIVE_FILL_TRIGGER ? Promise.resolve([] as ExplorePOI[]) : fetchDiscover(city, 'places', near),
+        dbGroups.food.length >= LIVE_FILL_TRIGGER ? Promise.resolve([] as ExplorePOI[]) : fetchDiscover(city, 'food', near),
         fetchCityTrends(city),
       ]);
 
@@ -218,9 +227,9 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
       const sortSmart = (arr: ExplorePOI[]) => [...arr].sort((a, b) => rank(b) - rank(a));
 
       const merged = {
-        places: sortSmart(dedupeMerge(dbGroups.places, placesFill)).slice(0, TARGET),
-        food: sortSmart(dedupeMerge(dbGroups.food, foodFill)).slice(0, TARGET),
-        activities: sortSmart(dbGroups.activities).slice(0, TARGET),
+        places: sortSmart(dedupeMerge(dbGroups.places, placesFill)).slice(0, DISPLAY_CAP),
+        food: sortSmart(dedupeMerge(dbGroups.food, foodFill)).slice(0, DISPLAY_CAP),
+        activities: sortSmart(dbGroups.activities).slice(0, DISPLAY_CAP),
       };
 
       const total = merged.places.length + merged.food.length + merged.activities.length;
@@ -231,9 +240,9 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
         const decorate = (arr: ExplorePOI[]) =>
           arr.map((p) => ({ ...p, trustLevel: trustLevelFor(p) }));
         return {
-          places: decorate(mock.places).slice(0, TARGET),
-          food: decorate(mock.food).slice(0, TARGET),
-          activities: decorate(mock.activities).slice(0, TARGET),
+          places: decorate(mock.places).slice(0, DISPLAY_CAP),
+          food: decorate(mock.food).slice(0, DISPLAY_CAP),
+          activities: decorate(mock.activities).slice(0, DISPLAY_CAP),
           total: mock.places.length + mock.food.length + mock.activities.length,
           fromDb: false,
         };
