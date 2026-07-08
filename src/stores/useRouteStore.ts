@@ -12,7 +12,7 @@ import { logPoiInteraction } from '@/lib/interactions';
 export type TransportMode = 'walk' | 'motorbike' | 'car';
 export type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
 
-// Lifestyle profile dimensions — feed into ORIONS AI for personalized stories
+// Lifestyle profile dimensions — feed into ORIONS VÆST for personalized stories
 export type Pace = 'chill' | 'balanced' | 'packed';
 export type TimeOfDay = 'early_bird' | 'daytime' | 'night_owl';
 export type SocialMode = 'solo' | 'couple' | 'friends' | 'family';
@@ -73,7 +73,7 @@ interface RouteStore {
   daypart: Daypart;
   setDaypart: (v: Daypart) => void;
 
-  /** 1=chill, 3=balanced, 5=packed — used by ORIONS AI to pace the route */
+  /** 1=chill, 3=balanced, 5=packed — used by ORIONS VÆST to pace the route */
   energy: number;
   setEnergy: (v: number) => void;
 
@@ -122,7 +122,7 @@ const seedNotifications = (): Notification[] => [
   {
     id: 'n_welcome',
     title: 'Welcome to ROUTTE',
-    body: 'ORIONS AI is ready. Tap Create ROUTTE to plan your day.',
+    body: 'ORIONS VÆST is ready. Tap Create ROUTTE to plan your day.',
     read: false,
     createdAt: new Date().toISOString(),
   },

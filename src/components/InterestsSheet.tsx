@@ -60,7 +60,7 @@ const InterestsSheet = ({ open, onClose, selected, onChange, energy = 3, onEnerg
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-display font-bold text-foreground">Edit interests</h2>
-                <p className="text-[11px] text-muted-foreground">{selected.length} selected · used by ORIONS AI</p>
+                <p className="text-[11px] text-muted-foreground">{selected.length} selected · used by ORIONS VÆST</p>
               </div>
               <button onClick={onClose} aria-label="Close interests" className="w-8 h-8 rounded-full surface-2 flex items-center justify-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <X className="w-4 h-4" />
@@ -114,7 +114,7 @@ const InterestsSheet = ({ open, onClose, selected, onChange, energy = 3, onEnerg
                     </button>
                   ))}
                 </div>
-                <p className="text-[10px] text-muted-foreground">ORIONS AI paces stops &amp; dwell time around your energy.</p>
+                <p className="text-[10px] text-muted-foreground">ORIONS VÆST paces stops &amp; dwell time around your energy.</p>
               </div>
             )}
 

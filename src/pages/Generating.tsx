@@ -12,7 +12,7 @@ import type { GeneratedRoute } from '@/data/mockData';
 const phases = [
   'Locating you…',
   'Discovering nearby places…',
-  'ORIONS AI is shaping your ROUTTE…',
+  'ORIONS VÆST is shaping your ROUTTE…',
   'Optimizing distance & timing…',
 ];
 
@@ -187,10 +187,10 @@ const Generating = () => {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background safe-area-top px-6">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background safe-area-top px-6">
       <div className="flex flex-col items-center gap-8">
         <motion.div className="relative w-64 h-64 rounded-2xl overflow-hidden" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.5 }}>
-          <img src={topoPattern} alt="ORIONS AI" className="w-full h-full object-cover" loading="eager" decoding="async" />
+          <img src={topoPattern} alt="ORIONS VÆST" className="w-full h-full object-cover" loading="eager" decoding="async" />
           <div className="absolute inset-0 bg-background/20" />
           <motion.div className="absolute inset-0 border-2 border-accent/40 rounded-2xl" animate={{ opacity: [0.3, 0.8, 0.3] }} transition={{ repeat: Infinity, duration: 2 }} />
           <motion.div className="absolute left-0 right-0 h-0.5 bg-accent/60" animate={{ top: ['0%', '100%', '0%'] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }} />
@@ -217,6 +217,9 @@ const Generating = () => {
           </button>
         </div>
       </div>
+      <p className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] text-[10px] font-mono-data uppercase tracking-[0.22em] text-muted-foreground/60">
+        Powered by <span className="text-accent/80 font-semibold">ORIONS VÆST</span>
+      </p>
     </div>
   );
 };

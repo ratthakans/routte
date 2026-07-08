@@ -38,7 +38,7 @@ export const generateRouteIcs = (route: GeneratedRoute, startDate?: Date): strin
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ROUTTE//ORIONS AI//EN',
+    'PRODID:-//ROUTTE//ORIONS VÆST//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${esc(route.name)}`,

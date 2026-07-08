@@ -119,7 +119,7 @@ const Home = () => {
           <button
             onClick={() => navigate('/concierge')}
             className="h-8 px-2.5 rounded-full border border-accent/40 bg-accent/10 text-accent flex items-center gap-1.5 text-[11px] font-bold hover:bg-accent/20 transition-colors"
-            aria-label="Ask ORIONS AI"
+            aria-label="Ask ORIONS VÆST"
           >
             <Sparkles className="w-3.5 h-3.5" />
             AI

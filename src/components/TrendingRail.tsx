@@ -11,7 +11,7 @@ import { handleImgFallback } from '@/lib/imgFallback';
 /**
  * Trending in <city> — top 6 POIs in the user's current city, ranked by a
  * rating × log(reviews) score. Tapping a tile opens Explore so the user
- * can pick it (and feeds it into the next ORIONS AI generation).
+ * can pick it (and feeds it into the next ORIONS VÆST generation).
  */
 const TrendingRail = () => {
   const { t } = useTranslation();

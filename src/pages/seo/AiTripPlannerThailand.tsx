@@ -10,7 +10,7 @@ const AiTripPlannerThailand = () => (
       <>
         <p>
           Thailand isn't a checklist country. The temple matters more after the right breakfast. The night market hits
-          different after the sunset spot. ROUTTE's ORIONS AI knows the order — and writes your day like a story, not
+          different after the sunset spot. ROUTTE's ORIONS VÆST knows the order — and writes your day like a story, not
           a spreadsheet.
         </p>
         <p>

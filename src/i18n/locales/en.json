@@ -22,7 +22,7 @@
     "settings": "Settings"
   },
   "auth": {
-    "tagline": "Trips with a story — designed around your lifestyle, told by ORIONS AI.",
+    "tagline": "Trips with a story — designed around your lifestyle, told by ORIONS VÆST.",
     "headline1": "Every day is",
     "headline2": "a story",
     "email": "Email",
@@ -49,7 +49,7 @@
   },
   "onboarding": {
     "step1Title": "What do you love?",
-    "step1Desc": "Pick a few — ORIONS AI uses these to curate your day.",
+    "step1Desc": "Pick a few — ORIONS VÆST uses these to curate your day.",
     "step2Title": "Set the mood",
     "step2Desc": "How do you want today to feel?",
     "enter": "Enter ROUTTE",
@@ -68,11 +68,11 @@
       "romantic": "Romantic"
     },
     "step3Title": "Your lifestyle",
-    "step3Desc": "Help ORIONS AI shape trips around how you actually travel. All optional.",
+    "step3Desc": "Help ORIONS VÆST shape trips around how you actually travel. All optional.",
     "skipExplore": "Skip — explore {{city}}"
   },
   "home": {
-    "spatialAi": "ORIONS AI",
+    "spatialAi": "ORIONS VÆST",
     "ready": "ready",
     "resume": "Resume",
     "where": "Where shall",
@@ -163,7 +163,7 @@
     "account": "Account",
     "adminBackoffice": "Admin Backoffice",
     "signOut": "Sign out",
-    "footer": "Trips with a story · told by ORIONS AI",
+    "footer": "Trips with a story · told by ORIONS VÆST",
     "pickMood": "Pick your mood",
     "language": "Language",
     "transports": {
@@ -173,7 +173,7 @@
     }
   },
   "concierge": {
-    "title": "ORIONS AI",
+    "title": "ORIONS VÆST",
     "subtitle": "Your travel concierge",
     "emptyTitle": "Ask anything about your trip",
     "emptySub": "Places to go, food to try — I'll plan your day",

@@ -10,7 +10,7 @@ const BangkokItineraryAi = () => (
       <>
         <p>
           Bangkok rewards a planned day. The right ferry, the right hour at Wat Arun, the rooftop with the actual view —
-          ROUTTE's ORIONS AI puts them in the order that turns a long list into a great day.
+          ROUTTE's ORIONS VÆST puts them in the order that turns a long list into a great day.
         </p>
         <p>
           Pick your vibe (chill, foodie, hidden gems, night owl) and your time window. We do the rest, as a story.
@@ -35,7 +35,7 @@ const BangkokItineraryAi = () => (
       },
     ]}
     faqs={[
-      { q: 'How long does it take to plan?', a: 'Under 15 seconds. ORIONS AI writes a full story-shaped day with bridges between stops.' },
+      { q: 'How long does it take to plan?', a: 'Under 15 seconds. ORIONS VÆST writes a full story-shaped day with bridges between stops.' },
       { q: 'Will it avoid tourist traps?', a: 'Choose the "hidden gems" lifestyle option in onboarding and ROUTTE prioritizes local picks over crowd magnets.' },
       { q: 'Can I save trips for offline use?', a: 'Yes — saved trips work in low-signal mode and resume on any device.' },
     ]}

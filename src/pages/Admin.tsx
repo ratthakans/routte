@@ -533,7 +533,7 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold tracking-tight">Points of Interest</h1>
-          <p className="text-sm text-muted-foreground">Manage the places ORIONS AI can pick from.</p>
+          <p className="text-sm text-muted-foreground">Manage the places ORIONS VÆST can pick from.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setBulkOpen(true)} className="gap-2">

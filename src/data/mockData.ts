@@ -15,7 +15,7 @@ export interface RouteStop {
   openingHours: string;
   crowdLevel: 'Quiet' | 'Moderate' | 'Busy';
   imageQuery: string;
-  // ORIONS AI fields (optional — present when route comes from edge function)
+  // ORIONS VÆST fields (optional — present when route comes from edge function)
   type?: POIType;
   placeId?: string;
   lat?: number;

@@ -64,7 +64,7 @@ const BoostPoiSheet = ({ open, onClose, onChoose }: Props) => {
               <div>
                 <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-accent">Boost</p>
                 <h2 className="text-xl font-display font-bold text-foreground mt-0.5">Get found by more travellers</h2>
-                <p className="text-xs text-muted-foreground mt-1">Verified places get up to 4× more picks in ORIONS AI routes.</p>
+                <p className="text-xs text-muted-foreground mt-1">Verified places get up to 4× more picks in ORIONS VÆST routes.</p>
               </div>
               <button onClick={onClose} aria-label="Close" className="shrink-0">
                 <X className="w-4 h-4 text-muted-foreground" />

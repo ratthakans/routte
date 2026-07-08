@@ -22,7 +22,7 @@
     "settings": "ตั้งค่า"
   },
   "auth": {
-    "tagline": "ทริปที่มีเรื่องราว — ออกแบบตามไลฟ์สไตล์ของคุณ โดย ORIONS AI",
+    "tagline": "ทริปที่มีเรื่องราว — ออกแบบตามไลฟ์สไตล์ของคุณ โดย ORIONS VÆST",
     "headline1": "ทุกวันคือ",
     "headline2": "เรื่องราวใหม่",
     "email": "อีเมล",
@@ -68,11 +68,11 @@
       "romantic": "โรแมนติก"
     },
     "step3Title": "ไลฟ์สไตล์ของคุณ",
-    "step3Desc": "ช่วยให้ ORIONS AI จัดทริปให้เข้ากับสไตล์การเที่ยวจริงของคุณ (ไม่บังคับ)",
+    "step3Desc": "ช่วยให้ ORIONS VÆST จัดทริปให้เข้ากับสไตล์การเที่ยวจริงของคุณ (ไม่บังคับ)",
     "skipExplore": "ข้าม — สำรวจ {{city}}"
   },
   "home": {
-    "spatialAi": "ORIONS AI",
+    "spatialAi": "ORIONS VÆST",
     "ready": "พร้อมใช้งาน",
     "resume": "ทำต่อ",
     "where": "วันนี้จะไป",
@@ -163,7 +163,7 @@
     "account": "บัญชี",
     "adminBackoffice": "หลังบ้านแอดมิน",
     "signOut": "ออกจากระบบ",
-    "footer": "ทริปที่มีเรื่องราว · โดย ORIONS AI",
+    "footer": "ทริปที่มีเรื่องราว · โดย ORIONS VÆST",
     "pickMood": "เลือกอารมณ์ของคุณ",
     "language": "ภาษา",
     "transports": {
@@ -173,7 +173,7 @@
     }
   },
   "concierge": {
-    "title": "ORIONS AI",
+    "title": "ORIONS VÆST",
     "subtitle": "ผู้ช่วยวางแผนเที่ยวของคุณ",
     "emptyTitle": "ถามอะไรก็ได้เกี่ยวกับทริป",
     "emptySub": "แนะนำที่เที่ยว ที่กิน วางแผนวันให้คุณ",

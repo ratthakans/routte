@@ -6,7 +6,7 @@ const STEPS = [
   {
     icon: Sparkles,
     title: 'Welcome to ROUTTE',
-    body: 'ORIONS AI builds personal routes around your mood, energy and the city you\'re in.',
+    body: 'ORIONS VÆST builds personal routes around your mood, energy and the city you\'re in.',
   },
   {
     icon: Compass,
@@ -16,7 +16,7 @@ const STEPS = [
   {
     icon: MapPin,
     title: 'Or curate your own',
-    body: 'Browse Explore, pick the spots you love, and let ORIONS AI stitch them into the perfect day.',
+    body: 'Browse Explore, pick the spots you love, and let ORIONS VÆST stitch them into the perfect day.',
   },
 ];
 

@@ -146,7 +146,7 @@ const Preferences = () => {
             <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-1">
               Lifestyle
             </h2>
-            <p className="text-[11px] text-muted-foreground mb-3">ORIONS AI uses these to write trips that fit you.</p>
+            <p className="text-[11px] text-muted-foreground mb-3">ORIONS VÆST uses these to write trips that fit you.</p>
             <div className="space-y-4">
               {([
                 { key: 'pace', label: 'Pace', value: pace, set: setPace, opts: [

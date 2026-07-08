@@ -13,7 +13,7 @@ const ChiangMaiDayTripAi = () => (
           breaks when you need them, and a sunset spot that actually delivers.
         </p>
         <p>
-          ORIONS AI mixes the temples you came for with the corners locals love, then ties them together with bridges
+          ORIONS VÆST mixes the temples you came for with the corners locals love, then ties them together with bridges
           that read like a friend texting you the plan.
         </p>
       </>
