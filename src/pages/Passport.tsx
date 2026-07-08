@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
@@ -32,6 +32,7 @@ const Passport = () => {
   const [saved, setSaved] = useState(0);
   const [count, setCount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
+  const [showAllPerks, setShowAllPerks] = useState(false);
   const [progress, setProgress] = useState<PassportProgress | null>(null);
   const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
@@ -285,7 +286,7 @@ const Passport = () => {
                 <span className="text-[10px] font-mono-data text-muted-foreground">{perks.length}</span>
               </div>
               <div className="space-y-2">
-                {perks.slice(0, 3).map((p) => {
+                {(showAllPerks ? perks : perks.slice(0, 3)).map((p) => {
                   const maps = p.placeId
                     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.poiName)}&query_place_id=${p.placeId}`
                     : (p.lat && p.lng ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null);
@@ -298,7 +299,14 @@ const Passport = () => {
                         <p className="text-sm font-display font-semibold text-foreground truncate">{p.poiName}</p>
                         <p className="text-[11px] text-muted-foreground truncate">{p.title || 'Member perk'}{p.city ? ` · ${p.city}` : ''}</p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold whitespace-nowrap">{p.valueDesc}</span>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold whitespace-nowrap">{p.valueDesc}</span>
+                        {maps && (
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">
+                            <MapPin className="w-2.5 h-2.5" /> Map
+                          </span>
+                        )}
+                      </div>
                     </>
                   );
                   // Only render a tappable link when there's a real map destination;
@@ -322,6 +330,14 @@ const Passport = () => {
                   );
                 })}
               </div>
+              {perks.length > 3 && (
+                <button
+                  onClick={() => { haptic('light'); setShowAllPerks((v) => !v); }}
+                  className="mt-2 w-full h-9 rounded-xl border border-border surface-2 text-[11px] font-bold text-muted-foreground hover:text-foreground hover:border-accent/40 transition-colors"
+                >
+                  {showAllPerks ? 'Show less' : `Show all ${perks.length} perks`}
+                </button>
+              )}
               <p className="mt-2 text-[11px] text-muted-foreground/70">Show your passport at these venues to redeem.</p>
             </section>
           )}

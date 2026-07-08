@@ -7,6 +7,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import RouteFallback from '@/components/RouteFallback';
+import StatusBarScrim from '@/components/StatusBarScrim';
 
 const MerchantLogin = lazy(() => import('./MerchantLogin'));
 const MerchantDashboard = lazy(() => import('./MerchantDashboard'));
@@ -36,6 +37,7 @@ const Root = () => {
 const MerchantApp = () => (
   <ErrorBoundary>
     <Sonner />
+    <StatusBarScrim />
     <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Suspense fallback={<RouteFallback />}>
         <Routes>

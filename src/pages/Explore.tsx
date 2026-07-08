@@ -144,6 +144,37 @@ const Explore = () => {
   // Reset pagination when tab / search / filters change
   useEffect(() => { setVisibleCount(12); }, [tab, debouncedQuery, interestFilter, minRating, priceFilter, openNowOnly, sortBy]);
 
+  // Infinite scroll — a sentinel below the grid grows the page automatically,
+  // no "Load more" tap needed. IntersectionObserver + a passive scroll/resize
+  // fallback (IO is throttled in hidden/webview edge cases), re-armed on every
+  // growth so a sentinel that stays on-screen keeps loading until done.
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasMore) return;
+    let done = false;
+    const grow = () => {
+      if (done) return;
+      done = true;
+      setVisibleCount((c) => c + 12);
+    };
+    const nearViewport = () => el.getBoundingClientRect().top < window.innerHeight + 600;
+    const onScroll = () => { if (nearViewport()) grow(); };
+    const io = new IntersectionObserver(
+      (entries) => { if (entries[0].isIntersecting) grow(); },
+      { rootMargin: '600px 0px' },
+    );
+    io.observe(el);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    onScroll(); // sentinel may already be in view (short first page)
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [hasMore, visibleCount]);
+
   // Recent search chips — persisted across sessions, max 6
   const RECENTS_KEY = 'routte-explore-recents';
   const [recents, setRecents] = useState<string[]>(() => {
@@ -499,16 +530,11 @@ const Explore = () => {
             })}
           </div>
           {hasMore && (
-            <div className="flex justify-center pt-5">
-              <button
-                onClick={() => { setVisibleCount((c) => c + 12); haptic('light'); }}
-                className="px-5 h-10 rounded-full border border-border surface-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:border-accent/40 transition-colors"
-              >
-                {t('explore.loadMore', { defaultValue: 'Load more' })}
-                <span className="ml-2 text-muted-foreground font-mono-data">
-                  {Math.min(visibleCount + 12, sorted.length)} / {sorted.length}
-                </span>
-              </button>
+            <div ref={loadMoreRef} className="flex justify-center pt-5 pb-2" aria-hidden>
+              <span className="inline-flex items-center gap-2 text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground/70">
+                <span className="w-3.5 h-3.5 border-2 border-muted-foreground/40 border-t-accent rounded-full animate-spin" />
+                {visible.length} / {gridPool.length}
+              </span>
             </div>
           )}
           </>

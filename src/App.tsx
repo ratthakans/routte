@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import AppOnlyWall from "@/components/AppOnlyWall";
+import StatusBarScrim from "@/components/StatusBarScrim";
 import { MotionConfig } from "framer-motion";
 import Auth from "./pages/Auth";
 // Hot-path pages — statically imported so nav between them is instant.
@@ -200,6 +201,7 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
+          <StatusBarScrim />
           <OfflineBanner />
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <MapsStatusBanner />

@@ -818,6 +818,28 @@ const ReviewsView = ({ reviews, reload, loading, hasMore, loadingMore, onLoadMor
   reviews: ReviewRow[]; reload: () => void; loading: boolean;
   hasMore: boolean; loadingMore: boolean; onLoadMore: () => void;
 }) => {
+  // Auto-load on scroll — the sentinel at the list end fetches the next page.
+  // IO + passive scroll fallback (IO can be throttled), re-armed per page.
+  const autoLoadRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = autoLoadRef.current;
+    if (!el || !hasMore || loadingMore) return;
+    let fired = false;
+    const grow = () => { if (!fired) { fired = true; onLoadMore(); } };
+    const onScroll = () => { if (el.getBoundingClientRect().top < window.innerHeight + 400) grow(); };
+    const io = new IntersectionObserver(
+      (entries) => { if (entries[0].isIntersecting) grow(); },
+      { rootMargin: '400px 0px' },
+    );
+    io.observe(el);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [hasMore, loadingMore, onLoadMore]);
+
   const remove = async (id: string) => {
     if (!confirm('Delete this review?')) return;
     const { error } = await supabase.from('poi_reviews').delete().eq('id', id);
@@ -864,11 +886,10 @@ const ReviewsView = ({ reviews, reload, loading, hasMore, loadingMore, onLoadMor
         </Table>
       </div>
       {hasMore && (
-        <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={onLoadMore} disabled={loadingMore} className="gap-2">
-            {loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {loadingMore ? 'Loading…' : 'Load more'}
-          </Button>
+        <div ref={autoLoadRef} className="flex justify-center py-2">
+          <span className="inline-flex items-center gap-2 text-[11px] text-muted-foreground">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading more…
+          </span>
         </div>
       )}
     </div>
