@@ -6,8 +6,9 @@ import { toast } from 'sonner';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
   Flame, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
-  Users, CalendarDays,
+  Users, CalendarDays, Headset,
 } from 'lucide-react';
+import SupportChat from '@/components/SupportChat';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -35,6 +36,7 @@ const Profile = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [dataOptOut, setDataOptOut] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const currentMoodLabel = mood ? t(`onboarding.moods.${mood}`) : t('profile.pickVibe');
 
@@ -393,6 +395,11 @@ const Profile = () => {
             <span className="text-[13px] text-foreground">How we use data</span>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
+          <button onClick={() => setSupportOpen(true)} className="w-full flex items-center gap-2 p-3 rounded-xl border border-border surface-2 text-left hover:border-accent/40 transition-colors">
+            <Headset className="w-4 h-4 text-accent shrink-0" />
+            <span className="text-[13px] text-foreground flex-1">Contact support</span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </button>
         </section>
 
         <section className="space-y-2">
@@ -426,6 +433,7 @@ const Profile = () => {
         energy={energy}
         onEnergyChange={setEnergy}
       />
+      <SupportChat open={supportOpen} onClose={() => setSupportOpen(false)} app="member" />
       </div>
     </div>
   );
