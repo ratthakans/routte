@@ -12,6 +12,7 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 import { supabase } from "@/integrations/supabase/client";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import RouteFallback from "@/components/RouteFallback";
+import AdminShell from "@/components/AdminShell";
 
 const Admin = lazy(() => import("@/pages/Admin"));
 const AdminLogin = lazy(() => import("@/pages/AdminLogin"));
@@ -63,14 +64,14 @@ const AdminApp = () => (
               <Route path="/" element={<Navigate to="/admin" replace />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<Protected><Admin /></Protected>} />
-              <Route path="/admin/poi/:id" element={<Protected><AdminPoiStats /></Protected>} />
-              <Route path="/admin/claims" element={<Protected><AdminClaims /></Protected>} />
-              <Route path="/admin/deals" element={<Protected><AdminDeals /></Protected>} />
-              <Route path="/admin/redemptions" element={<Protected><AdminRedemptions /></Protected>} />
-              <Route path="/admin/web-vitals" element={<Protected><AdminWebVitals /></Protected>} />
-              <Route path="/admin/analytics" element={<Protected><AdminAnalytics /></Protected>} />
-              <Route path="/admin/market" element={<Protected><AdminMarket /></Protected>} />
-              <Route path="/admin/inbox" element={<Protected><AdminInbox /></Protected>} />
+              <Route path="/admin/poi/:id" element={<Protected><AdminShell><AdminPoiStats /></AdminShell></Protected>} />
+              <Route path="/admin/claims" element={<Protected><AdminShell><AdminClaims /></AdminShell></Protected>} />
+              <Route path="/admin/deals" element={<Protected><AdminShell><AdminDeals /></AdminShell></Protected>} />
+              <Route path="/admin/redemptions" element={<Protected><AdminShell><AdminRedemptions /></AdminShell></Protected>} />
+              <Route path="/admin/web-vitals" element={<Protected><AdminShell><AdminWebVitals /></AdminShell></Protected>} />
+              <Route path="/admin/analytics" element={<Protected><AdminShell><AdminAnalytics /></AdminShell></Protected>} />
+              <Route path="/admin/market" element={<Protected><AdminShell><AdminMarket /></AdminShell></Protected>} />
+              <Route path="/admin/inbox" element={<Protected><AdminShell><AdminInbox /></AdminShell></Protected>} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

@@ -66,8 +66,8 @@ const AdminPoiStats = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-5 py-6">
+    <div className="w-full">
+      <div className="max-w-6xl mx-auto">
         <button onClick={() => navigate('/admin')} className="inline-flex items-center gap-1 text-[11px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground hover:text-accent mb-4">
           <ChevronLeft className="w-3.5 h-3.5" /> Admin
         </button>
