@@ -65,9 +65,13 @@ const Profile = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserEmail(user.email ?? null);
+      const emailPrefix = user.email?.split('@')[0] ?? '';
       (supabase.from('profiles') as any).select('display_name, avatar_url, stripe_card_last4').eq('user_id', user.id).maybeSingle()
         .then(({ data: p }: { data: any }) => {
-          if (p?.display_name) setDisplayName(p.display_name);
+          // Ignore the trigger's email-prefix default so it doesn't masquerade
+          // as a real display name (set it on the Passport).
+          const dn = (p?.display_name ?? '').trim();
+          if (dn && dn !== emailPrefix) setDisplayName(dn);
           if (p?.avatar_url) setAvatarUrl(p.avatar_url);
           setCardLast4(p?.stripe_card_last4 ?? null);
         });

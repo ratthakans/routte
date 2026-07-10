@@ -208,7 +208,11 @@
     "upgradeEyebrow": "Founding member",
     "upgradeTitle": "Unlock the full perk network",
     "upgradeBody": "Unlimited AI routes, every partner perk, and member events.",
-    "upgradeCta": "See plans"
+    "upgradeCta": "See plans",
+    "addName": "Add your name",
+    "savedEmpty": "Redeem your first perk to start saving",
+    "stampsEmpty": "Your first city stamp awaits",
+    "stampsEmptyHint": "Finish a day or redeem a perk — your passport stamps the city and date."
   },
   "journey": {
     "title": "Journey",

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check, Stamp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
@@ -28,6 +28,9 @@ const Passport = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('Member');
+  const [hasCustomName, setHasCustomName] = useState(true);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
   const [tier, setTier] = useState<Tier>('free');
   const [tierExpiresAt, setTierExpiresAt] = useState<number | null>(null);
   const [perks, setPerks] = useState<MemberPerk[]>([]);
@@ -106,7 +109,14 @@ const Passport = () => {
           getBadges(user.id, t), getStamps(user.id), getPassportProgress(), getJourney(user.id),
         ]);
         getMemberPerks().then(setPerks).catch(() => {});
-        setName(prof.data?.display_name || user.email?.split('@')[0] || 'Member');
+        // A signup trigger pre-fills display_name with the email local-part, so
+        // treat a name that still equals the email prefix as "not set yet" —
+        // that's what surfaces the inviting "Add your name" instead of a raw
+        // "newpass+453…" headline.
+        const emailPrefix = user.email?.split('@')[0] ?? '';
+        const dn = (prof.data?.display_name ?? '').trim();
+        setName(dn || emailPrefix || 'Member');
+        setHasCustomName(!!dn && dn !== emailPrefix);
         setAvatar((prof.data as { avatar_url?: string } | null)?.avatar_url ?? null);
         setBadges(b);
         setSaved(s.savedTotal);
@@ -129,6 +139,19 @@ const Passport = () => {
     haptic('medium');
     track('passport_qr_shown', { tier });
     setQrOpen(true);
+  };
+
+  const startEditName = () => { setNameDraft(hasCustomName ? name : ''); setEditingName(true); };
+  const saveName = async () => {
+    const next = nameDraft.trim().slice(0, 40);
+    setEditingName(false);
+    if (!next || next === name) return;
+    setName(next);
+    setHasCustomName(true);
+    if (uid) {
+      try { await supabase.from('profiles').update({ display_name: next }).eq('user_id', uid); haptic('light'); }
+      catch { /* best-effort */ }
+    }
   };
 
   const pickAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -238,7 +261,25 @@ const Passport = () => {
                   </span>
                 </button>
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-2xl font-display font-bold text-foreground truncate leading-tight">{name}</h1>
+                  {editingName ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        autoFocus value={nameDraft} maxLength={40}
+                        onChange={(e) => setNameDraft(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') saveName(); if (e.key === 'Escape') setEditingName(false); }}
+                        placeholder={t('passport.addName')}
+                        className="flex-1 min-w-0 bg-transparent border-b border-accent/50 text-2xl font-display font-bold text-foreground focus:outline-none placeholder:text-muted-foreground/50"
+                      />
+                      <button onClick={saveName} aria-label="Save name" className="w-8 h-8 rounded-full bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Check className="w-4 h-4" /></button>
+                    </div>
+                  ) : (
+                    <button onClick={startEditName} className="flex items-center gap-2 max-w-full group">
+                      <h1 className={`text-2xl font-display font-bold truncate leading-tight ${hasCustomName ? 'text-foreground' : 'text-muted-foreground'}`}>
+                        {hasCustomName ? name : t('passport.addName')}
+                      </h1>
+                      <Pencil className="w-3.5 h-3.5 text-muted-foreground shrink-0 opacity-60 group-hover:opacity-100" />
+                    </button>
+                  )}
                   {(() => {
                     const days = tierExpiresAt ? Math.ceil((tierExpiresAt - Date.now()) / 86400000) : null;
                     const soon = days !== null && days <= 3;
@@ -281,7 +322,9 @@ const Passport = () => {
                 </div>
                 <p className="text-[40px] leading-none font-display font-bold text-foreground mt-2 tabular-nums">฿{saved.toLocaleString()}</p>
                 <p className="text-[11px] text-muted-foreground mt-2">
-                  {count} {count === 1 ? 'perk' : 'perks'} scanned{cities.length ? ` · ${cities.length} ${cities.length === 1 ? 'city' : 'cities'}` : ''}
+                  {count > 0
+                    ? `${t('passport.perksScanned', { count })}${cities.length ? ` · ${t('passport.city', { count: cities.length })}` : ''}`
+                    : t('passport.savedEmpty')}
                 </p>
               </div>
               <div className="w-14 h-14 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0 shadow-lg shadow-accent/25">
@@ -361,20 +404,32 @@ const Passport = () => {
             </section>
           )}
 
-          {/* City stamps — the gimmick; whole block taps through to the travel map */}
-          {cities.length > 0 && (
-            <button onClick={() => navigate('/journey')} className="w-full text-left">
+          {/* City stamps — the gimmick; whole block taps through to the travel map.
+              Even at zero it shows an inviting first-stamp state so a brand-new
+              passport never reads as broken/empty. */}
+          {!loading && (
+            <button onClick={() => navigate(cities.length ? '/journey' : '/home')} className="w-full text-left">
               <div className="flex items-center justify-between mb-2">
-                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('passport.citiesStamped')} · {cities.length}</h2>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-accent">{t('passport.travelMap')} <ChevronRight className="w-3 h-3" /></span>
+                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('passport.citiesStamped')}{cities.length ? ` · ${cities.length}` : ''}</h2>
+                {cities.length > 0 && <span className="inline-flex items-center gap-1 text-[10px] font-bold text-accent">{t('passport.travelMap')} <ChevronRight className="w-3 h-3" /></span>}
               </div>
-              <div className="rounded-2xl border border-border p-3 bg-gradient-to-br from-amber-500/[0.06] to-transparent">
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
-                  {cities.slice(0, 8).map((c, i) => (
-                    <CityStamp key={c.city} city={c.city} date={c.first} trips={c.trips} index={i} />
-                  ))}
+              {cities.length > 0 ? (
+                <div className="rounded-2xl border border-border p-3 bg-gradient-to-br from-amber-500/[0.06] to-transparent">
+                  <div className="flex flex-wrap gap-2">
+                    {cities.slice(0, 8).map((c, i) => (
+                      <div key={c.city} className="w-[30%] sm:w-[22%]"><CityStamp city={c.city} date={c.first} trips={c.trips} index={i} /></div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-border p-6 flex items-center gap-3 bg-gradient-to-br from-amber-500/[0.05] to-transparent">
+                  <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center shrink-0"><Stamp className="w-5 h-5 text-accent" /></div>
+                  <div>
+                    <p className="text-sm font-display font-semibold text-foreground">{t('passport.stampsEmpty')}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{t('passport.stampsEmptyHint')}</p>
+                  </div>
+                </div>
+              )}
             </button>
           )}
 
