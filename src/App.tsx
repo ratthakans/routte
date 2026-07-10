@@ -57,6 +57,7 @@ const Journey = lazy(() => import("./pages/Journey"));
 const Cities = lazy(() => import("./pages/Cities"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
+const SharedRoute = lazy(() => import("./pages/SharedRoute"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const SystemStatus = lazy(() => import("./pages/SystemStatus"));
 // SEO landing pages — full-bleed, public, English-first
@@ -86,11 +87,14 @@ const queryClient = new QueryClient({
 });
 
 const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
-const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname);
+// /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
+const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
+const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname);
 
 // Routte is app-only: on a web browser (not the native app) only the public
 // marketing/legal pages are reachable — every in-app screen shows the download wall.
 const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+const isWebOkPath = (pathname: string) => WEB_OK.has(pathname) || isSharedRoutePath(pathname);
 
 // Tester escape hatch: opening any link with `?preview` unlocks the full web app
 // for that browser (stored so it survives later visits). The public still hits
@@ -131,7 +135,7 @@ const ShellSwitch = () => {
   // hook count differ between public and walled paths and crashes React with
   // "Rendered fewer hooks than expected" when a web visitor navigates across
   // the boundary (e.g. landing → /auth).
-  if (isWebBrowser && !WEB_OK.has(pathname)) return <AppOnlyWall />;
+  if (isWebBrowser && !isWebOkPath(pathname)) return <AppOnlyWall />;
 
   const guard = (el: ReactNode) => (
     <Protected session={session} loading={loading}>{el}</Protected>
@@ -169,6 +173,7 @@ const ShellSwitch = () => {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/demo" element={<Demo />} />
+          <Route path="/r/:id" element={<SharedRoute />} />
           <Route path="/data" element={<DataProduct />} />
           <Route path="/data-terms" element={<DataTerms />} />
           <Route path="/personalized-travel-itinerary" element={<PersonalizedItinerary />} />

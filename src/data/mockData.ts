@@ -36,6 +36,9 @@ export interface RouteStop {
   // Live hours awareness (from generate-route)
   openNow?: boolean;
   closesInMin?: number | null;
+  // Partner booking link (pois.affiliate_url pass-through)
+  affiliateUrl?: string;
+  affiliateLabel?: string;
 }
 
 export interface GeneratedRoute {

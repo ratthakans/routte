@@ -69,6 +69,9 @@ interface PlaceLite {
   openNow?: boolean;
   closesInMin?: number | null;
   hoursUnknown?: boolean;
+  // Partner monetization: pass-through booking link (pois.affiliate_url).
+  affiliateUrl?: string;
+  affiliateLabel?: string;
 }
 
 // Warm-invocation cache for geocodes — the same handful of Thai cities recur
@@ -418,7 +421,7 @@ Deno.serve(async (req) => {
         const cityKey = city.split(',')[0].trim();
         const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb, subRes, commFavRes] = await Promise.all([
           admin.from('pois')
-            .select('id,name,type,category,city,lat,lng,rating,reviews,photo_url,dwell_minutes,description,highlights,verified,claimed_by,opening_hours')
+            .select('id,name,type,category,city,lat,lng,rating,reviews,photo_url,dwell_minutes,description,highlights,verified,claimed_by,opening_hours,affiliate_url,affiliate_label')
             .eq('is_active', true).ilike('city', `${cityKey}%`),
           admin.from('poi_subscriptions').select('poi_id,expires_at,tier').gt('expires_at', new Date().toISOString()),
           admin.rpc('get_city_trends', { _city: cityKey, _limit: 30 }),
@@ -527,6 +530,8 @@ Deno.serve(async (req) => {
             openNow: hrs.openNow,
             closesInMin: hrs.closesInMin,
             hoursUnknown: hrs.isUnknown,
+            affiliateUrl: r.affiliate_url || undefined,
+            affiliateLabel: r.affiliate_label || undefined,
           };
           if (r.type === 'commercial') commercialPois.push(lite);
           else publicPois.push(lite);
@@ -674,6 +679,8 @@ Deno.serve(async (req) => {
         interestEcho: Array.isArray(s?.interestEcho) ? s.interestEcho.slice(0, 3) : [],
         openNow: p.openNow ?? null,
         closesInMin: p.closesInMin ?? null,
+        affiliateUrl: p.affiliateUrl,
+        affiliateLabel: p.affiliateLabel,
       };
     }
 

@@ -1,0 +1,132 @@
+// Public shared-route page (routte.to/r/:id) — the app's viral loop.
+// Anyone can open it, no account: shows the story-route a friend shared and
+// funnels the visitor to "get the app / plan your own day".
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { MapPin, Clock, Sparkles, Loader2, ArrowRight } from 'lucide-react';
+import { fetchSharedRoute, type SharedRouteView } from '@/lib/shareRoute';
+import { getStopImage } from '@/lib/stopImages';
+import { handleImgFallback } from '@/lib/imgFallback';
+import { track } from '@/lib/analytics';
+
+const SharedRoute = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [shared, setShared] = useState<SharedRouteView | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading');
+
+  useEffect(() => {
+    if (!id) { setState('missing'); return; }
+    fetchSharedRoute(id).then((s) => {
+      if (s?.payload?.stops?.length) {
+        setShared(s);
+        setState('ready');
+        track('shared_route_opened', { route: s.name });
+      } else {
+        setState('missing');
+      }
+    });
+  }, [id]);
+
+  if (state === 'loading') {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (state === 'missing' || !shared) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-8 text-center gap-4">
+        <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
+        <p className="text-sm text-muted-foreground">This route link has expired or doesn't exist.</p>
+        <button onClick={() => navigate('/')} className="px-5 h-11 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm">
+          Plan your own day
+        </button>
+      </div>
+    );
+  }
+
+  const route = shared.payload;
+
+  return (
+    <div className="min-h-screen bg-background safe-area-top pb-16">
+      <div className="w-full max-w-[480px] mx-auto px-5">
+        {/* Brand header */}
+        <header className="pt-5 flex items-center justify-between">
+          <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
+          <span className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent">Shared route</span>
+        </header>
+
+        {/* Story hero */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-5">
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent">
+            {route.city}{route.daypart ? ` · ${route.daypart}` : ''}
+          </p>
+          <h1 className="text-3xl font-display font-bold text-foreground leading-tight mt-1">{route.name}</h1>
+          {route.concept && (
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{route.concept}</p>
+          )}
+          <p className="text-[11px] text-muted-foreground mt-2 font-mono-data">
+            {route.stops.length} stops · a day designed by ORIONS VÆST
+          </p>
+        </motion.div>
+
+        {/* Stops timeline */}
+        <div className="mt-6 space-y-3">
+          {route.stops.map((s, i) => (
+            <motion.div
+              key={s.id || i}
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.06, 0.5) }}
+              className="rounded-2xl border border-border bg-card overflow-hidden"
+            >
+              {s.chapterTitle && (
+                <p className="px-4 pt-3 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
+                  Chapter {i + 1} · {s.chapterTitle}
+                </p>
+              )}
+              <div className="flex gap-3 p-4 pt-2.5">
+                <img
+                  src={(s as any).photoUrl || getStopImage(s.imageQuery, s.id, s.name)}
+                  alt={s.name}
+                  onError={handleImgFallback(s.imageQuery, s.id, s.name)}
+                  className="w-16 h-16 rounded-xl object-cover shrink-0"
+                  loading="lazy"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono-data">
+                    {s.time && <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{s.time}</span>}
+                    <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{s.category}</span>
+                  </div>
+                  <h3 className="text-sm font-display font-bold text-foreground mt-0.5 truncate">{s.name}</h3>
+                  <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{s.activity || s.description}</p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* CTA */}
+        <div className="mt-8 rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent p-5 text-center">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
+            <Sparkles className="w-3 h-3" /> Powered by ORIONS VÆST
+          </div>
+          <h2 className="text-lg font-display font-bold text-foreground mt-2">Want a day like this — made for you?</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Routte turns your mood and your hours into a route worth living.
+          </p>
+          <button
+            onClick={() => { track('shared_route_cta', { route: shared.name }); navigate('/'); }}
+            className="mt-4 inline-flex items-center gap-2 px-6 h-12 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform"
+          >
+            Plan my own day <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SharedRoute;

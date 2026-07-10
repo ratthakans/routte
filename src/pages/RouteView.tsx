@@ -14,6 +14,7 @@ import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
 import { invokeFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
 import { shareContent } from '@/lib/share';
+import { createRouteShareLink } from '@/lib/shareRoute';
 import { track } from '@/lib/analytics';
 import { toast } from 'sonner';
 
@@ -162,8 +163,10 @@ const RouteView = () => {
           </button>
           <button
             onClick={async () => {
-              const url = `${window.location.origin}/route?r=${encodeURIComponent(currentRoute.id || currentRoute.name)}`;
               haptic('light');
+              // Mint a real public link (viewable without an account). Falls
+              // back to the marketing site if the share RPC is unavailable.
+              const url = (await createRouteShareLink(currentRoute)) || 'https://routte.to';
               const ok = await shareContent({ title: `ROUTTE · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
               if (ok) track('share_completed', { surface: 'route', route_id: currentRoute.id });
               else { await navigator.clipboard.writeText(url); toast.success('Link copied'); }
@@ -457,6 +460,18 @@ const ReorderableStop = ({ stop, index, total, onOpen, onRemove, onDragEnd }: RS
                 <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                   <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-foreground/60 text-foreground/60" />{stop.rating}</span>
                   {stop.dwellMinutes ? <span>⏱ ~{stop.dwellMinutes} min</span> : <span>{stop.category}</span>}
+                  {stop.affiliateUrl && (
+                    <span
+                      role="link"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.open(stop.affiliateUrl, '_blank', 'noopener,sponsored');
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-coral-light text-accent text-[10px] font-bold cursor-pointer hover:opacity-80"
+                    >
+                      {stop.affiliateLabel || 'Book'} ↗
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
