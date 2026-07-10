@@ -87,10 +87,11 @@ Deno.serve(async (req) => {
       const si = await sr.json();
       const pm = si?.payment_method;
       if (sr.ok && pm?.id) {
-        await admin.from('profiles').update({
+        await admin.from('profiles').upsert({
+          user_id: userId,
           stripe_default_pm_id: pm.id,
           stripe_card_last4: pm.card?.last4 ?? null,
-        }).eq('user_id', userId);
+        }, { onConflict: 'user_id' });
         if (obj.customer) {
           await fetch(`https://api.stripe.com/v1/customers/${obj.customer}`, {
             method: 'POST',

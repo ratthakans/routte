@@ -19,7 +19,8 @@ async function uploadTo(bucket: string, userId: string, file: File): Promise<str
 
 export async function uploadAvatar(userId: string, file: File): Promise<string> {
   const url = await uploadTo('avatars', userId, file);
-  await supabase.from('profiles').update({ avatar_url: url }).eq('user_id', userId);
+  // upsert so a missing profiles row can't silently swallow the write
+  await supabase.from('profiles').upsert({ user_id: userId, avatar_url: url }, { onConflict: 'user_id' });
   return url;
 }
 

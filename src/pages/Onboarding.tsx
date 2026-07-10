@@ -22,13 +22,6 @@ const interestDefs = [
   { id: 'relaxation', icon: Coffee },
 ];
 
-const moodDefs = [
-  { id: 'energetic', icon: Flame },
-  { id: 'calm', icon: Sun },
-  { id: 'cultural', icon: BookOpen },
-  { id: 'romantic', icon: Heart },
-];
-
 // Lifestyle dimensions — one screen, quick chips
 const paceDefs: { id: Pace; label: string; icon: any }[] = [
   { id: 'chill', label: 'Chill', icon: Leaf },
@@ -61,13 +54,12 @@ const Onboarding = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const {
-    setInterests, setMood, setOnboardingComplete, setLastLocation, hasCompletedOnboarding, lastLocation,
+    setInterests, setOnboardingComplete, setLastLocation, hasCompletedOnboarding, lastLocation,
     setPace, setTimeOfDay, setSocialMode, setFoodRole, setDiscovery,
   } = useRouteStore();
 
   const [step, setStep] = useState(0);
   const [pickInterests, setPickInterests] = useState<string[]>([]);
-  const [pickMood, setPickMood] = useState<string | null>(null);
   const [pace, setPaceLocal] = useState<Pace | null>(null);
   const [tod, setTod] = useState<TimeOfDay | null>(null);
   const [social, setSocial] = useState<SocialMode | null>(null);
@@ -79,10 +71,9 @@ const Onboarding = () => {
   const toggleInterest = (id: string) =>
     setPickInterests((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  const TOTAL = 3;
+  const TOTAL = 2;
   const finish = async () => {
     setInterests(pickInterests);
-    setMood(pickMood);
     setPace(pace);
     setTimeOfDay(tod);
     setSocialMode(social);
@@ -90,7 +81,7 @@ const Onboarding = () => {
     setDiscovery(disco);
     setOnboardingComplete();
     track('onboarding_completed', {
-      interests: pickInterests.length, mood: pickMood,
+      interests: pickInterests.length,
       pace, time_of_day: tod, social_mode: social, food_role: food, discovery: disco,
     });
     const { data } = await supabase.auth.getSession();
@@ -105,7 +96,6 @@ const Onboarding = () => {
         location: lastLocation || 'Bangkok, Thailand',
         transport,
         interests: pickInterests,
-        mood: pickMood,
         energy,
         daypart: autoDaypart(),
       },
@@ -128,7 +118,6 @@ const Onboarding = () => {
 
   const canNext =
     step === 0 ? pickInterests.length > 0 :
-    step === 1 ? !!pickMood :
     true; // lifestyle step is fully optional
 
   return (
@@ -186,31 +175,6 @@ const Onboarding = () => {
           )}
 
           {step === 1 && (
-            <>
-              <h1 className="text-2xl font-display font-bold text-foreground mb-1">{t('onboarding.step2Title')}</h1>
-              <p className="text-sm text-muted-foreground mb-6">{t('onboarding.step2Desc')}</p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {moodDefs.map((m) => {
-                  const Icon = m.icon;
-                  const sel = pickMood === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      onClick={() => setPickMood(sel ? null : m.id)}
-                      className={`p-5 rounded-2xl border-2 flex flex-col items-start gap-2 transition-all ${
-                        sel ? 'border-accent bg-coral-light' : 'border-border bg-card'
-                      }`}
-                    >
-                      <Icon className={`w-5 h-5 ${sel ? 'text-accent' : 'text-muted-foreground'}`} />
-                      <span className={`text-sm font-bold ${sel ? 'text-accent' : 'text-foreground'}`}>{t(`onboarding.moods.${m.id}`)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {step === 2 && (
             <>
               <h1 className="text-2xl font-display font-bold text-foreground mb-1">{t('onboarding.step3Title')}</h1>
               <p className="text-sm text-muted-foreground mb-6">{t('onboarding.step3Desc')}</p>

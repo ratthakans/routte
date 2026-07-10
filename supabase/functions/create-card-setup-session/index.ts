@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       const cust = await cr.json();
       if (!cr.ok) return json({ error: cust?.error?.message || 'stripe_error' }, 400);
       customerId = cust.id;
-      await admin.from('profiles').update({ stripe_customer_id: customerId }).eq('user_id', user.id);
+      await admin.from('profiles').upsert({ user_id: user.id, stripe_customer_id: customerId }, { onConflict: 'user_id' });
     }
 
     const form = new URLSearchParams();

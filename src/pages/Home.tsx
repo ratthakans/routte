@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { MapPin, X, Search, ArrowRight, ChevronRight, Bell, Compass, Loader2, Crosshair, Play, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +10,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { allRoutes } from '@/data/mockData';
 
 
-import SmartSuggestions from '@/components/SmartSuggestions';
-import TrendingRail from '@/components/TrendingRail';
-import CommunityRail from '@/components/CommunityRail';
-import OnboardingTour from '@/components/OnboardingTour';
+// Below-the-fold discovery rails — lazy so the hero + Create CTA paint first
+// and these hydrate (and fire their own fetches) after, not before.
+const SmartSuggestions = lazy(() => import('@/components/SmartSuggestions'));
+const TrendingRail = lazy(() => import('@/components/TrendingRail'));
+const CommunityRail = lazy(() => import('@/components/CommunityRail'));
+const OnboardingTour = lazy(() => import('@/components/OnboardingTour'));
 import { useAutoLocation } from '@/hooks/useAutoLocation';
 import { useRoutesTodayCount } from '@/hooks/useRoutesTodayCount';
 import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
@@ -254,14 +256,14 @@ const Home = () => {
           </div>
         </button>
 
-        {/* Suggestions */}
-        <section className="px-5 pt-5 pb-1">
-          <SmartSuggestions />
-        </section>
-
-        <TrendingRail />
-
-        <CommunityRail />
+        {/* Below-the-fold discovery — deferred so first paint is just the hero */}
+        <Suspense fallback={<div className="h-24" />}>
+          <section className="px-5 pt-5 pb-1">
+            <SmartSuggestions />
+          </section>
+          <TrendingRail />
+          <CommunityRail />
+        </Suspense>
 
         {/* Secondary action — never empty */}
         <div className="px-5 pb-4 mt-auto space-y-3">
@@ -356,7 +358,7 @@ const Home = () => {
         )}
       </AnimatePresence>
 
-      <OnboardingTour active={isFirstTime} />
+      <Suspense fallback={null}><OnboardingTour active={isFirstTime} /></Suspense>
     </div>
   );
 };

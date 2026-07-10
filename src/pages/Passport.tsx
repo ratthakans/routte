@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check, Stamp } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
@@ -13,7 +13,6 @@ import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
 import RedemptionWinSheet, { type RedemptionWin } from '@/components/RedemptionWinSheet';
 import Shield from '@/components/Shield';
-import CityStamp from '@/components/CityStamp';
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
@@ -149,7 +148,9 @@ const Passport = () => {
     setName(next);
     setHasCustomName(true);
     if (uid) {
-      try { await supabase.from('profiles').update({ display_name: next }).eq('user_id', uid); haptic('light'); }
+      // upsert, not update — a user whose profiles row predates the signup
+      // trigger has no row, so update() would silently write nothing.
+      try { await supabase.from('profiles').upsert({ user_id: uid, display_name: next }, { onConflict: 'user_id' }); haptic('light'); }
       catch { /* best-effort */ }
     }
   };
@@ -402,35 +403,6 @@ const Passport = () => {
               )}
               <p className="mt-2 text-[11px] text-muted-foreground/70">{t('passport.perksHint')}</p>
             </section>
-          )}
-
-          {/* City stamps — the gimmick; whole block taps through to the travel map.
-              Even at zero it shows an inviting first-stamp state so a brand-new
-              passport never reads as broken/empty. */}
-          {!loading && (
-            <button onClick={() => navigate(cities.length ? '/journey' : '/home')} className="w-full text-left">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('passport.citiesStamped')}{cities.length ? ` · ${cities.length}` : ''}</h2>
-                {cities.length > 0 && <span className="inline-flex items-center gap-1 text-[10px] font-bold text-accent">{t('passport.travelMap')} <ChevronRight className="w-3 h-3" /></span>}
-              </div>
-              {cities.length > 0 ? (
-                <div className="rounded-2xl border border-border p-3 bg-gradient-to-br from-amber-500/[0.06] to-transparent">
-                  <div className="flex flex-wrap gap-2">
-                    {cities.slice(0, 8).map((c, i) => (
-                      <div key={c.city} className="w-[30%] sm:w-[22%]"><CityStamp city={c.city} date={c.first} trips={c.trips} index={i} /></div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-dashed border-border p-6 flex items-center gap-3 bg-gradient-to-br from-amber-500/[0.05] to-transparent">
-                  <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center shrink-0"><Stamp className="w-5 h-5 text-accent" /></div>
-                  <div>
-                    <p className="text-sm font-display font-semibold text-foreground">{t('passport.stampsEmpty')}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">{t('passport.stampsEmptyHint')}</p>
-                  </div>
-                </div>
-              )}
-            </button>
           )}
 
           {/* Badges — grouped by category */}

@@ -109,6 +109,10 @@ const discoverToExplorePOI = (d: DiscoverItem, city: string, ec: ExploreCategory
 //    with real inventory scrolls all the way through instead of being cut at
 //    an arbitrary 48.
 const LIVE_FILL_TRIGGER = 24;
+// How many to actually pull from Google when topping up — bigger than the
+// trigger so a tab keeps auto-loading well past the first screen instead of
+// stalling at ~24. discover-pois caps at 50/category.
+const DISCOVER_LIMIT = 48;
 const DISPLAY_CAP = 200;
 
 export interface GroupedPOIs {
@@ -123,7 +127,7 @@ export interface GroupedPOIs {
 async function fetchDiscover(city: string, ec: ExploreCategory, near?: { lat: number; lng: number } | null): Promise<ExplorePOI[]> {
   try {
     const { data, error } = await supabase.functions.invoke('discover-pois', {
-      body: { city, exploreCategory: ec, limit: LIVE_FILL_TRIGGER, near: near || undefined },
+      body: { city, exploreCategory: ec, limit: DISCOVER_LIMIT, near: near || undefined },
     });
     if (error || !data?.items) return [];
     return (data.items as DiscoverItem[]).map((d) => discoverToExplorePOI(d, city, ec));
