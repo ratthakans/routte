@@ -219,14 +219,12 @@ const Passport = () => {
             <div className="absolute inset-0 bg-gradient-to-br from-accent/25 via-background to-background" />
             <div className="absolute inset-0 noise opacity-60" />
             <div className="relative p-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">Routte Passport</p>
-                  <h1 className="text-2xl font-display font-bold text-foreground mt-2 flex items-center gap-2">
-                    <span className="text-3xl">{meta.icon}</span> {meta.name}
-                  </h1>
-                  <p className="text-sm text-muted-foreground mt-0.5 italic">“{meta.blurb}”</p>
-                </div>
+              <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">Routte Passport</p>
+
+              {/* Identity-first: the member IS the headline. Tier lives in ONE
+                  chip (with its countdown) instead of a giant tier headline +
+                  tagline + separate full-width countdown button. */}
+              <div className="flex items-center gap-4 mt-4">
                 <input ref={avatarInput} type="file" accept="image/*" onChange={pickAvatar} className="hidden" />
                 <button onClick={() => avatarInput.current?.click()} disabled={uploadingAvatar}
                   className="relative w-16 h-16 rounded-full shrink-0 overflow-hidden border-2 border-accent/50 bg-secondary flex items-center justify-center group"
@@ -237,34 +235,37 @@ const Passport = () => {
                     {uploadingAvatar ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Camera className="w-4 h-4 text-white" />}
                   </span>
                 </button>
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-2xl font-display font-bold text-foreground truncate leading-tight">{name}</h1>
+                  {(() => {
+                    const days = tierExpiresAt ? Math.ceil((tierExpiresAt - Date.now()) / 86400000) : null;
+                    const soon = days !== null && days <= 3;
+                    return (
+                      <button
+                        onClick={() => navigate('/upgrade')}
+                        className={`mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-colors ${
+                          soon ? 'border-accent/60 bg-accent/15 text-accent' : 'border-accent/30 bg-accent/10 text-foreground'
+                        }`}
+                      >
+                        <span>{meta.icon}</span> {meta.name}
+                        {days !== null && (
+                          <span className={soon ? '' : 'text-muted-foreground font-semibold'}>
+                            · {days <= 0 ? 'ended — renew' : `${days}d left${soon ? ' — extend' : ''}`}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })()}
+                </div>
               </div>
-
-              <p className="text-base font-display font-semibold text-foreground mt-5">{name}</p>
 
               {/* Show passport CTA */}
               <button
                 onClick={openQr}
-                className="mt-4 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm shadow-lg shadow-accent/25 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+                className="mt-5 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm shadow-lg shadow-accent/25 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
               >
                 <QrCode className="w-5 h-5" /> Show my passport
               </button>
-
-              {/* Trip Pass / subscription countdown */}
-              {tierExpiresAt && (() => {
-                const days = Math.ceil((tierExpiresAt - Date.now()) / 86400000);
-                const soon = days <= 3;
-                return (
-                  <button
-                    onClick={() => navigate('/upgrade')}
-                    className={`mt-2 w-full h-10 rounded-xl border flex items-center justify-center gap-1.5 text-[12px] font-semibold transition-colors ${
-                      soon ? 'border-accent/50 bg-accent/10 text-accent' : 'border-border surface-2 text-muted-foreground'
-                    }`}
-                  >
-                    <CalendarDays className="w-3.5 h-3.5" />
-                    {days <= 0 ? 'Your pass has ended — renew' : `${meta.name} · ${days} day${days > 1 ? 's' : ''} left${soon ? ' — tap to extend' : ''}`}
-                  </button>
-                );
-              })()}
             </div>
           </motion.div>
 

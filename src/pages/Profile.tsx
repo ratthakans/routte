@@ -17,7 +17,6 @@ import { syncProfileFromStore } from '@/hooks/useAuthSession';
 import InterestsSheet, { ALL_INTERESTS } from '@/components/InterestsSheet';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
-import heroProfile from '@/assets/hero-home.webp';
 
 
 const Profile = () => {
@@ -35,6 +34,8 @@ const Profile = () => {
   const [savedTab, setSavedTab] = useState<'trips' | 'places'>('trips');
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [dataOptOut, setDataOptOut] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
@@ -46,6 +47,11 @@ const Profile = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserEmail(user.email ?? null);
+      supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle()
+        .then(({ data: p }) => {
+          if (p?.display_name) setDisplayName(p.display_name);
+          if ((p as any)?.avatar_url) setAvatarUrl((p as any).avatar_url);
+        });
       const { data } = await supabase
         .from('user_roles')
         .select('role')
@@ -106,7 +112,11 @@ const Profile = () => {
   };
 
   const selectedInterests = ALL_INTERESTS.filter((i) => storedInterests.includes(i.id));
-  const sortedRoutes = [...savedRoutes].sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+  // Newest first, and collapse re-saves of the same route (same name+city kept
+  // showing as 3 identical "Temples & Steam" cards) down to the latest copy.
+  const sortedRoutes = [...savedRoutes]
+    .sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))
+    .filter((r, i, arr) => arr.findIndex((x) => x.name === r.name && x.city === r.city) === i);
 
   return (
     <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
@@ -131,35 +141,49 @@ const Profile = () => {
 
       </header>
 
-      {/* HERO — image + chips only (no heading) */}
+      {/* IDENTITY — who you are + one stats row (replaces the stock-photo hero
+          that showed the same streak/trips twice and never showed the user) */}
       <motion.div
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
-        className="relative mx-5 mt-4 rounded-3xl overflow-hidden shadow-elevated shrink-0"
-        style={{ height: 'min(20vh, 160px)' }}
+        className="mx-5 mt-4 rounded-3xl border border-border surface-2 p-5 shrink-0"
       >
-        <img src={heroProfile} alt="" className="absolute inset-0 w-full h-full object-cover"  loading="lazy" decoding="async" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/30 to-transparent" />
-        <div className="absolute inset-0 noise" />
-
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3.5">
+          <button
+            onClick={() => navigate('/passport')}
+            className="w-14 h-14 rounded-full shrink-0 overflow-hidden border-2 border-accent/40 bg-secondary flex items-center justify-center"
+            aria-label="Open passport"
+          >
+            {avatarUrl
+              ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+              : <span className="font-display font-bold text-lg text-muted-foreground">
+                  {(displayName || userEmail || 'R').slice(0, 2).toUpperCase()}
+                </span>}
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="font-display font-bold text-lg text-foreground truncate leading-tight">
+              {displayName || (userEmail ? userEmail.split('@')[0] : t('profile.explorer'))}
+            </p>
+            {userEmail && <p className="text-[11px] text-muted-foreground truncate mt-0.5">{userEmail}</p>}
+          </div>
           {streak > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold">
-              <Flame className="w-3 h-3 text-accent" />
-              {t('profile.dayStreak', { n: streak })}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold shrink-0">
+              <Flame className="w-3 h-3" /> {streak}d
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold ml-auto">
-            <Trophy className="w-3 h-3 text-accent" />
-            {t('profile.tripsCount', { n: completedTrips })}
-          </span>
         </div>
 
-        <div className="absolute bottom-3 left-4 right-4 flex items-center gap-3 text-[11px] font-mono-data text-foreground/90">
-          <span className="flex items-center gap-1"><Flame className="w-3 h-3 text-accent" /><span className="font-bold">{streak}</span>d</span>
-          <span className="opacity-40">·</span>
-          <span className="flex items-center gap-1"><Trophy className="w-3 h-3 text-accent" /><span className="font-bold">{completedTrips}</span> {t('common.trips')}</span>
-          <span className="opacity-40">·</span>
-          <span className="flex items-center gap-1"><Heart className="w-3 h-3 text-accent" /><span className="font-bold">{wishlist.length}</span> {t('common.saved')}</span>
+        <div className="grid grid-cols-3 gap-2 mt-4">
+          {([
+            [Flame, `${streak}`, 'Streak'],
+            [Trophy, `${completedTrips}`, t('common.trips')],
+            [Heart, `${wishlist.length}`, t('common.saved')],
+          ] as const).map(([Icon, value, label], i) => (
+            <div key={i} className="rounded-2xl surface-1 border hairline px-3 py-2.5 text-center">
+              <Icon className="w-3.5 h-3.5 text-accent mx-auto" />
+              <p className="text-lg font-display font-bold text-foreground leading-tight mt-1 tabular-nums">{value}</p>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wider truncate">{label}</p>
+            </div>
+          ))}
         </div>
 
       </motion.div>
