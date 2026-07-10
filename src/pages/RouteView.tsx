@@ -26,7 +26,7 @@ const RouteView = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const routeId = (location.state as any)?.routeId;
-  const { currentRoute: storeRoute, setCurrentRoute } = useRouteStore();
+  const { currentRoute: storeRoute, setCurrentRoute, trip, transport, interests, mood, energy } = useRouteStore();
 
   // No live route and no explicit routeId → don't render a mock; go home.
   useEffect(() => { if (!storeRoute && !routeId) navigate('/home', { replace: true }); }, [storeRoute, routeId, navigate]);
@@ -249,6 +249,47 @@ const RouteView = () => {
           )}
         </div>
       </motion.div>
+
+      {/* Multi-day trip — day switcher (generated days open instantly;
+          future days generate on demand with yesterday's story as context) */}
+      {trip && trip.totalDays > 1 && (
+        <div className="px-5 pt-4">
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            <span className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground shrink-0">
+              {trip.city.split(',')[0]} · {trip.totalDays}-day trip
+            </span>
+            <div className="flex gap-1.5 ml-auto">
+              {trip.days.map((d, i) => {
+                const isCurrent = !!d && d.id === currentRoute.id;
+                return (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      if (isCurrent) return;
+                      if (d) { setCurrentRoute(d); return; }
+                      navigate('/generating', {
+                        state: {
+                          location: trip.city, transport, interests, mood, energy,
+                          daypart: 'morning', totalDays: trip.totalDays, dayIndex: i,
+                        },
+                      });
+                    }}
+                    className={`px-3 h-8 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors ${
+                      isCurrent
+                        ? 'bg-gradient-accent text-accent-foreground'
+                        : d
+                          ? 'surface-2 border border-border text-foreground'
+                          : 'border border-dashed border-border text-muted-foreground'
+                    }`}
+                  >
+                    Day {i + 1}{!d && ' +'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Storytelling band — opening line + persona */}
       {(currentRoute.openingLine || currentRoute.persona) && (

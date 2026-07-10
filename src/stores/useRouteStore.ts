@@ -51,6 +51,13 @@ interface RouteStore {
   currentRoute: GeneratedRoute | null;
   setCurrentRoute: (route: GeneratedRoute) => void;
   clearCurrentRoute: () => void;
+
+  /** Multi-day trip: days are generated lazily (Day 2 on demand, with Day 1's
+   *  story as context). Persisted so tomorrow's "open Day 2" survives restarts. */
+  trip: { city: string; totalDays: number; days: (GeneratedRoute | null)[]; createdAt: string } | null;
+  startTrip: (city: string, totalDays: number) => void;
+  setTripDay: (index: number, route: GeneratedRoute) => void;
+  clearTrip: () => void;
   replaceStop: (stopId: string, newStop: RouteStop) => void;
   addStop: (stop: RouteStop, atIndex: number) => void;
   removeStop: (stopId: string) => void;
@@ -151,6 +158,18 @@ export const useRouteStore = create<RouteStore>()(
       currentRoute: null,
       setCurrentRoute: (route) => set({ currentRoute: route }),
       clearCurrentRoute: () => set({ currentRoute: null }),
+
+      trip: null,
+      startTrip: (city, totalDays) => set({
+        trip: { city, totalDays, days: Array(totalDays).fill(null), createdAt: new Date().toISOString() },
+      }),
+      setTripDay: (index, route) => set((s) => {
+        if (!s.trip) return s;
+        const days = [...s.trip.days];
+        days[index] = route;
+        return { trip: { ...s.trip, days } };
+      }),
+      clearTrip: () => set({ trip: null }),
       replaceStop: (stopId, newStop) =>
         set((s) => {
           if (!s.currentRoute) return s;
@@ -342,6 +361,7 @@ export const useRouteStore = create<RouteStore>()(
         savedRoutes: s.savedRoutes,
         wishlist: s.wishlist,
         coRoutteCode: s.coRoutteCode,
+        trip: s.trip,
       }) as any,
     },
   ),

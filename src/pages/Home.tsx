@@ -87,9 +87,18 @@ const Home = () => {
     l.toLowerCase().includes(locationSearch.toLowerCase()),
   );
 
+  // Multi-day: 1 = classic single day; 2-3 starts a lazy day-by-day trip
+  // (Day 1 now, later days generated on demand with story continuity).
+  const [tripDays, setTripDays] = useState(1);
   const handlePlan = () => {
+    const { startTrip, clearTrip } = useRouteStore.getState();
+    if (tripDays > 1) startTrip(lastLocation, tripDays);
+    else clearTrip();
     navigate('/generating', {
-      state: { location: lastLocation, transport, interests, mood, energy, daypart: autoDaypart() },
+      state: {
+        location: lastLocation, transport, interests, mood, energy, daypart: autoDaypart(),
+        totalDays: tripDays, dayIndex: 0,
+      },
     });
   };
 
@@ -218,6 +227,25 @@ const Home = () => {
               <Compass className="w-4 h-4" />
               {t('home.createRoutte')}
               <ArrowRight className="w-4 h-4" />
+            </div>
+
+            {/* Trip length — chips inside the hero button, so they stop propagation */}
+            <div className="mt-3 flex items-center gap-1.5">
+              {[1, 2, 3].map((d) => (
+                <span
+                  key={d}
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => { e.stopPropagation(); setTripDays(d); }}
+                  className={`px-3 h-8 inline-flex items-center rounded-full text-[11px] font-bold transition-colors ${
+                    tripDays === d
+                      ? 'bg-gradient-accent text-accent-foreground'
+                      : 'glass-strong text-foreground/80'
+                  }`}
+                >
+                  {d} {d === 1 ? 'day' : 'days'}
+                </span>
+              ))}
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">
               {t('home.subtitle')}

@@ -160,6 +160,10 @@ async function aiCurate(opts: {
     food_role?: string | null;
     discovery?: string | null;
   } | null;
+  // Multi-day trip context — day-by-day lazy generation.
+  tripDay?: number;        // 1-based day number
+  tripTotal?: number;      // total days in the trip
+  previousDaySummary?: string;
 }) {
   const poiList = [...opts.publicPois, ...opts.commercialPois].map((p) => ({
     placeId: p.placeId,
@@ -216,7 +220,14 @@ Also produce route-level:
 - momentOfDay: the single line that captures the hero moment
 
 Pick ONLY from the provided POI list using their exact placeId. Output strict JSON only.`;
-  const user = `City: ${opts.city}
+  const tripContext = (opts.tripTotal && opts.tripTotal > 1)
+    ? `TRIP CONTEXT: This is DAY ${opts.tripDay} of a ${opts.tripTotal}-day trip in ${opts.city}.
+${opts.previousDaySummary ? `Previous day recap: ${opts.previousDaySummary}
+Today must feel like the NEXT CHAPTER of the same story — reference the journey so far in the concept and the first narrativeBridge (e.g. "after yesterday's temples…"). Do not repeat any place already visited.` : `This is the opening day — set up an arc that can grow across ${opts.tripTotal} days.`}
+`
+    : '';
+
+  const user = `${tripContext}City: ${opts.city}
 Transport: ${opts.transport}
 Daypart: ${opts.daypart}
 Start time: ${opts.startTime}
@@ -323,6 +334,12 @@ Deno.serve(async (req) => {
     const daypart: Daypart = (body.daypart || 'morning') as Daypart;
     const energy: number = Math.max(1, Math.min(5, Number(body.energy) || 3));
     const pickedPoiIds: string[] = Array.isArray(body.pickedPoiIds) ? body.pickedPoiIds : [];
+    // Multi-day trip context (day-by-day lazy generation). dayIndex is 0-based.
+    const totalDays: number = Math.max(1, Math.min(7, Number(body.totalDays) || 1));
+    const dayIndex: number = Math.max(0, Math.min(totalDays - 1, Number(body.dayIndex) || 0));
+    const excludeNames: string[] = (Array.isArray(body.excludeNames) ? body.excludeNames : [])
+      .map((n: unknown) => String(n).toLowerCase().trim()).filter(Boolean).slice(0, 60);
+    const previousDaySummary: string = String(body.previousDaySummary || '').slice(0, 600);
     const lifestyle = (body.lifestyle && typeof body.lifestyle === 'object') ? body.lifestyle : {};
     const explicitCoords = body.lat && body.lng ? { lat: Number(body.lat), lng: Number(body.lng) } : null;
     console.log(`[generate-route ${rid}] start city="${city}" transport=${transport} daypart=${daypart} interests=${interests.length} picks=${pickedPoiIds.length}`);
@@ -361,7 +378,8 @@ Deno.serve(async (req) => {
       lifestyleSig,
     ].join('::');
     const cacheKey = `v3:${cacheKeyBase}`;
-    if (cacheClient && pickedPoiIds.length === 0) {
+    // Trip days are contextual (previous-day story + exclusions) — never cache.
+    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1) {
       try {
         const { data: cached } = await cacheClient
           .from('route_cache')
@@ -600,8 +618,11 @@ Deno.serve(async (req) => {
       const rest = arr.filter((p) => !pinnedSet.has(p.placeId));
       return [...pinned, ...rest];
     };
-    const pubForAI = hoist(publicPois).slice(0, 12);
-    const comForAI = hoist(commercialPois).slice(0, 12);
+    // Multi-day trips: hard-exclude places already used on previous days —
+    // the prompt also says so, but the model can't pick what it never sees.
+    const notExcluded = (p: PlaceLite) => !excludeNames.includes(p.name.toLowerCase().trim());
+    const pubForAI = hoist(publicPois.filter(notExcluded)).slice(0, 12);
+    const comForAI = hoist(commercialPois.filter(notExcluded)).slice(0, 12);
 
     // Free-tier monthly cap reached → stop before the paid AI/Places calls.
     if (overFreeLimit) {
@@ -629,6 +650,9 @@ Deno.serve(async (req) => {
       communityFavorites,
       exemplars,
       lifestyle,
+      tripDay: dayIndex + 1,
+      tripTotal: totalDays,
+      previousDaySummary,
     });
 
     // Meter this fresh generation (fire-and-forget) — counted against the free cap.
@@ -769,8 +793,8 @@ Deno.serve(async (req) => {
       persona: taste?.persona || null,
     };
 
-    // Write cache (only when no user-specific picks)
-    if (cacheClient && pickedPoiIds.length === 0) {
+    // Write cache (only when no user-specific picks and not a trip day)
+    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1) {
       cacheClient.from('route_cache').upsert({
         cache_key: cacheKey,
         payload: route as any,

@@ -53,8 +53,25 @@ const Generating = () => {
         .filter((id: string) => typeof id === 'string' && id.length > 0);
 
       const storeState = (await import('@/stores/useRouteStore')).useRouteStore.getState();
+
+      // Multi-day trip context: exclude every place already used on earlier
+      // days and hand the AI a recap of yesterday so today reads as chapter N.
+      const totalDays: number = Number(state.totalDays) || 1;
+      const dayIndex: number = Number(state.dayIndex) || 0;
+      const trip = storeState.trip;
+      const priorDays = totalDays > 1 && trip ? trip.days.slice(0, dayIndex).filter(Boolean) : [];
+      const excludeNames = priorDays.flatMap((d: any) => (d?.stops || []).map((s: any) => s.name));
+      const prev: any = dayIndex > 0 ? trip?.days[dayIndex - 1] : null;
+      const previousDaySummary = prev
+        ? `"${prev.name}" — ${(prev.stops || []).map((s: any) => s.name).join(', ')}. Moment: ${prev.momentOfDay || ''}`
+        : '';
+
       const data = await invokeFn<GeneratedRoute & { stops: any[]; error?: string }>('generate-route', {
         body: {
+          totalDays,
+          dayIndex,
+          excludeNames,
+          previousDaySummary,
           city: state.location || 'Lampang, Thailand',
           transport: state.transport || 'walk',
           interests: state.interests || [],
@@ -101,7 +118,11 @@ const Generating = () => {
       }
 
       setProgress(100);
-      setCurrentRoute({ ...(data as GeneratedRoute), stops });
+      const finalRoute = { ...(data as GeneratedRoute), stops };
+      setCurrentRoute(finalRoute);
+      if (totalDays > 1) {
+        (await import('@/stores/useRouteStore')).useRouteStore.getState().setTripDay(dayIndex, finalRoute);
+      }
       track('route_generated', { city: state.location, stops: stops.length, picks: picks.length, transport: state.transport });
       clearPicks();
       haptic('success');
