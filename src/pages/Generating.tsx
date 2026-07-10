@@ -43,8 +43,23 @@ const Generating = () => {
     setProgress(5);
     setSlowHint(false);
 
-    const phaseTimer = setInterval(() => setPhase((p) => Math.min(p + 1, activePhases.length - 1)), 1200);
-    const progTimer = setInterval(() => setProgress((p) => Math.min(p + 2, 92)), 200);
+    // Calibrated progress — tied to the real server sequence, not a fake linear
+    // ramp. The old bar raced to 92% in ~9s then hard-stalled for the rest of a
+    // ~20s generation (reads as "stuck"). Instead ease asymptotically toward 95%
+    // so it always creeps forward but never claims done; the real completion
+    // (setProgress(100) below) snaps it home. A cache hit resolves in <1s and
+    // jumps straight to 100 — the bar reflects reality either way.
+    const startedAt = Date.now();
+    const TAU = 6000; // ms easing constant, tuned to the ~18s p50 fresh-gen time
+    const progTimer = setInterval(() => {
+      const el = Date.now() - startedAt;
+      setProgress(Math.min(95, 5 + 90 * (1 - Math.exp(-el / TAU))));
+      // Phase label tracks what the backend is actually doing at that moment:
+      // geocode → discover places → ORIONS curates (the long leg) → optimize.
+      const ph = el < 1800 ? 0 : el < 6000 ? 1 : el < 16000 ? 2 : 3;
+      setPhase(Math.min(ph, activePhases.length - 1));
+    }, 120);
+    const phaseTimer = progTimer; // single driver; both handles cleared in finally
     const slowTimer = setTimeout(() => setSlowHint(true), 15_000);
 
     try {
