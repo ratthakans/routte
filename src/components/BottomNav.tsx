@@ -59,14 +59,17 @@ const BottomNav = () => {
   const hidden = useHideOnScroll();
   const { t } = useTranslation();
   return (
+    // Safe-area lives ONLY on this outer wrapper — the inner pill previously
+    // also applied .safe-area-bottom, doubling the home-indicator inset on
+    // real iPhones and making the pill look bloated at the bottom.
     <div className="sticky bottom-0 z-30 px-4 pointer-events-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <motion.div
-        className="pointer-events-auto mx-auto max-w-sm relative"
+        className="pointer-events-auto mx-auto max-w-xs relative"
         animate={{ y: hidden ? 110 : 0, opacity: hidden ? 0 : 1 }}
         transition={{ type: 'spring', stiffness: 380, damping: 32 }}
       >
         <nav className="rounded-2xl glass-strong shadow-elevated">
-          <div className="grid grid-cols-3 items-center px-1.5 py-1.5 safe-area-bottom">
+          <div className="grid grid-cols-3 items-center px-1.5 py-1.5">
             {itemDefs.map((it) => (
               <NavItem key={it.to} to={it.to} icon={it.icon} label={t(`nav.${it.key}`)} />
             ))}

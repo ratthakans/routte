@@ -50,13 +50,13 @@ const Generating = () => {
     // (setProgress(100) below) snaps it home. A cache hit resolves in <1s and
     // jumps straight to 100 — the bar reflects reality either way.
     const startedAt = Date.now();
-    const TAU = 6000; // ms easing constant, tuned to the ~18s p50 fresh-gen time
+    const TAU = 4500; // ms easing constant, tuned to the measured ~13s p50 fresh-gen time
     const progTimer = setInterval(() => {
       const el = Date.now() - startedAt;
       setProgress(Math.min(95, 5 + 90 * (1 - Math.exp(-el / TAU))));
       // Phase label tracks what the backend is actually doing at that moment:
       // geocode → discover places → ORIONS curates (the long leg) → optimize.
-      const ph = el < 1800 ? 0 : el < 6000 ? 1 : el < 16000 ? 2 : 3;
+      const ph = el < 1500 ? 0 : el < 5000 ? 1 : el < 11000 ? 2 : 3;
       setPhase(Math.min(ph, activePhases.length - 1));
     }, 120);
     const phaseTimer = progTimer; // single driver; both handles cleared in finally

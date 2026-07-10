@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, MapPin, Ticket, Route as RouteIcon, Globe2, Compass } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getJourney, type Journey as JourneyData } from '@/lib/journey';
+import { reportError } from '@/lib/analytics';
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -16,7 +17,7 @@ const Journey = () => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/auth'); return; }
-      try { setData(await getJourney(user.id)); } catch { /* backend pending */ }
+      try { setData(await getJourney(user.id)); } catch (e) { reportError('journey_load', e); }
       setLoading(false);
     })();
   }, [navigate]);

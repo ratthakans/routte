@@ -28,8 +28,11 @@ export async function getJourney(userId: string): Promise<Journey> {
   ]);
 
   const map: Record<string, JourneyCity> = {};
+  // Normalize city keys: redemptions carry "Chiang Mai" (pois.city) while saved
+  // routes carry the full "Chiang Mai, Thailand" location string — raw keys made
+  // the same city render as two passport stamps and inflated the city count.
   const touch = (city: string, at: string) => {
-    const c = city || 'Somewhere';
+    const c = (city || 'Somewhere').split(',')[0].trim() || 'Somewhere';
     if (!map[c]) map[c] = { city: c, trips: 0, stamps: 0, first: at, last: at };
     if (at < map[c].first) map[c].first = at;
     if (at > map[c].last) map[c].last = at;

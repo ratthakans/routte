@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Calendar, MapPin, Users, Lock, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { track } from '@/lib/analytics';
+import { track , reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getEvents, rsvpEvent, cancelRsvp, createEventCheckout, EVENT_REASON, type EventItem } from '@/lib/events';
 
@@ -21,7 +21,7 @@ const Events = () => {
   const load = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { navigate('/auth'); return; }
-    try { setItems(await getEvents(user.id)); } catch { /* backend pending */ }
+    try { setItems(await getEvents(user.id)); } catch (e) { reportError('events_load', e); }
     setLoading(false);
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);

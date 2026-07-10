@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Wallet, Wifi, StickyNote, CalendarDays, Star } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { reportError } from '@/lib/analytics';
 
 const from = (t: string) => (supabase.from as any)(t);
 
@@ -26,7 +27,7 @@ const Cities = () => {
           .select('id,city,country,emoji,monthly_cost_usd,wifi_mbps,visa_note,best_months,vibe,nomad_score')
           .eq('status', 'active').order('nomad_score', { ascending: false });
         setCities((data || []) as City[]);
-      } catch { /* pending */ }
+      } catch (e) { reportError('cities_load', e); }
       setLoading(false);
     })();
   }, [navigate]);

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Check, KeyRound, Users, Building2, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { track } from '@/lib/analytics';
+import { track , reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getCommunities, joinCommunity, leaveCommunity, REASON, type Community } from '@/lib/community';
 
@@ -19,7 +19,7 @@ const Communities = () => {
   const load = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { navigate('/auth'); return; }
-    try { setItems(await getCommunities(user.id)); } catch { /* backend pending */ }
+    try { setItems(await getCommunities(user.id)); } catch (e) { reportError('communities_load', e); }
     setLoading(false);
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
