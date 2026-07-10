@@ -10,6 +10,7 @@ import { track, reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
+import RedemptionWinSheet, { type RedemptionWin } from '@/components/RedemptionWinSheet';
 import Shield from '@/components/Shield';
 import CityStamp from '@/components/CityStamp';
 import { getJourney, type JourneyCity } from '@/lib/journey';
@@ -36,6 +37,7 @@ const Passport = () => {
   const [progress, setProgress] = useState<PassportProgress | null>(null);
   const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
+  const [win, setWin] = useState<RedemptionWin | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [uid, setUid] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -68,6 +70,13 @@ const Passport = () => {
       setCount((c) => c + 1);
       setQrOpen(false);
       track('redemption_confirmed_realtime', { amount: amt });
+      // Ride the celebration into a share moment (the viral high point).
+      setWin({
+        amount: amt,
+        valueDesc: row.value_desc || undefined,
+        poiName: row.poi_name || undefined,
+        totalSaved: amt > 0 ? saved + amt : saved,
+      });
     };
     const ch = supabase
       .channel(`redemptions:${uid}`)
@@ -283,7 +292,14 @@ const Passport = () => {
             <section>
               <div className="flex items-center justify-between mb-2">
                 <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">Perks you can use</h2>
-                <span className="text-[10px] font-mono-data text-muted-foreground">{perks.length}</span>
+                {perks.some((p) => p.lat && p.lng) ? (
+                  <button onClick={() => navigate('/perks-map')}
+                    className="inline-flex items-center gap-1 text-[10px] font-mono-data font-bold uppercase tracking-[0.16em] text-accent">
+                    <MapPin className="w-3 h-3" /> Map
+                  </button>
+                ) : (
+                  <span className="text-[10px] font-mono-data text-muted-foreground">{perks.length}</span>
+                )}
               </div>
               <div className="space-y-2">
                 {(showAllPerks ? perks : perks.slice(0, 3)).map((p) => {
@@ -417,6 +433,8 @@ const Passport = () => {
       </div>
 
       <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={name} />
+
+      <RedemptionWinSheet win={win} onClose={() => setWin(null)} />
 
       {/* Share sheet */}
       {shareOpen && (

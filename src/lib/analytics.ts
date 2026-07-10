@@ -76,7 +76,10 @@ export type AnalyticsEvent =
   | 'event_rsvp'
   | 'referral_shared'
   | 'shared_route_opened'
-  | 'shared_route_cta';
+  | 'shared_route_cta'
+  | 'redemption_shared'
+  | 'perks_map_opened'
+  | 'perks_map_pin_tapped';
 
 export const track = async (event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
   try {

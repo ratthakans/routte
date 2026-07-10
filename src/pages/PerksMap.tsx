@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, MapPin, Navigation } from 'lucide-react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { getMemberPerks, type MemberPerk } from '@/lib/passport';
+import { track } from '@/lib/analytics';
+
+// A real, zero-cost map of every perk the member can use — Leaflet + OSM tiles,
+// no API key, consistent with the app's "deep-link to Google Maps, don't pay
+// for the SDK" stance. Custom HTML pins avoid Leaflet's broken bundler marker
+// images entirely.
+const pin = (accent = false) =>
+  L.divIcon({
+    className: '',
+    html: `<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+      background:${accent ? '#f97316' : '#111'};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">
+      <div style="width:8px;height:8px;border-radius:50%;background:#fff;position:absolute;top:7px;left:7px"></div></div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 24],
+    popupAnchor: [0, -22],
+  });
+
+const directions = (p: MemberPerk) =>
+  p.placeId
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.poiName)}&query_place_id=${p.placeId}`
+    : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+
+export default function PerksMap() {
+  const navigate = useNavigate();
+  const mapEl = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const [perks, setPerks] = useState<MemberPerk[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    track('perks_map_opened');
+    getMemberPerks()
+      .then((all) => setPerks(all.filter((p) => typeof p.lat === 'number' && typeof p.lng === 'number')))
+      .catch(() => setPerks([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (loading || !mapEl.current || mapRef.current) return;
+
+    const withGeo = perks;
+    const first = withGeo[0];
+    const center: [number, number] = first ? [first.lat!, first.lng!] : [13.7563, 100.5018]; // Bangkok fallback
+
+    const map = L.map(mapEl.current, { zoomControl: false, attributionControl: false }).setView(center, 13);
+    mapRef.current = map;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    // Leaflet caches container size at init; if that ran before layout settled
+    // the tiles only fill a corner. Recompute once painted, and on any resize.
+    const fix = () => map.invalidateSize();
+    requestAnimationFrame(fix);
+    setTimeout(fix, 250);
+    window.addEventListener('resize', fix);
+
+    const bounds: [number, number][] = [];
+    withGeo.forEach((p) => {
+      const m = L.marker([p.lat!, p.lng!], { icon: pin(true) }).addTo(map);
+      const safe = (s: string) => s.replace(/[<>&"]/g, '');
+      m.bindPopup(
+        `<div style="font-family:system-ui;min-width:150px">
+          <div style="font-weight:700;font-size:13px;margin-bottom:2px">${safe(p.poiName)}</div>
+          <div style="font-size:11px;color:#666;margin-bottom:6px">${safe(p.valueDesc || p.title || 'Member perk')}</div>
+          <a href="${directions(p)}" target="_blank" rel="noopener"
+            style="display:inline-block;font-size:11px;font-weight:700;color:#f97316;text-decoration:none">Directions ↗</a>
+        </div>`,
+        { closeButton: false },
+      );
+      m.on('popupopen', () => track('perks_map_pin_tapped', { poi: p.poiName }));
+      bounds.push([p.lat!, p.lng!]);
+    });
+
+    if (bounds.length > 1) map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 });
+
+    // Center on the member when we can — foreground, best-effort, non-blocking.
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => {
+        const here: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+        L.marker(here, { icon: pin(false) }).addTo(map).bindPopup('You are here');
+        if (!bounds.length) map.setView(here, 14);
+      },
+      () => {},
+      { enableHighAccuracy: false, timeout: 5000 },
+    );
+
+    return () => { window.removeEventListener('resize', fix); map.remove(); mapRef.current = null; };
+  }, [loading, perks]);
+
+  return (
+    <div className="fixed inset-0 bg-background">
+      <div ref={mapEl} className="absolute inset-0" />
+
+      {/* Header — floats over the map, safe-area aware */}
+      <div className="absolute top-0 left-0 right-0 z-[1000] flex items-center gap-3 px-4"
+        style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))', paddingBottom: '0.75rem' }}>
+        <button onClick={() => navigate(-1)} aria-label="Back"
+          className="w-10 h-10 rounded-full surface-1 border hairline flex items-center justify-center text-foreground shadow-elevated">
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <div className="px-3 h-10 rounded-full surface-1 border hairline flex items-center gap-2 shadow-elevated">
+          <MapPin className="w-4 h-4 text-accent" />
+          <span className="text-sm font-bold text-foreground">
+            {loading ? 'Loading perks…' : `${perks.length} ${perks.length === 1 ? 'perk' : 'perks'} near you`}
+          </span>
+        </div>
+      </div>
+
+      {!loading && perks.length === 0 && (
+        <div className="absolute inset-0 z-[999] flex flex-col items-center justify-center gap-3 p-8 text-center pointer-events-none">
+          <div className="w-14 h-14 rounded-2xl surface-1 border hairline flex items-center justify-center">
+            <Navigation className="w-6 h-6 text-muted-foreground" />
+          </div>
+          <p className="text-sm text-muted-foreground max-w-[240px]">
+            No mappable perks yet — new partners are added weekly. Check the perks list on your Passport.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

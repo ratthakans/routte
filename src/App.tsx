@@ -58,6 +58,7 @@ const Cities = lazy(() => import("./pages/Cities"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
 const SharedRoute = lazy(() => import("./pages/SharedRoute"));
+const PerksMap = lazy(() => import("./pages/PerksMap"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const SystemStatus = lazy(() => import("./pages/SystemStatus"));
 // SEO landing pages — full-bleed, public, English-first
@@ -86,7 +87,7 @@ const queryClient = new QueryClient({
   },
 });
 
-const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/concierge', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 // /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
 const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname);
@@ -152,6 +153,7 @@ const ShellSwitch = () => {
           <Route path="/home" element={guard(<HomeGate />)} />
           <Route path="/profile" element={guard(<Profile />)} />
           <Route path="/passport" element={guard(<Passport />)} />
+          <Route path="/perks-map" element={guard(<PerksMap />)} />
           <Route path="/communities" element={guard(<Communities />)} />
           <Route path="/events" element={guard(<Events />)} />
           <Route path="/upgrade" element={guard(<Upgrade />)} />
