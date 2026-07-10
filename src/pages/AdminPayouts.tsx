@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Banknote, RefreshCw, Play, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { Banknote, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface PendingRow {
@@ -22,7 +21,6 @@ const AdminPayouts = () => {
   const [pending, setPending] = useState<PendingRow[]>([]);
   const [history, setHistory] = useState<PayoutRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [running, setRunning] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -38,18 +36,6 @@ const AdminPayouts = () => {
   };
   useEffect(() => { load(); }, []);
 
-  const runPayouts = async () => {
-    if (!window.confirm('Transfer all pending balances to onboarded venues now?')) return;
-    setRunning(true);
-    const { data, error } = await supabase.functions.invoke('payout-merchants', { body: {} });
-    setRunning(false);
-    if (error) { toast.error(error.message); return; }
-    const paid = (data?.payouts || []).filter((r: any) => r.paid).length;
-    const skipped = (data?.payouts || []).filter((r: any) => r.skipped).length;
-    toast.success(`Payout run done — ${paid} paid, ${skipped} accumulating (not onboarded).`);
-    load();
-  };
-
   const totalPending = pending.reduce((s, r) => s + Number(r.net_amount), 0);
   const totalCommission = pending.reduce((s, r) => s + Number(r.commission_amount), 0);
 
@@ -61,23 +47,17 @@ const AdminPayouts = () => {
             <Banknote className="w-5 h-5 text-accent" /> Payouts
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Scan-to-pay settlements — nightly cron, or run on demand.
+            Scan-to-pay via direct charges — venues are paid to their Stripe balance instantly; this is the commission we earned and volume processed.
           </p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={load} className="h-9 px-3 rounded-lg border border-border text-foreground text-xs font-medium inline-flex items-center gap-1.5">
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh
-          </button>
-          <button onClick={runPayouts} disabled={running || pending.length === 0}
-            className="h-9 px-3 rounded-lg bg-gradient-accent text-accent-foreground text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50">
-            {running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} Run payouts now
-          </button>
-        </div>
+        <button onClick={load} className="h-9 px-3 rounded-lg border border-border text-foreground text-xs font-medium inline-flex items-center gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" /> Refresh
+        </button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div className="rounded-xl border border-border surface-2 p-4">
-          <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Owed to venues</p>
+          <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Net to venues (processed)</p>
           <p className="text-2xl font-display font-bold text-foreground mt-1 tabular-nums">{fmt(totalPending)}</p>
         </div>
         <div className="rounded-xl border border-border surface-2 p-4">
@@ -95,7 +75,7 @@ const AdminPayouts = () => {
         {loading ? (
           <div className="h-24 rounded-xl bg-secondary/40 animate-pulse" />
         ) : pending.length === 0 ? (
-          <p className="text-sm text-muted-foreground p-4 rounded-xl border border-dashed border-border">Nothing owed — all settled.</p>
+          <p className="text-sm text-muted-foreground p-4 rounded-xl border border-dashed border-border">No scan-to-pay charges yet.</p>
         ) : (
           <div className="rounded-xl border border-border overflow-hidden">
             <table className="w-full text-sm">
@@ -105,7 +85,7 @@ const AdminPayouts = () => {
                   <th className="text-right px-3 py-2">Charges</th>
                   <th className="text-right px-3 py-2">Gross</th>
                   <th className="text-right px-3 py-2">Commission</th>
-                  <th className="text-right px-3 py-2">Net owed</th>
+                  <th className="text-right px-3 py-2">Net to venue</th>
                   <th className="text-right px-3 py-2">Stripe</th>
                 </tr>
               </thead>

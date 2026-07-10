@@ -38,7 +38,7 @@ const MerchantMore = () => {
         // Returning from Stripe onboarding → re-sync enabled flags first.
         if (searchParams.get('connect') === 'ok') {
           const st = await syncConnectStatus(v.id);
-          if (st.payouts_enabled) toast.success('Payments enabled — you now settle nightly 🎉');
+          if (st.payouts_enabled) toast.success('Payments enabled — money lands in your Stripe balance instantly 🎉');
           else toast('Onboarding received — Stripe is reviewing your details.');
           searchParams.delete('connect');
           setSearchParams(searchParams, { replace: true });
@@ -104,10 +104,10 @@ const MerchantMore = () => {
               <p className="text-sm font-display font-bold text-foreground">Get paid with Routte</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {pay?.payoutsEnabled
-                  ? `Active · ${pay.commissionPct}% commission · settles nightly`
+                  ? `Active · ${pay.commissionPct}% commission · paid to your balance instantly`
                   : pay?.optedIn
                     ? 'Onboarding started — finish with Stripe to receive payouts'
-                    : 'Charge members’ saved cards — money settles to your bank nightly'}
+                    : 'Charge members’ saved cards — money lands in your Stripe balance, paid to your bank automatically'}
               </p>
             </div>
             {pay?.payoutsEnabled
@@ -126,7 +126,7 @@ const MerchantMore = () => {
                 <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.todayGross.toLocaleString()}</p>
               </div>
               <div className="rounded-xl surface-1 border hairline px-3 py-2">
-                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">Pending payout</p>
+                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">Net to you</p>
                 <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.pendingNet.toLocaleString()}</p>
               </div>
             </div>

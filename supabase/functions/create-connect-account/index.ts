@@ -49,12 +49,23 @@ Deno.serve(async (req) => {
 
     if (!accountId) {
       const af = new URLSearchParams();
-      af.set('type', 'express');
       af.set('country', 'TH');
       if (user.email) af.set('email', user.email);
       af.set('business_profile[name]', poi.name);
       af.set('metadata[poi_id]', poi_id);
       af.set('metadata[owner_user_id]', user.id);
+      // Thailand platforms cannot be loss-liable (Stripe risk control), so
+      // type=express/custom are both rejected. The only valid shape is a
+      // controller account where the CONNECTED account bears losses:
+      //   losses=stripe · fees=application (we still take our cut) ·
+      //   requirement_collection=stripe (Stripe hosts KYC) · dashboard=none
+      //   (merchant sees everything in the Routte app, not a Stripe dashboard).
+      af.set('controller[losses][payments]', 'stripe');
+      af.set('controller[fees][payer]', 'application');
+      af.set('controller[requirement_collection]', 'stripe');
+      af.set('controller[stripe_dashboard][type]', 'none');
+      af.set('capabilities[card_payments][requested]', 'true');
+      af.set('capabilities[transfers][requested]', 'true');
       const ar = await stripe('/accounts', af);
       const acct = await ar.json();
       if (!ar.ok) return json({ error: acct?.error?.message || 'stripe_error' }, 400);

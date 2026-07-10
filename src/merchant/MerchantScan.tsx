@@ -179,7 +179,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
               <p className="text-sm text-muted-foreground mt-1">
                 Charged to {payResult.member_name || 'member'}{payResult.card_last4 ? ` · Visa ····${payResult.card_last4}` : ''}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-2">Settled to your bank tonight, net of commission.</p>
+              <p className="text-[11px] text-muted-foreground mt-2">In your Stripe balance now — pays out to your bank automatically.</p>
             </div>
           ) : (
             <div className="flex flex-col items-center py-2 text-center">

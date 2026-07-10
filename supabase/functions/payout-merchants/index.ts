@@ -1,8 +1,9 @@
-// End-of-day settlement: for every venue with un-paid-out succeeded charges
-// AND an onboarded (payouts_enabled) Stripe account, transfer the net amount
-// (gross − commission) from ROUTTE's balance to the venue's connected
-// account in one batch. Venues not yet payout-enabled simply accumulate —
-// nothing is lost, they settle on the first run after onboarding completes.
+// Nightly bank sweep: Direct charges already routed each venue's net share
+// into THEIR OWN Stripe balance at charge time (Routte owes nothing further
+// internally — see charge-on-scan). What's still pending is the bank leg:
+// connected accounts are created with a manual payout schedule, so this
+// function triggers a Payout() FROM each venue's own Stripe balance TO their
+// bank — on Routte's clock, not Stripe's default daily cadence.
 //
 // Callers: pg_cron nightly (x-maint-secret) or an admin from the dashboard
 // (their JWT, has_role admin). {dry_run:true} previews without moving money.
@@ -42,7 +43,8 @@ Deno.serve(async (req) => {
 
     const { dry_run } = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    // Pending charges grouped per venue, only venues ready to receive money.
+    // Un-swept charges grouped per venue — these already succeeded on the
+    // venue's OWN Stripe balance (Direct charge), we're only sweeping to bank.
     const { data: charges } = await admin.from('pos_charges')
       .select('id, poi_id, amount, commission_amount, net_amount, created_at')
       .eq('status', 'succeeded').is('payout_id', null);
@@ -58,6 +60,17 @@ Deno.serve(async (req) => {
       .select('poi_id, stripe_account_id, payouts_enabled')
       .in('poi_id', [...byPoi.keys()]);
     const acctByPoi = new Map((accounts || []).map((a) => [a.poi_id, a]));
+
+    const stripeAcct = (path: string, acctHeader: string, method = 'GET', form?: URLSearchParams) =>
+      fetch(`https://api.stripe.com/v1${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Stripe-Account': acctHeader,
+        },
+        body: form?.toString(),
+      }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
 
     const results: unknown[] = [];
     for (const [poiId, list] of byPoi) {
@@ -75,6 +88,16 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Sweep whatever's actually sitting available on their Stripe balance
+      // (Direct charges may have landed seconds ago in test mode, but live
+      // mode holds new charge funds briefly — pay out only what's payable).
+      const bal = await stripeAcct('/balance', acct.stripe_account_id);
+      const availableThb = (bal.body?.available || []).find((b: any) => b.currency === 'thb')?.amount ?? 0;
+      if (availableThb <= 0) {
+        results.push({ poi_id: poiId, skipped: 'no_available_balance', charge_count: list.length, net_amount: net });
+        continue;
+      }
+
       const times = list.map((c) => c.created_at).sort();
       const { data: payout, error: insErr } = await admin.from('merchant_payouts').insert({
         poi_id: poiId, period_start: times[0], period_end: times[times.length - 1],
@@ -85,34 +108,33 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // Idempotency-key = payout row id: a retried HTTP call can't double-pay.
-      const tf = new URLSearchParams();
-      tf.set('amount', String(Math.round(net * 100))); // satang
-      tf.set('currency', 'thb');
-      tf.set('destination', acct.stripe_account_id);
-      tf.set('metadata[payout_id]', payout.id);
-      tf.set('metadata[poi_id]', poiId);
-      const tr = await fetch('https://api.stripe.com/v1/transfers', {
+      const pf = new URLSearchParams();
+      pf.set('amount', String(availableThb));
+      pf.set('currency', 'thb');
+      pf.set('metadata[payout_id]', payout.id);
+      pf.set('metadata[poi_id]', poiId);
+      const pr = await fetch('https://api.stripe.com/v1/payouts', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${secret}`,
           'Content-Type': 'application/x-www-form-urlencoded',
+          'Stripe-Account': acct.stripe_account_id,
           'Idempotency-Key': `payout_${payout.id}`,
         },
-        body: tf.toString(),
+        body: pf.toString(),
       });
-      const transfer = await tr.json();
+      const payoutObj = await pr.json();
 
-      if (tr.ok) {
+      if (pr.ok) {
         await admin.from('merchant_payouts')
-          .update({ status: 'paid', stripe_transfer_id: transfer.id }).eq('id', payout.id);
+          .update({ status: 'paid', stripe_transfer_id: payoutObj.id }).eq('id', payout.id);
         await admin.from('pos_charges')
           .update({ payout_id: payout.id }).in('id', list.map((c) => c.id));
-        results.push({ poi_id: poiId, paid: true, charge_count: list.length, net_amount: net, transfer_id: transfer.id });
+        results.push({ poi_id: poiId, paid: true, charge_count: list.length, net_amount: net, swept_amount: availableThb / 100, payout_id: payoutObj.id });
       } else {
         await admin.from('merchant_payouts')
-          .update({ status: 'failed', failure_reason: transfer?.error?.message || 'transfer_failed' }).eq('id', payout.id);
-        results.push({ poi_id: poiId, error: transfer?.error?.message || 'transfer_failed' });
+          .update({ status: 'failed', failure_reason: payoutObj?.error?.message || 'payout_failed' }).eq('id', payout.id);
+        results.push({ poi_id: poiId, error: payoutObj?.error?.message || 'payout_failed' });
       }
     }
 
