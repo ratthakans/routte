@@ -51,6 +51,12 @@ const Cities = () => {
           <p className="text-sm text-muted-foreground mb-4">Cost, wifi, visa & best season — pick your next destination.</p>
           {loading ? (
             <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-28 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
+          ) : cities.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+              <p className="text-2xl mb-2">🗺️</p>
+              <p className="text-sm font-medium text-foreground">City guides are on the way</p>
+              <p className="text-[12px] text-muted-foreground mt-1">We're adding cost, wifi, visa & season intel for more destinations. Check back soon.</p>
+            </div>
           ) : (
             <div className="space-y-3">
               {cities.map((c) => (

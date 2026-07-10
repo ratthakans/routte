@@ -420,16 +420,20 @@ Deno.serve(async (req) => {
     const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const admin = SUPABASE_URL && SERVICE_ROLE ? createClient(SUPABASE_URL, SERVICE_ROLE) : null;
 
-    // Extract caller user id from JWT (verify_jwt=false → parse manually, best-effort)
+    // Verify the caller's JWT (verify_jwt=false at the edge → verify here). A
+    // hand-decoded `sub` can be forged to reset another user's meter or skipped
+    // entirely by sending only the public anon key — so only a signature-verified
+    // user id may drive free-tier metering. Anon key → userId stays null and the
+    // request is metered by IP below.
     let userId: string | null = null;
     try {
-      const auth = req.headers.get('Authorization') || '';
-      const tok = auth.replace(/^Bearer\s+/i, '');
-      if (tok && tok.split('.').length === 3) {
-        const payload = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-        if (payload?.sub) userId = String(payload.sub);
+      const authz = req.headers.get('Authorization') || '';
+      const tok = authz.replace(/^Bearer\s+/i, '');
+      if (admin && tok && tok.split('.').length === 3) {
+        const { data: { user } } = await admin.auth.getUser(tok);
+        userId = user?.id ?? null;
       }
-    } catch { /* ignore */ }
+    } catch { /* unverified → treat as anonymous */ }
 
     let exemplars: any[] = [];
     let dislikedPoiIds = new Set<string>(); // placeId form `db:<uuid>`
@@ -467,14 +471,25 @@ Deno.serve(async (req) => {
           && (subData.tier === 'nomad' || subData.tier === 'vip')) ? subData.tier : 'free';
         communityFavorites = (((commFavRes as any)?.data) || []).map((r: any) => r.name).filter(Boolean);
 
-        // Free-tier monthly meter — stops the unmetered-COGS abuse vector.
-        if (userTier === 'free' && userId) {
-          const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
-          const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '30', 10);
-          const { count } = await admin.from('route_generations')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', userId).gte('created_at', monthStart.toISOString());
-          overFreeLimit = (count ?? 0) >= limit;
+        // Free-tier metering — stops the unmetered-COGS abuse vector. A verified
+        // user gets the monthly cap; an anonymous caller (public anon key only,
+        // e.g. a logged-out web preview) is capped hard per-IP per day so the
+        // shipped anon key can't be used to burn unlimited Claude+Places spend.
+        if (userTier === 'free') {
+          if (userId) {
+            const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+            const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '30', 10);
+            const { count } = await admin.from('route_generations')
+              .select('*', { count: 'exact', head: true })
+              .eq('user_id', userId).gte('created_at', monthStart.toISOString());
+            overFreeLimit = (count ?? 0) >= limit;
+          } else {
+            const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+            const anonMax = parseInt(Deno.env.get('ANON_DAILY_ROUTES') ?? '10', 10);
+            const { data: rl } = await admin.rpc('consume_rate_limit', { _key: `genroute_anon:${ip}`, _max: anonMax, _window_seconds: 86400 });
+            const row: any = Array.isArray(rl) ? rl[0] : rl;
+            overFreeLimit = row?.allowed === false;
+          }
         }
 
         // Aggregate per-user negative signals: skipped twice OR rated <=2 twice

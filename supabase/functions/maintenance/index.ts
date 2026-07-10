@@ -1,10 +1,17 @@
 // Maintenance jobs: refresh materialized views + cleanup stale cache.
-// Called by pg_cron on a schedule. No auth required (service role under the hood).
+// Invoked internally (a future pg_cron job must pass the shared secret header).
+// Guarded so the public endpoint can't be used to spam matview refreshes /
+// cache flushes (DB-load abuse). Reuses the internal PUSH_SECRET.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  const secret = Deno.env.get('PUSH_SECRET') ?? '';
+  if (!secret || req.headers.get('x-maint-secret') !== secret) {
+    return new Response('forbidden', { status: 403, headers: corsHeaders });
+  }
 
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
   const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
