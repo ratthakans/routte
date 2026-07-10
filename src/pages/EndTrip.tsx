@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Trophy, Mountain, Share2, Download, X, ChevronLeft, Home as HomeIcon } from 'lucide-react';
+import { Trophy, Mountain, Share2, Download, X, ChevronLeft, Home as HomeIcon, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 import * as htmlToImage from 'html-to-image';
@@ -13,6 +13,7 @@ import PostTripFeedback from '@/components/PostTripFeedback';
 import { stopImage } from '@/lib/stopVisual';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
+import { getTierInfo, TIER_META } from '@/lib/passport';
 
 const formatDuration = (ms?: number) => {
   if (!ms || ms < 1000) return '—';
@@ -50,6 +51,21 @@ const EndTrip = () => {
   const [shareOpen, setShareOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+
+  // Sell at the high point, not at the paywall: free members who just
+  // finished a great day see the Trip Pass here (post-success), instead of
+  // only hitting an upgrade screen when they run out of free routes.
+  const [isFreeTier, setIsFreeTier] = useState(false);
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      try {
+        const info = await getTierInfo(user.id);
+        setIsFreeTier(info.tier === 'free');
+      } catch { /* leave hidden on error */ }
+    })();
+  }, []);
 
   // Reached without a live route (refresh / deep link) → nothing to recap.
   useEffect(() => {
@@ -196,6 +212,21 @@ const EndTrip = () => {
             </div>
             <p className="text-sm text-foreground leading-relaxed">"{route.momentOfDay}"</p>
           </div>
+
+          {isFreeTier && (
+            <button
+              onClick={() => { track('trip_pass_interest', { from: 'trip_end' }); navigate('/upgrade?from=trip_end'); }}
+              className="w-full p-4 rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent text-left hover:border-accent/50 transition-colors"
+            >
+              <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
+                <Sparkles className="w-3 h-3" /> Days like this, unlimited
+              </div>
+              <p className="text-sm text-foreground mt-1.5">
+                <span className="font-display font-bold">Trip Pass ฿199</span>
+                <span className="text-muted-foreground"> — 14 days of unlimited {TIER_META.nomad.name} routes + every partner perk.</span>
+              </p>
+            </button>
+          )}
 
           <button onClick={() => setShareOpen(true)}
             className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 uppercase tracking-wider glow-accent">

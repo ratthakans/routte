@@ -8,7 +8,7 @@ import {
   Leaf, Zap, Sunrise, CloudSun, Moon, User, Users, Home as HomeIcon,
   ChefHat, Gem, Star, Shuffle,
 } from 'lucide-react';
-import { useRouteStore, type Pace, type TimeOfDay, type SocialMode, type FoodRole, type Discovery } from '@/stores/useRouteStore';
+import { useRouteStore, autoDaypart, type Pace, type TimeOfDay, type SocialMode, type FoodRole, type Discovery } from '@/stores/useRouteStore';
 import { syncProfileFromStore } from '@/hooks/useAuthSession';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
@@ -95,7 +95,21 @@ const Onboarding = () => {
     });
     const { data } = await supabase.auth.getSession();
     if (data.session) await syncProfileFromStore(data.session.user.id);
-    navigate('/home', { replace: true });
+    // Instant first route: don't drop a brand-new member on an empty Home —
+    // go straight to generating with everything they just told us. The aha
+    // moment happens in the first 60 seconds, not behind another button.
+    const { transport, energy } = useRouteStore.getState();
+    navigate('/generating', {
+      replace: true,
+      state: {
+        location: lastLocation || 'Bangkok, Thailand',
+        transport,
+        interests: pickInterests,
+        mood: pickMood,
+        energy,
+        daypart: autoDaypart(),
+      },
+    });
   };
 
   const next = async () => {
