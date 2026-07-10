@@ -20,6 +20,14 @@ export async function createCheckout(tier: PaidTier, plan: BillingPlan = 'monthl
   return data as CheckoutResult;
 }
 
+// Card-on-file for scan-to-pay: opens a Stripe Checkout in *setup* mode (no
+// charge) — the stripe-webhook stores the card back onto the profile.
+export async function createCardSetupSession(): Promise<CheckoutResult> {
+  const { data, error } = await supabase.functions.invoke('create-card-setup-session', { body: {} });
+  if (error) return { configured: false, error: error.message };
+  return data as CheckoutResult;
+}
+
 // Trip Pass — one-time purchase granting Routter perks for a short window.
 export const TRIP_PASS = { days: 14, price: '฿199', tier: 'nomad' as PaidTier };
 

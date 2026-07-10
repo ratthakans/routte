@@ -77,6 +77,31 @@ Deno.serve(async (req) => {
       return new Response('ok', { status: 200 });
     }
 
+    // Card-on-file saved (scan-to-pay) → persist the payment method + last4
+    // and make it the customer's default, so charge-on-scan can bill it.
+    if (meta.kind === 'card_setup' && userId && event.type === 'checkout.session.completed' && obj.mode === 'setup' && obj.setup_intent) {
+      const secret = Deno.env.get('STRIPE_SECRET_KEY')!;
+      const sr = await fetch(`https://api.stripe.com/v1/setup_intents/${obj.setup_intent}?expand[]=payment_method`, {
+        headers: { Authorization: `Bearer ${secret}` },
+      });
+      const si = await sr.json();
+      const pm = si?.payment_method;
+      if (sr.ok && pm?.id) {
+        await admin.from('profiles').update({
+          stripe_default_pm_id: pm.id,
+          stripe_card_last4: pm.card?.last4 ?? null,
+        }).eq('user_id', userId);
+        if (obj.customer) {
+          await fetch(`https://api.stripe.com/v1/customers/${obj.customer}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ 'invoice_settings[default_payment_method]': pm.id }).toString(),
+          });
+        }
+      }
+      return new Response('ok', { status: 200 });
+    }
+
     const VALID_TIERS = ['nomad', 'vip'];
 
     // Trip Pass — one-time payment, time-limited grant.

@@ -376,3 +376,64 @@ export async function voidRedemption(redemptionId: string): Promise<void> {
   try { await (supabase.rpc as any)('void_redemption', { p_redemption_id: redemptionId }); }
   catch { /* best-effort; the row auto-voids via the stale sweep anyway */ }
 }
+
+// ---------- Scan-to-pay (charge the member's saved card) ----------
+
+export interface PayState {
+  optedIn: boolean;
+  payoutsEnabled: boolean;
+  commissionPct: number;
+  todayGross: number;      // succeeded charges today
+  pendingNet: number;      // succeeded, not yet paid out (all time)
+}
+
+export async function getPayState(poiId: string): Promise<PayState> {
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const anyFrom = (t: string) => (supabase as any).from(t);
+  const [{ data: msa }, { data: charges }] = await Promise.all([
+    anyFrom('merchant_stripe_accounts').select('payouts_enabled, commission_pct').eq('poi_id', poiId).maybeSingle(),
+    anyFrom('pos_charges').select('amount, net_amount, created_at, payout_id, status')
+      .eq('poi_id', poiId).eq('status', 'succeeded').order('created_at', { ascending: false }).limit(500),
+  ]);
+  const rows = (charges || []) as any[];
+  return {
+    optedIn: !!msa,
+    payoutsEnabled: !!msa?.payouts_enabled,
+    commissionPct: Number(msa?.commission_pct ?? 10),
+    todayGross: rows.filter((c) => new Date(c.created_at) >= dayStart).reduce((s, c) => s + Number(c.amount), 0),
+    pendingNet: rows.filter((c) => !c.payout_id).reduce((s, c) => s + Number(c.net_amount), 0),
+  };
+}
+
+// Start (or continue) Stripe Express onboarding — returns a redirect URL.
+export async function startConnectOnboarding(poiId: string): Promise<{ url?: string; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('create-connect-account', { body: { poi_id: poiId } });
+  if (error) return { error: error.message };
+  return data as { url?: string; error?: string };
+}
+
+// Re-sync charges/payouts_enabled from Stripe after onboarding returns.
+export async function syncConnectStatus(poiId: string): Promise<{ payouts_enabled?: boolean; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('create-connect-account', { body: { poi_id: poiId, action: 'status' } });
+  if (error) return { error: error.message };
+  return data as { payouts_enabled?: boolean; error?: string };
+}
+
+// Charge the scanned member's saved card. Money lands in Routte's balance;
+// the venue is settled net of commission by the nightly payout.
+export async function chargeOnScan(token: string, poiId: string, amount: number): Promise<{
+  ok: boolean; amount?: number; member_name?: string; card_last4?: string; error?: string; message?: string;
+}> {
+  const { data, error } = await supabase.functions.invoke('charge-on-scan', {
+    body: { token, poi_id: poiId, amount },
+  });
+  if (error) {
+    // supabase-js surfaces non-2xx as a generic error; the body has the real reason
+    try {
+      const body = await (error as any).context?.json?.();
+      if (body) return { ok: false, error: body.error, message: body.message || body.error };
+    } catch { /* fall through */ }
+    return { ok: false, error: error.message, message: error.message };
+  }
+  return data as { ok: boolean; amount?: number; member_name?: string; card_last4?: string };
+}

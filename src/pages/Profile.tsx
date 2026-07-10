@@ -36,21 +36,40 @@ const Profile = () => {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [cardLast4, setCardLast4] = useState<string | null>(null);
+  const [cardBusy, setCardBusy] = useState(false);
   const [dataOptOut, setDataOptOut] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
   const currentMoodLabel = mood ? t(`onboarding.moods.${mood}`) : t('profile.pickVibe');
 
 
+  // Back from Stripe card setup — the webhook saves the card asynchronously,
+  // so confirm + refetch after a short beat.
+  useEffect(() => {
+    const usp = new URLSearchParams(window.location.search);
+    if (usp.get('card') !== 'ok') return;
+    toast.success('Card saved — you can now scan-to-pay at partner venues 💳');
+    window.history.replaceState({}, '', window.location.pathname);
+    const t = setTimeout(async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: p } = await supabase.from('profiles').select('stripe_card_last4').eq('user_id', user.id).maybeSingle();
+      setCardLast4((p as any)?.stripe_card_last4 ?? null);
+    }, 2500);
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserEmail(user.email ?? null);
-      supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle()
-        .then(({ data: p }) => {
+      (supabase.from('profiles') as any).select('display_name, avatar_url, stripe_card_last4').eq('user_id', user.id).maybeSingle()
+        .then(({ data: p }: { data: any }) => {
           if (p?.display_name) setDisplayName(p.display_name);
-          if ((p as any)?.avatar_url) setAvatarUrl((p as any).avatar_url);
+          if (p?.avatar_url) setAvatarUrl(p.avatar_url);
+          setCardLast4(p?.stripe_card_last4 ?? null);
         });
       const { data } = await supabase
         .from('user_roles')
@@ -396,6 +415,38 @@ const Profile = () => {
               )}
             </div>
           )}
+        </section>
+
+        {/* Payment — card on file for scan-to-pay at partner venues */}
+        <section className="space-y-2">
+          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">Payment</h2>
+          <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center gap-3">
+            <QrCode className="w-4 h-4 text-accent shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground">
+                {cardLast4 ? `Card ····${cardLast4}` : 'Scan-to-pay card'}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {cardLast4
+                  ? 'Show your passport QR at partner venues to pay — charged to this card.'
+                  : 'Save a card once, then pay at partner venues by showing your passport QR.'}
+              </p>
+            </div>
+            <button
+              onClick={async () => {
+                setCardBusy(true);
+                const { createCardSetupSession } = await import('@/lib/billing');
+                const res = await createCardSetupSession();
+                setCardBusy(false);
+                if (res.url) { window.location.href = res.url; return; }
+                toast.error(res.error || 'Could not open card setup.');
+              }}
+              disabled={cardBusy}
+              className="px-3 h-9 rounded-xl border border-accent/40 text-accent text-[12px] font-bold shrink-0"
+            >
+              {cardBusy ? '…' : cardLast4 ? 'Change' : 'Add card'}
+            </button>
+          </div>
         </section>
 
         {/* Account */}

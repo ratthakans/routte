@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Loader2, CheckCircle2, XCircle, ScanLine } from 'lucide-react';
 import { useQrScanner } from './useQrScanner';
 import {
-  parseToken, verifyRedemption, confirmRedemption, voidRedemption, REASON_TEXT,
+  parseToken, verifyRedemption, confirmRedemption, voidRedemption, chargeOnScan, REASON_TEXT,
   type Verdict, type Venue,
 } from '@/lib/merchant';
 
-type Phase = 'scanning' | 'verifying' | 'verdict' | 'confirming' | 'done';
+type Phase = 'scanning' | 'verifying' | 'verdict' | 'confirming' | 'done' | 'paydone';
+type Mode = 'perk' | 'pay';
 
 interface Props {
   venue: Venue;
@@ -20,10 +21,35 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState<string | null>(null);
+  // Charge mode: bill the member's saved card instead of applying a perk.
+  const [mode, setMode] = useState<Mode>('perk');
+  const [payAmount, setPayAmount] = useState('');
+  const [payResult, setPayResult] = useState<{ ok: boolean; amount?: number; member_name?: string; card_last4?: string; message?: string } | null>(null);
+
+  // Refs so the (stable) scanner callback always sees the current values.
+  const modeRef = useRef<Mode>('perk');
+  modeRef.current = mode;
+  const payAmountRef = useRef('');
+  payAmountRef.current = payAmount;
 
   const handleResult = useCallback(async (raw: string) => {
     const token = parseToken(raw);
     if (!token) { setNote('Not a Routte passport code.'); setTimeout(() => setNote(null), 1500); start(); return; }
+
+    if (modeRef.current === 'pay') {
+      const amt = parseFloat(payAmountRef.current);
+      if (!Number.isFinite(amt) || amt < 20) {
+        setNote('Enter the bill amount first (min ฿20).'); setTimeout(() => setNote(null), 1800); start(); return;
+      }
+      setPhase('verifying');
+      const res = await chargeOnScan(token, venue.id, amt);
+      setPayResult(res.ok
+        ? { ok: true, amount: res.amount, member_name: res.member_name, card_last4: res.card_last4 }
+        : { ok: false, message: res.message || 'Charge failed' });
+      setPhase('paydone');
+      return;
+    }
+
     setPhase('verifying');
     const v = await verifyRedemption(token, venue.id);
     setVerdict(v);
@@ -86,6 +112,43 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
           <ScanLine className="w-3.5 h-3.5 text-accent" /> {venue.name}
         </div>
 
+        {/* Perk / Charge mode toggle */}
+        {phase === 'scanning' && (
+          <div style={{ top: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} className="absolute left-0 right-0 flex justify-center">
+            <div className="flex rounded-full bg-black/50 backdrop-blur p-1 gap-1">
+              {(['perk', 'pay'] as const).map((m) => (
+                <button key={m} onClick={() => { setMode(m); setNote(null); }}
+                  className={`px-4 h-8 rounded-full text-[12px] font-bold transition-colors ${
+                    mode === m ? 'bg-gradient-accent text-accent-foreground' : 'text-white/80'
+                  }`}>
+                  {m === 'perk' ? 'Perk' : 'Charge ฿'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Charge mode: bill amount first, then scan */}
+        {phase === 'scanning' && mode === 'pay' && (
+          <div className="absolute bottom-8 left-6 right-6">
+            <div className="rounded-2xl bg-black/60 backdrop-blur p-4">
+              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-white/70 mb-2">Bill amount</p>
+              <div className="flex items-center gap-2">
+                <span className="text-white text-xl font-display font-bold">฿</span>
+                <input
+                  type="number" inputMode="decimal" value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  placeholder="0"
+                  className="flex-1 h-12 rounded-xl bg-white/10 border border-white/20 px-3 text-xl font-display font-bold text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-accent/60"
+                />
+              </div>
+              <p className="text-[11px] text-white/60 mt-2">
+                {parseFloat(payAmount) >= 20 ? 'Now scan the member\'s passport QR to charge.' : 'Enter the bill, then scan the member\'s passport.'}
+              </p>
+            </div>
+          </div>
+        )}
+
         {(state === 'starting' || phase === 'verifying') && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40">
             <Loader2 className="w-8 h-8 animate-spin text-white" />
@@ -102,6 +165,40 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
           </div>
         )}
       </div>
+
+      {/* Charge result sheet */}
+      {phase === 'paydone' && payResult && (
+        <motion.div
+          initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+          className="bg-card rounded-t-3xl p-6 pb-8 safe-area-bottom"
+        >
+          {payResult.ok ? (
+            <div className="flex flex-col items-center py-2 text-center">
+              <CheckCircle2 className="w-12 h-12 text-emerald-400" />
+              <p className="text-3xl font-display font-bold text-foreground mt-3 tabular-nums">฿{(payResult.amount || 0).toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Charged to {payResult.member_name || 'member'}{payResult.card_last4 ? ` · Visa ····${payResult.card_last4}` : ''}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-2">Settled to your bank tonight, net of commission.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center py-2 text-center">
+              <XCircle className="w-12 h-12 text-red-400" />
+              <p className="text-base font-display font-bold text-foreground mt-3">Charge failed</p>
+              <p className="text-sm text-muted-foreground mt-1">{payResult.message}</p>
+            </div>
+          )}
+          <div className="flex gap-2 mt-5">
+            <button onClick={() => { setPayResult(null); setPayAmount(''); setPhase('scanning'); start(); }}
+              className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm">
+              New charge
+            </button>
+            <button onClick={closeScan} className="flex-1 h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm">
+              Done
+            </button>
+          </div>
+        </motion.div>
+      )}
 
       {/* Verdict sheet */}
       {(phase === 'verdict' || phase === 'confirming' || phase === 'done') && verdict && (

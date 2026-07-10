@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { TrendingUp, Users, LogOut, ChevronRight, Loader2, Store, Headset } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { TrendingUp, Users, LogOut, ChevronRight, Loader2, Store, Headset, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { getMyVenues, createPoiCheckout, type Venue } from '@/lib/merchant';
+import {
+  getMyVenues, createPoiCheckout, getPayState, startConnectOnboarding, syncConnectStatus,
+  type Venue, type PayState,
+} from '@/lib/merchant';
 import { getMyAdminCommunities } from '@/lib/communityAdmin';
 import BoostPoiSheet, { type BoostTier } from '@/components/BoostPoiSheet';
 import SupportChat from '@/components/SupportChat';
@@ -11,12 +14,15 @@ import MerchantNav from './MerchantNav';
 
 const MerchantMore = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [email, setEmail] = useState('');
   const [isCommAdmin, setIsCommAdmin] = useState(false);
   const [boostOpen, setBoostOpen] = useState(false);
   const [boosting, setBoosting] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [pay, setPay] = useState<PayState | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -25,10 +31,32 @@ const MerchantMore = () => {
       setEmail(user.email ?? '');
       const vs = await getMyVenues(user.id);
       if (!vs.length) { navigate('/register', { replace: true }); return; }
-      setVenue(vs[0] ?? null);
+      const v = vs[0] ?? null;
+      setVenue(v);
       getMyAdminCommunities(user.id).then((c) => setIsCommAdmin(c.length > 0)).catch(() => {});
+      if (v) {
+        // Returning from Stripe onboarding → re-sync enabled flags first.
+        if (searchParams.get('connect') === 'ok') {
+          const st = await syncConnectStatus(v.id);
+          if (st.payouts_enabled) toast.success('Payments enabled — you now settle nightly 🎉');
+          else toast('Onboarding received — Stripe is reviewing your details.');
+          searchParams.delete('connect');
+          setSearchParams(searchParams, { replace: true });
+        }
+        getPayState(v.id).then(setPay).catch(() => {});
+      }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
+
+  const setupPayments = async () => {
+    if (!venue) return;
+    setPayBusy(true);
+    const res = await startConnectOnboarding(venue.id);
+    setPayBusy(false);
+    if (res.url) { window.location.href = res.url; return; }
+    toast.error(res.error || 'Could not start Stripe onboarding.');
+  };
 
   const promote = async (tier: BoostTier) => {
     if (tier === 'free' || !venue) { setBoostOpen(false); return; }
@@ -67,6 +95,43 @@ const MerchantMore = () => {
             <div className="min-w-0"><p className="text-sm font-display font-bold text-foreground truncate">{venue.name}</p>{venue.city && <p className="text-[11px] text-muted-foreground">{venue.city}</p>}</div>
           </div>
         )}
+
+        {/* Scan-to-pay — accept payment through Routte, settled nightly */}
+        <div className="rounded-2xl border border-border surface-2 p-4 mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Wallet className="w-5 h-5" /></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground">Get paid with Routte</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {pay?.payoutsEnabled
+                  ? `Active · ${pay.commissionPct}% commission · settles nightly`
+                  : pay?.optedIn
+                    ? 'Onboarding started — finish with Stripe to receive payouts'
+                    : 'Charge members’ saved cards — money settles to your bank nightly'}
+              </p>
+            </div>
+            {pay?.payoutsEnabled
+              ? <span className="px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-bold shrink-0">LIVE</span>
+              : (
+                <button onClick={setupPayments} disabled={payBusy}
+                  className="px-3 h-9 rounded-xl bg-gradient-accent text-accent-foreground text-[12px] font-bold shrink-0">
+                  {payBusy ? '…' : pay?.optedIn ? 'Continue' : 'Set up'}
+                </button>
+              )}
+          </div>
+          {pay && (pay.todayGross > 0 || pay.pendingNet > 0) && (
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              <div className="rounded-xl surface-1 border hairline px-3 py-2">
+                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">Today</p>
+                <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.todayGross.toLocaleString()}</p>
+              </div>
+              <div className="rounded-xl surface-1 border hairline px-3 py-2">
+                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">Pending payout</p>
+                <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.pendingNet.toLocaleString()}</p>
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="space-y-2.5">
           <Row icon={<TrendingUp className="w-5 h-5" />} title="Get discovered" sub="Promote your venue in Explore & every route" onClick={() => setBoostOpen(true)} />
