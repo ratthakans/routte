@@ -51,6 +51,8 @@ Deno.serve(async (req) => {
 
     const form = new URLSearchParams();
     form.set('mode', 'setup');
+    // TH accounts require an explicit currency on setup-mode sessions.
+    form.set('currency', 'thb');
     form.set('customer', customerId!);
     form.set('success_url', `${APP_URL}/profile?card=ok`);
     form.set('cancel_url', `${APP_URL}/profile`);
