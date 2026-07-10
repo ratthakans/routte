@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
@@ -22,6 +23,7 @@ import {
 import { getPassportProgress, type PassportProgress } from '@/lib/passportGame';
 
 const Passport = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
@@ -250,7 +252,7 @@ const Passport = () => {
                         <span>{meta.icon}</span> {meta.name}
                         {days !== null && (
                           <span className={soon ? '' : 'text-muted-foreground font-semibold'}>
-                            · {days <= 0 ? 'ended — renew' : `${days}d left${soon ? ' — extend' : ''}`}
+                            · {days <= 0 ? t('passport.ended') : `${t('passport.daysLeft', { n: days })}${soon ? ` ${t('passport.extend')}` : ''}`}
                           </span>
                         )}
                       </button>
@@ -264,7 +266,7 @@ const Passport = () => {
                 onClick={openQr}
                 className="mt-5 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm shadow-lg shadow-accent/25 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
               >
-                <QrCode className="w-5 h-5" /> Show my passport
+                <QrCode className="w-5 h-5" /> {t('passport.showMy')}
               </button>
             </div>
           </motion.div>
@@ -275,7 +277,7 @@ const Passport = () => {
             <div className="relative flex items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
-                  <TrendingUp className="w-3 h-3" /> Saved with Routte
+                  <TrendingUp className="w-3 h-3" /> {t('passport.savedWith')}
                 </div>
                 <p className="text-[40px] leading-none font-display font-bold text-foreground mt-2 tabular-nums">฿{saved.toLocaleString()}</p>
                 <p className="text-[11px] text-muted-foreground mt-2">
@@ -292,11 +294,11 @@ const Passport = () => {
           {perks.length > 0 && (
             <section>
               <div className="flex items-center justify-between mb-2">
-                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">Perks you can use</h2>
+                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('passport.perksTitle')}</h2>
                 {perks.some((p) => p.lat && p.lng) ? (
                   <button onClick={() => navigate('/perks-map')}
                     className="inline-flex items-center gap-1 text-[10px] font-mono-data font-bold uppercase tracking-[0.16em] text-accent">
-                    <MapPin className="w-3 h-3" /> Map
+                    <MapPin className="w-3 h-3" /> {t('passport.map')}
                   </button>
                 ) : (
                   <span className="text-[10px] font-mono-data text-muted-foreground">{perks.length}</span>
@@ -355,7 +357,7 @@ const Passport = () => {
                   {showAllPerks ? 'Show less' : `Show all ${perks.length} perks`}
                 </button>
               )}
-              <p className="mt-2 text-[11px] text-muted-foreground/70">Show your passport at these venues to redeem.</p>
+              <p className="mt-2 text-[11px] text-muted-foreground/70">{t('passport.perksHint')}</p>
             </section>
           )}
 
@@ -363,8 +365,8 @@ const Passport = () => {
           {cities.length > 0 && (
             <button onClick={() => navigate('/journey')} className="w-full text-left">
               <div className="flex items-center justify-between mb-2">
-                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">Cities stamped · {cities.length}</h2>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-accent">Travel map <ChevronRight className="w-3 h-3" /></span>
+                <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('passport.citiesStamped')} · {cities.length}</h2>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-accent">{t('passport.travelMap')} <ChevronRight className="w-3 h-3" /></span>
               </div>
               <div className="rounded-2xl border border-border p-3 bg-gradient-to-br from-amber-500/[0.06] to-transparent">
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
@@ -379,16 +381,16 @@ const Passport = () => {
           {/* Badges — grouped by category */}
           <section>
             <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">
-              Your badges
+              {t('passport.badgesTitle')}
             </h2>
             {loading ? (
               <div className="h-9 rounded-full bg-secondary/40 animate-pulse w-40" />
             ) : (
               <div className="space-y-3">
                 {([
-                  ['tier', 'Routte'],
-                  ['community', 'Communities'],
-                  ['corporate', 'Workplace'],
+                  ['tier', t('passport.groupRoutte')],
+                  ['community', t('passport.groupCommunities')],
+                  ['corporate', t('passport.groupWorkplace')],
                 ] as const).map(([src, label]) => {
                   const group = badges.filter((b) => b.source === src);
                   if (group.length === 0) return null;
@@ -415,9 +417,9 @@ const Passport = () => {
           {!loading && tier === 'free' && (
             <section className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
               <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
-                <Sparkles className="w-3 h-3" /> Founding member
+                <Sparkles className="w-3 h-3" /> {t('passport.upgradeEyebrow')}
               </div>
-              <h3 className="text-base font-display font-bold text-foreground mt-2">Unlock the full perk network</h3>
+              <h3 className="text-base font-display font-bold text-foreground mt-2">{t('passport.upgradeTitle')}</h3>
               <p className="text-sm text-muted-foreground mt-1">
                 {TIER_META.nomad.name} Passport ({TIER_META.nomad.price}) — unlimited routes, city guides, and every partner perk.
                 A limited Founding cohort keeps VIP perks for life.

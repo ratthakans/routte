@@ -14,9 +14,9 @@ interface PayoutRow {
 
 const fmt = (n: number) => `฿${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
-/** Scan-to-pay money desk: what Routte owes each venue right now, and the
- *  history of nightly settlements. "Run payouts" triggers the same function
- *  the nightly cron calls — admin JWT authorized. */
+/** Scan-to-pay money desk. Direct charges pay venues instantly into their
+ *  own Stripe balance — this screen tracks processed volume, the commission
+ *  Routte earned, and the historical payout batches from the legacy model. */
 const AdminPayouts = () => {
   const [pending, setPending] = useState<PendingRow[]>([]);
   const [history, setHistory] = useState<PayoutRow[]>([]);
@@ -111,7 +111,7 @@ const AdminPayouts = () => {
       </section>
 
       <section>
-        <h2 className="text-[11px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">Settlement history</h2>
+        <h2 className="text-[11px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">Payout history</h2>
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground p-4 rounded-xl border border-dashed border-border">No payouts yet.</p>
         ) : (

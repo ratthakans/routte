@@ -20,7 +20,7 @@ import { handleImgFallback } from '@/lib/imgFallback';
 
 
 const Profile = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const {
     interests: storedInterests, setInterests, mood, transport, setTransport, energy, setEnergy,
@@ -324,6 +324,22 @@ const Profile = () => {
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 ml-3" />
           </button>
+
+          {/* Language — explicit choice persists; default follows the device */}
+          <div className="mt-2 w-full rounded-2xl border border-border surface-2 p-4 flex items-center justify-between">
+            <p className="text-sm font-medium text-foreground">Language · ภาษา</p>
+            <div className="flex rounded-full surface-1 border hairline p-0.5 gap-0.5">
+              {(['en', 'th'] as const).map((l) => (
+                <button key={l}
+                  onClick={async () => { const { setLanguage } = await import('@/i18n'); setLanguage(l); }}
+                  className={`px-3 h-8 rounded-full text-[12px] font-bold transition-colors ${
+                    i18n.language === l ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'
+                  }`}>
+                  {l === 'en' ? 'EN' : 'ไทย'}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
 

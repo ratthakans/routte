@@ -127,6 +127,28 @@ const BusinessLanding = () => {
         </div>
       </section>
 
+      {/* Scan-to-pay — get paid through Routte */}
+      <section className="max-w-5xl mx-auto px-5 pb-16">
+        <div className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent p-8 md:p-12 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
+          <div>
+            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">New · Get paid with Routte</div>
+            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">Their passport is their wallet.</h2>
+            <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
+              Members save a card once. At your counter, scan their passport QR, key the bill, done — the money lands in
+              your own Stripe balance instantly and pays out to your Thai bank account automatically. No card machine,
+              no monthly fee: a 10% commission only on bills Routte brings you. Onboard once with Stripe (5 minutes,
+              your ID + bank account) and you're live.
+            </p>
+          </div>
+          <div className="flex items-center justify-center">
+            <div className="w-40 h-40 rounded-3xl bg-background border border-border flex items-center justify-center relative">
+              <span className="text-5xl font-display font-bold text-foreground tabular-nums">฿</span>
+              <span className="absolute -bottom-3 px-3 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[11px] font-bold">Scan · charge · paid</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Pricing */}
       <section id="pricing" className="max-w-5xl mx-auto px-5 pb-20">
         <div className="text-center mb-8">

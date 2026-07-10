@@ -19,7 +19,22 @@ const MerchantInsights = lazy(() => import('./MerchantInsights'));
 const MerchantMore = lazy(() => import('./MerchantMore'));
 const BusinessLanding = lazy(() => import('./BusinessLanding'));
 
+import MerchantAppWall, { isMerchantApp } from './MerchantAppWall';
+
+// The working app is app-only (native shell or installed PWA) — a plain
+// browser tab gets the install wall. Marketing, register and login stay on
+// the open web so the acquisition funnel is friction-free.
 const Protected = ({ children }: { children: ReactNode }) => {
+  const { session, loading } = useAuthSession();
+  if (loading) return <div className="min-h-screen bg-background" />;
+  if (!session) return <Navigate to="/login" replace />;
+  if (!isMerchantApp()) return <MerchantAppWall />;
+  return <>{children}</>;
+};
+
+// Signed-in but NOT app-gated — registration is part of the acquisition
+// funnel and must work in a normal browser tab.
+const SignedIn = ({ children }: { children: ReactNode }) => {
   const { session, loading } = useAuthSession();
   if (loading) return <div className="min-h-screen bg-background" />;
   if (!session) return <Navigate to="/login" replace />;
@@ -27,11 +42,13 @@ const Protected = ({ children }: { children: ReactNode }) => {
 };
 
 // Public root: a marketing/pricing portal for logged-out businesses; the
-// working dashboard once signed in.
+// working dashboard once signed in (app-only, same rule as Protected).
 const Root = () => {
   const { session, loading } = useAuthSession();
   if (loading) return <div className="min-h-screen bg-background" />;
-  return session ? <MerchantDashboard /> : <BusinessLanding />;
+  if (!session) return <BusinessLanding />;
+  if (!isMerchantApp()) return <MerchantAppWall />;
+  return <MerchantDashboard />;
 };
 
 const MerchantApp = () => (
@@ -42,7 +59,7 @@ const MerchantApp = () => (
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/login" element={<MerchantLogin />} />
-          <Route path="/register" element={<Protected><MerchantRegister /></Protected>} />
+          <Route path="/register" element={<SignedIn><MerchantRegister /></SignedIn>} />
           <Route path="/" element={<Root />} />
           <Route path="/deals" element={<Protected><MerchantDeals /></Protected>} />
           <Route path="/deals/new" element={<Protected><DealBuilder /></Protected>} />

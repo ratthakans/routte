@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
   getMyVenues, createPoiCheckout, getPayState, startConnectOnboarding, syncConnectStatus,
-  type Venue, type PayState,
+  getRecentCharges, refundPosCharge,
+  type Venue, type PayState, type PosChargeRow,
 } from '@/lib/merchant';
 import { getMyAdminCommunities } from '@/lib/communityAdmin';
 import BoostPoiSheet, { type BoostTier } from '@/components/BoostPoiSheet';
@@ -23,6 +24,8 @@ const MerchantMore = () => {
   const [supportOpen, setSupportOpen] = useState(false);
   const [pay, setPay] = useState<PayState | null>(null);
   const [payBusy, setPayBusy] = useState(false);
+  const [charges, setCharges] = useState<PosChargeRow[]>([]);
+  const [refunding, setRefunding] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -44,10 +47,24 @@ const MerchantMore = () => {
           setSearchParams(searchParams, { replace: true });
         }
         getPayState(v.id).then(setPay).catch(() => {});
+        getRecentCharges(v.id).then(setCharges).catch(() => {});
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
+
+  const doRefund = async (c: PosChargeRow) => {
+    if (!window.confirm(`Refund ฿${Number(c.amount).toLocaleString()} in full? The member gets everything back, including our commission.`)) return;
+    setRefunding(c.id);
+    const res = await refundPosCharge(c.id);
+    setRefunding(null);
+    if (res.ok) {
+      toast.success('Refunded — the member has been notified.');
+      if (venue) { getRecentCharges(venue.id).then(setCharges); getPayState(venue.id).then(setPay); }
+    } else {
+      toast.error(res.error || 'Refund failed.');
+    }
+  };
 
   const setupPayments = async () => {
     if (!venue) return;
@@ -96,7 +113,7 @@ const MerchantMore = () => {
           </div>
         )}
 
-        {/* Scan-to-pay — accept payment through Routte, settled nightly */}
+        {/* Scan-to-pay — direct charges: money lands in the venue Stripe balance instantly */}
         <div className="rounded-2xl border border-border surface-2 p-4 mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Wallet className="w-5 h-5" /></div>
@@ -129,6 +146,28 @@ const MerchantMore = () => {
                 <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">Net to you</p>
                 <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.pendingNet.toLocaleString()}</p>
               </div>
+            </div>
+          )}
+
+          {/* Recent charges — the refund surface for mistaken bills */}
+          {charges.length > 0 && (
+            <div className="mt-3 space-y-1.5">
+              {charges.slice(0, 5).map((c) => (
+                <div key={c.id} className="flex items-center gap-2 rounded-xl surface-1 border hairline px-3 py-2 text-sm">
+                  <span className="tabular-nums font-bold text-foreground">฿{Number(c.amount).toLocaleString()}</span>
+                  <span className="text-[10px] text-muted-foreground flex-1">
+                    {new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  {c.status === 'succeeded' ? (
+                    <button onClick={() => doRefund(c)} disabled={refunding === c.id}
+                      className="text-[11px] font-bold text-destructive px-2 py-1 rounded-lg border border-destructive/30 hover:bg-destructive/10 disabled:opacity-50">
+                      {refunding === c.id ? '…' : 'Refund'}
+                    </button>
+                  ) : (
+                    <span className={`text-[10px] font-bold uppercase ${c.status === 'refunded' ? 'text-muted-foreground' : 'text-red-400'}`}>{c.status}</span>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>

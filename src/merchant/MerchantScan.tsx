@@ -38,8 +38,8 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
 
     if (modeRef.current === 'pay') {
       const amt = parseFloat(payAmountRef.current);
-      if (!Number.isFinite(amt) || amt < 20) {
-        setNote('Enter the bill amount first (min ฿20).'); setTimeout(() => setNote(null), 1800); start(); return;
+      if (!Number.isFinite(amt) || amt < 150) {
+        setNote('Enter the bill amount first (min ฿150).'); setTimeout(() => setNote(null), 1800); start(); return;
       }
       setPhase('verifying');
       const res = await chargeOnScan(token, venue.id, amt);
@@ -143,7 +143,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                 />
               </div>
               <p className="text-[11px] text-white/60 mt-2">
-                {parseFloat(payAmount) >= 20 ? 'Now scan the member\'s passport QR to charge.' : 'Enter the bill, then scan the member\'s passport.'}
+                {parseFloat(payAmount) >= 150 ? 'Now scan the member\'s passport QR to charge.' : 'Enter the bill (min ฿150), then scan the member\'s passport.'}
               </p>
             </div>
           </div>

@@ -40,7 +40,14 @@ Deno.serve(async (req) => {
     const { token, poi_id, amount } = await req.json();
     const amt = Math.round(Number(amount) * 100) / 100; // THB, 2dp
     if (!token || !poi_id) return json({ error: 'token and poi_id required' }, 400);
-    if (!(amt >= 20 && amt <= 50000)) return json({ error: 'amount must be ฿20–฿50,000' }, 400);
+    // Unit economics: Routte absorbs the Stripe processing fee (~3.65% + ฿11),
+    // so a 10% commission breaks even around a ฿173 bill. Guard rails:
+    // bills below MIN_CHARGE are refused (cash/PromptPay territory), and the
+    // commission has an absolute floor so no charge is processed at a loss.
+    const MIN_CHARGE = Number(Deno.env.get('POS_MIN_CHARGE') ?? '150');
+    if (!(amt >= MIN_CHARGE && amt <= 50000)) {
+      return json({ error: 'amount_out_of_range', message: `Amount must be ฿${MIN_CHARGE}–฿50,000` }, 400);
+    }
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -122,7 +129,11 @@ Deno.serve(async (req) => {
     }
 
     const { data: poi } = await admin.from('pois').select('name').eq('id', poi_id).maybeSingle();
-    const commission = Math.round(amt * Number(msa.commission_pct)) / 100; // pct of amt, 2dp
+    // Commission = pct of bill with an absolute floor (covers the Stripe fee
+    // Routte absorbs), never exceeding the bill itself.
+    const COMMISSION_FLOOR = Number(Deno.env.get('POS_COMMISSION_FLOOR') ?? '25');
+    const pctCommission = Math.round(amt * Number(msa.commission_pct)) / 100;
+    const commission = Math.min(amt, Math.max(pctCommission, COMMISSION_FLOOR));
     const net = Math.round((amt - commission) * 100) / 100;
 
     // 5 · direct charge — created ON the connected account, platform's cut

@@ -437,3 +437,27 @@ export async function chargeOnScan(token: string, poiId: string, amount: number)
   }
   return data as { ok: boolean; amount?: number; member_name?: string; card_last4?: string };
 }
+
+// Recent scan-to-pay charges for the venue (refund surface).
+export interface PosChargeRow {
+  id: string; amount: number; net_amount: number; status: string; created_at: string;
+}
+export async function getRecentCharges(poiId: string, limit = 10): Promise<PosChargeRow[]> {
+  const { data } = await (supabase as any).from('pos_charges')
+    .select('id, amount, net_amount, status, created_at')
+    .eq('poi_id', poiId).order('created_at', { ascending: false }).limit(limit);
+  return (data || []) as PosChargeRow[];
+}
+
+// Full refund of a mistaken charge — commission returns too; member made whole.
+export async function refundPosCharge(chargeId: string): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('refund-pos-charge', { body: { charge_id: chargeId } });
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.();
+      if (body) return { ok: false, error: body.message || body.error };
+    } catch { /* fall through */ }
+    return { ok: false, error: error.message };
+  }
+  return data as { ok: boolean; error?: string };
+}

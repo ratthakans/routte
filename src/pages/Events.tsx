@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Calendar, MapPin, Users, Lock, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,6 +13,7 @@ const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const Events = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [items, setItems] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +32,7 @@ const Events = () => {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('ticket') === 'ok') {
       haptic('success');
-      toast.success("Ticket confirmed — you're going 🎉");
+      toast.success(t('events.ticketOk'));
       window.history.replaceState({}, '', '/events');
     }
   }, []);
@@ -66,7 +68,7 @@ const Events = () => {
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">Meetups</span>
+              <span className="text-accent font-medium">{t('events.title')}</span>
             </p>
           </div>
         </header>
@@ -77,7 +79,7 @@ const Events = () => {
           ) : items.length === 0 ? (
             <div className="text-center py-14 rounded-2xl border border-dashed border-border">
               <Calendar className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
-              <p className="text-sm text-muted-foreground">No upcoming meetups yet.</p>
+              <p className="text-sm text-muted-foreground">{t('events.empty')}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -123,8 +125,8 @@ const Events = () => {
                             e.rsvped ? 'border border-border text-muted-foreground' : 'bg-gradient-accent text-accent-foreground'
                           } disabled:opacity-50`}>
                           {busy === e.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            : e.rsvped ? <><Check className="w-3.5 h-3.5" /> Going — tap to cancel</>
-                            : full ? 'Full' : `RSVP${e.price > 0 ? ` · ฿${e.price}` : ' · Free'}`}
+                            : e.rsvped ? <><Check className="w-3.5 h-3.5" /> {t('events.going')} — tap to cancel</>
+                            : full ? 'Full' : `${t('events.rsvp')}${e.price > 0 ? ` · ฿${e.price}` : ` · ${t('events.free')}`}`}
                         </button>
                       )}
                     </div>
@@ -156,7 +158,7 @@ const Events = () => {
                 <div className="flex items-center gap-2.5 text-sm text-foreground"><Calendar className="w-4 h-4 text-accent shrink-0" /> {fmtDate(selected.starts_at)}</div>
                 {selected.location_text && <div className="flex items-center gap-2.5 text-sm text-foreground"><MapPin className="w-4 h-4 text-accent shrink-0" /> {selected.location_text}</div>}
                 <div className="flex items-center gap-2.5 text-sm text-foreground">
-                  <Users className="w-4 h-4 text-accent shrink-0" /> {selected.going} going{selected.capacity != null ? ` · ${Math.max(0, selected.capacity - selected.going)} spots left` : ''}
+                  <Users className="w-4 h-4 text-accent shrink-0" /> {selected.going} going{selected.capacity != null ? ` · ${t('events.spots', { count: Math.max(0, selected.capacity - selected.going) })}` : ''}
                 </div>
                 {selected.price > 0 && <div className="flex items-center gap-2.5 text-sm text-foreground"><span className="w-4 text-center text-accent font-bold">฿</span> {selected.price} per person</div>}
               </div>
@@ -171,9 +173,9 @@ const Events = () => {
                   <button onClick={() => toggle(selected)} disabled={busy === selected.id || (selected.capacity != null && selected.going >= selected.capacity && !selected.rsvped)}
                     className={`w-full h-12 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${selected.rsvped ? 'border border-border text-muted-foreground' : 'bg-gradient-accent text-accent-foreground glow-accent'} disabled:opacity-50`}>
                     {busy === selected.id ? <Loader2 className="w-4 h-4 animate-spin" />
-                      : selected.rsvped ? <><Check className="w-4 h-4" /> Going — tap to cancel</>
+                      : selected.rsvped ? <><Check className="w-4 h-4" /> {t('events.going')} — tap to cancel</>
                       : (selected.capacity != null && selected.going >= selected.capacity) ? 'Full'
-                      : `Join${selected.price > 0 ? ` · ฿${selected.price}` : ' · Free'}`}
+                      : `Join${selected.price > 0 ? ` · ฿${selected.price}` : ` · ${t('events.free')}`}`}
                   </button>
                 )}
               </div>

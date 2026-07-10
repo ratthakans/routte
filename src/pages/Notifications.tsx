@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronLeft, Bell, Check } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
+import { useTranslation } from 'react-i18next';
 
 const formatTime = (iso: string) => {
   const d = new Date(iso);
@@ -15,6 +16,7 @@ const formatTime = (iso: string) => {
 
 const Notifications = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { notifications, markAllNotificationsRead } = useRouteStore();
 
   useEffect(() => {
@@ -27,9 +29,9 @@ const Notifications = () => {
       <div className="w-full max-w-2xl mx-auto md:px-8 flex flex-col flex-1">
       <header className="flex items-center justify-between px-5 pt-5 pb-3">
         <button onClick={() => navigate(-1)} aria-label="Back" className="text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full p-1 -m-1"><ChevronLeft className="w-5 h-5" /></button>
-        <span className="text-sm font-logo text-foreground">Notifications</span>
+        <span className="text-sm font-logo text-foreground">{t('notifications.title')}</span>
         <button onClick={markAllNotificationsRead} className="text-[11px] text-accent font-semibold flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1">
-          <Check className="w-3 h-3" /> Read all
+          <Check className="w-3 h-3" /> {t('common.readAll', 'Read all')}
         </button>
       </header>
 
@@ -39,7 +41,8 @@ const Notifications = () => {
             <div className="w-14 h-14 rounded-2xl bg-secondary mx-auto mb-3 flex items-center justify-center">
               <Bell className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="text-sm text-muted-foreground">You're all caught up.</p>
+            <p className="text-sm font-medium text-foreground">{t('notifications.empty')}</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('notifications.emptyBody')}</p>
           </div>
         )}
         {notifications.map((n, i) => (

@@ -185,5 +185,91 @@
     "s3": "Must-eat food in Lampang",
     "s4": "Plan an art-lover's day",
     "planCta": "Plan today's ROUTTE →"
+  },
+  "passport": {
+    "showMy": "Show my passport",
+    "daysLeft": "{{n}}d left",
+    "extend": "— extend",
+    "ended": "ended — renew",
+    "savedWith": "Saved with Routte",
+    "perksScanned_one": "{{count}} perk scanned",
+    "perksScanned_other": "{{count}} perks scanned",
+    "city_one": "{{count}} city",
+    "city_other": "{{count}} cities",
+    "citiesStamped": "Cities stamped",
+    "travelMap": "Travel map",
+    "perksTitle": "Perks you can use",
+    "perksHint": "Show your passport at these venues to redeem.",
+    "map": "Map",
+    "badgesTitle": "Your badges",
+    "groupRoutte": "Routte",
+    "groupCommunities": "Communities",
+    "groupWorkplace": "Workplace",
+    "upgradeEyebrow": "Founding member",
+    "upgradeTitle": "Unlock the full perk network",
+    "upgradeBody": "Unlimited AI routes, every partner perk, and member events.",
+    "upgradeCta": "See plans"
+  },
+  "journey": {
+    "title": "Journey",
+    "subtitle": "Every city your passport has touched",
+    "empty": "No stamps yet",
+    "emptyBody": "Finish a day or redeem a perk and your first city appears here.",
+    "trips": "trips",
+    "stamps": "stamps",
+    "firstVisit": "first visit",
+    "lastVisit": "latest",
+    "cities": "cities"
+  },
+  "cities": {
+    "whereNext": "Where next?",
+    "subtitle": "Cost, wifi, visa & best season — pick your next destination.",
+    "emptyTitle": "City guides are on the way",
+    "emptyBody": "We're adding cost, wifi, visa & season intel for more destinations. Check back soon."
+  },
+  "communities": {
+    "title": "Communities",
+    "subtitle": "Earn the crest. Unlock the perks.",
+    "join": "Join",
+    "joined": "Joined",
+    "leave": "Leave",
+    "empty": "No communities yet",
+    "emptyBody": "Communities open here as cities come online.",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "joinedToast": "Welcome to {{name}} — crest added to your passport",
+    "leftToast": "Left {{name}}"
+  },
+  "events": {
+    "title": "Meetups",
+    "subtitle": "Rooms full of people who travel like you",
+    "rsvp": "I'm going",
+    "going": "Going",
+    "cancel": "Can't make it",
+    "empty": "No meetups scheduled",
+    "emptyBody": "New events land here — join a community to get invited first.",
+    "spots_one": "{{count}} spot left",
+    "spots_other": "{{count}} spots left",
+    "paid": "Ticket {{price}}",
+    "free": "Free",
+    "ticketOk": "You're in — see you there 🎟️"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "All quiet",
+    "emptyBody": "Route updates, perk wins and meetup invites arrive here."
+  },
+  "upgrade": {
+    "title": "Choose your pace",
+    "subtitle": "Every plan tells the same story — some just turn the pages faster.",
+    "monthly": "Monthly",
+    "annual": "Annual",
+    "perMonth": "/month",
+    "perYear": "/year",
+    "tripPassTitle": "Trip Pass",
+    "tripPassDesc": "14 days of everything. No subscription.",
+    "current": "Your plan",
+    "cta": "Continue",
+    "restore": "Restore purchase"
   }
 }

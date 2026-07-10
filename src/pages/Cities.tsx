@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Wallet, Wifi, StickyNote, CalendarDays, Star } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { reportError } from '@/lib/analytics';
+import { useTranslation } from 'react-i18next';
 
 const from = (t: string) => (supabase.from as any)(t);
 
@@ -14,6 +15,7 @@ interface City {
 }
 
 const Cities = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,20 +45,20 @@ const Cities = () => {
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">Where next?</span>
+              <span className="text-accent font-medium">{t('cities.whereNext')}</span>
             </p>
           </div>
         </header>
 
         <div className="px-5 pt-4">
-          <p className="text-sm text-muted-foreground mb-4">Cost, wifi, visa & best season — pick your next destination.</p>
+          <p className="text-sm text-muted-foreground mb-4">{t('cities.subtitle')}</p>
           {loading ? (
             <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-28 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
           ) : cities.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-8 text-center">
               <p className="text-2xl mb-2">🗺️</p>
-              <p className="text-sm font-medium text-foreground">City guides are on the way</p>
-              <p className="text-[12px] text-muted-foreground mt-1">We're adding cost, wifi, visa & season intel for more destinations. Check back soon.</p>
+              <p className="text-sm font-medium text-foreground">{t('cities.emptyTitle')}</p>
+              <p className="text-[12px] text-muted-foreground mt-1">{t('cities.emptyBody')}</p>
             </div>
           ) : (
             <div className="space-y-3">

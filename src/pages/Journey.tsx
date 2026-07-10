@@ -5,10 +5,12 @@ import { ArrowLeft, MapPin, Ticket, Route as RouteIcon, Globe2, Compass } from '
 import { supabase } from '@/integrations/supabase/client';
 import { getJourney, type Journey as JourneyData } from '@/lib/journey';
 import { reportError } from '@/lib/analytics';
+import { useTranslation } from 'react-i18next';
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
 const Journey = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [data, setData] = useState<JourneyData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,7 +35,7 @@ const Journey = () => {
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">Travel map</span>
+              <span className="text-accent font-medium">{t('passport.travelMap')}</span>
             </p>
           </div>
         </header>
@@ -45,12 +47,12 @@ const Journey = () => {
             <div className="absolute inset-0 noise opacity-60" />
             <div className="relative p-6">
               <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent">
-                <Globe2 className="w-3 h-3" /> Where you've been
+                <Globe2 className="w-3 h-3" /> {t('journey.subtitle')}
               </div>
               <div className="flex items-end gap-6 mt-4">
-                <Stat icon={MapPin} value={data?.totalCities ?? 0} label="cities" />
-                <Stat icon={RouteIcon} value={data?.totalTrips ?? 0} label="trips" />
-                <Stat icon={Ticket} value={data?.totalStamps ?? 0} label="stamps" accent />
+                <Stat icon={MapPin} value={data?.totalCities ?? 0} label={t('journey.cities')} />
+                <Stat icon={RouteIcon} value={data?.totalTrips ?? 0} label={t('journey.trips')} />
+                <Stat icon={Ticket} value={data?.totalStamps ?? 0} label={t('journey.stamps')} accent />
               </div>
             </div>
           </motion.div>
@@ -61,8 +63,8 @@ const Journey = () => {
               <Compass className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">Where next?</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Compare cost, wifi, best season for your next destination.</p>
+              <p className="text-sm font-display font-bold text-foreground">{t('cities.whereNext')}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t('cities.subtitle')}</p>
             </div>
           </button>
 
@@ -70,8 +72,9 @@ const Journey = () => {
             <div className="space-y-2">{[0, 1].map((i) => <div key={i} className="h-20 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
           ) : !data || data.cities.length === 0 ? (
             <div className="text-center py-12 rounded-2xl border border-dashed border-border">
-              <p className="text-sm text-muted-foreground">Complete a trip to start filling your map.</p>
-              <button onClick={() => navigate('/home')} className="mt-3 px-4 py-2 rounded-full bg-gradient-accent text-accent-foreground text-sm font-bold">Plan a trip</button>
+              <p className="text-sm font-medium text-foreground">{t('journey.empty')}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('journey.emptyBody')}</p>
+              <button onClick={() => navigate('/home')} className="mt-3 px-4 py-2 rounded-full bg-gradient-accent text-accent-foreground text-sm font-bold">{t('home.createRoutte')}</button>
             </div>
           ) : (
             <div className="relative pl-6">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Check, KeyRound, Users, Building2, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +10,7 @@ import { haptic } from '@/lib/haptic';
 import { getCommunities, joinCommunity, leaveCommunity, REASON, type Community } from '@/lib/community';
 
 const Communities = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [items, setItems] = useState<Community[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ const Communities = () => {
     if (!res.ok) { toast.error(REASON[res.reason || ''] || res.reason || 'Could not join.'); return; }
     haptic('medium');
     track('community_joined', { slug: c.slug });
-    toast.success(`Joined ${res.name} ${res.icon}`);
+    toast.success(t('communities.joinedToast', { name: res.name }));
     setCodeFor(null); setCode('');
     load();
   };
@@ -41,7 +43,7 @@ const Communities = () => {
     const res = await leaveCommunity(c.id);
     setBusy(null);
     if (!res.ok) { toast.error(res.reason || 'Failed'); return; }
-    toast('Left ' + c.name);
+    toast(t('communities.leftToast', { name: c.name }));
     load();
   };
 
@@ -75,8 +77,8 @@ const Communities = () => {
           } disabled:opacity-60`}
         >
           {busy === c.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            : c.joined ? <><Check className="w-3.5 h-3.5" /> Joined</>
-            : c.join_policy === 'domain' ? 'Verify' : 'Join'}
+            : c.joined ? <><Check className="w-3.5 h-3.5" /> {t('communities.joined')}</>
+            : c.join_policy === 'domain' ? 'Verify' : t('communities.join')}
         </button>
       </div>
 
@@ -109,14 +111,14 @@ const Communities = () => {
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">Communities</span>
+              <span className="text-accent font-medium">{t('communities.title')}</span>
             </p>
           </div>
         </header>
 
         <div className="px-5 pt-4">
           <p className="text-sm text-muted-foreground mb-4">
-            Join a community to earn its badge — unlocking members-only perks, meetups, and deals.
+            {t('communities.subtitle')}
           </p>
 
           {loading ? (
@@ -124,7 +126,7 @@ const Communities = () => {
           ) : items.length === 0 ? (
             <div className="text-center py-14 rounded-2xl border border-dashed border-border">
               <Users className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
-              <p className="text-sm text-muted-foreground">No communities available yet.</p>
+              <p className="text-sm text-muted-foreground">{t('communities.empty')}</p>
             </div>
           ) : (
             <div className="space-y-6">

@@ -3,20 +3,27 @@ import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
 import th from './locales/th.json';
 
-// Locked to English. Language switcher removed by product decision.
-// TH locale kept in repo so re-enabling later is a config-only change.
+// EN + TH live. Previously locked to English while the Thai locale was
+// half-covered; the member surface is now translated, so language follows
+// the user again: explicit choice (persisted) > device language > English.
+let stored: string | null = null;
+try { stored = localStorage.getItem('routte-lang'); } catch { /* private mode */ }
+const device = (navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en';
+
 i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
     th: { translation: th },
   },
-  lng: 'en',
+  lng: stored === 'th' || stored === 'en' ? stored : device,
   fallbackLng: 'en',
-  supportedLngs: ['en'],
+  supportedLngs: ['en', 'th'],
   interpolation: { escapeValue: false },
 });
 
-// Clear any previously persisted language preference.
-try { localStorage.removeItem('routte-lang'); } catch {}
+export function setLanguage(lang: 'en' | 'th') {
+  i18n.changeLanguage(lang);
+  try { localStorage.setItem('routte-lang', lang); } catch { /* best-effort */ }
+}
 
 export default i18n;

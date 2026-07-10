@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Check, Loader2, Sparkles, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,6 +13,7 @@ import { createCheckout, buyTripPass, isNative, TIER_FEATURES, PLAN_PRICE, TRIP_
 const ORDER: Tier[] = ['free', 'nomad', 'vip'];
 
 const Upgrade = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [current, setCurrent] = useState<Tier>('free');
   const [busy, setBusy] = useState<string | null>(null);
@@ -65,9 +67,9 @@ const Upgrade = () => {
         </header>
 
         <div className="px-5 pt-4">
-          <h1 className="text-2xl font-display font-bold text-foreground">Choose your Routte</h1>
+          <h1 className="text-2xl font-display font-bold text-foreground">{t('upgrade.title')}</h1>
           <p className="text-sm text-muted-foreground mt-1 mb-5">
-            Unlock unlimited routes, the full perk network, and more.
+            {t('upgrade.subtitle')}
           </p>
 
           {/* Trip Pass — one-time, great for a single trip */}
@@ -80,8 +82,8 @@ const Upgrade = () => {
                     <Ticket className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-display font-bold text-foreground">Trip Pass</h3>
-                    <p className="text-[11px] text-muted-foreground">Just travelling for a bit? {TRIP_PASS.days} days of Routter perks — no subscription.</p>
+                    <h3 className="text-base font-display font-bold text-foreground">{t('upgrade.tripPassTitle')}</h3>
+                    <p className="text-[11px] text-muted-foreground">{t('upgrade.tripPassDesc')}</p>
                   </div>
                 </div>
                 <p className="text-lg font-display font-bold text-foreground tabular-nums shrink-0">{TRIP_PASS.price}</p>
@@ -98,7 +100,7 @@ const Upgrade = () => {
             {(['monthly', 'annual'] as const).map((p) => (
               <button key={p} onClick={() => { haptic('light'); setPlan(p); }}
                 className={`px-4 h-9 rounded-full text-[13px] font-bold transition-colors ${plan === p ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
-                {p === 'monthly' ? 'Monthly' : 'Annual'}
+                {p === 'monthly' ? t('upgrade.monthly') : t('upgrade.annual')}
                 {p === 'annual' && <span className={`ml-1.5 text-[10px] ${plan === p ? 'opacity-90' : 'text-accent'}`}>save 2mo</span>}
               </button>
             ))}
@@ -108,17 +110,17 @@ const Upgrade = () => {
             <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
           ) : (
             <div className="space-y-3">
-              {ORDER.map((t) => {
-                const meta = TIER_META[t];
-                const isCurrent = current === t;
-                const feats = TIER_FEATURES[t];
-                const featured = t === 'nomad';
-                const paid = t !== 'free';
-                const priceInfo = paid ? PLAN_PRICE[t as PaidTier] : null;
+              {ORDER.map((tier) => {
+                const meta = TIER_META[tier];
+                const isCurrent = current === tier;
+                const feats = TIER_FEATURES[tier];
+                const featured = tier === 'nomad';
+                const paid = tier !== 'free';
+                const priceInfo = paid ? PLAN_PRICE[tier as PaidTier] : null;
                 const priceLabel = priceInfo ? (plan === 'annual' ? priceInfo.annual : priceInfo.monthly) : 'Free';
-                const busyKey = `${t}:${plan}`;
+                const busyKey = `${tier}:${plan}`;
                 return (
-                  <motion.div key={t} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                  <motion.div key={tier} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                     className={`rounded-2xl border p-5 ${featured ? 'border-accent/50 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -131,7 +133,7 @@ const Upgrade = () => {
                       <div className="text-right">
                         <p className="text-lg font-display font-bold text-foreground tabular-nums">{priceLabel}</p>
                         {isCurrent
-                          ? <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">Current</span>
+                          ? <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{t('upgrade.current')}</span>
                           : (priceInfo && plan === 'annual') && <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{priceInfo.annualNote}</span>}
                       </div>
                     </div>
@@ -145,9 +147,9 @@ const Upgrade = () => {
                     </ul>
 
                     {paid && !isCurrent && (
-                      <button onClick={() => upgrade(t as PaidTier)} disabled={busy === busyKey}
+                      <button onClick={() => upgrade(tier as PaidTier)} disabled={busy === busyKey}
                         className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
-                        {busy === busyKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Sparkles className="w-4 h-4" /> Upgrade to {meta.name}</>}
+                        {busy === busyKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Sparkles className="w-4 h-4" /> {t('upgrade.cta')}</>}
                       </button>
                     )}
                   </motion.div>
