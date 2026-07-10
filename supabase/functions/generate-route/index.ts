@@ -793,8 +793,12 @@ Deno.serve(async (req) => {
       persona: taste?.persona || null,
     };
 
-    // Write cache (only when no user-specific picks and not a trip day)
-    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1) {
+    // Write cache (only when no user-specific picks and not a trip day).
+    // Never cache a degenerate route: a transient Places outage or thin data can
+    // yield a 1–2 stop "route" that would then be served for 12h (this actually
+    // happened during the Places-blocked incident — a 1-stop Chiang Mai route got
+    // served 10×). A real day needs ≥4 stops; below that, don't poison the cache.
+    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1 && baseHydrated.length >= 4) {
       cacheClient.from('route_cache').upsert({
         cache_key: cacheKey,
         payload: route as any,
