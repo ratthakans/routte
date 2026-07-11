@@ -12,7 +12,10 @@
     "undo": "เลิกทำ",
     "today": "วันนี้",
     "trips": "ทริป",
-    "stops": "จุด"
+    "stops": "จุด",
+    "seeAll": "ดูทั้งหมด",
+    "edit": "แก้ไข",
+    "readAll": "อ่านแล้วทั้งหมด"
   },
   "nav": {
     "routte": "Routte",
@@ -89,7 +92,12 @@
     "gpsNotSupported": "อุปกรณ์นี้ไม่รองรับ GPS",
     "couldNotDetect": "ตรวจหาเมืองไม่สำเร็จ",
     "permissionDenied": "ไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง",
-    "gpsFailed": "GPS ทำงานไม่สำเร็จ"
+    "gpsFailed": "GPS ทำงานไม่สำเร็จ",
+    "communityRail": "ROUTTE วันนี้",
+    "someone": "บางคน",
+    "trendingIn": "กำลังฮิตใน {{city}}",
+    "trendingSub": "จุดที่คนท้องถิ่นและนักท่องเที่ยวกำลังชอบ",
+    "livedToday": "เที่ยววันนี้"
   },
   "explore": {
     "nearby": "ใกล้คุณ",
@@ -168,7 +176,10 @@
       "walk": "เดิน",
       "motorbike": "มอเตอร์ไซค์",
       "car": "รถยนต์"
-    }
+    },
+    "voiceCues": "เสียงบอกทาง",
+    "voiceCuesTitle": "เสียงแจ้งเมื่อถึงจุด",
+    "voiceCuesHint": "ได้ยินชื่อสถานที่เมื่อคุณไปถึง"
   },
   "concierge": {
     "title": "ORIONS VÆST",
@@ -270,5 +281,28 @@
     "current": "แพ็กเกจปัจจุบัน",
     "cta": "ไปต่อ",
     "restore": "กู้คืนการซื้อ"
+  },
+  "activeTrip": {
+    "swap": {
+      "title": "เปลี่ยนจุดถัดไป",
+      "subtitle": "เลือกที่อื่นแทน หรือข้าม",
+      "nearby": "ใกล้ๆ",
+      "wishlist": "รายการโปรด",
+      "empty": "ไม่มีตัวเลือกใกล้เคียง",
+      "noWishlist": "รายการโปรดของคุณว่างอยู่",
+      "skip": "ข้ามจุดนี้"
+    }
+  },
+  "pay": {
+    "eyebrow": "อนุมัติการชำระเงิน",
+    "partnerVenue": "ร้านพาร์ทเนอร์",
+    "card": "บัตร ····{{last4}} ของคุณ",
+    "savedCard": "บัตรที่บันทึกไว้",
+    "desc": "{{who}} ต้องการเรียกเก็บเงินจาก{{card}}",
+    "pay": "จ่าย ฿{{amount}}",
+    "notNow": "ไว้ก่อน",
+    "paid": "จ่ายแล้ว ฿{{amount}} ✓",
+    "couldNotComplete": "ทำรายการไม่สำเร็จ",
+    "processing": "กำลังดำเนินการชำระเงิน…"
   }
 }

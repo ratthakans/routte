@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CreditCard, X, Loader2 } from 'lucide-react';
 import { respondToCharge } from '@/lib/billing';
@@ -17,6 +18,7 @@ export interface PendingCharge {
  *  only moves if they tap Confirm here. Blocks the screen so it can't be
  *  missed, and can't be charged silently. */
 export default function PayApprovalSheet({ charge, onDone }: { charge: PendingCharge | null; onDone: () => void }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState<'confirm' | 'decline' | null>(null);
 
   const act = async (decline: boolean) => {
@@ -27,20 +29,20 @@ export default function PayApprovalSheet({ charge, onDone }: { charge: PendingCh
     setBusy(null);
     track('pos_charge_response', { amount: charge.amount, declined: decline, ok: !!res.ok });
     if (res.ok) {
-      if (!decline) { haptic('success'); toast.success(`Paid ฿${charge.amount.toLocaleString()} ✓`); }
+      if (!decline) { haptic('success'); toast.success(t('pay.paid', { amount: charge.amount.toLocaleString() })); }
       onDone();
       return;
     }
     // A processing payment (202) will confirm asynchronously — close the sheet
     // with a neutral note rather than an error, and don't leave it re-tappable.
     if ((res as { processing?: boolean }).processing) {
-      toast.info(res.message || 'Payment is processing…');
+      toast.info(res.message || t('pay.processing'));
       onDone();
       return;
     }
     // A genuine confirm failure: keep the sheet open so Pay can be retried
     // (dismissing would strand a still-pending charge with no way back to it).
-    toast.error(res.message || 'Could not complete');
+    toast.error(res.message || t('pay.couldNotComplete'));
     if (decline) onDone();
   };
 
@@ -59,22 +61,24 @@ export default function PayApprovalSheet({ charge, onDone }: { charge: PendingCh
             <div className="w-12 h-12 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center glow-accent mb-4">
               <CreditCard className="w-6 h-6" />
             </div>
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent mb-1.5">Approve payment</p>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent mb-1.5">{t('pay.eyebrow')}</p>
             <h2 className="font-display font-bold text-3xl text-foreground leading-tight tabular-nums">฿{charge.amount.toLocaleString()}</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              {charge.poiName ? `at ${charge.poiName}` : 'A partner venue'} wants to charge
-              {charge.cardLast4 ? ` your card ····${charge.cardLast4}` : ' your saved card'}.
+              {t('pay.desc', {
+                who: charge.poiName || t('pay.partnerVenue'),
+                card: charge.cardLast4 ? t('pay.card', { last4: charge.cardLast4 }) : t('pay.savedCard'),
+              })}
             </p>
 
             <button
               onClick={() => act(false)} disabled={!!busy}
               className="mt-6 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm flex items-center justify-center gap-2 uppercase tracking-wider glow-accent disabled:opacity-60"
             >
-              {busy === 'confirm' ? <Loader2 className="w-4 h-4 animate-spin" /> : `Pay ฿${charge.amount.toLocaleString()}`}
+              {busy === 'confirm' ? <Loader2 className="w-4 h-4 animate-spin" /> : t('pay.pay', { amount: charge.amount.toLocaleString() })}
             </button>
             <button onClick={() => act(true)} disabled={!!busy}
               className="mt-2 w-full h-11 text-sm text-muted-foreground flex items-center justify-center gap-1.5 disabled:opacity-60">
-              {busy === 'decline' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><X className="w-4 h-4" /> Not now</>}
+              {busy === 'decline' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><X className="w-4 h-4" /> {t('pay.notNow')}</>}
             </button>
           </motion.div>
         </motion.div>

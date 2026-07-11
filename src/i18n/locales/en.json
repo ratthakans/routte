@@ -12,7 +12,10 @@
     "undo": "Undo",
     "today": "today",
     "trips": "trips",
-    "stops": "stops"
+    "stops": "stops",
+    "seeAll": "See all",
+    "edit": "Edit",
+    "readAll": "Read all"
   },
   "nav": {
     "routte": "Routte",
@@ -89,7 +92,12 @@
     "gpsNotSupported": "GPS not supported on this device",
     "couldNotDetect": "Could not detect city",
     "permissionDenied": "Location permission denied",
-    "gpsFailed": "GPS failed"
+    "gpsFailed": "GPS failed",
+    "communityRail": "Today's ROUTTEs",
+    "someone": "Someone",
+    "trendingIn": "Trending in {{city}}",
+    "trendingSub": "Hot spots locals & travelers are loving",
+    "livedToday": "lived today"
   },
   "explore": {
     "nearby": "nearby",
@@ -168,7 +176,10 @@
       "walk": "Walk",
       "motorbike": "Bike",
       "car": "Car"
-    }
+    },
+    "voiceCues": "Voice cues",
+    "voiceCuesTitle": "Spoken arrival cues",
+    "voiceCuesHint": "Hear stop names as you arrive"
   },
   "concierge": {
     "title": "ORIONS VÆST",
@@ -270,5 +281,28 @@
     "current": "Your plan",
     "cta": "Continue",
     "restore": "Restore purchase"
+  },
+  "activeTrip": {
+    "swap": {
+      "title": "Swap next stop",
+      "subtitle": "Pick a replacement or skip",
+      "nearby": "Nearby",
+      "wishlist": "Wishlist",
+      "empty": "No alternatives nearby.",
+      "noWishlist": "Your wishlist is empty.",
+      "skip": "Skip this stop"
+    }
+  },
+  "pay": {
+    "eyebrow": "Approve payment",
+    "partnerVenue": "A partner venue",
+    "card": "your card ····{{last4}}",
+    "savedCard": "your saved card",
+    "desc": "{{who}} wants to charge {{card}}.",
+    "pay": "Pay ฿{{amount}}",
+    "notNow": "Not now",
+    "paid": "Paid ฿{{amount}} ✓",
+    "couldNotComplete": "Could not complete",
+    "processing": "Payment is processing…"
   }
 }

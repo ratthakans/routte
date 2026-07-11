@@ -7,7 +7,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { getStoredRef, captureRef } from '@/lib/referral';
 import heroImg from '@/assets/hero-home-new.webp';
 import Shield from '@/components/Shield';
-import CityStamp from '@/components/CityStamp';
 
 /** Capture demand while the app is download-only — no more dead-end store chips. */
 const WaitlistForm = () => {
@@ -87,9 +86,6 @@ const PRICING = [
 /** The passport artifact — the same object the app renders, used as the hero visual. */
 const PassportArtifact = () => (
   <div className="relative mx-auto w-full max-w-[380px]">
-    <div className="absolute -top-5 -left-7 w-20 z-20 hidden sm:block"><CityStamp city="Bangkok" date="2026-06-02" trips={2} index={1} /></div>
-    <div className="absolute -bottom-7 -right-6 w-20 z-20 hidden sm:block"><CityStamp city="Pai" date="2026-05-11" trips={1} index={3} /></div>
-
     <div className="relative z-10 rounded-3xl overflow-hidden border border-border shadow-elevated" style={{ transform: 'rotate(-2deg)' }}>
       <div className="absolute inset-0 bg-gradient-to-br from-accent/25 via-background to-background" />
       <div className="absolute inset-0 noise opacity-60" />
@@ -109,10 +105,24 @@ const PassportArtifact = () => (
           <span className="text-[11px] text-muted-foreground flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-accent" /> Saved so far</span>
           <span className="text-2xl font-display font-bold text-accent tabular-nums">฿12,480</span>
         </div>
-        <div className="grid grid-cols-3 gap-1 mt-4">
-          <CityStamp city="Chiang Mai" date="2026-07-01" trips={4} index={0} />
-          <CityStamp city="Krabi" date="2026-04-08" trips={1} index={2} />
-          <CityStamp city="Lampang" date="2026-03-20" trips={1} index={4} />
+        <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mt-5 mb-2">Your badges</p>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { emblem: '🌏', name: 'Routter', color: '#f97316' },
+            { emblem: '☕', name: 'Coffee Club', color: '#a3e635' },
+            { emblem: '🌙', name: 'Night Owl', color: '#818cf8' },
+          ].map((b) => (
+            <span key={b.name} className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-secondary/60 border border-border">
+              <span className="relative w-6 h-6 rounded-full flex items-center justify-center text-[13px] leading-none shrink-0"
+                style={{ backgroundColor: `${b.color}22`, boxShadow: `inset 0 0 0 1px ${b.color}55` }}>
+                {b.emblem}
+                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
+                  <Check className="w-2 h-2 text-accent-foreground" strokeWidth={3.5} />
+                </span>
+              </span>
+              <span className="text-[11px] font-semibold text-foreground truncate max-w-[110px]">{b.name}</span>
+            </span>
+          ))}
         </div>
       </div>
     </div>
