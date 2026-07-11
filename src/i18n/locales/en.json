@@ -48,7 +48,13 @@
     "termsLink": "Terms",
     "and": "&",
     "privacy": "Privacy Policy",
-    "seeSample": "Curious? See a sample ROUTTE →"
+    "seeSample": "Curious? See a sample ROUTTE →",
+    "setNewPassword": "Set a new password",
+    "setNewPasswordHint": "Choose a new password for your account.",
+    "newPassword": "New password",
+    "updatePassword": "Update password",
+    "passwordUpdated": "Password updated — you’re signed in",
+    "passwordTooShort": "Password must be at least 6 characters"
   },
   "onboarding": {
     "step1Title": "What do you love?",

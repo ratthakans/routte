@@ -144,6 +144,10 @@ const Generating = () => {
       setTimeout(() => navigate('/route', { replace: true }), 300);
     } catch (e) {
       console.error('generate-route failed', e);
+      // invokeFn throws for the expected server states too, preserving `code`
+      // (free_limit / no_pois) — surface the tailored screen, not a generic error.
+      const code = (e as { code?: string })?.code;
+      if (code) setErrCode(code);
       setError(e instanceof Error ? e.message : 'Something went wrong');
       haptic('heavy');
     } finally {

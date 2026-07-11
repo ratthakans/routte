@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Loader2, Sparkles } from 'lucide-react';
@@ -21,17 +21,45 @@ const Auth = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Password-recovery mode: a reset link creates a session, so we must catch it
+  // and show a set-new-password form instead of bouncing straight to /home.
+  const [recovery, setRecovery] = useState(false);
+  const recoveryRef = useRef(false);
+  const [newPassword, setNewPassword] = useState('');
 
   useEffect(() => {
     captureRef(window.location.search);
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate('/home', { replace: true });
+    // A recovery link marks the URL with type=recovery (web hash/query); flag it
+    // up-front so the session it establishes doesn't auto-redirect to /home.
+    if (/type=recovery/.test(window.location.href)) { recoveryRef.current = true; setRecovery(true); }
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') { recoveryRef.current = true; setRecovery(true); return; }
+      if (session && !recoveryRef.current) navigate('/home', { replace: true });
     });
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate('/home', { replace: true });
+      if (data.session && !recoveryRef.current) navigate('/home', { replace: true });
     });
     return () => sub.subscription.unsubscribe();
   }, [navigate]);
+
+  const handleSetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 6) { setError(t('auth.passwordTooShort')); return; }
+    setLoading(true);
+    setError(null);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      toast.success(t('auth.passwordUpdated'));
+      recoveryRef.current = false;
+      setRecovery(false);
+      navigate('/home', { replace: true });
+    } catch (err: any) {
+      setError(err.message || t('auth.resetFailed'));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const canSubmit = !loading && emailValid && password.length >= 6;
@@ -114,6 +142,38 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
+  if (recovery) {
+    return (
+      <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background px-7 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-sm flex flex-col gap-6">
+          <div className="text-center space-y-2">
+            <span className="text-2xl font-extrabold tracking-[0.35em] text-foreground uppercase">Routte</span>
+            <h1 className="text-2xl font-display font-bold text-foreground pt-2">{t('auth.setNewPassword')}</h1>
+            <p className="text-sm text-muted-foreground">{t('auth.setNewPasswordHint')}</p>
+          </div>
+          <form onSubmit={handleSetPassword} className="flex flex-col gap-3">
+            <input
+              type="password"
+              autoFocus
+              value={newPassword}
+              onChange={(e) => { setNewPassword(e.target.value); setError(null); }}
+              placeholder={t('auth.newPassword')}
+              className="w-full h-12 rounded-2xl bg-secondary/60 border border-border px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+            {error && <p className="text-sm text-destructive px-1">{error}</p>}
+            <button
+              type="submit"
+              disabled={loading || newPassword.length < 6}
+              className="w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('auth.updatePassword')}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-dvh flex-col justify-between bg-background overflow-hidden px-7 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(2rem,env(safe-area-inset-bottom))]">

@@ -35,7 +35,12 @@ export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {})
       clearTimeout(timer);
       if (error) throw error;
       if (data && typeof data === 'object' && 'error' in (data as any) && (data as any).error) {
-        throw new Error((data as any).error);
+        // Preserve the server's structured code (e.g. 'free_limit', 'no_pois')
+        // on the thrown error so callers can branch on it instead of only
+        // seeing a generic message.
+        const err = new Error((data as any).error) as Error & { code?: string };
+        err.code = (data as any).code;
+        throw err;
       }
       return data as T;
     } catch (e) {

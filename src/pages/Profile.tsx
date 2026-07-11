@@ -44,19 +44,22 @@ const Profile = () => {
   const currentMoodLabel = mood ? t(`onboarding.moods.${mood}`) : t('profile.pickVibe');
 
 
-  // Back from Stripe card setup — the webhook saves the card asynchronously,
-  // so confirm + refetch after a short beat.
+  // The webhook saves the card asynchronously (server-side, regardless of where
+  // the browser lands), so we just refetch the last4 after a short beat.
+  const refetchCard = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: p } = await supabase.from('profiles').select('stripe_card_last4').eq('user_id', user.id).maybeSingle();
+    setCardLast4((p as any)?.stripe_card_last4 ?? null);
+  };
+
+  // Web: Stripe redirects back to /profile?card=ok in the same tab.
   useEffect(() => {
     const usp = new URLSearchParams(window.location.search);
     if (usp.get('card') !== 'ok') return;
     toast.success('Card saved — you can now scan-to-pay at partner venues 💳');
     window.history.replaceState({}, '', window.location.pathname);
-    const t = setTimeout(async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: p } = await supabase.from('profiles').select('stripe_card_last4').eq('user_id', user.id).maybeSingle();
-      setCardLast4((p as any)?.stripe_card_last4 ?? null);
-    }, 2500);
+    const t = setTimeout(refetchCard, 2500);
     return () => clearTimeout(t);
   }, []);
 
@@ -455,11 +458,27 @@ const Profile = () => {
             <button
               onClick={async () => {
                 setCardBusy(true);
-                const { createCardSetupSession } = await import('@/lib/billing');
+                const { createCardSetupSession, isNative } = await import('@/lib/billing');
                 const res = await createCardSetupSession();
                 setCardBusy(false);
-                if (res.url) { window.location.href = res.url; return; }
-                toast.error(res.error || 'Could not open card setup.');
+                if (!res.url) { toast.error(res.error || 'Could not open card setup.'); return; }
+                if (isNative()) {
+                  // Native: open Stripe in the in-app browser (not window.location,
+                  // which would navigate the whole app webview out to the website).
+                  // When the sheet closes, the card is already saved by the webhook
+                  // — refetch and confirm.
+                  const { Browser } = await import('@capacitor/browser');
+                  const sub = await Browser.addListener('browserFinished', async () => {
+                    sub.remove();
+                    setTimeout(async () => {
+                      await refetchCard();
+                      toast.success('Card saved — you can now scan-to-pay at partner venues 💳');
+                    }, 1500);
+                  });
+                  await Browser.open({ url: res.url, presentationStyle: 'popover' });
+                  return;
+                }
+                window.location.href = res.url;
               }}
               disabled={cardBusy}
               className="px-3 h-9 rounded-xl border border-accent/40 text-accent text-[12px] font-bold shrink-0"
