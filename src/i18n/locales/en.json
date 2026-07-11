@@ -247,17 +247,17 @@
   },
   "concierge": {
     "title": "ORIONS VÆST",
-    "subtitle": "Your travel concierge",
-    "emptyTitle": "Ask anything about your trip",
-    "emptySub": "Places to go, food to try — I'll plan your day",
-    "placeholder": "Type a question…",
-    "errorReply": "I couldn't answer right now — please try again.",
-    "errorConnect": "Connection trouble — please try again.",
-    "s1": "Cozy cafés in Chiang Mai",
-    "s2": "Evening spots in Bangkok",
-    "s3": "Must-eat food in Lampang",
-    "s4": "Plan an art-lover's day",
-    "planCta": "Plan today's ROUTTE →"
+    "subtitle": "A local read on your day",
+    "emptyTitle": "Where are you, and what kind of day?",
+    "emptySub": "Tell me the hour and the mood. I’ll shape the rest.",
+    "placeholder": "Ask me anything…",
+    "errorReply": "Lost the thread for a second. Ask again?",
+    "errorConnect": "Signal dropped. One more time?",
+    "s1": "Coffee worth the walk?",
+    "s2": "Where’s good tonight?",
+    "s3": "What do I eat here?",
+    "s4": "Shape an art-lover’s day",
+    "planCta": "Shape today’s ROUTTE →"
   },
   "passport": {
     "showMy": "Show my passport",

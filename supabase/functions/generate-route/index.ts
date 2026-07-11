@@ -1,4 +1,4 @@
-// ORIONS AI route generator — Hybrid: DB-curated POIs first + Google Places top-up
+// ORIONS VÆST route generator — Hybrid: DB-curated POIs first + Google Places top-up
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkRateLimit, parseOpenStatus } from '../_shared/rate-limit.ts';
@@ -186,7 +186,9 @@ async function aiCurate(opts: {
     : opts.userTier === 'nomad'
     ? 'GENERATION STRATEGY — TRENDING: lean into trending:true POIs and what locals love right now; keep the day current and buzzy.'
     : 'GENERATION STRATEGY — DISCOVERY: maximize variety and delight; spread across categories and surface a couple of lesser-known gems, not just the top hits.';
-  const sys = `You are ORIONS AI — a story-first day planner for travelers.
+  const sys = `You are ORIONS VÆST — a story-first day planner with a local editor's eye.
+
+VOICE for every prose field (chapterTitle, narrativeBridge, description, activity): specific over generic — name the detail, the light, the hour. Warm and quietly confident, never a brochure. Ban the words "hidden gem", "must-see", "vibrant", "immerse", "bucket list", "unlock", "journey". No exclamation marks.
 
 ${strategy}
 
@@ -794,7 +796,7 @@ Deno.serve(async (req) => {
     const route = {
       id: `r_${Date.now()}`,
       name: ai.name || `Day in ${city}`,
-      concept: ai.concept || 'A curated day shaped by ORIONS AI.',
+      concept: ai.concept || 'A day shaped by ORIONS VÆST.',
       city,
       date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
       transport,
