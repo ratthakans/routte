@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Check, SkipForward, MapPin, Clock, Star, ChevronRight, Flag, Navigation, ExternalLink, Repeat2 } from 'lucide-react';
 import { stopImage } from '@/lib/stopVisual';
@@ -24,6 +25,7 @@ type StopEvent = {
 };
 
 const ActiveTrip = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { currentRoute, voiceCues, replaceStop, removeStop } = useRouteStore();
 
@@ -67,7 +69,7 @@ const ActiveTrip = () => {
         track('stop_arrived', { stop_id: current?.id, poi_name: current?.name, route_id: route.id });
         setArrivedLogged((p) => new Set(p).add(currentIndex));
         if (voiceCues && current?.name) {
-          speak(`Arriving at ${current.name}`);
+          speak(t('activeTrip.arrivingAt', { name: current.name }));
         }
       }
     }
@@ -77,10 +79,10 @@ const ActiveTrip = () => {
   const prevStatus = useRef(gps.status);
   useEffect(() => {
     if (prevStatus.current !== 'reconnecting' && gps.status === 'reconnecting') {
-      toast.message('Reconnecting GPS…', { duration: 2000 });
+      toast.message(t('activeTrip.reconnectingToast'), { duration: 2000 });
     }
     if (prevStatus.current === 'reconnecting' && gps.status === 'live') {
-      toast.success('GPS reconnected', { duration: 1500 });
+      toast.success(t('activeTrip.reconnectedToast'), { duration: 1500 });
     }
     prevStatus.current = gps.status;
   }, [gps.status]);
@@ -92,14 +94,14 @@ const ActiveTrip = () => {
     if (!nextStop) return;
     replaceStop(nextStop.id, newStop);
     track('swap_accepted', { from: nextStop.id, to: newStop.id });
-    toast.success(`Next stop changed to ${newStop.name}`);
+    toast.success(t('activeTrip.nextStopChanged', { name: newStop.name }));
   };
 
   const handleSwapSkip = () => {
     if (!nextStop) return;
     removeStop(nextStop.id);
     track('stop_skipped', { stop_id: nextStop.id, reason: 'swap_sheet_skip' });
-    toast.success('Skipped next stop');
+    toast.success(t('activeTrip.skippedNextStop'));
   };
 
   // Reset stop timer when index advances
@@ -155,11 +157,11 @@ const ActiveTrip = () => {
       navigate('/end-trip', { state: buildEndState(events, 0, 1) });
     } else {
       const idx = currentIndex;
-      const name = current?.name || 'stop';
+      const name = current?.name || t('activeTrip.stopFallback');
       setCurrentIndex(prev => prev + 1);
-      toast(`Skipped ${name}`, {
+      toast(t('activeTrip.skippedName', { name }), {
         action: {
-          label: 'Undo',
+          label: t('common.undo'),
           onClick: () => {
             setSkipped(prev => { const n = new Set(prev); n.delete(idx); return n; });
             setStopEvents(prev => prev.slice(0, -1));
@@ -200,10 +202,10 @@ const ActiveTrip = () => {
             {(() => {
               const dotColor = gps.status === 'live' ? 'bg-emerald-400' : gps.status === 'reconnecting' ? 'bg-amber-400' : gps.status === 'paused' ? 'bg-muted-foreground' : 'bg-destructive';
               const label = gps.status === 'live'
-                ? (gps.accuracy ? `Live ±${Math.round(gps.accuracy)}m` : 'Live')
-                : gps.status === 'reconnecting' ? 'Reconnecting…'
-                : gps.status === 'paused' ? 'Paused'
-                : gps.error ? 'GPS off' : 'Locating…';
+                ? (gps.accuracy ? t('activeTrip.gpsLiveAccuracy', { m: Math.round(gps.accuracy) }) : t('activeTrip.gpsLive'))
+                : gps.status === 'reconnecting' ? t('activeTrip.gpsReconnecting')
+                : gps.status === 'paused' ? t('activeTrip.gpsPaused')
+                : gps.error ? t('activeTrip.gpsOff') : t('activeTrip.gpsLocating');
               return (
                 <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-accent/10 border border-accent/20">
                   <motion.span
@@ -223,7 +225,7 @@ const ActiveTrip = () => {
                 : 'border-destructive/50 text-destructive hover:bg-destructive/10'
             }`}>
             <Flag className="w-3 h-3 inline mr-1" />
-            {confirmEnd ? 'Tap to confirm' : 'End Trip'}
+            {confirmEnd ? t('activeTrip.tapToConfirm') : t('activeTrip.endTrip')}
           </button>
         </div>
         <div className="h-1 bg-secondary">
@@ -232,7 +234,7 @@ const ActiveTrip = () => {
         {gps.status === 'error' && (
           <div className="px-5 py-2 bg-destructive/10 border-b border-destructive/20 text-center">
             <p className="text-[11px] text-destructive">
-              Location is off — enable it in Settings to see live distances. The trip still works without it.
+              {t('activeTrip.locationOff')}
             </p>
           </div>
         )}
@@ -252,10 +254,10 @@ const ActiveTrip = () => {
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="space-y-4">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2.5 py-1 rounded-full bg-accent/10 text-accent text-xs font-bold">
-                {current.chapterTitle ? `Ch.${currentIndex + 1} · ${current.chapterTitle}` : `Stop ${currentIndex + 1} of ${stops.length}`}
+                {current.chapterTitle ? t('activeTrip.chapter', { n: currentIndex + 1, title: current.chapterTitle }) : t('activeTrip.stopOf', { n: currentIndex + 1, total: stops.length })}
               </span>
               {current.routeCategory === 'hero' && (
-                <span className="px-2.5 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[10px] font-bold uppercase tracking-wider">★ Signature</span>
+                <span className="px-2.5 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[10px] font-bold uppercase tracking-wider">★ {t('activeTrip.signature')}</span>
               )}
               <span className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" />{current.time}</span>
             </div>
@@ -272,7 +274,7 @@ const ActiveTrip = () => {
               <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-accent text-accent" />{current.rating}</span>
-                <span>{current.reviews.toLocaleString()} reviews</span>
+                <span>{t('explore.reviews', { n: current.reviews.toLocaleString() })}</span>
                 <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{current.distance}</span>
               </div>
             </div>
@@ -280,7 +282,7 @@ const ActiveTrip = () => {
             {/* The story speaks during the trip, not just in the recap */}
             {current.routeCategory === 'hero' && route.momentOfDay && (
               <div className="px-4 py-3 rounded-xl border border-accent/35 bg-gradient-to-r from-accent/15 to-accent/5">
-                <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-accent">The Moment</p>
+                <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-accent">{t('activeTrip.theMoment')}</p>
                 <p className="mt-1 text-sm leading-snug italic text-foreground/90" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
                   “{route.momentOfDay}”
                 </p>
@@ -300,15 +302,15 @@ const ActiveTrip = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-                    {liveMeters < 80 ? "You've arrived" : 'Live distance'}
+                    {liveMeters < 80 ? t('activeTrip.arrived') : t('activeTrip.liveDistance')}
                   </p>
                   <p className="text-sm font-bold">
-                    {formatDistance(liveMeters)} · ~{etaMinutes(liveMeters, transport)} min by {transport}
+                    {formatDistance(liveMeters)} · {t('activeTrip.etaLine', { min: etaMinutes(liveMeters, transport), transport: t(`profile.transports.${transport}`) })}
                   </p>
                 </div>
                 {liveMeters < 80 && (
                   <button onClick={handleComplete} className="px-3 h-9 rounded-lg bg-background/20 text-current text-xs font-bold">
-                    Check in
+                    {t('activeTrip.checkIn')}
                   </button>
                 )}
               </div>
@@ -316,7 +318,7 @@ const ActiveTrip = () => {
 
             <button onClick={handleNavigate}
               className="w-full h-11 rounded-xl bg-accent/10 border border-accent/20 text-accent text-sm font-medium hover:bg-accent/20 transition-colors duration-200 flex items-center justify-center gap-2">
-              <Navigation className="w-4 h-4" />Open in Maps<ExternalLink className="w-3 h-3" />
+              <Navigation className="w-4 h-4" />{t('activeTrip.openInMaps')}<ExternalLink className="w-3 h-3" />
             </button>
             <div className="flex flex-wrap gap-2">
               {current.highlights.map(h => (
@@ -327,7 +329,7 @@ const ActiveTrip = () => {
               <div className="p-3 rounded-xl bg-secondary/50 border border-border/50 flex items-center gap-3">
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Next</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('activeTrip.next')}</span>
                   <p className="text-xs font-medium text-foreground truncate">{stops[currentIndex + 1].name}</p>
                 </div>
                 <div className="ml-auto text-right">
@@ -336,7 +338,7 @@ const ActiveTrip = () => {
                 </div>
                 <button
                   onClick={() => setSwapOpen(true)}
-                  aria-label="Swap next stop"
+                  aria-label={t('activeTrip.swap.title')}
                   className="w-8 h-8 rounded-full surface-2 border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors"
                 >
                   <Repeat2 className="w-3.5 h-3.5" />
@@ -359,13 +361,13 @@ const ActiveTrip = () => {
       <div className="sticky bottom-0 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-background/90 backdrop-blur-xl border-t border-border/50">
         <div className="w-full max-w-2xl mx-auto flex gap-3">
           <button onClick={handleSkip} className="flex-1 h-14 rounded-2xl border-2 border-border text-foreground font-semibold text-sm hover:bg-secondary transition-colors duration-200 flex items-center justify-center gap-2">
-            <SkipForward className="w-5 h-5" />Skip
+            <SkipForward className="w-5 h-5" />{t('common.skip')}
           </button>
           <motion.button onClick={handleComplete}
             animate={bouncing ? { scale: [1, 1.08, 0.96, 1] } : {}}
             transition={{ duration: 0.4 }}
             className="flex-[2] h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity duration-200 flex items-center justify-center gap-2 uppercase tracking-wider shadow-lg shadow-accent/25">
-            <Check className="w-5 h-5" />{isLast ? 'Finish Trip' : 'Done, Next!'}
+            <Check className="w-5 h-5" />{isLast ? t('activeTrip.finishTrip') : t('activeTrip.doneNext')}
           </motion.button>
         </div>
       </div>

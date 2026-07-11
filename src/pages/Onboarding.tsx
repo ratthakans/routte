@@ -22,32 +22,33 @@ const interestDefs = [
   { id: 'relaxation', icon: Coffee },
 ];
 
-// Lifestyle dimensions — one screen, quick chips
+// Lifestyle dimensions — one screen, quick chips.
+// `label` holds an i18n key resolved in LifestyleRow.
 const paceDefs: { id: Pace; label: string; icon: any }[] = [
-  { id: 'chill', label: 'Chill', icon: Leaf },
-  { id: 'balanced', label: 'Balanced', icon: Sun },
-  { id: 'packed', label: 'Packed', icon: Zap },
+  { id: 'chill', label: 'onboarding.lifestyle.paceOpts.chill', icon: Leaf },
+  { id: 'balanced', label: 'onboarding.lifestyle.paceOpts.balanced', icon: Sun },
+  { id: 'packed', label: 'onboarding.lifestyle.paceOpts.packed', icon: Zap },
 ];
 const todDefs: { id: TimeOfDay; label: string; icon: any }[] = [
-  { id: 'early_bird', label: 'Early bird', icon: Sunrise },
-  { id: 'daytime', label: 'Daytime', icon: CloudSun },
-  { id: 'night_owl', label: 'Night owl', icon: Moon },
+  { id: 'early_bird', label: 'onboarding.lifestyle.todOpts.early_bird', icon: Sunrise },
+  { id: 'daytime', label: 'onboarding.lifestyle.todOpts.daytime', icon: CloudSun },
+  { id: 'night_owl', label: 'onboarding.lifestyle.todOpts.night_owl', icon: Moon },
 ];
 const socialDefs: { id: SocialMode; label: string; icon: any }[] = [
-  { id: 'solo', label: 'Solo', icon: User },
-  { id: 'couple', label: 'Couple', icon: Heart },
-  { id: 'friends', label: 'Friends', icon: Users },
-  { id: 'family', label: 'Family', icon: HomeIcon },
+  { id: 'solo', label: 'onboarding.lifestyle.socialOpts.solo', icon: User },
+  { id: 'couple', label: 'onboarding.lifestyle.socialOpts.couple', icon: Heart },
+  { id: 'friends', label: 'onboarding.lifestyle.socialOpts.friends', icon: Users },
+  { id: 'family', label: 'onboarding.lifestyle.socialOpts.family', icon: HomeIcon },
 ];
 const foodDefs: { id: FoodRole; label: string; icon: any }[] = [
-  { id: 'foodie', label: 'Foodie', icon: ChefHat },
-  { id: 'mix', label: 'Mix', icon: Shuffle },
-  { id: 'fuel', label: 'Just fuel', icon: Coffee },
+  { id: 'foodie', label: 'onboarding.lifestyle.foodOpts.foodie', icon: ChefHat },
+  { id: 'mix', label: 'onboarding.lifestyle.foodOpts.mix', icon: Shuffle },
+  { id: 'fuel', label: 'onboarding.lifestyle.foodOpts.fuel', icon: Coffee },
 ];
 const discoDefs: { id: Discovery; label: string; icon: any }[] = [
-  { id: 'hidden_gems', label: 'Hidden gems', icon: Gem },
-  { id: 'popular', label: 'Popular spots', icon: Star },
-  { id: 'mix', label: 'Mix', icon: Shuffle },
+  { id: 'hidden_gems', label: 'onboarding.lifestyle.discoOpts.hidden_gems', icon: Gem },
+  { id: 'popular', label: 'onboarding.lifestyle.discoOpts.popular', icon: Star },
+  { id: 'mix', label: 'onboarding.lifestyle.discoOpts.mix', icon: Shuffle },
 ];
 
 const Onboarding = () => {
@@ -179,11 +180,11 @@ const Onboarding = () => {
               <h1 className="text-2xl font-display font-bold text-foreground mb-1">{t('onboarding.step3Title')}</h1>
               <p className="text-sm text-muted-foreground mb-6">{t('onboarding.step3Desc')}</p>
 
-              <LifestyleRow label="Pace" defs={paceDefs} value={pace} onChange={(v) => setPaceLocal(pace === v ? null : v)} />
-              <LifestyleRow label="Time of day" defs={todDefs} value={tod} onChange={(v) => setTod(tod === v ? null : v)} />
-              <LifestyleRow label="Travelling as" defs={socialDefs} value={social} onChange={(v) => setSocial(social === v ? null : v)} />
-              <LifestyleRow label="Food" defs={foodDefs} value={food} onChange={(v) => setFood(food === v ? null : v)} />
-              <LifestyleRow label="Discovery" defs={discoDefs} value={disco} onChange={(v) => setDisco(disco === v ? null : v)} />
+              <LifestyleRow label={t('onboarding.lifestyle.pace')} defs={paceDefs} value={pace} onChange={(v) => setPaceLocal(pace === v ? null : v)} />
+              <LifestyleRow label={t('onboarding.lifestyle.timeOfDay')} defs={todDefs} value={tod} onChange={(v) => setTod(tod === v ? null : v)} />
+              <LifestyleRow label={t('onboarding.lifestyle.travellingAs')} defs={socialDefs} value={social} onChange={(v) => setSocial(social === v ? null : v)} />
+              <LifestyleRow label={t('onboarding.lifestyle.food')} defs={foodDefs} value={food} onChange={(v) => setFood(food === v ? null : v)} />
+              <LifestyleRow label={t('onboarding.lifestyle.discovery')} defs={discoDefs} value={disco} onChange={(v) => setDisco(disco === v ? null : v)} />
             </>
           )}
 
@@ -222,6 +223,7 @@ function LifestyleRow<T extends string>({
   value: T | null;
   onChange: (v: T) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mb-4">
       <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">{label}</p>
@@ -238,7 +240,7 @@ function LifestyleRow<T extends string>({
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
-              {d.label}
+              {t(d.label)}
             </button>
           );
         })}

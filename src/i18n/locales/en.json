@@ -76,7 +76,40 @@
     },
     "step3Title": "Your lifestyle",
     "step3Desc": "Help ORIONS VÆST shape trips around how you actually travel. All optional.",
-    "skipExplore": "Skip — explore {{city}}"
+    "skipExplore": "Skip — explore {{city}}",
+    "lifestyle": {
+      "pace": "Pace",
+      "timeOfDay": "Time of day",
+      "travellingAs": "Travelling as",
+      "food": "Food",
+      "discovery": "Discovery",
+      "paceOpts": {
+        "chill": "Chill",
+        "balanced": "Balanced",
+        "packed": "Packed"
+      },
+      "todOpts": {
+        "early_bird": "Early bird",
+        "daytime": "Daytime",
+        "night_owl": "Night owl"
+      },
+      "socialOpts": {
+        "solo": "Solo",
+        "couple": "Couple",
+        "friends": "Friends",
+        "family": "Family"
+      },
+      "foodOpts": {
+        "foodie": "Foodie",
+        "mix": "Mix",
+        "fuel": "Just fuel"
+      },
+      "discoOpts": {
+        "hidden_gems": "Hidden gems",
+        "popular": "Popular spots",
+        "mix": "Mix"
+      }
+    }
   },
   "home": {
     "spatialAi": "ORIONS VÆST",
@@ -185,7 +218,29 @@
     },
     "voiceCues": "Voice cues",
     "voiceCuesTitle": "Spoken arrival cues",
-    "voiceCuesHint": "Hear stop names as you arrive"
+    "voiceCuesHint": "Hear stop names as you arrive",
+    "streak": "Streak",
+    "openPassport": "Open passport",
+    "passportSub": "Your badges & perks — show it to redeem.",
+    "communitiesSub": "Earn badges & member perks",
+    "meetupsSub": "Events near you",
+    "payment": "Payment",
+    "scanToPayCard": "Scan-to-pay card",
+    "cardOnFile": "Card ····{{last4}}",
+    "cardHelpSaved": "Show your passport QR at partner venues to pay — charged to this card.",
+    "cardHelpEmpty": "Save a card once, then pay at partner venues by showing your passport QR.",
+    "cardSaved": "Card saved — you can now scan-to-pay at partner venues 💳",
+    "couldNotOpenCard": "Could not open card setup.",
+    "change": "Change",
+    "addCard": "Add card",
+    "dataPrivacy": "Data & privacy",
+    "shareInsights": "Share anonymized trip insights",
+    "shareInsightsHint": "Helps Routte build city trends. Aggregate only — never your identity.",
+    "howWeUseData": "How we use data",
+    "deleteConfirm": "Delete your account and all your data permanently? This cannot be undone.",
+    "deleteFailed": "Could not delete account. Please try again or contact support.",
+    "deleting": "Deleting…",
+    "deleteAccount": "Delete account"
   },
   "concierge": {
     "title": "ORIONS VÆST",
@@ -224,7 +279,25 @@
     "upgradeBody": "Unlimited AI routes, every partner perk, and member events.",
     "upgradeCta": "See plans",
     "addName": "Add your name",
-    "savedEmpty": "Redeem your first perk to start saving"
+    "savedEmpty": "Redeem your first perk to start saving",
+    "label": "Passport",
+    "cardEyebrow": "Routte Passport",
+    "sharePassport": "Share passport",
+    "changePhoto": "Change photo",
+    "saveNameAria": "Save name",
+    "share": "Share",
+    "showLess": "Show less",
+    "showAllPerks": "Show all {{count}} perks",
+    "perkFallback": "Perk",
+    "welcomeAboard": "Welcome aboard — your upgrade is live! 🎉",
+    "youSaved": "You just saved ฿{{amount}} 🎉",
+    "perkApplied": "{{perk}} applied 🎉",
+    "photoUpdated": "Photo updated",
+    "couldNotRender": "Could not render card",
+    "savedToDevice": "Saved to device",
+    "shareTitle": "My Routte Passport",
+    "shareText": "Level {{level}} on Routte — travel with a story. https://routte.to",
+    "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited routes, city guides, and every partner perk. A limited Founding cohort keeps VIP perks for life."
   },
   "journey": {
     "title": "Journey",
@@ -297,7 +370,35 @@
       "empty": "No alternatives nearby.",
       "noWishlist": "Your wishlist is empty.",
       "skip": "Skip this stop"
-    }
+    },
+    "endTrip": "End Trip",
+    "tapToConfirm": "Tap to confirm",
+    "gpsLive": "Live",
+    "gpsLiveAccuracy": "Live ±{{m}}m",
+    "gpsReconnecting": "Reconnecting…",
+    "gpsPaused": "Paused",
+    "gpsOff": "GPS off",
+    "gpsLocating": "Locating…",
+    "reconnectingToast": "Reconnecting GPS…",
+    "reconnectedToast": "GPS reconnected",
+    "locationOff": "Location is off — enable it in Settings to see live distances. The trip still works without it.",
+    "chapter": "Ch.{{n}} · {{title}}",
+    "stopOf": "Stop {{n}} of {{total}}",
+    "signature": "Signature",
+    "theMoment": "The Moment",
+    "arrived": "You've arrived",
+    "liveDistance": "Live distance",
+    "etaLine": "~{{min}} min by {{transport}}",
+    "checkIn": "Check in",
+    "openInMaps": "Open in Maps",
+    "next": "Next",
+    "finishTrip": "Finish Trip",
+    "doneNext": "Done, Next!",
+    "arrivingAt": "Arriving at {{name}}",
+    "nextStopChanged": "Next stop changed to {{name}}",
+    "skippedNextStop": "Skipped next stop",
+    "skippedName": "Skipped {{name}}",
+    "stopFallback": "stop"
   },
   "pay": {
     "eyebrow": "Approve payment",

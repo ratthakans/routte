@@ -55,7 +55,7 @@ const Passport = () => {
   useEffect(() => {
     if (searchParams.get('upgraded') !== '1') return;
     haptic('success');
-    toast.success('Welcome aboard — your upgrade is live! 🎉');
+    toast.success(t('passport.welcomeAboard'));
     const colors = ['#f97316', '#fdba74', '#ffffff'];
     setTimeout(() => confetti({ particleCount: 90, spread: 70, origin: { y: 0.35 }, colors }), 250);
     track('upgrade_confirmed');
@@ -81,7 +81,7 @@ const Passport = () => {
       const savedAmt = estimateSaved(row.value_desc, Number(row.amount) || 0);
       haptic('success');
       confetti({ particleCount: 80, spread: 65, origin: { y: 0.4 }, colors: ['#f97316', '#fdba74', '#ffffff'] });
-      toast.success(savedAmt > 0 ? `You just saved ฿${savedAmt.toLocaleString()} 🎉` : `${row.value_desc || 'Perk'} applied 🎉`);
+      toast.success(savedAmt > 0 ? t('passport.youSaved', { amount: savedAmt.toLocaleString() }) : t('passport.perkApplied', { perk: row.value_desc || t('passport.perkFallback') }));
       const nextTotal = savedRef.current + savedAmt;
       savedRef.current = nextTotal;
       if (savedAmt > 0) setSaved(nextTotal);
@@ -193,8 +193,8 @@ const Passport = () => {
     const file = e.target.files?.[0];
     if (!file || !uid) return;
     setUploadingAvatar(true);
-    try { setAvatar(await uploadAvatar(uid, file)); haptic('light'); toast.success('Photo updated'); }
-    catch { toast.error('Upload failed'); }
+    try { setAvatar(await uploadAvatar(uid, file)); haptic('light'); toast.success(t('passport.photoUpdated')); }
+    catch { toast.error(t('merchant.community.uploadFailed')); }
     finally { setUploadingAvatar(false); }
   };
 
@@ -214,15 +214,15 @@ const Passport = () => {
     haptic('medium');
     track('passport_shared', { tier, level: progress?.level });
     const blob = await renderCard();
-    if (!blob) { toast.error('Could not render card'); return; }
+    if (!blob) { toast.error(t('passport.couldNotRender')); return; }
     const file = new File([blob], `routte-passport.png`, { type: 'image/png' });
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.canShare?.({ files: [file] })) {
       try {
         await navigator.share({
           files: [file],
-          title: 'My Routte Passport',
-          text: `Level ${progress?.level ?? 1} on Routte — travel with a story. https://routte.to`,
+          title: t('passport.shareTitle'),
+          text: t('passport.shareText', { level: progress?.level ?? 1 }),
         });
         return;
       } catch {/* user cancelled */}
@@ -232,14 +232,14 @@ const Passport = () => {
 
   const downloadCard = async (precomputed?: Blob) => {
     const blob = precomputed || (await renderCard());
-    if (!blob) { toast.error('Could not render card'); return; }
+    if (!blob) { toast.error(t('passport.couldNotRender')); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = 'routte-passport.png';
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Saved to device');
+    toast.success(t('passport.savedToDevice'));
   };
 
   return (
@@ -250,7 +250,7 @@ const Passport = () => {
           <button
             onClick={() => navigate(-1)}
             className="w-9 h-9 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Back"
+            aria-label={t('common.back')}
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -258,13 +258,13 @@ const Passport = () => {
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">Passport</span>
+              <span className="text-accent font-medium">{t('passport.label')}</span>
             </p>
           </div>
           <button
             onClick={() => { haptic('light'); setShareOpen(true); }}
             className="w-9 h-9 flex items-center justify-center rounded-full border border-border surface-2 text-foreground hover:border-accent/40 transition-colors"
-            aria-label="Share passport"
+            aria-label={t('passport.sharePassport')}
           >
             <Share2 className="w-4 h-4" />
           </button>
@@ -279,7 +279,7 @@ const Passport = () => {
             <div className="absolute inset-0 bg-gradient-to-br from-accent/25 via-background to-background" />
             <div className="absolute inset-0 noise opacity-60" />
             <div className="relative p-6">
-              <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">Routte Passport</p>
+              <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">{t('passport.cardEyebrow')}</p>
 
               {/* Identity-first: the member IS the headline. Tier lives in ONE
                   chip (with its countdown) instead of a giant tier headline +
@@ -288,7 +288,7 @@ const Passport = () => {
                 <input ref={avatarInput} type="file" accept="image/*" onChange={pickAvatar} className="hidden" />
                 <button onClick={() => avatarInput.current?.click()} disabled={uploadingAvatar}
                   className="relative w-16 h-16 rounded-full shrink-0 overflow-hidden border-2 border-accent/50 bg-secondary flex items-center justify-center group"
-                  aria-label="Change photo">
+                  aria-label={t('passport.changePhoto')}>
                   {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" />
                     : <span className="font-display font-bold text-lg text-muted-foreground">{(hasCustomName ? name : 'Routte').slice(0, 2).toUpperCase()}</span>}
                   <span className="absolute inset-0 bg-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -305,7 +305,7 @@ const Passport = () => {
                         placeholder={t('passport.addName')}
                         className="flex-1 min-w-0 bg-transparent border-b border-accent/50 text-2xl font-display font-bold text-foreground focus:outline-none placeholder:text-muted-foreground/50"
                       />
-                      <button onClick={saveName} aria-label="Save name" className="w-8 h-8 rounded-full bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Check className="w-4 h-4" /></button>
+                      <button onClick={saveName} aria-label={t('passport.saveNameAria')} className="w-8 h-8 rounded-full bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Check className="w-4 h-4" /></button>
                     </div>
                   ) : (
                     <button onClick={startEditName} className="flex items-center gap-2 max-w-full group">
@@ -394,13 +394,13 @@ const Passport = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-display font-semibold text-foreground truncate">{p.poiName}</p>
-                        <p className="text-[11px] text-muted-foreground truncate">{p.title || 'Member perk'}{p.city ? ` · ${p.city}` : ''}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{p.title || t('merchant.common.memberPerk')}{p.city ? ` · ${p.city}` : ''}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <span className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold whitespace-nowrap">{p.valueDesc}</span>
                         {maps && (
                           <span className="inline-flex items-center gap-0.5 text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">
-                            <MapPin className="w-2.5 h-2.5" /> Map
+                            <MapPin className="w-2.5 h-2.5" /> {t('passport.map')}
                           </span>
                         )}
                       </div>
@@ -432,7 +432,7 @@ const Passport = () => {
                   onClick={() => { haptic('light'); setShowAllPerks((v) => !v); }}
                   className="mt-2 w-full h-9 rounded-xl border border-border surface-2 text-[11px] font-bold text-muted-foreground hover:text-foreground hover:border-accent/40 transition-colors"
                 >
-                  {showAllPerks ? 'Show less' : `Show all ${perks.length} perks`}
+                  {showAllPerks ? t('passport.showLess') : t('passport.showAllPerks', { count: perks.length })}
                 </button>
               )}
               <p className="mt-2 text-[11px] text-muted-foreground/70">{t('passport.perksHint')}</p>
@@ -493,14 +493,13 @@ const Passport = () => {
               </div>
               <h3 className="text-base font-display font-bold text-foreground mt-2">{t('passport.upgradeTitle')}</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                {TIER_META.nomad.name} Passport ({TIER_META.nomad.price}) — unlimited routes, city guides, and every partner perk.
-                A limited Founding cohort keeps VIP perks for life.
+                {t('passport.upgradeTeaserBody', { name: TIER_META.nomad.name, price: TIER_META.nomad.price })}
               </p>
               <button
                 onClick={() => { haptic('light'); navigate('/upgrade'); }}
                 className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform"
               >
-                See plans
+                {t('passport.upgradeCta')}
               </button>
             </section>
           )}
@@ -520,7 +519,7 @@ const Passport = () => {
           className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-sm flex flex-col items-center justify-center p-5"
           onClick={() => setShareOpen(false)}
         >
-          <button aria-label="Close share" className="absolute top-5 right-5 w-10 h-10 rounded-full bg-background/80 flex items-center justify-center text-foreground" onClick={() => setShareOpen(false)}>
+          <button aria-label={t('common.close')} className="absolute top-5 right-5 w-10 h-10 rounded-full bg-background/80 flex items-center justify-center text-foreground" onClick={() => setShareOpen(false)}>
             <X className="w-4 h-4" />
           </button>
           <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
@@ -528,10 +527,10 @@ const Passport = () => {
           </motion.div>
           <div className="mt-5 flex gap-2 w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
             <button onClick={sharePassport} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent">
-              <Share2 className="w-4 h-4" /> Share
+              <Share2 className="w-4 h-4" /> {t('passport.share')}
             </button>
             <button onClick={() => downloadCard()} className="flex-1 h-12 rounded-2xl bg-background text-foreground font-bold text-sm flex items-center justify-center gap-2 border border-border">
-              <Download className="w-4 h-4" /> Save
+              <Download className="w-4 h-4" /> {t('common.save')}
             </button>
           </div>
         </motion.div>

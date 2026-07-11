@@ -57,10 +57,10 @@ const Profile = () => {
   useEffect(() => {
     const usp = new URLSearchParams(window.location.search);
     if (usp.get('card') !== 'ok') return;
-    toast.success('Card saved — you can now scan-to-pay at partner venues 💳');
+    toast.success(t('profile.cardSaved'));
     window.history.replaceState({}, '', window.location.pathname);
-    const t = setTimeout(refetchCard, 2500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(refetchCard, 2500);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -123,7 +123,7 @@ const Profile = () => {
 
   const [deleting, setDeleting] = useState(false);
   const handleDeleteAccount = async () => {
-    if (!window.confirm('Delete your account and all your data permanently? This cannot be undone.')) return;
+    if (!window.confirm(t('profile.deleteConfirm'))) return;
     setDeleting(true);
     try {
       const { error } = await (supabase.rpc as any)('delete_account');
@@ -133,7 +133,7 @@ const Profile = () => {
       navigate('/');
     } catch (e) {
       setDeleting(false);
-      toast.error('Could not delete account. Please try again or contact support.');
+      toast.error(t('profile.deleteFailed'));
     }
   };
 
@@ -177,7 +177,7 @@ const Profile = () => {
           <button
             onClick={() => navigate('/passport')}
             className="w-14 h-14 rounded-full shrink-0 overflow-hidden border-2 border-accent/40 bg-secondary flex items-center justify-center"
-            aria-label="Open passport"
+            aria-label={t('profile.openPassport')}
           >
             {avatarUrl
               ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
@@ -200,7 +200,7 @@ const Profile = () => {
 
         <div className="grid grid-cols-3 gap-2 mt-4">
           {([
-            [Flame, `${streak}`, 'Streak'],
+            [Flame, `${streak}`, t('profile.streak')],
             [Trophy, `${completedTrips}`, t('common.trips')],
             [Heart, `${wishlist.length}`, t('common.saved')],
           ] as const).map(([Icon, value, label], i) => (
@@ -231,8 +231,8 @@ const Profile = () => {
             <QrCode className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-display font-bold text-foreground">Routte Passport</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Your badges & perks — show it to redeem.</p>
+            <p className="text-sm font-display font-bold text-foreground">{t('passport.cardEyebrow')}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.passportSub')}</p>
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
         </button>
@@ -241,13 +241,13 @@ const Profile = () => {
         <section className="grid grid-cols-2 gap-2">
           <button onClick={() => navigate('/communities')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
             <Users className="w-5 h-5 text-accent" />
-            <p className="text-sm font-display font-bold text-foreground mt-2">Communities</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Earn badges & member perks</p>
+            <p className="text-sm font-display font-bold text-foreground mt-2">{t('communities.title')}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.communitiesSub')}</p>
           </button>
           <button onClick={() => navigate('/events')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
             <CalendarDays className="w-5 h-5 text-accent" />
-            <p className="text-sm font-display font-bold text-foreground mt-2">Meetups</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Events near you</p>
+            <p className="text-sm font-display font-bold text-foreground mt-2">{t('events.title')}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.meetupsSub')}</p>
           </button>
         </section>
 
@@ -442,17 +442,17 @@ const Profile = () => {
 
         {/* Payment — card on file for scan-to-pay at partner venues */}
         <section className="space-y-2">
-          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">Payment</h2>
+          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.payment')}</h2>
           <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center gap-3">
             <QrCode className="w-4 h-4 text-accent shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-foreground">
-                {cardLast4 ? `Card ····${cardLast4}` : 'Scan-to-pay card'}
+                {cardLast4 ? t('profile.cardOnFile', { last4: cardLast4 }) : t('profile.scanToPayCard')}
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {cardLast4
-                  ? 'Show your passport QR at partner venues to pay — charged to this card.'
-                  : 'Save a card once, then pay at partner venues by showing your passport QR.'}
+                  ? t('profile.cardHelpSaved')
+                  : t('profile.cardHelpEmpty')}
               </p>
             </div>
             <button
@@ -461,7 +461,7 @@ const Profile = () => {
                 const { createCardSetupSession, isNative } = await import('@/lib/billing');
                 const res = await createCardSetupSession();
                 setCardBusy(false);
-                if (!res.url) { toast.error(res.error || 'Could not open card setup.'); return; }
+                if (!res.url) { toast.error(res.error || t('profile.couldNotOpenCard')); return; }
                 if (isNative()) {
                   // Native: open Stripe in the in-app browser (not window.location,
                   // which would navigate the whole app webview out to the website).
@@ -472,7 +472,7 @@ const Profile = () => {
                     sub.remove();
                     setTimeout(async () => {
                       await refetchCard();
-                      toast.success('Card saved — you can now scan-to-pay at partner venues 💳');
+                      toast.success(t('profile.cardSaved'));
                     }, 1500);
                   });
                   await Browser.open({ url: res.url, presentationStyle: 'popover' });
@@ -483,19 +483,19 @@ const Profile = () => {
               disabled={cardBusy}
               className="px-3 h-9 rounded-xl border border-accent/40 text-accent text-[12px] font-bold shrink-0"
             >
-              {cardBusy ? '…' : cardLast4 ? 'Change' : 'Add card'}
+              {cardBusy ? '…' : cardLast4 ? t('profile.change') : t('profile.addCard')}
             </button>
           </div>
         </section>
 
         {/* Account */}
         <section className="space-y-2">
-          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">Data &amp; privacy</h2>
+          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.dataPrivacy')}</h2>
           <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center gap-3">
             <Shield className="w-4 h-4 text-accent shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground">Share anonymized trip insights</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Helps Routte build city trends. Aggregate only — never your identity.</p>
+              <p className="text-sm font-medium text-foreground">{t('profile.shareInsights')}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.shareInsightsHint')}</p>
             </div>
             <button
               onClick={toggleDataConsent}
@@ -506,12 +506,12 @@ const Profile = () => {
             </button>
           </div>
           <button onClick={() => navigate('/data-terms')} className="w-full flex items-center justify-between p-3 rounded-xl border border-border surface-2 text-left hover:border-accent/40 transition-colors">
-            <span className="text-[13px] text-foreground">How we use data</span>
+            <span className="text-[13px] text-foreground">{t('profile.howWeUseData')}</span>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
           <button onClick={() => setSupportOpen(true)} className="w-full flex items-center gap-2 p-3 rounded-xl border border-border surface-2 text-left hover:border-accent/40 transition-colors">
             <Headset className="w-4 h-4 text-accent shrink-0" />
-            <span className="text-[13px] text-foreground flex-1">Contact support</span>
+            <span className="text-[13px] text-foreground flex-1">{t('merchant.more.contactSupport')}</span>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
         </section>
@@ -524,12 +524,12 @@ const Profile = () => {
             <LogOut className="w-4 h-4" /> {t('profile.signOut')}
           </button>
           <div className="flex items-center justify-center gap-4 pt-1">
-            <button onClick={() => navigate('/privacy')} className="text-[12px] text-muted-foreground hover:text-foreground">Privacy Policy</button>
+            <button onClick={() => navigate('/privacy')} className="text-[12px] text-muted-foreground hover:text-foreground">{t('auth.privacy')}</button>
             <span className="text-border">·</span>
-            <button onClick={() => navigate('/terms')} className="text-[12px] text-muted-foreground hover:text-foreground">Terms</button>
+            <button onClick={() => navigate('/terms')} className="text-[12px] text-muted-foreground hover:text-foreground">{t('auth.termsLink')}</button>
           </div>
           <button onClick={handleDeleteAccount} disabled={deleting} className="w-full p-2.5 text-[12px] text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50">
-            {deleting ? 'Deleting…' : 'Delete account'}
+            {deleting ? t('profile.deleting') : t('profile.deleteAccount')}
           </button>
         </section>
 

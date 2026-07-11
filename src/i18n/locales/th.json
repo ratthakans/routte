@@ -76,7 +76,40 @@
     },
     "step3Title": "ไลฟ์สไตล์ของคุณ",
     "step3Desc": "ช่วยให้ ORIONS VÆST จัดทริปให้เข้ากับสไตล์การเที่ยวจริงของคุณ (ไม่บังคับ)",
-    "skipExplore": "ข้าม — สำรวจ {{city}}"
+    "skipExplore": "ข้าม — สำรวจ {{city}}",
+    "lifestyle": {
+      "pace": "จังหวะ",
+      "timeOfDay": "ช่วงเวลา",
+      "travellingAs": "เที่ยวแบบ",
+      "food": "อาหาร",
+      "discovery": "การค้นพบ",
+      "paceOpts": {
+        "chill": "ชิล",
+        "balanced": "สมดุล",
+        "packed": "อัดแน่น"
+      },
+      "todOpts": {
+        "early_bird": "ตื่นเช้า",
+        "daytime": "กลางวัน",
+        "night_owl": "สายดึก"
+      },
+      "socialOpts": {
+        "solo": "คนเดียว",
+        "couple": "คู่รัก",
+        "friends": "เพื่อน",
+        "family": "ครอบครัว"
+      },
+      "foodOpts": {
+        "foodie": "สายกิน",
+        "mix": "ผสม",
+        "fuel": "แค่รองท้อง"
+      },
+      "discoOpts": {
+        "hidden_gems": "ที่ลับ",
+        "popular": "ที่ฮิต",
+        "mix": "ผสม"
+      }
+    }
   },
   "home": {
     "spatialAi": "ORIONS VÆST",
@@ -185,7 +218,29 @@
     },
     "voiceCues": "เสียงบอกทาง",
     "voiceCuesTitle": "เสียงแจ้งเมื่อถึงจุด",
-    "voiceCuesHint": "ได้ยินชื่อสถานที่เมื่อคุณไปถึง"
+    "voiceCuesHint": "ได้ยินชื่อสถานที่เมื่อคุณไปถึง",
+    "streak": "ต่อเนื่อง",
+    "openPassport": "เปิดพาสปอร์ต",
+    "passportSub": "ตราและสิทธิพิเศษของคุณ — โชว์เพื่อใช้สิทธิ์",
+    "communitiesSub": "สะสมตราและสิทธิพิเศษสมาชิก",
+    "meetupsSub": "อีเวนต์ใกล้คุณ",
+    "payment": "การชำระเงิน",
+    "scanToPayCard": "บัตรสำหรับสแกนจ่าย",
+    "cardOnFile": "บัตร ····{{last4}}",
+    "cardHelpSaved": "โชว์ QR พาสปอร์ตที่ร้านพาร์ทเนอร์เพื่อจ่าย — เรียกเก็บจากบัตรนี้",
+    "cardHelpEmpty": "บันทึกบัตรครั้งเดียว แล้วจ่ายที่ร้านพาร์ทเนอร์ด้วยการโชว์ QR พาสปอร์ต",
+    "cardSaved": "บันทึกบัตรแล้ว — ใช้สแกนจ่ายที่ร้านพาร์ทเนอร์ได้แล้ว 💳",
+    "couldNotOpenCard": "เปิดการตั้งค่าบัตรไม่สำเร็จ",
+    "change": "เปลี่ยน",
+    "addCard": "เพิ่มบัตร",
+    "dataPrivacy": "ข้อมูล & ความเป็นส่วนตัว",
+    "shareInsights": "แชร์ข้อมูลเชิงลึกของทริปแบบไม่ระบุตัวตน",
+    "shareInsightsHint": "ช่วย Routte สร้างเทรนด์เมือง เฉพาะข้อมูลรวม — ไม่เปิดเผยตัวตนของคุณ",
+    "howWeUseData": "เราใช้ข้อมูลอย่างไร",
+    "deleteConfirm": "ลบบัญชีและข้อมูลทั้งหมดของคุณอย่างถาวร? ไม่สามารถกู้คืนได้",
+    "deleteFailed": "ลบบัญชีไม่สำเร็จ กรุณาลองใหม่หรือติดต่อฝ่ายสนับสนุน",
+    "deleting": "กำลังลบ…",
+    "deleteAccount": "ลบบัญชี"
   },
   "concierge": {
     "title": "ORIONS VÆST",
@@ -224,7 +279,25 @@
     "upgradeBody": "AI route ไม่จำกัด สิทธิพิเศษทุกร้าน และอีเวนต์สมาชิก",
     "upgradeCta": "ดูแพ็กเกจ",
     "addName": "ใส่ชื่อของคุณ",
-    "savedEmpty": "ใช้สิทธิ์แรกเพื่อเริ่มประหยัด"
+    "savedEmpty": "ใช้สิทธิ์แรกเพื่อเริ่มประหยัด",
+    "label": "พาสปอร์ต",
+    "cardEyebrow": "พาสปอร์ต Routte",
+    "sharePassport": "แชร์พาสปอร์ต",
+    "changePhoto": "เปลี่ยนรูป",
+    "saveNameAria": "บันทึกชื่อ",
+    "share": "แชร์",
+    "showLess": "แสดงน้อยลง",
+    "showAllPerks": "ดูสิทธิพิเศษทั้งหมด {{count}} รายการ",
+    "perkFallback": "สิทธิพิเศษ",
+    "welcomeAboard": "ยินดีต้อนรับ — อัปเกรดของคุณพร้อมใช้แล้ว! 🎉",
+    "youSaved": "คุณเพิ่งประหยัดไป ฿{{amount}} 🎉",
+    "perkApplied": "ใช้สิทธิ์ {{perk}} แล้ว 🎉",
+    "photoUpdated": "อัปเดตรูปแล้ว",
+    "couldNotRender": "สร้างการ์ดไม่สำเร็จ",
+    "savedToDevice": "บันทึกลงเครื่องแล้ว",
+    "shareTitle": "พาสปอร์ต Routte ของฉัน",
+    "shareText": "เลเวล {{level}} บน Routte — เที่ยวแบบมีเรื่องราว https://routte.to",
+    "upgradeTeaserBody": "พาสปอร์ต {{name}} ({{price}}) — เส้นทางไม่จำกัด ไกด์เมือง และสิทธิพิเศษทุกร้านพาร์ทเนอร์ สมาชิกผู้ก่อตั้งรุ่นจำกัดจะได้สิทธิพิเศษ VIP ตลอดชีพ"
   },
   "journey": {
     "title": "เส้นทางของคุณ",
@@ -297,7 +370,35 @@
       "empty": "ไม่มีตัวเลือกใกล้เคียง",
       "noWishlist": "รายการโปรดของคุณว่างอยู่",
       "skip": "ข้ามจุดนี้"
-    }
+    },
+    "endTrip": "จบทริป",
+    "tapToConfirm": "แตะเพื่อยืนยัน",
+    "gpsLive": "สด",
+    "gpsLiveAccuracy": "สด ±{{m}}ม.",
+    "gpsReconnecting": "กำลังเชื่อมต่อใหม่…",
+    "gpsPaused": "หยุดชั่วคราว",
+    "gpsOff": "GPS ปิดอยู่",
+    "gpsLocating": "กำลังหาตำแหน่ง…",
+    "reconnectingToast": "กำลังเชื่อมต่อ GPS ใหม่…",
+    "reconnectedToast": "เชื่อมต่อ GPS อีกครั้งแล้ว",
+    "locationOff": "ตำแหน่งปิดอยู่ — เปิดในการตั้งค่าเพื่อดูระยะทางแบบเรียลไทม์ ทริปยังใช้งานได้แม้ไม่มีตำแหน่ง",
+    "chapter": "บทที่ {{n}} · {{title}}",
+    "stopOf": "จุดที่ {{n}} จาก {{total}}",
+    "signature": "จุดเด่น",
+    "theMoment": "ช่วงเวลาสำคัญ",
+    "arrived": "คุณมาถึงแล้ว",
+    "liveDistance": "ระยะทางสด",
+    "etaLine": "~{{min}} นาที โดย{{transport}}",
+    "checkIn": "เช็คอิน",
+    "openInMaps": "เปิดในแผนที่",
+    "next": "ถัดไป",
+    "finishTrip": "จบทริป",
+    "doneNext": "เสร็จ ไปต่อ!",
+    "arrivingAt": "กำลังถึง {{name}}",
+    "nextStopChanged": "เปลี่ยนจุดถัดไปเป็น {{name}}",
+    "skippedNextStop": "ข้ามจุดถัดไปแล้ว",
+    "skippedName": "ข้าม {{name}} แล้ว",
+    "stopFallback": "จุด"
   },
   "pay": {
     "eyebrow": "อนุมัติการชำระเงิน",
