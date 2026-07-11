@@ -232,7 +232,7 @@ const Auth = () => {
       >
         <div className="text-center space-y-3">
           <h1 className="text-[40px] leading-[1.05] font-display font-bold tracking-tight text-foreground">
-            {t('auth.headline1')}<br />{t('auth.headline2')}
+            {t('auth.headline1')}<br /><span className="font-serif-editorial italic font-normal">{t('auth.headline2')}</span>
           </h1>
           <p className="text-muted-foreground text-base leading-relaxed max-w-[280px] mx-auto">
             {t('auth.tagline')}

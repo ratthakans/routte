@@ -161,7 +161,7 @@ const Landing = () => {
               <Sparkles className="w-3 h-3" /> AI travel, told as a story
             </div>
             <h1 className="mt-5 text-4xl md:text-6xl font-display font-bold leading-[1.05] tracking-tight text-balance">
-              Every day is<br />a story.
+              Every day is<br /><span className="font-serif-editorial italic font-normal">a story.</span>
             </h1>
             <p className="mt-4 text-base md:text-lg text-muted-foreground max-w-lg">
               Routte turns your mood and your hours into a route worth living — with real perks, and a passport that remembers every city you've been.
