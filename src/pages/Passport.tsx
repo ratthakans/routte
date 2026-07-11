@@ -13,7 +13,6 @@ import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
 import RedemptionWinSheet, { type RedemptionWin } from '@/components/RedemptionWinSheet';
 import PayApprovalSheet, { type PendingCharge } from '@/components/PayApprovalSheet';
-import Shield from '@/components/Shield';
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
@@ -441,13 +440,24 @@ const Passport = () => {
                   return (
                     <div key={src}>
                       <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-faint mb-1.5" style={{ color: 'hsl(var(--muted-foreground))', opacity: 0.7 }}>{label}</p>
-                      <div className="flex flex-wrap gap-3">
-                        {group.map((b) => (
-                          <div key={b.id} className="flex flex-col items-center gap-1 w-11">
-                            <Shield design={b.design as Record<string, unknown> | null} fallbackEmoji={b.icon} name={b.name} />
-                            <span className="text-[9px] font-medium text-muted-foreground text-center leading-tight line-clamp-2">{b.name}</span>
-                          </div>
-                        ))}
+                      <div className="flex flex-wrap gap-2">
+                        {group.map((b) => {
+                          const design = (b.design || {}) as Record<string, string>;
+                          const color = design.color || '#f97316';
+                          return (
+                            <span key={b.id} className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full surface-2 border border-border">
+                              {/* small emblem disc + Meta-style verified tick */}
+                              <span className="relative w-6 h-6 rounded-full flex items-center justify-center text-[13px] leading-none shrink-0"
+                                style={{ backgroundColor: `${color}22`, boxShadow: `inset 0 0 0 1px ${color}55` }}>
+                                {design.emblem || b.icon}
+                                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
+                                  <Check className="w-2 h-2 text-accent-foreground" strokeWidth={3.5} />
+                                </span>
+                              </span>
+                              <span className="text-[11px] font-semibold text-foreground truncate max-w-[120px]">{b.name}</span>
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   );
