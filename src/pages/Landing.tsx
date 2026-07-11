@@ -54,8 +54,8 @@ const FEATURES = [
   { icon: Ticket, title: 'Passport perks', body: 'Show your passport QR at partner venues to save real baht. Your passport keeps a running total of everything you\'ve saved.' },
   { icon: Sparkles, title: 'Multi-day trips', body: 'Plan 2–3 days in one go. Each day continues the story — no repeated places, and day two remembers what you saw on day one.' },
   { icon: Ticket, title: 'Scan-to-pay', body: 'Save a card once, then pay the bill at partner venues with the same passport QR. Charged in one tap, receipt on your phone.' },
-  { icon: Users, title: 'Communities & meetups', body: 'Earn shield crests, join member events, and meet people who travel like you.' },
-  { icon: Sparkles, title: 'AI concierge', body: 'A local fixer in your pocket — visa runs, work cafés, where tonight is actually good. Answers from live city data.' },
+  { icon: Users, title: 'Communities & meetups', body: 'Earn badges, join member events, and meet people who travel like you.' },
+  { icon: Sparkles, title: 'AI concierge', body: 'ORIONS VÆST — a local fixer in your pocket. Visa runs, work cafés, where tonight is actually good. Answers from live city data.' },
 ];
 
 const CHAPTERS = [
@@ -80,7 +80,7 @@ const PRICING = [
   { name: 'Visitor', price: 'Free', cadence: '', pitch: 'Start the story', points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Communities & meetups'] },
   { name: 'Trip Pass', price: '฿199', cadence: 'once · 14 days', pitch: 'Here for a week or two', points: ['Unlimited routes for 14 days', 'Every partner perk', 'No subscription'] },
   { name: 'Routter', price: '฿249', cadence: '/month', pitch: 'Living the season here', points: ['Unlimited AI story routes', 'Every partner perk (scan to save)', 'City guides + AI concierge'] },
-  { name: 'Vanguard', price: '฿690', cadence: '/month', pitch: 'The city is your office', points: ['Everything in Routter', 'VIP perks & member events', 'Priority new features'] },
+  { name: 'Vanguard', price: '฿690', cadence: '/month', pitch: 'The city is your office', points: ['Everything in Routter', 'Bigger, exclusive partner perks', 'Priority concierge + booking help'] },
 ];
 
 /** The passport artifact — the same object the app renders, used as the hero visual. */
