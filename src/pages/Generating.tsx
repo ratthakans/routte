@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { AlertCircle, RotateCw, Sparkles, Crown } from 'lucide-react';
+import { AlertCircle, RotateCw, Sparkles, Crown, Check } from 'lucide-react';
 import topoPattern from '@/assets/topo-pattern.webp';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { invokeFn } from '@/lib/invokeFn';
@@ -15,6 +15,19 @@ const phases = [
   'ORIONS VÆST is shaping your ROUTTE…',
   'Optimizing distance & timing…',
 ];
+
+// The shape of a day — generic time-of-day chapters that compose progressively
+// while the real route generates. Honest (the day genuinely arcs like this),
+// on-theme, and turns the wait into "your story being written."
+const CHAPTERS = [
+  'The opening',
+  'A slow moment',
+  'Midday wander',
+  'An afternoon find',
+  'The golden hour',
+  'The quiet close',
+];
+const HERO_CHAPTER = 4;
 
 const Generating = () => {
   const navigate = useNavigate();
@@ -226,32 +239,68 @@ const Generating = () => {
     );
   }
 
+  // How many chapters have "composed" so far, paced by the calibrated progress.
+  const chaptersDone = Math.max(0, Math.min(CHAPTERS.length, Math.floor(((progress - 5) / 90) * CHAPTERS.length)));
+
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-background safe-area-top px-6">
-      <div className="flex flex-col items-center gap-8">
-        <motion.div className="relative w-64 h-64 rounded-2xl overflow-hidden" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.5 }}>
+      <div className="flex flex-col items-center gap-6 w-full max-w-xs">
+        {/* ORIONS seal — a composing mark, no longer the whole screen */}
+        <motion.div className="relative w-20 h-20 rounded-2xl overflow-hidden shrink-0" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.5 }}>
           <img src={topoPattern} alt="ORIONS VÆST" className="w-full h-full object-cover" loading="eager" decoding="async" />
           <div className="absolute inset-0 bg-background/20" />
           <motion.div className="absolute inset-0 border-2 border-accent/40 rounded-2xl" animate={{ opacity: [0.3, 0.8, 0.3] }} transition={{ repeat: Infinity, duration: 2 }} />
           <motion.div className="absolute left-0 right-0 h-0.5 bg-accent/60" animate={{ top: ['0%', '100%', '0%'] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }} />
         </motion.div>
 
-        <div className="text-center space-y-3 w-full max-w-xs">
-          <div className="text-[10px] text-accent font-bold uppercase tracking-wider">Creating your ROUTTE</div>
+        <div className="text-center">
+          <div className="text-[10px] text-accent font-bold uppercase tracking-wider mb-1">ORIONS VÆST is writing</div>
+          <p className="font-serif-editorial italic text-2xl text-foreground leading-tight">your day, chapter by chapter</p>
+        </div>
+
+        {/* Chapters composing one by one */}
+        <div className="w-full space-y-2.5">
+          {CHAPTERS.map((label, i) => {
+            const done = i < chaptersDone;
+            const active = i === chaptersDone;
+            const hero = i === HERO_CHAPTER;
+            return (
+              <motion.div key={i}
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: done || active ? 1 : 0.28, x: 0 }}
+                transition={{ duration: 0.4 }}
+                className="flex items-center gap-3"
+              >
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${done ? 'bg-gradient-accent' : active ? 'border border-accent/60' : 'border border-border'}`}>
+                  {done ? <Check className="w-3 h-3 text-accent-foreground" strokeWidth={3} />
+                    : active ? <motion.span className="w-1.5 h-1.5 rounded-full bg-accent" animate={{ opacity: [1, 0.3, 1] }} transition={{ repeat: Infinity, duration: 1 }} /> : null}
+                </span>
+                {done || active ? (
+                  <span className={`text-sm font-display ${hero ? 'text-accent font-bold' : 'text-foreground'}`}>{label}{hero ? ' ✦' : ''}</span>
+                ) : (
+                  <div className="h-3 rounded skeleton flex-1 max-w-[60%]" />
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* Calibrated progress + live status */}
+        <div className="w-full space-y-2">
           <div className="w-full h-1 rounded-full bg-secondary overflow-hidden">
             <motion.div className="h-full bg-accent rounded-full" style={{ width: `${progress}%` }} transition={{ duration: 0.2 }} />
           </div>
-          <motion.p key={phase} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-xs text-muted-foreground">
+          <motion.p key={phase} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-xs text-muted-foreground text-center">
             {activePhases[phase]}
           </motion.p>
           {slowHint && (
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[11px] text-muted-foreground/70">
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[11px] text-muted-foreground/70 text-center">
               Taking a little longer than usual — crafting a good story…
             </motion.p>
           )}
           <button
             onClick={() => navigate('/home', { replace: true })}
-            className="mt-2 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            className="mt-1 w-full text-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
             Cancel
           </button>
