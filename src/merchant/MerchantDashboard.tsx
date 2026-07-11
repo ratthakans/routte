@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,6 +14,7 @@ import MerchantNav from './MerchantNav';
 
 const MerchantDashboard = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [venue, setVenue] = useState<Venue | null>(null);
   const [deals, setDeals] = useState<DealRow[]>([]);
@@ -27,7 +29,7 @@ const MerchantDashboard = () => {
   // Returning from a successful Stripe package checkout (promote lives on the More tab).
   useEffect(() => {
     if (window.location.hash.includes('boosted=1') || window.location.search.includes('boosted=1')) {
-      toast.success('Package active — your venue is now promoted 🎉');
+      toast.success(t('merchant.dashboard.packageActive'));
     }
   }, []);
 
@@ -60,7 +62,7 @@ const MerchantDashboard = () => {
     if (!venue) return;
     const sync = async () => {
       const n = await flushQueue();
-      if (n > 0) { toast.success(`Synced ${n} offline redemption${n > 1 ? 's' : ''}`); refresh(venue); }
+      if (n > 0) { toast.success(t('merchant.dashboard.synced', { count: n })); refresh(venue); }
       else setPending(queueSize());
     };
     sync();
@@ -80,7 +82,7 @@ const MerchantDashboard = () => {
         {/* Header — sign-out lives on the More tab */}
         <header className="pt-5">
           <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">Merchant</p>
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.common.merchant')}</p>
         </header>
 
         {/* Venue selector */}
@@ -118,17 +120,17 @@ const MerchantDashboard = () => {
           onClick={() => setScanning(true)}
           className="mt-4 w-full h-16 rounded-2xl bg-gradient-accent text-accent-foreground font-bold shadow-lg shadow-accent/25 active:scale-[0.98] transition-transform flex items-center justify-center gap-2.5"
         >
-          <QrCode className="w-6 h-6" /> Scan member passport
+          <QrCode className="w-6 h-6" /> {t('merchant.dashboard.scanPassport')}
         </button>
 
         {/* Manual fallback + offline queue indicator */}
         <div className="mt-2 flex items-center justify-between">
           <button onClick={() => setManual(true)} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground">
-            <PenLine className="w-3.5 h-3.5" /> Record without scanning
+            <PenLine className="w-3.5 h-3.5" /> {t('merchant.common.recordWithoutScanning')}
           </button>
           {pending > 0 && (
             <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-400">
-              <CloudOff className="w-3.5 h-3.5" /> {pending} pending sync
+              <CloudOff className="w-3.5 h-3.5" /> {t('merchant.dashboard.pendingSync', { count: pending })}
             </span>
           )}
         </div>
@@ -137,29 +139,29 @@ const MerchantDashboard = () => {
         {stats && (
           <button onClick={() => navigate('/insights')} className="mt-4 w-full rounded-2xl border border-border surface-2 p-4 flex items-center justify-between hover:border-accent/40 transition-colors">
             <div className="flex gap-7 text-left">
-              <div><p className="text-xl font-display font-bold text-foreground tabular-nums">{stats.confirmed}</p><p className="text-[10px] text-muted-foreground uppercase tracking-wider">perks · 7d</p></div>
-              <div><p className="text-xl font-display font-bold text-accent tabular-nums">฿{stats.saved.toLocaleString()}</p><p className="text-[10px] text-muted-foreground uppercase tracking-wider">saved</p></div>
+              <div><p className="text-xl font-display font-bold text-foreground tabular-nums">{stats.confirmed}</p><p className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('merchant.dashboard.perks7d')}</p></div>
+              <div><p className="text-xl font-display font-bold text-accent tabular-nums">฿{stats.saved.toLocaleString()}</p><p className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('merchant.dashboard.saved')}</p></div>
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-accent">Insights <ChevronRight className="w-3.5 h-3.5" /></span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-accent">{t('merchant.common.insights')} <ChevronRight className="w-3.5 h-3.5" /></span>
           </button>
         )}
 
         {/* Today */}
         <section className="mt-6">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">Today</h2>
-            <span className="text-[11px] text-muted-foreground font-mono-data">{confirmedCount} confirmed · {today.length} total</span>
+            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('merchant.common.today')}</h2>
+            <span className="text-[11px] text-muted-foreground font-mono-data">{t('merchant.dashboard.confirmedTotal', { confirmed: confirmedCount, total: today.length })}</span>
           </div>
           {today.length === 0 ? (
             <div className="text-center py-6 rounded-2xl border border-dashed border-border">
-              <p className="text-xs text-muted-foreground">No redemptions yet today.</p>
+              <p className="text-xs text-muted-foreground">{t('merchant.dashboard.noRedemptions')}</p>
             </div>
           ) : (
             <div className="space-y-2">
               {today.map((r) => (
                 <div key={r.id} className="rounded-xl border border-border bg-card px-3 py-2.5 flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm text-foreground">{r.value_desc || 'perk'}</p>
+                    <p className="text-sm text-foreground">{r.value_desc || t('merchant.dashboard.perk')}</p>
                     <p className="text-[10px] text-muted-foreground font-mono-data">
                       {new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       {r.amount ? ` · ฿${r.amount}` : ''}
@@ -169,7 +171,7 @@ const MerchantDashboard = () => {
                     r.status === 'confirmed' ? 'text-emerald-400 bg-emerald-500/10'
                     : r.status === 'verified' ? 'text-amber-400 bg-amber-500/10'
                     : 'text-muted-foreground bg-secondary'
-                  }`}>{r.status}</span>
+                  }`}>{t('merchant.status.' + r.status, r.status)}</span>
                 </div>
               ))}
             </div>

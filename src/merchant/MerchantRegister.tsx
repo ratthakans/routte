@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Search, Loader2, MapPin, CheckCircle2, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -7,6 +8,7 @@ import { searchPois, submitClaim, requestVenue, getMyVenues, type Venue } from '
 
 const MerchantRegister = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Venue[]>([]);
   const [searching, setSearching] = useState(false);
@@ -30,7 +32,7 @@ const MerchantRegister = () => {
     setReqBusy(true);
     const res = await requestVenue(q.trim(), reqCity.trim(), reqUrl.trim(), '', (bizType as any) || null);
     setReqBusy(false);
-    if (!res.ok) { toast.error(res.error || 'Could not send.'); return; }
+    if (!res.ok) { toast.error(res.error || t('merchant.register.couldNotSend')); return; }
     setReqSent(true);
   };
 
@@ -55,11 +57,11 @@ const MerchantRegister = () => {
   }, [q]);
 
   const submit = async () => {
-    if (!picked || !business.trim() || !email.trim()) { toast.error('Fill in the business name and email.'); return; }
+    if (!picked || !business.trim() || !email.trim()) { toast.error(t('merchant.register.fillBusinessEmail')); return; }
     setSaving(true);
     const res = await submitClaim(picked.id, business.trim(), email.trim(), phone, message);
     setSaving(false);
-    if (!res.ok) { toast.error(res.error || 'Could not submit.'); return; }
+    if (!res.ok) { toast.error(res.error || t('merchant.register.couldNotSubmit')); return; }
     setDone(true);
   };
 
@@ -69,11 +71,11 @@ const MerchantRegister = () => {
     return (
       <div className="min-h-screen bg-background safe-area-top flex flex-col items-center justify-center px-8 text-center">
         <CheckCircle2 className="w-14 h-14 text-emerald-400" />
-        <h1 className="text-xl font-display font-bold text-foreground mt-4">Request sent</h1>
+        <h1 className="text-xl font-display font-bold text-foreground mt-4">{t('merchant.register.requestSentTitle')}</h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-xs">
-          Routte will review your venue claim. Once approved, sign in again to start creating perks.
+          {t('merchant.register.reviewClaim')}
         </p>
-        <button onClick={logout} className="mt-6 px-5 h-11 rounded-xl border border-border text-foreground font-semibold text-sm">Sign out</button>
+        <button onClick={logout} className="mt-6 px-5 h-11 rounded-xl border border-border text-foreground font-semibold text-sm">{t('merchant.common.signOut')}</button>
       </div>
     );
   }
@@ -84,9 +86,9 @@ const MerchantRegister = () => {
         <header className="flex items-center justify-between pt-5">
           <div>
             <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">Register your venue</p>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.register.registerYourVenue')}</p>
           </div>
-          <button onClick={logout} className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-destructive" aria-label="Sign out">
+          <button onClick={logout} className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-destructive" aria-label={t('merchant.common.signOut')}>
             <LogOut className="w-[18px] h-[18px]" />
           </button>
         </header>
@@ -97,7 +99,7 @@ const MerchantRegister = () => {
           </span>
         )}
         <p className="text-sm text-muted-foreground mt-3">
-          Find your {bizType || 'place'} on Routte and send a claim. It's free — Routte approves it, then you can offer perks.
+          {t('merchant.register.findYourPlace', { type: bizType || t('merchant.register.place') })}
         </p>
 
         {/* Search */}
@@ -105,7 +107,7 @@ const MerchantRegister = () => {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={q} onChange={(e) => { setQ(e.target.value); setPicked(null); }}
-            placeholder="Search your venue name…"
+            placeholder={t('merchant.register.searchPlaceholder')}
             className="w-full h-12 rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           {searching && <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />}
@@ -124,35 +126,35 @@ const MerchantRegister = () => {
         )}
         {!picked && q.trim().length >= 2 && !searching && results.length === 0 && !reqMode && !reqSent && (
           <div className="mt-2 rounded-2xl border border-dashed border-border p-4 text-center">
-            <p className="text-[12px] text-muted-foreground">No match for “{q.trim()}”.</p>
+            <p className="text-[12px] text-muted-foreground">{t('merchant.register.noMatch', { q: q.trim() })}</p>
             <button onClick={() => { setReqMode(true); setReqCity(''); setReqUrl(''); }}
               className="mt-2 inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-accent text-accent-foreground text-[12px] font-bold">
-              Request we add it
+              {t('merchant.register.requestWeAddIt')}
             </button>
           </div>
         )}
 
         {!picked && reqMode && !reqSent && (
           <div className="mt-2 rounded-2xl border border-border bg-card p-4 space-y-3">
-            <p className="text-sm font-display font-bold text-foreground">Add “{q.trim()}”</p>
-            <input value={reqCity} onChange={(e) => setReqCity(e.target.value)} placeholder="City"
+            <p className="text-sm font-display font-bold text-foreground">{t('merchant.register.addQuoted', { q: q.trim() })}</p>
+            <input value={reqCity} onChange={(e) => setReqCity(e.target.value)} placeholder={t('merchant.register.cityPlaceholder')}
               className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
-            <input value={reqUrl} onChange={(e) => setReqUrl(e.target.value)} placeholder="Google Maps link (optional)"
+            <input value={reqUrl} onChange={(e) => setReqUrl(e.target.value)} placeholder={t('merchant.register.mapsLinkPlaceholder')}
               className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <div className="flex gap-2">
               <button onClick={sendVenueRequest} disabled={reqBusy}
                 className="flex-1 h-11 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
-                {reqBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send request'}
+                {reqBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : t('merchant.register.sendRequest')}
               </button>
-              <button onClick={() => setReqMode(false)} className="h-11 px-4 rounded-xl border border-border text-muted-foreground text-sm">Cancel</button>
+              <button onClick={() => setReqMode(false)} className="h-11 px-4 rounded-xl border border-border text-muted-foreground text-sm">{t('merchant.common.cancel')}</button>
             </div>
           </div>
         )}
 
         {reqSent && (
           <div className="mt-2 rounded-2xl border border-accent/40 bg-coral-light/40 p-4 text-center">
-            <p className="text-sm font-display font-bold text-accent">Request sent 🎉</p>
-            <p className="text-[12px] text-muted-foreground mt-1">We'll add your venue and email you when you can claim it.</p>
+            <p className="text-sm font-display font-bold text-accent">{t('merchant.register.requestSentEmoji')}</p>
+            <p className="text-[12px] text-muted-foreground mt-1">{t('merchant.register.weWillAdd')}</p>
           </div>
         )}
 
@@ -162,17 +164,17 @@ const MerchantRegister = () => {
               <p className="text-sm font-display font-bold text-accent">{picked.name}</p>
               {picked.city && <p className="text-[11px] text-muted-foreground">{picked.city}</p>}
             </div>
-            <input value={business} onChange={(e) => setBusiness(e.target.value)} placeholder="Business / legal name"
+            <input value={business} onChange={(e) => setBusiness(e.target.value)} placeholder={t('merchant.register.businessNamePlaceholder')}
               className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
-            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Contact email" type="email"
+            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('merchant.register.contactEmailPlaceholder')} type="email"
               className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (optional)"
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('merchant.register.phonePlaceholder')}
               className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} placeholder="Anything to help us verify you own this venue (optional)"
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} placeholder={t('merchant.register.verifyPlaceholder')}
               className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <button onClick={submit} disabled={saving}
               className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send claim'}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('merchant.register.sendClaim')}
             </button>
           </div>
         )}

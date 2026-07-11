@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { TrendingUp, Users, LogOut, ChevronRight, Loader2, Store, Headset, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,6 +16,7 @@ import MerchantNav from './MerchantNav';
 
 const MerchantMore = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [email, setEmail] = useState('');
@@ -41,8 +43,8 @@ const MerchantMore = () => {
         // Returning from Stripe onboarding → re-sync enabled flags first.
         if (searchParams.get('connect') === 'ok') {
           const st = await syncConnectStatus(v.id);
-          if (st.payouts_enabled) toast.success('Payments enabled — money lands in your Stripe balance instantly 🎉');
-          else toast('Onboarding received — Stripe is reviewing your details.');
+          if (st.payouts_enabled) toast.success(t('merchant.more.paymentsEnabled'));
+          else toast(t('merchant.more.onboardingReceived'));
           searchParams.delete('connect');
           setSearchParams(searchParams, { replace: true });
         }
@@ -54,15 +56,15 @@ const MerchantMore = () => {
   }, [navigate]);
 
   const doRefund = async (c: PosChargeRow) => {
-    if (!window.confirm(`Refund ฿${Number(c.amount).toLocaleString()} in full? The member gets everything back, including our commission.`)) return;
+    if (!window.confirm(t('merchant.more.refundConfirm', { amount: Number(c.amount).toLocaleString() }))) return;
     setRefunding(c.id);
     const res = await refundPosCharge(c.id);
     setRefunding(null);
     if (res.ok) {
-      toast.success('Refunded — the member has been notified.');
+      toast.success(t('merchant.more.refunded'));
       if (venue) { getRecentCharges(venue.id).then(setCharges); getPayState(venue.id).then(setPay); }
     } else {
-      toast.error(res.error || 'Refund failed.');
+      toast.error(res.error || t('merchant.more.refundFailed'));
     }
   };
 
@@ -72,7 +74,7 @@ const MerchantMore = () => {
     const res = await startConnectOnboarding(venue.id);
     setPayBusy(false);
     if (res.url) { window.location.href = res.url; return; }
-    toast.error(res.error || 'Could not start Stripe onboarding.');
+    toast.error(res.error || t('merchant.more.couldNotStartOnboarding'));
   };
 
   const promote = async (tier: BoostTier) => {
@@ -81,8 +83,8 @@ const MerchantMore = () => {
     const res = await createPoiCheckout(venue.id, tier === 'featured' ? 'premium' : 'pro');
     setBoosting(false);
     if (res.url) { window.location.href = res.url; return; }
-    if (!res.configured) { toast('Payments are being set up — you’re on the list.'); setBoostOpen(false); return; }
-    toast.error(res.error || 'Could not start checkout.');
+    if (!res.configured) { toast(t('merchant.more.paymentsBeingSetUp')); setBoostOpen(false); return; }
+    toast.error(res.error || t('merchant.more.couldNotStartCheckout'));
   };
 
   const logout = async () => { await supabase.auth.signOut(); navigate('/login', { replace: true }); };
@@ -103,7 +105,7 @@ const MerchantMore = () => {
       <div className="w-full max-w-[480px] mx-auto px-5">
         <header className="pt-5 mb-5">
           <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">More</p>
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.common.more')}</p>
         </header>
 
         {venue && (
@@ -118,32 +120,32 @@ const MerchantMore = () => {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Wallet className="w-5 h-5" /></div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">Get paid with Routte</p>
+              <p className="text-sm font-display font-bold text-foreground">{t('merchant.more.getPaidWithRoutte')}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {pay?.payoutsEnabled
-                  ? `Active · ${pay.commissionPct}% commission · paid to your balance instantly`
+                  ? t('merchant.more.payActive', { pct: pay.commissionPct })
                   : pay?.optedIn
-                    ? 'Onboarding started — finish with Stripe to receive payouts'
-                    : 'Charge members’ saved cards — money lands in your Stripe balance, paid to your bank automatically'}
+                    ? t('merchant.more.payOnboarding')
+                    : t('merchant.more.payDefault')}
               </p>
             </div>
             {pay?.payoutsEnabled
-              ? <span className="px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-bold shrink-0">LIVE</span>
+              ? <span className="px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-bold shrink-0">{t('merchant.more.live')}</span>
               : (
                 <button onClick={setupPayments} disabled={payBusy}
                   className="px-3 h-9 rounded-xl bg-gradient-accent text-accent-foreground text-[12px] font-bold shrink-0">
-                  {payBusy ? '…' : pay?.optedIn ? 'Continue' : 'Set up'}
+                  {payBusy ? '…' : pay?.optedIn ? t('merchant.more.continue') : t('merchant.more.setUp')}
                 </button>
               )}
           </div>
           {pay && (pay.todayGross > 0 || pay.pendingNet > 0) && (
             <div className="grid grid-cols-2 gap-2 mt-3">
               <div className="rounded-xl surface-1 border hairline px-3 py-2">
-                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">Today</p>
+                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.common.today')}</p>
                 <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.todayGross.toLocaleString()}</p>
               </div>
               <div className="rounded-xl surface-1 border hairline px-3 py-2">
-                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">Net to you</p>
+                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.more.netToYou')}</p>
                 <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.pendingNet.toLocaleString()}</p>
               </div>
             </div>
@@ -161,10 +163,10 @@ const MerchantMore = () => {
                   {c.status === 'succeeded' ? (
                     <button onClick={() => doRefund(c)} disabled={refunding === c.id}
                       className="text-[11px] font-bold text-destructive px-2 py-1 rounded-lg border border-destructive/30 hover:bg-destructive/10 disabled:opacity-50">
-                      {refunding === c.id ? '…' : 'Refund'}
+                      {refunding === c.id ? '…' : t('merchant.more.refund')}
                     </button>
                   ) : (
-                    <span className={`text-[10px] font-bold uppercase ${c.status === 'refunded' ? 'text-muted-foreground' : 'text-red-400'}`}>{c.status}</span>
+                    <span className={`text-[10px] font-bold uppercase ${c.status === 'refunded' ? 'text-muted-foreground' : 'text-red-400'}`}>{t('merchant.status.' + c.status, c.status)}</span>
                   )}
                 </div>
               ))}
@@ -173,17 +175,17 @@ const MerchantMore = () => {
         </div>
 
         <div className="space-y-2.5">
-          <Row icon={<TrendingUp className="w-5 h-5" />} title="Get discovered" sub="Promote your venue in Explore & every route" onClick={() => setBoostOpen(true)} />
+          <Row icon={<TrendingUp className="w-5 h-5" />} title={t('merchant.more.getDiscovered')} sub={t('merchant.more.getDiscoveredSub')} onClick={() => setBoostOpen(true)} />
           {isCommAdmin && (
-            <Row icon={<Users className="w-5 h-5" />} title="Manage community" sub="Create events & see your members" onClick={() => navigate('/community')} />
+            <Row icon={<Users className="w-5 h-5" />} title={t('merchant.more.manageCommunity')} sub={t('merchant.more.manageCommunitySub')} onClick={() => navigate('/community')} />
           )}
-          <Row icon={<Headset className="w-5 h-5" />} title="Contact support" sub="Questions about your venue, perks or payouts" onClick={() => setSupportOpen(true)} />
+          <Row icon={<Headset className="w-5 h-5" />} title={t('merchant.more.contactSupport')} sub={t('merchant.more.contactSupportSub')} onClick={() => setSupportOpen(true)} />
         </div>
 
         <div className="mt-8 pt-5 border-t border-border/60">
           <p className="text-[11px] text-muted-foreground mb-3">{email}</p>
           <button onClick={logout} className="w-full p-3 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center gap-2 text-sm font-medium hover:bg-destructive/10 transition-colors">
-            <LogOut className="w-4 h-4" /> Sign out
+            <LogOut className="w-4 h-4" /> {t('merchant.common.signOut')}
           </button>
         </div>
       </div>

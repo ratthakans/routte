@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { X, Loader2, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,17 +15,18 @@ interface Props {
 /** Fallback for when scanning isn't possible (no camera / offline). Staff
  *  honor the perk and record it; queued locally if the network is down. */
 const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
+  const { t } = useTranslation();
   const [dealId, setDealId] = useState(deals[0]?.id ?? '');
   const [amount, setAmount] = useState('');
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
-    if (!dealId) { toast.error('Pick a perk.'); return; }
+    if (!dealId) { toast.error(t('merchant.manualEntry.pickPerk')); return; }
     setSaving(true);
     const amt = amount ? parseFloat(amount) : null;
     const res = await recordManual(venue.id, dealId, Number.isFinite(amt as number) ? amt : null);
     setSaving(false);
-    toast.success(res.queued ? 'Saved offline — will sync when back online' : 'Recorded');
+    toast.success(res.queued ? t('merchant.manualEntry.savedOffline') : t('merchant.manualEntry.recorded'));
     onRecorded();
     onClose();
   };
@@ -38,35 +40,35 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-display font-bold text-foreground">Record without scanning</h3>
+          <h3 className="text-sm font-display font-bold text-foreground">{t('merchant.common.recordWithoutScanning')}</h3>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center text-muted-foreground"><X className="w-4 h-4" /></button>
         </div>
 
         {!navigator.onLine && (
           <div className="flex items-center gap-2 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
-            <WifiOff className="w-3.5 h-3.5" /> Offline — this will sync automatically later.
+            <WifiOff className="w-3.5 h-3.5" /> {t('merchant.manualEntry.offlineSync')}
           </div>
         )}
 
         {deals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No published perks at this venue yet.</p>
+          <p className="text-sm text-muted-foreground">{t('merchant.manualEntry.noPublishedPerks')}</p>
         ) : (
           <>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">Perk</label>
+              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.perk')}</label>
               <select value={dealId} onChange={(e) => setDealId(e.target.value)}
                 className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground appearance-none">
-                {deals.map((d) => <option key={d.id} value={d.id}>{d.title || 'Member perk'} — {d.value_desc}</option>)}
+                {deals.map((d) => <option key={d.id} value={d.id}>{d.title || t('merchant.common.memberPerk')} — {d.value_desc}</option>)}
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">Bill ฿ (optional)</label>
-              <input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 120"
+              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.billOptional')}</label>
+              <input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t('merchant.common.billPlaceholder')}
                 className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             </div>
             <button onClick={submit} disabled={saving}
               className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Record perk'}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('merchant.manualEntry.recordPerk')}
             </button>
           </>
         )}

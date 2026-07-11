@@ -304,5 +304,389 @@
     "paid": "Paid ฿{{amount}} ✓",
     "couldNotComplete": "Could not complete",
     "processing": "Payment is processing…"
+  },
+  "merchant": {
+    "common": {
+      "cancel": "Cancel",
+      "back": "Back",
+      "close": "Close",
+      "done": "Done",
+      "new": "New",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "createAccount": "Create account",
+      "signInArrow": "Sign in →",
+      "member": "member",
+      "memberPerk": "Member perk",
+      "submitForApproval": "Submit for approval",
+      "submittedForApproval": "Submitted for approval",
+      "couldNotSave": "Could not save.",
+      "failed": "Failed",
+      "today": "Today",
+      "insights": "Insights",
+      "merchant": "Merchant",
+      "more": "More",
+      "recordWithoutScanning": "Record without scanning",
+      "billPlaceholder": "e.g. 120"
+    },
+    "status": {
+      "draft": "draft",
+      "pending": "pending",
+      "published": "published",
+      "paused": "paused",
+      "rejected": "rejected",
+      "confirmed": "confirmed",
+      "verified": "verified",
+      "succeeded": "succeeded",
+      "refunded": "refunded",
+      "cancelled": "cancelled"
+    },
+    "scan": {
+      "notCode": "Not a Routte passport code.",
+      "enterBillFirst": "Enter the bill amount first (min ฿150).",
+      "couldNotStartCharge": "Could not start the charge",
+      "memberDeclined": "Member declined the charge",
+      "timedOut": "Timed out waiting for the member",
+      "cardDeclined": "Card was declined",
+      "perk": "Perk",
+      "chargeBaht": "Charge ฿",
+      "billAmount": "Bill amount",
+      "nowScan": "Now scan the member's passport QR to charge.",
+      "enterBillThenScan": "Enter the bill (min ฿150), then scan the member's passport.",
+      "waiting": "Waiting for {{name}}",
+      "theMember": "the member",
+      "confirming": "They're confirming ฿{{amount}} on their phone.",
+      "chargedTo": "Charged to {{name}}",
+      "stripeBalance": "In your Stripe balance now — pays out to your bank automatically.",
+      "chargeFailed": "Charge failed",
+      "newCharge": "New charge",
+      "perkApplied": "Perk applied",
+      "apply": "Apply",
+      "bill": "Bill ฿",
+      "logSaved": "Add the bill to log how much the member saved (optional).",
+      "confirmApply": "Confirm & apply",
+      "cantApply": "Can't apply",
+      "somethingWrong": "Something went wrong.",
+      "scanAgain": "Scan again"
+    },
+    "dashboard": {
+      "packageActive": "Package active — your venue is now promoted 🎉",
+      "synced_one": "Synced {{count}} offline redemption",
+      "synced_other": "Synced {{count}} offline redemptions",
+      "scanPassport": "Scan member passport",
+      "pendingSync": "{{count}} pending sync",
+      "perks7d": "perks · 7d",
+      "saved": "saved",
+      "confirmedTotal": "{{confirmed}} confirmed · {{total}} total",
+      "noRedemptions": "No redemptions yet today.",
+      "perk": "perk"
+    },
+    "deals": {
+      "myPerks": "My perks",
+      "deleted": "Deleted",
+      "noPerksYet": "No perks yet.",
+      "createFirstPerk": "Create your first perk",
+      "badgesRequired_one": "· {{count}} badge required",
+      "badgesRequired_other": "· {{count}} badges required",
+      "rejectedNote": "Rejected: {{note}}",
+      "delete": "Delete"
+    },
+    "dealBuilder": {
+      "validDiscount": "Enter a valid discount %.",
+      "nameFreeItem": "Name the free item.",
+      "savedAsDraft": "Saved as draft",
+      "createPerk": "Create a perk",
+      "venue": "Venue",
+      "titleOptional": "Title (optional)",
+      "titlePlaceholder": "Member 15% off",
+      "perkType": "Perk type",
+      "percentDiscount": "% discount",
+      "freeItem": "Free item",
+      "discountPct": "Discount %",
+      "freeItemPlaceholder": "filter coffee",
+      "limitPerDay": "Limit per member / day",
+      "whoCanRedeem": "Who can redeem (leave empty = any member)",
+      "customValue": "Custom value per badge (optional)",
+      "free": "free",
+      "itemPlaceholder": "item",
+      "addOverride": "Add override",
+      "saveDraft": "Save draft"
+    },
+    "manualEntry": {
+      "pickPerk": "Pick a perk.",
+      "savedOffline": "Saved offline — will sync when back online",
+      "recorded": "Recorded",
+      "offlineSync": "Offline — this will sync automatically later.",
+      "noPublishedPerks": "No published perks at this venue yet.",
+      "perk": "Perk",
+      "billOptional": "Bill ฿ (optional)",
+      "recordPerk": "Record perk"
+    },
+    "nav": {
+      "home": "Home",
+      "perks": "Perks",
+      "insights": "Insights",
+      "more": "More"
+    },
+    "register": {
+      "couldNotSend": "Could not send.",
+      "fillBusinessEmail": "Fill in the business name and email.",
+      "couldNotSubmit": "Could not submit.",
+      "requestSentTitle": "Request sent",
+      "reviewClaim": "Routte will review your venue claim. Once approved, sign in again to start creating perks.",
+      "registerYourVenue": "Register your venue",
+      "findYourPlace": "Find your {{type}} on Routte and send a claim. It's free — Routte approves it, then you can offer perks.",
+      "place": "place",
+      "searchPlaceholder": "Search your venue name…",
+      "noMatch": "No match for “{{q}}”.",
+      "requestWeAddIt": "Request we add it",
+      "addQuoted": "Add “{{q}}”",
+      "cityPlaceholder": "City",
+      "mapsLinkPlaceholder": "Google Maps link (optional)",
+      "sendRequest": "Send request",
+      "requestSentEmoji": "Request sent 🎉",
+      "weWillAdd": "We'll add your venue and email you when you can claim it.",
+      "businessNamePlaceholder": "Business / legal name",
+      "contactEmailPlaceholder": "Contact email",
+      "phonePlaceholder": "Phone (optional)",
+      "verifyPlaceholder": "Anything to help us verify you own this venue (optional)",
+      "sendClaim": "Send claim"
+    },
+    "login": {
+      "accountCreated": "Account created. Check your email to confirm, then sign in.",
+      "signUpFailed": "Sign up failed.",
+      "signInFailed": "Sign in failed.",
+      "email": "Email",
+      "password": "Password",
+      "newHere": "New here? Create a merchant account",
+      "alreadyHaveAccount": "Already have an account? Sign in",
+      "afterCreating": "After creating your account you can claim your venue (free).",
+      "signInLinked": "Sign in with the account linked to your venue."
+    },
+    "more": {
+      "refundConfirm": "Refund ฿{{amount}} in full? The member gets everything back, including our commission.",
+      "refunded": "Refunded — the member has been notified.",
+      "refundFailed": "Refund failed.",
+      "couldNotStartOnboarding": "Could not start Stripe onboarding.",
+      "paymentsBeingSetUp": "Payments are being set up — you're on the list.",
+      "couldNotStartCheckout": "Could not start checkout.",
+      "paymentsEnabled": "Payments enabled — money lands in your Stripe balance instantly 🎉",
+      "onboardingReceived": "Onboarding received — Stripe is reviewing your details.",
+      "getPaidWithRoutte": "Get paid with Routte",
+      "payActive": "Active · {{pct}}% commission · paid to your balance instantly",
+      "payOnboarding": "Onboarding started — finish with Stripe to receive payouts",
+      "payDefault": "Charge members' saved cards — money lands in your Stripe balance, paid to your bank automatically",
+      "live": "LIVE",
+      "continue": "Continue",
+      "setUp": "Set up",
+      "netToYou": "Net to you",
+      "refund": "Refund",
+      "getDiscovered": "Get discovered",
+      "getDiscoveredSub": "Promote your venue in Explore & every route",
+      "manageCommunity": "Manage community",
+      "manageCommunitySub": "Create events & see your members",
+      "contactSupport": "Contact support",
+      "contactSupportSub": "Questions about your venue, perks or payouts"
+    },
+    "insights": {
+      "couldNotLoad": "Could not load insights.",
+      "venuePerformance": "Venue performance",
+      "days": "{{n}} days",
+      "savedForMembers": "saved for members",
+      "perksGiven": "perks given",
+      "customers": "customers",
+      "discoveryFunnel": "Discovery funnel",
+      "appearedInRoutes": "Appeared in routes",
+      "chosen": "Chosen",
+      "visited": "Visited",
+      "pickRate": "{{pct}}% pick rate · {{skipped}} skipped",
+      "noRouteAppearances": "No route appearances yet in this window.",
+      "linkVenue": "Link this venue to its Google place to unlock the discovery funnel — how often it appears in AI routes, gets chosen, and gets visited.",
+      "peakHours": "Peak hours",
+      "notEnoughActivity": "Not enough activity yet.",
+      "redemptionsOverTime": "Redemptions over time",
+      "noRedemptionsWindow": "No redemptions in this window yet.",
+      "figuresNote": "Figures are for your venue only. Aggregate city trends are available to Routte data partners."
+    },
+    "community": {
+      "uploadFailed": "Upload failed",
+      "crestSaved": "Crest saved",
+      "addTitleDate": "Add a title and date.",
+      "couldNotCreate": "Could not create.",
+      "eventPublished": "Event published",
+      "eventCancelled": "Event cancelled",
+      "noCommunity": "You don't manage any community yet.",
+      "title": "Community",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "membersCrest": "Members' crest",
+      "crestDesc": "The shield every member earns on their passport.",
+      "design": "Design",
+      "corporateSeats": "Corporate seats",
+      "seatsUsed": "{{used}} / {{total}} used",
+      "grants": "grants",
+      "employeesAutoUpgraded": "Employees who verify their work email are auto-upgraded, up to your seat cap.",
+      "events": "Events",
+      "noEvents": "No events yet.",
+      "membersTag": "members",
+      "cancelEvent": "Cancel event",
+      "newEventTitle": "New event · {{name}}",
+      "addCoverImage": "Add cover image · 16:9",
+      "eventTitlePlaceholder": "Event title",
+      "locationPlaceholder": "Location (optional)",
+      "capacityPlaceholder": "Capacity (optional)",
+      "membersOnly": "Members only",
+      "openToEveryone": "Open to everyone",
+      "publishEvent": "Publish event",
+      "designCrestTitle": "Design your crest · {{name}}",
+      "saveCrest": "Save crest"
+    },
+    "wall": {
+      "eyebrow": "Routte Merchant",
+      "counterToolsTitle": "Your counter tools live in the app",
+      "counterToolsBody": "Install Routte Merchant to your phone's home screen — scanning, charging and daily totals work best there.",
+      "installOnPhone": "Install on this phone",
+      "iphonePrefix": "iPhone (Safari): tap",
+      "actionShare": "Share",
+      "actionAddToHome": "Add to Home Screen",
+      "androidPrefix": "Android (Chrome): tap",
+      "actionInstallApp": "Install app",
+      "thenOpen": "Then open",
+      "fromHomeScreen": "from your home screen and sign in."
+    },
+    "landing": {
+      "forBusiness": "for business",
+      "pricingNav": "Pricing",
+      "termsNav": "Terms",
+      "heroBadge": "Reach travelers who show up",
+      "heroTitle": "Put your venue on every Routte.",
+      "heroDesc": "Routte plans real days out for travelers and locals. List your business, offer a scan-to-save perk, and get discovered by people already heading your way.",
+      "listFree": "List your business — free",
+      "seePricing": "See pricing",
+      "registerYourBusiness": "Register your business",
+      "whatKind": "What kind of business are you?",
+      "register": "Register",
+      "alreadyRegistered": "Already registered?",
+      "howItWorks": "How it works",
+      "getPaidEyebrow": "New · Get paid with Routte",
+      "passportWallet": "Their passport is their wallet.",
+      "getPaidBody": "Members save a card once. At your counter, scan their passport QR, key the bill, done — the money lands in your own Stripe balance instantly and pays out to your Thai bank account automatically. No card machine, no monthly fee: a 10% commission only on bills Routte brings you. Onboard once with Stripe (5 minutes, your ID + bank account) and you're live.",
+      "scanChargePaid": "Scan · charge · paid",
+      "simplePackages": "Simple packages",
+      "pricingSub": "Start free. Upgrade when you want more reach. Cancel anytime.",
+      "mostPopular": "Most popular",
+      "getStarted": "Get started",
+      "choosePlan": "Choose {{name}}",
+      "pricesNote": "Prices in THB. Paid plans activate after you claim your venue.",
+      "partnerUpdates": "Partner updates",
+      "whatsNew": "What's new for partners",
+      "partnerTerms": "Partner terms",
+      "dealPlainTerms": "The deal, in plain terms",
+      "questions": "Questions?",
+      "types": {
+        "activity": {
+          "label": "Activity",
+          "blurb": "Tours, classes, experiences"
+        },
+        "place": {
+          "label": "Place",
+          "blurb": "Attractions, shops, studios"
+        },
+        "restaurant": {
+          "label": "Restaurant",
+          "blurb": "Cafés, bars, eateries"
+        }
+      },
+      "how": {
+        "listed": {
+          "title": "Get listed",
+          "body": "Claim your venue on Routte — free. Travelers discover you inside AI-planned days."
+        },
+        "scan": {
+          "title": "Members scan",
+          "body": "Offer a perk. Members scan their passport at your counter to redeem — verified in seconds."
+        },
+        "grow": {
+          "title": "You grow",
+          "body": "Track redemptions and ROI. Upgrade to appear in the Featured strip and every route."
+        }
+      },
+      "plans": {
+        "listed": {
+          "name": "Listed",
+          "price": "Free",
+          "cadence": "",
+          "feats": [
+            "Claim your venue",
+            "Offer scan-to-save perks",
+            "Redemption dashboard"
+          ]
+        },
+        "verified": {
+          "name": "Verified",
+          "price": "฿290",
+          "cadence": "/mo",
+          "feats": [
+            "Everything in Listed",
+            "Verified badge on your listing",
+            "Priority in AI route picks",
+            "Deal builder + community events"
+          ]
+        },
+        "featured": {
+          "name": "Featured",
+          "price": "฿990",
+          "cadence": "/mo",
+          "feats": [
+            "Everything in Verified",
+            "Top of Explore “Featured partners”",
+            "Sponsored placement to members",
+            "Corporate seats for your team"
+          ]
+        }
+      },
+      "news": {
+        "insights": {
+          "tag": "New",
+          "date": "Jul 2026",
+          "title": "Venue insights",
+          "body": "See your discovery funnel, ฿ saved for customers, and peak hours — 7/30/90 days."
+        },
+        "byType": {
+          "tag": "New",
+          "date": "Jul 2026",
+          "title": "Register by type",
+          "body": "Sign up as an Activity, Place, or Restaurant so Routte lists you the right way."
+        },
+        "scanToSave": {
+          "tag": "Live",
+          "date": "Jul 2026",
+          "title": "Scan-to-save",
+          "body": "Members scan their passport at your counter — verified in seconds, offline-safe."
+        }
+      },
+      "terms": {
+        "freeToList": {
+          "t": "Free to list",
+          "d": "Claiming your venue and offering a perk is free. Paid packages (Verified / Featured) only add reach."
+        },
+        "youSetPerk": {
+          "t": "You set the perk",
+          "d": "You choose the discount or freebie and can pause or change it anytime. Members redeem by scanning their passport at your counter."
+        },
+        "honor": {
+          "t": "Honor confirmed redemptions",
+          "d": "When your staff confirm a scan, please honor the perk shown. Each member is limited per your daily cap."
+        },
+        "fairData": {
+          "t": "Fair use of data",
+          "d": "Your dashboard shows your venue’s own activity. Aggregate city trends are anonymized and never expose individuals."
+        },
+        "billing": {
+          "t": "Billing",
+          "d": "Paid packages are monthly in THB, cancel anytime; they activate after your venue is approved."
+        }
+      }
+    }
   }
 }

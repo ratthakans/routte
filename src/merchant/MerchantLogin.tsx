@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Store, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getMyVenues } from '@/lib/merchant';
 
 const MerchantLogin = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   // Arriving from a "Register your business" CTA (business type picked on the
   // landing) means they're a new partner — default to Create account, not Sign in.
   const [mode, setMode] = useState<'signin' | 'signup'>(() => {
@@ -37,7 +39,7 @@ const MerchantLogin = () => {
         if (err) throw err;
         // If email confirmation is required there's no session yet.
         if (!data.session) {
-          setNotice('Account created. Check your email to confirm, then sign in.');
+          setNotice(t('merchant.login.accountCreated'));
           setMode('signin');
           return;
         }
@@ -50,7 +52,7 @@ const MerchantLogin = () => {
       // No approved venue yet → send them to register/claim one (free).
       navigate(venues.length ? '/' : '/register', { replace: true });
     } catch (err: any) {
-      setError(err.message || (mode === 'signup' ? 'Sign up failed.' : 'Sign in failed.'));
+      setError(err.message || (mode === 'signup' ? t('merchant.login.signUpFailed') : t('merchant.login.signInFailed')));
     } finally {
       setLoading(false);
     }
@@ -66,21 +68,21 @@ const MerchantLogin = () => {
           <div className="text-center">
             <div className="font-logo text-lg tracking-[0.3em]">ROUTTE</div>
             <div className="text-[10px] font-mono-data uppercase tracking-[0.25em] text-muted-foreground mt-1">
-              Merchant
+              {t('merchant.common.merchant')}
             </div>
           </div>
         </div>
 
         <form onSubmit={submit} className="space-y-3 p-5 rounded-2xl border hairline bg-card/40 backdrop-blur-md">
           <div className="space-y-1.5">
-            <label className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Email</label>
+            <label className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.login.email')}</label>
             <input
               type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
               className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Password</label>
+            <label className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.login.password')}</label>
             <input
               type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
               className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
@@ -96,20 +98,20 @@ const MerchantLogin = () => {
             type="submit" disabled={loading}
             className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (mode === 'signup' ? 'Create account' : 'Sign in')}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (mode === 'signup' ? t('merchant.common.createAccount') : t('merchant.common.signIn'))}
           </button>
           <button
             type="button"
             onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setNotice(null); }}
             className="w-full text-center text-[11px] text-muted-foreground hover:text-foreground transition-colors"
           >
-            {mode === 'signin' ? "New here? Create a merchant account" : 'Already have an account? Sign in'}
+            {mode === 'signin' ? t('merchant.login.newHere') : t('merchant.login.alreadyHaveAccount')}
           </button>
         </form>
         <p className="text-[10px] text-muted-foreground text-center mt-4">
           {mode === 'signup'
-            ? 'After creating your account you can claim your venue (free).'
-            : 'Sign in with the account linked to your venue.'}
+            ? t('merchant.login.afterCreating')
+            : t('merchant.login.signInLinked')}
         </p>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { X, Loader2, CheckCircle2, XCircle, ScanLine } from 'lucide-react';
 import { useQrScanner } from './useQrScanner';
@@ -17,6 +18,7 @@ interface Props {
 }
 
 const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>('scanning');
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [amount, setAmount] = useState('');
@@ -34,17 +36,17 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
 
   const handleResult = useCallback(async (raw: string) => {
     const token = parseToken(raw);
-    if (!token) { setNote('Not a Routte passport code.'); setTimeout(() => setNote(null), 1500); start(); return; }
+    if (!token) { setNote(t('merchant.scan.notCode')); setTimeout(() => setNote(null), 1500); start(); return; }
 
     if (modeRef.current === 'pay') {
       const amt = parseFloat(payAmountRef.current);
       if (!Number.isFinite(amt) || amt < 150) {
-        setNote('Enter the bill amount first (min ฿150).'); setTimeout(() => setNote(null), 1800); start(); return;
+        setNote(t('merchant.scan.enterBillFirst')); setTimeout(() => setNote(null), 1800); start(); return;
       }
       setPhase('verifying');
       const req = await requestCharge(token, venue.id, amt);
       if (!req.ok || !req.charge_id) {
-        setPayResult({ ok: false, message: req.message || 'Could not start the charge' });
+        setPayResult({ ok: false, message: req.message || t('merchant.scan.couldNotStartCharge') });
         setPhase('paydone');
         return;
       }
@@ -55,9 +57,9 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
       if (result.status === 'succeeded') {
         setPayResult({ ok: true, amount: amt, member_name: req.member_name });
       } else {
-        const msg = result.status === 'declined' ? 'Member declined the charge'
-          : result.status === 'timeout' ? 'Timed out waiting for the member'
-          : (result.failure_reason || 'Card was declined');
+        const msg = result.status === 'declined' ? t('merchant.scan.memberDeclined')
+          : result.status === 'timeout' ? t('merchant.scan.timedOut')
+          : (result.failure_reason || t('merchant.scan.cardDeclined'));
         setPayResult({ ok: false, message: msg });
       }
       setPhase('paydone');
@@ -117,7 +119,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
           onClick={closeScan}
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
           className="absolute right-4 w-10 h-10 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white"
-          aria-label="Close"
+          aria-label={t('merchant.common.close')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -135,7 +137,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                   className={`px-4 h-8 rounded-full text-[12px] font-bold transition-colors ${
                     mode === m ? 'bg-gradient-accent text-accent-foreground' : 'text-white/80'
                   }`}>
-                  {m === 'perk' ? 'Perk' : 'Charge ฿'}
+                  {m === 'perk' ? t('merchant.scan.perk') : t('merchant.scan.chargeBaht')}
                 </button>
               ))}
             </div>
@@ -146,7 +148,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
         {phase === 'scanning' && mode === 'pay' && (
           <div className="absolute bottom-8 left-6 right-6">
             <div className="rounded-2xl bg-black/60 backdrop-blur p-4">
-              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-white/70 mb-2">Bill amount</p>
+              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-white/70 mb-2">{t('merchant.scan.billAmount')}</p>
               <div className="flex items-center gap-2">
                 <span className="text-white text-xl font-display font-bold">฿</span>
                 <input
@@ -157,7 +159,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                 />
               </div>
               <p className="text-[11px] text-white/60 mt-2">
-                {parseFloat(payAmount) >= 150 ? 'Now scan the member\'s passport QR to charge.' : 'Enter the bill (min ฿150), then scan the member\'s passport.'}
+                {parseFloat(payAmount) >= 150 ? t('merchant.scan.nowScan') : t('merchant.scan.enterBillThenScan')}
               </p>
             </div>
           </div>
@@ -171,8 +173,8 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
         {phase === 'awaiting' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 px-8 text-center">
             <Loader2 className="w-9 h-9 animate-spin text-accent" />
-            <p className="text-white font-display font-bold text-lg mt-4">Waiting for {payResult?.member_name || 'the member'}</p>
-            <p className="text-white/70 text-sm mt-1">They're confirming ฿{(payResult?.amount || 0).toLocaleString()} on their phone.</p>
+            <p className="text-white font-display font-bold text-lg mt-4">{t('merchant.scan.waiting', { name: payResult?.member_name || t('merchant.scan.theMember') })}</p>
+            <p className="text-white/70 text-sm mt-1">{t('merchant.scan.confirming', { amount: (payResult?.amount || 0).toLocaleString() })}</p>
           </div>
         )}
         {note && (
@@ -198,24 +200,24 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
               <CheckCircle2 className="w-12 h-12 text-emerald-400" />
               <p className="text-3xl font-display font-bold text-foreground mt-3 tabular-nums">฿{(payResult.amount || 0).toLocaleString()}</p>
               <p className="text-sm text-muted-foreground mt-1">
-                Charged to {payResult.member_name || 'member'}{payResult.card_last4 ? ` · Visa ····${payResult.card_last4}` : ''}
+                {t('merchant.scan.chargedTo', { name: payResult.member_name || t('merchant.common.member') })}{payResult.card_last4 ? ` · Visa ····${payResult.card_last4}` : ''}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-2">In your Stripe balance now — pays out to your bank automatically.</p>
+              <p className="text-[11px] text-muted-foreground mt-2">{t('merchant.scan.stripeBalance')}</p>
             </div>
           ) : (
             <div className="flex flex-col items-center py-2 text-center">
               <XCircle className="w-12 h-12 text-red-400" />
-              <p className="text-base font-display font-bold text-foreground mt-3">Charge failed</p>
+              <p className="text-base font-display font-bold text-foreground mt-3">{t('merchant.scan.chargeFailed')}</p>
               <p className="text-sm text-muted-foreground mt-1">{payResult.message}</p>
             </div>
           )}
           <div className="flex gap-2 mt-5">
             <button onClick={() => { setPayResult(null); setPayAmount(''); setPhase('scanning'); start(); }}
               className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm">
-              New charge
+              {t('merchant.scan.newCharge')}
             </button>
             <button onClick={closeScan} className="flex-1 h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm">
-              Done
+              {t('merchant.common.done')}
             </button>
           </div>
         </motion.div>
@@ -230,7 +232,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
           {phase === 'done' ? (
             <div className="flex flex-col items-center py-4">
               <CheckCircle2 className="w-12 h-12 text-emerald-400" />
-              <p className="text-base font-display font-bold text-foreground mt-3">Perk applied</p>
+              <p className="text-base font-display font-bold text-foreground mt-3">{t('merchant.scan.perkApplied')}</p>
             </div>
           ) : verdict.ok ? (
             <>
@@ -248,45 +250,45 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
               </div>
 
               <div className="rounded-2xl bg-coral-light text-accent text-center py-4 mb-4">
-                <p className="text-[10px] font-mono-data uppercase tracking-wider opacity-70">Apply</p>
+                <p className="text-[10px] font-mono-data uppercase tracking-wider opacity-70">{t('merchant.scan.apply')}</p>
                 <p className="text-2xl font-display font-bold mt-0.5">{verdict.value_desc}</p>
               </div>
 
               <div className="mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground shrink-0">Bill ฿</span>
+                  <span className="text-[11px] text-muted-foreground shrink-0">{t('merchant.scan.bill')}</span>
                   <input
                     type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
-                    placeholder="e.g. 120" autoFocus={(verdict.value_desc || '').includes('%')}
+                    placeholder={t('merchant.common.billPlaceholder')} autoFocus={(verdict.value_desc || '').includes('%')}
                     className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />
                 </div>
                 {(verdict.value_desc || '').includes('%') && !amount && (
-                  <p className="text-[10px] text-muted-foreground mt-1.5">Add the bill to log how much the member saved (optional).</p>
+                  <p className="text-[10px] text-muted-foreground mt-1.5">{t('merchant.scan.logSaved')}</p>
                 )}
               </div>
 
               <div className="flex gap-2">
                 <button onClick={rescan} className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm">
-                  Cancel
+                  {t('merchant.common.cancel')}
                 </button>
                 <button
                   onClick={confirm} disabled={phase === 'confirming'}
                   className="flex-[2] h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  {phase === 'confirming' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm & apply'}
+                  {phase === 'confirming' ? <Loader2 className="w-4 h-4 animate-spin" /> : t('merchant.scan.confirmApply')}
                 </button>
               </div>
             </>
           ) : (
             <div className="flex flex-col items-center py-2 text-center">
               <XCircle className="w-11 h-11 text-destructive" />
-              <p className="text-base font-display font-bold text-foreground mt-3">Can't apply</p>
+              <p className="text-base font-display font-bold text-foreground mt-3">{t('merchant.scan.cantApply')}</p>
               <p className="text-sm text-muted-foreground mt-1 max-w-[280px]">
-                {REASON_TEXT[verdict.reason || ''] || verdict.reason || 'Something went wrong.'}
+                {REASON_TEXT[verdict.reason || ''] || verdict.reason || t('merchant.scan.somethingWrong')}
               </p>
               <button onClick={rescan} className="mt-5 px-6 h-11 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm">
-                Scan again
+                {t('merchant.scan.scanAgain')}
               </button>
             </div>
           )}

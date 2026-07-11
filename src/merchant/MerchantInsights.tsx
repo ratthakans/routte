@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Loader2, TrendingUp, Users, Ticket, Eye, MousePointerClick, Footprints, Store, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getMyVenues, getVenueInsights, type Venue, type VenueInsights } from '@/lib/merchant';
@@ -9,6 +10,7 @@ const WINDOWS = [7, 30, 90] as const;
 
 const MerchantInsights = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [venue, setVenue] = useState<Venue | null>(null);
   const [pickVenue, setPickVenue] = useState(false);
@@ -31,7 +33,7 @@ const MerchantInsights = () => {
   const load = useCallback(async (v: Venue, d: number) => {
     setLoading(true); setErr(null);
     try { setData(await getVenueInsights(v.id, d)); }
-    catch (e: any) { setErr(e?.message || 'Could not load insights.'); }
+    catch (e: any) { setErr(e?.message || t('merchant.insights.couldNotLoad')); }
     finally { setLoading(false); }
   }, []);
 
@@ -46,8 +48,8 @@ const MerchantInsights = () => {
       <div className="w-full max-w-[480px] mx-auto px-5">
         {/* Header */}
         <header className="pt-5">
-          <h1 className="text-lg font-display font-bold text-foreground">Insights</h1>
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent">Venue performance</p>
+          <h1 className="text-lg font-display font-bold text-foreground">{t('merchant.common.insights')}</h1>
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent">{t('merchant.insights.venuePerformance')}</p>
         </header>
 
         {/* Venue selector */}
@@ -82,7 +84,7 @@ const MerchantInsights = () => {
               className={`flex-1 h-9 rounded-xl text-[12px] font-bold transition-colors ${
                 days === d ? 'bg-gradient-accent text-accent-foreground' : 'surface-2 border border-border text-muted-foreground'
               }`}>
-              {d} days
+              {t('merchant.insights.days', { n: d })}
             </button>
           ))}
         </div>
@@ -97,35 +99,35 @@ const MerchantInsights = () => {
           <>
             {/* KPI cards */}
             <div className="mt-4 grid grid-cols-3 gap-2">
-              <Kpi icon={<TrendingUp className="w-4 h-4" />} value={`฿${data.redemptions.baht_saved.toLocaleString()}`} label="saved for members" accent />
-              <Kpi icon={<Ticket className="w-4 h-4" />} value={String(data.redemptions.count)} label="perks given" />
-              <Kpi icon={<Users className="w-4 h-4" />} value={String(data.redemptions.customers)} label="customers" />
+              <Kpi icon={<TrendingUp className="w-4 h-4" />} value={`฿${data.redemptions.baht_saved.toLocaleString()}`} label={t('merchant.insights.savedForMembers')} accent />
+              <Kpi icon={<Ticket className="w-4 h-4" />} value={String(data.redemptions.count)} label={t('merchant.insights.perksGiven')} />
+              <Kpi icon={<Users className="w-4 h-4" />} value={String(data.redemptions.customers)} label={t('merchant.insights.customers')} />
             </div>
 
             {/* Discovery funnel */}
             <section className="mt-4 rounded-2xl border border-border surface-2 p-4">
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">Discovery funnel</h2>
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.discoveryFunnel')}</h2>
               {f?.matched ? (
                 <div className="space-y-2.5">
-                  <FunnelRow icon={<Eye className="w-3.5 h-3.5" />} label="Appeared in routes" n={f.appeared ?? 0} base={f.appeared ?? 0} />
-                  <FunnelRow icon={<MousePointerClick className="w-3.5 h-3.5" />} label="Chosen" n={f.picked ?? 0} base={f.appeared ?? 0} />
-                  <FunnelRow icon={<Footprints className="w-3.5 h-3.5" />} label="Visited" n={f.visited ?? 0} base={f.appeared ?? 0} />
+                  <FunnelRow icon={<Eye className="w-3.5 h-3.5" />} label={t('merchant.insights.appearedInRoutes')} n={f.appeared ?? 0} base={f.appeared ?? 0} />
+                  <FunnelRow icon={<MousePointerClick className="w-3.5 h-3.5" />} label={t('merchant.insights.chosen')} n={f.picked ?? 0} base={f.appeared ?? 0} />
+                  <FunnelRow icon={<Footprints className="w-3.5 h-3.5" />} label={t('merchant.insights.visited')} n={f.visited ?? 0} base={f.appeared ?? 0} />
                   <p className="text-[10px] text-muted-foreground pt-1">
                     {(f.appeared ?? 0) > 0
-                      ? `${Math.round(((f.picked ?? 0) / (f.appeared ?? 1)) * 100)}% pick rate · ${f.skipped ?? 0} skipped`
-                      : 'No route appearances yet in this window.'}
+                      ? t('merchant.insights.pickRate', { pct: Math.round(((f.picked ?? 0) / (f.appeared ?? 1)) * 100), skipped: f.skipped ?? 0 })
+                      : t('merchant.insights.noRouteAppearances')}
                   </p>
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Link this venue to its Google place to unlock the discovery funnel — how often it appears in AI routes, gets chosen, and gets visited.
+                  {t('merchant.insights.linkVenue')}
                 </p>
               )}
             </section>
 
             {/* Peak hours */}
             <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">Peak hours</h2>
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.peakHours')}</h2>
               {data.peakHours.length ? (
                 <div className="flex items-end gap-1 h-16">
                   {Array.from({ length: 24 }, (_, h) => {
@@ -140,13 +142,13 @@ const MerchantInsights = () => {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">Not enough activity yet.</p>
+                <p className="text-xs text-muted-foreground">{t('merchant.insights.notEnoughActivity')}</p>
               )}
             </section>
 
             {/* Daily trend */}
             <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">Redemptions over time</h2>
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.redemptionsOverTime')}</h2>
               {data.redemptionDaily.length ? (
                 <div className="flex items-end gap-0.5 h-16">
                   {data.redemptionDaily.map((x) => (
@@ -156,12 +158,12 @@ const MerchantInsights = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">No redemptions in this window yet.</p>
+                <p className="text-xs text-muted-foreground">{t('merchant.insights.noRedemptionsWindow')}</p>
               )}
             </section>
 
             <p className="mt-4 text-center text-[10px] text-muted-foreground/70">
-              Figures are for your venue only. Aggregate city trends are available to Routte data partners.
+              {t('merchant.insights.figuresNote')}
             </p>
           </>
         ) : null}
