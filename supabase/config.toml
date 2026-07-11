@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.payout-merchants]
 verify_jwt = false
+
+[functions.reconcile-pos-charges]
+verify_jwt = false

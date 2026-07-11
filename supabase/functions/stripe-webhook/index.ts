@@ -46,6 +46,28 @@ Deno.serve(async (req) => {
     const tier = meta.tier;
     const passDays = parseInt(meta.pass_days ?? '', 10);
 
+    // Scan-to-pay direct charge on a connected account → reconcile the pos_charge.
+    // confirm-charge leaves a 'processing' PaymentIntent (Thai cards needing
+    // OTP/3DS) as status='pending'; this is what flips it to succeeded/failed
+    // once Stripe settles it async. The event fires ON the connected account
+    // (event.account is set) and carries the charge_id we stamped on the PI.
+    if (meta.kind === 'pos_charge' && meta.charge_id &&
+        ['payment_intent.succeeded', 'payment_intent.payment_failed', 'payment_intent.canceled'].includes(event.type)) {
+      const succeeded = event.type === 'payment_intent.succeeded';
+      // Only advance a still-open row — never override a succeeded/refunded/declined charge.
+      const { data: row } = await admin.from('pos_charges')
+        .select('status').eq('id', meta.charge_id).maybeSingle();
+      if (row && row.status === 'pending') {
+        await admin.from('pos_charges').update({
+          status: succeeded ? 'succeeded' : 'failed',
+          stripe_payment_intent_id: obj.id ?? null,
+          ...(succeeded ? {} : { commission_amount: 0, net_amount: 0 }),
+          failure_reason: succeeded ? null : (obj.last_payment_error?.message || event.type),
+        }).eq('id', meta.charge_id);
+      }
+      return new Response('ok', { status: 200 });
+    }
+
     // POI promotion package (partner side) → poi_subscriptions.
     if (meta.kind === 'poi_package' && meta.poi_id) {
       const poiId = meta.poi_id;
