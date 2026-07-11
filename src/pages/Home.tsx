@@ -256,8 +256,24 @@ const Home = () => {
           </div>
         </button>
 
-        {/* Below-the-fold discovery — deferred so first paint is just the hero */}
-        <Suspense fallback={<div className="h-24" />}>
+        {/* Below-the-fold discovery — deferred so first paint is just the hero.
+            A crafted shimmer stands in while the rails hydrate (never a blank box). */}
+        <Suspense fallback={
+          <div className="px-5 pt-6 space-y-3" aria-hidden>
+            <div className="h-3 w-36 rounded skeleton" />
+            <div className="flex gap-3 overflow-hidden">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="w-40 shrink-0 rounded-2xl border border-border overflow-hidden">
+                  <div className="h-24 skeleton" />
+                  <div className="p-2.5 space-y-2">
+                    <div className="h-3 w-3/4 rounded skeleton" />
+                    <div className="h-2 w-1/2 rounded skeleton" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        }>
           <section className="px-5 pt-5 pb-1">
             <SmartSuggestions />
           </section>

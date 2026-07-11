@@ -435,11 +435,11 @@ const Explore = () => {
         {groups.loading && sorted.length === 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="rounded-2xl overflow-hidden border border-border bg-card animate-pulse">
-                <div className="h-28 bg-secondary/60" />
+              <div key={i} className="rounded-2xl overflow-hidden border border-border bg-card">
+                <div className="h-28 skeleton" />
                 <div className="p-2.5 space-y-2">
-                  <div className="h-3 rounded bg-secondary/60 w-3/4" />
-                  <div className="h-2 rounded bg-secondary/40 w-1/2" />
+                  <div className="h-3 rounded skeleton w-3/4" />
+                  <div className="h-2 rounded skeleton w-1/2" />
                 </div>
               </div>
             ))}

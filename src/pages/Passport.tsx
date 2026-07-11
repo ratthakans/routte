@@ -445,7 +445,7 @@ const Passport = () => {
               {t('passport.badgesTitle')}
             </h2>
             {loading ? (
-              <div className="h-9 rounded-full bg-secondary/40 animate-pulse w-40" />
+              <div className="h-9 rounded-full skeleton w-40" />
             ) : (
               <div className="space-y-3">
                 {([

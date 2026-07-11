@@ -508,10 +508,7 @@ const Profile = () => {
           </button>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.account')}</h2>
-          {/* Language switcher removed — app is English-only */}
-          {/* Admin back-office moved to a separate web app — not shown in the mobile app. */}
+        <section className="space-y-2 pt-1">
           <button onClick={handleLogout} className="w-full p-3 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center gap-2 text-sm font-medium hover:bg-destructive/10 transition-colors">
             <LogOut className="w-4 h-4" /> {t('profile.signOut')}
           </button>
