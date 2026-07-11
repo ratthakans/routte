@@ -58,9 +58,13 @@ export const useAuthSession = () => {
 /** Persist current store prefs to the user's profile row. */
 export const syncProfileFromStore = async (userId: string) => {
   const s = useRouteStore.getState();
+  // Upsert (not update) — a user whose profiles row predates the signup trigger
+  // (or was never created) has no row, and .update().eq() would silently write
+  // 0 rows, losing onboarding completion + prefs server-side.
   await supabase
     .from('profiles')
-    .update({
+    .upsert({
+      user_id: userId,
       has_completed_onboarding: s.hasCompletedOnboarding,
       interests: s.interests,
       mood: s.mood,
@@ -71,6 +75,5 @@ export const syncProfileFromStore = async (userId: string) => {
       social_mode: s.socialMode,
       food_role: s.foodRole,
       discovery: s.discovery,
-    } as any)
-    .eq('user_id', userId);
+    } as any, { onConflict: 'user_id' });
 };

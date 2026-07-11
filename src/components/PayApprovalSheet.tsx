@@ -28,10 +28,20 @@ export default function PayApprovalSheet({ charge, onDone }: { charge: PendingCh
     track('pos_charge_response', { amount: charge.amount, declined: decline, ok: !!res.ok });
     if (res.ok) {
       if (!decline) { haptic('success'); toast.success(`Paid ฿${charge.amount.toLocaleString()} ✓`); }
-    } else {
-      toast.error(res.message || 'Could not complete');
+      onDone();
+      return;
     }
-    onDone();
+    // A processing payment (202) will confirm asynchronously — close the sheet
+    // with a neutral note rather than an error, and don't leave it re-tappable.
+    if ((res as { processing?: boolean }).processing) {
+      toast.info(res.message || 'Payment is processing…');
+      onDone();
+      return;
+    }
+    // A genuine confirm failure: keep the sheet open so Pay can be retried
+    // (dismissing would strand a still-pending charge with no way back to it).
+    toast.error(res.message || 'Could not complete');
+    if (decline) onDone();
   };
 
   return (

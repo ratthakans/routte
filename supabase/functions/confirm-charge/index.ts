@@ -28,11 +28,20 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data: charge } = await admin.from('pos_charges')
-      .select('id, poi_id, member_id, amount, commission_pct, commission_amount, net_amount, status, poi_name')
+      .select('id, poi_id, member_id, amount, commission_pct, commission_amount, net_amount, status, poi_name, requested_at, created_at')
       .eq('id', charge_id).maybeSingle();
     if (!charge) return json({ error: 'not_found' }, 404);
     if (charge.member_id !== user.id) return json({ error: 'not_your_charge' }, 403);
     if (charge.status !== 'pending') return json({ error: 'not_pending', message: `Already ${charge.status}` }, 400);
+
+    // Reject a stale approval — a request the merchant has long since abandoned
+    // must not be chargeable when an old sheet is tapped later. Mirror the
+    // client's 3-min freshness window with a small margin.
+    const requestedMs = new Date(charge.requested_at || charge.created_at || 0).getTime();
+    if (requestedMs && Date.now() - requestedMs > 5 * 60 * 1000) {
+      await admin.from('pos_charges').update({ status: 'declined', failure_reason: 'expired' }).eq('id', charge.id);
+      return json({ error: 'expired', message: 'This charge request expired — ask the venue to scan again.' }, 400);
+    }
 
     // Decline — no money moves.
     if (action === 'decline') {
@@ -107,7 +116,19 @@ Deno.serve(async (req) => {
       },
       body: pf.toString(),
     }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
-    const succeeded = pr.ok && pr.body.status === 'succeeded';
+    const piStatus: string = pr.body?.status ?? '';
+    const succeeded = pr.ok && piStatus === 'succeeded';
+
+    // 'processing' = funds may still capture asynchronously. Do NOT mark failed
+    // (that would tell the member "declined" while the charge later succeeds).
+    // Keep the row pending with the PaymentIntent recorded; reconciliation to
+    // 'succeeded' should come from a payment_intent.succeeded webhook on the
+    // connected account. 'requires_action' cannot complete off-session, so it
+    // is a genuine failure and falls through to the failed branch below.
+    if (pr.ok && piStatus === 'processing') {
+      await admin.from('pos_charges').update({ stripe_payment_intent_id: pr.body?.id ?? null }).eq('id', charge.id);
+      return json({ ok: false, processing: true, message: 'Payment is processing — you\'ll get a confirmation shortly.' }, 202);
+    }
 
     await admin.from('pos_charges').update({
       status: succeeded ? 'succeeded' : 'failed',

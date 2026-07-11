@@ -50,8 +50,6 @@
   "onboarding": {
     "step1Title": "What do you love?",
     "step1Desc": "Pick a few — ORIONS VÆST uses these to curate your day.",
-    "step2Title": "Set the mood",
-    "step2Desc": "How do you want today to feel?",
     "enter": "Enter ROUTTE",
     "interests": {
       "art": "Art",
@@ -196,7 +194,6 @@
     "perksScanned_other": "{{count}} perks scanned",
     "city_one": "{{count}} city",
     "city_other": "{{count}} cities",
-    "citiesStamped": "Cities stamped",
     "travelMap": "Travel map",
     "perksTitle": "Perks you can use",
     "perksHint": "Show your passport at these venues to redeem.",
@@ -210,9 +207,7 @@
     "upgradeBody": "Unlimited AI routes, every partner perk, and member events.",
     "upgradeCta": "See plans",
     "addName": "Add your name",
-    "savedEmpty": "Redeem your first perk to start saving",
-    "stampsEmpty": "Your first city stamp awaits",
-    "stampsEmptyHint": "Finish a day or redeem a perk — your passport stamps the city and date."
+    "savedEmpty": "Redeem your first perk to start saving"
   },
   "journey": {
     "title": "Journey",

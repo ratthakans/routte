@@ -52,7 +52,7 @@ const BUSINESS = 'https://partner.routte.to';
 
 const FEATURES = [
   { icon: Sparkles, title: 'AI story routes', body: 'Tell Routte your mood and your hours — get a day told as a story, not a list of pins. Six chapters with a hero moment, ready in under a minute.' },
-  { icon: Ticket, title: 'Passport perks', body: 'Show your passport QR at partner venues to save real baht. Every redemption stamps your passport with the city and the date.' },
+  { icon: Ticket, title: 'Passport perks', body: 'Show your passport QR at partner venues to save real baht. Your passport keeps a running total of everything you\'ve saved.' },
   { icon: Sparkles, title: 'Multi-day trips', body: 'Plan 2–3 days in one go. Each day continues the story — no repeated places, and day two remembers what you saw on day one.' },
   { icon: Ticket, title: 'Scan-to-pay', body: 'Save a card once, then pay the bill at partner venues with the same passport QR. Charged in one tap, receipt on your phone.' },
   { icon: Users, title: 'Communities & meetups', body: 'Earn shield crests, join member events, and meet people who travel like you.' },
@@ -78,7 +78,7 @@ const ROUTTER = { shape: 'heater' as const, color: '#f97316', finish: 'enamel' a
 
 // Mirrors src/lib/billing.ts TIER_FEATURES + live Stripe prices — keep in sync.
 const PRICING = [
-  { name: 'Visitor', price: 'Free', cadence: '', pitch: 'Start the story', points: ['3 AI story routes / month', 'City passport stamps', 'Communities & meetups'] },
+  { name: 'Visitor', price: 'Free', cadence: '', pitch: 'Start the story', points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Communities & meetups'] },
   { name: 'Trip Pass', price: '฿199', cadence: 'once · 14 days', pitch: 'Here for a week or two', points: ['Unlimited routes for 14 days', 'Every partner perk', 'No subscription'] },
   { name: 'Routter', price: '฿249', cadence: '/month', pitch: 'Living the season here', points: ['Unlimited AI story routes', 'Every partner perk (scan to save)', 'City guides + AI concierge'] },
   { name: 'Vanguard', price: '฿690', cadence: '/month', pitch: 'The city is your office', points: ['Everything in Routter', 'VIP perks & member events', 'Priority new features'] },
@@ -220,13 +220,13 @@ const Landing = () => {
             <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Real savings, not points</div>
             <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">Show your passport. Scan. Save.</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-              Partner venues appear inside your route. Flash your passport QR at the counter and the discount is applied and stamped — no coupons, no screenshots. Your passport keeps the running total.
+              Partner venues appear inside your route. Flash your passport QR at the counter and the discount is applied on the spot — no coupons, no screenshots. Your passport keeps the running total.
             </p>
           </div>
           <div className="flex items-center justify-center">
             <div className="w-40 h-40 rounded-3xl bg-background border border-border flex items-center justify-center relative">
               <QrCode className="w-24 h-24 text-foreground" />
-              <span className="absolute -bottom-3 px-3 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[11px] font-bold">฿30 saved · +1 stamp</span>
+              <span className="absolute -bottom-3 px-3 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[11px] font-bold">฿30 saved</span>
             </div>
           </div>
         </div>

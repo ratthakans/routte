@@ -93,8 +93,14 @@ Deno.serve(async (req) => {
       // mode holds new charge funds briefly — pay out only what's payable).
       const bal = await stripeAcct('/balance', acct.stripe_account_id);
       const availableThb = (bal.body?.available || []).find((b: any) => b.currency === 'thb')?.amount ?? 0;
-      if (availableThb <= 0) {
-        results.push({ poi_id: poiId, skipped: 'no_available_balance', charge_count: list.length, net_amount: net });
+      // net is baht; the Stripe balance is satang. Only sweep when the settled
+      // balance covers the FULL amount owed for this batch. Otherwise pay
+      // nothing and leave every charge un-swept for the next run — never mark a
+      // charge paid that this payout didn't actually cover (that would strand
+      // the shortfall forever and underpay the venue).
+      const netSatang = Math.round(net * 100);
+      if (availableThb < netSatang) {
+        results.push({ poi_id: poiId, skipped: 'funds_settling', charge_count: list.length, net_amount: net, available_amount: availableThb / 100 });
         continue;
       }
 
@@ -109,7 +115,7 @@ Deno.serve(async (req) => {
       }
 
       const pf = new URLSearchParams();
-      pf.set('amount', String(availableThb));
+      pf.set('amount', String(netSatang));
       pf.set('currency', 'thb');
       pf.set('metadata[payout_id]', payout.id);
       pf.set('metadata[poi_id]', poiId);
@@ -130,7 +136,7 @@ Deno.serve(async (req) => {
           .update({ status: 'paid', stripe_transfer_id: payoutObj.id }).eq('id', payout.id);
         await admin.from('pos_charges')
           .update({ payout_id: payout.id }).in('id', list.map((c) => c.id));
-        results.push({ poi_id: poiId, paid: true, charge_count: list.length, net_amount: net, swept_amount: availableThb / 100, payout_id: payoutObj.id });
+        results.push({ poi_id: poiId, paid: true, charge_count: list.length, net_amount: net, swept_amount: net, payout_id: payoutObj.id });
       } else {
         await admin.from('merchant_payouts')
           .update({ status: 'failed', failure_reason: payoutObj?.error?.message || 'payout_failed' }).eq('id', payout.id);

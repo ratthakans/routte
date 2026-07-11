@@ -39,3 +39,4 @@ android/app/google-services.json
 
 # Xcode device build output
 build-device/
+.vercel

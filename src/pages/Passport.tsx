@@ -16,7 +16,7 @@ import PayApprovalSheet, { type PendingCharge } from '@/components/PayApprovalSh
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
-  getTierInfo, getBadges, getStamps, getMemberPerks, TIER_META, type MemberPerk,
+  getTierInfo, getBadges, getStamps, getMemberPerks, estimateSaved, TIER_META, type MemberPerk,
   type Tier, type Badge,
 } from '@/lib/passport';
 import { getPassportProgress, type PassportProgress } from '@/lib/passportGame';
@@ -35,6 +35,8 @@ const Passport = () => {
   const [perks, setPerks] = useState<MemberPerk[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [saved, setSaved] = useState(0);
+  const savedRef = useRef(0);
+  const seenRedemptions = useRef<Set<string>>(new Set());
   const [count, setCount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
   const [showAllPerks, setShowAllPerks] = useState(false);
@@ -67,20 +69,31 @@ const Passport = () => {
     if (!uid) return;
     const celebrate = (row: any) => {
       if (!row || row.status !== 'confirmed') return;
-      const amt = Number(row.amount) || 0;
+      // The INSERT and UPDATE handlers can both fire for one redemption — count
+      // each row exactly once.
+      if (row.id) {
+        if (seenRedemptions.current.has(row.id)) return;
+        seenRedemptions.current.add(row.id);
+      }
+      // The headline is *savings*, not the bill — mirror the reload path
+      // (estimateSaved) so the number doesn't jump to the full amount and then
+      // shrink ~10× on refresh.
+      const savedAmt = estimateSaved(row.value_desc, Number(row.amount) || 0);
       haptic('success');
       confetti({ particleCount: 80, spread: 65, origin: { y: 0.4 }, colors: ['#f97316', '#fdba74', '#ffffff'] });
-      toast.success(amt > 0 ? `You just saved ฿${amt.toLocaleString()} 🎉` : `${row.value_desc || 'Perk'} applied 🎉`);
-      if (amt > 0) setSaved((s) => s + amt);
+      toast.success(savedAmt > 0 ? `You just saved ฿${savedAmt.toLocaleString()} 🎉` : `${row.value_desc || 'Perk'} applied 🎉`);
+      const nextTotal = savedRef.current + savedAmt;
+      savedRef.current = nextTotal;
+      if (savedAmt > 0) setSaved(nextTotal);
       setCount((c) => c + 1);
       setQrOpen(false);
-      track('redemption_confirmed_realtime', { amount: amt });
+      track('redemption_confirmed_realtime', { amount: savedAmt });
       // Ride the celebration into a share moment (the viral high point).
       setWin({
-        amount: amt,
+        amount: savedAmt,
         valueDesc: row.value_desc || undefined,
         poiName: row.poi_name || undefined,
-        totalSaved: amt > 0 ? saved + amt : saved,
+        totalSaved: nextTotal,
       });
     };
     // A merchant just requested a charge → surface the approval sheet.
@@ -117,9 +130,13 @@ const Passport = () => {
         ]);
         getMemberPerks().then(setPerks).catch(() => {});
         // Catch a charge that's already waiting (e.g. opened from the push, or
-        // the realtime INSERT arrived before we subscribed).
+        // the realtime INSERT arrived before we subscribed). Only surface a
+        // *fresh* request (< 3 min) — an abandoned/timed-out charge must not
+        // re-pop the approval sheet hours later and get paid.
+        const freshCutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString();
         (supabase.from as any)('pos_charges')
           .select('id, amount, poi_name').eq('member_id', user.id).eq('status', 'pending')
+          .gt('created_at', freshCutoff)
           .order('created_at', { ascending: false }).limit(1).maybeSingle()
           .then(({ data: pc }: { data: any }) => {
             if (pc) setPendingCharge({ id: pc.id, amount: Number(pc.amount) || 0, poiName: pc.poi_name, cardLast4: null });
@@ -135,6 +152,7 @@ const Passport = () => {
         setAvatar((prof.data as { avatar_url?: string } | null)?.avatar_url ?? null);
         setBadges(b);
         setSaved(s.savedTotal);
+        savedRef.current = s.savedTotal;
         setCount(s.count);
         setProgress(pg);
         setCities(j.cities);
@@ -272,7 +290,7 @@ const Passport = () => {
                   className="relative w-16 h-16 rounded-full shrink-0 overflow-hidden border-2 border-accent/50 bg-secondary flex items-center justify-center group"
                   aria-label="Change photo">
                   {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" />
-                    : <span className="font-display font-bold text-lg text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>}
+                    : <span className="font-display font-bold text-lg text-muted-foreground">{(hasCustomName ? name : 'Routte').slice(0, 2).toUpperCase()}</span>}
                   <span className="absolute inset-0 bg-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     {uploadingAvatar ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Camera className="w-4 h-4 text-white" />}
                   </span>
@@ -489,7 +507,7 @@ const Passport = () => {
         </div>
       </div>
 
-      <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={name} />
+      <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={hasCustomName ? name : ''} />
 
       <RedemptionWinSheet win={win} onClose={() => setWin(null)} />
 
@@ -506,7 +524,7 @@ const Passport = () => {
             <X className="w-4 h-4" />
           </button>
           <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
-            <PassportShareCard ref={cardRef} name={name} tier={tier} progress={progress} saved={saved} badges={badges} avatar={avatar} />
+            <PassportShareCard ref={cardRef} name={hasCustomName ? name : ''} tier={tier} progress={progress} saved={saved} badges={badges} avatar={avatar} />
           </motion.div>
           <div className="mt-5 flex gap-2 w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
             <button onClick={sharePassport} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent">

@@ -229,7 +229,7 @@ const Profile = () => {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-display font-bold text-foreground">Routte Passport</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Your badges, stamps & perks — show it to redeem.</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Your badges & perks — show it to redeem.</p>
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
         </button>

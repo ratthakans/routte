@@ -14,3 +14,15 @@ verify_jwt = false
 # Called by the DB trigger / admin (verified via x-push-secret header).
 [functions.send-push]
 verify_jwt = false
+
+# pg_cron invokes these with only an x-push-secret / x-maint-secret header and no
+# JWT — without this the gateway 401s them and the retention pushes / payout
+# sweep silently never run.
+[functions.push-nudges]
+verify_jwt = false
+
+[functions.maintenance]
+verify_jwt = false
+
+[functions.payout-merchants]
+verify_jwt = false

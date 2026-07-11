@@ -31,10 +31,14 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-    // Venue must be onboarded for payments (holds the commission snapshot).
+    // Venue must be onboarded AND able to accept charges (holds the commission
+    // snapshot). Check charges_enabled BEFORE burning the token below — a
+    // not-ready venue must not cost the member a QR refresh (confirm-charge
+    // would later reject and the single-use token would already be spent).
     const { data: msa } = await admin.from('merchant_stripe_accounts')
-      .select('commission_pct').eq('poi_id', poi_id).maybeSingle();
+      .select('commission_pct, charges_enabled').eq('poi_id', poi_id).maybeSingle();
     if (!msa) return json({ error: 'not_onboarded', message: 'Venue has not enabled Routte payments yet' }, 400);
+    if (!msa.charges_enabled) return json({ error: 'venue_not_ready', message: 'Venue is finishing Stripe setup — try again shortly' }, 400);
 
     // Resolve + burn the scanned token (as the merchant → enforces venue ownership).
     const { data: resolved, error: rpcErr } = await userClient.rpc('resolve_pay_token', { p_token: token, p_poi_id: poi_id });

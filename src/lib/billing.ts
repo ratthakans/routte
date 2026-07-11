@@ -54,7 +54,7 @@ export async function buyTripPass(): Promise<CheckoutResult> {
 export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
   free: [
     '3 AI story routes / month',
-    'City passport stamps',
+    'Passport that tracks what you save',
     'Join communities & meetups',
   ],
   nomad: [
