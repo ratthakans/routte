@@ -421,21 +421,49 @@ export async function syncConnectStatus(poiId: string): Promise<{ payouts_enable
 
 // Charge the scanned member's saved card. Money lands in Routte's balance;
 // the venue is settled net of commission by the nightly payout.
-export async function chargeOnScan(token: string, poiId: string, amount: number): Promise<{
-  ok: boolean; amount?: number; member_name?: string; card_last4?: string; error?: string; message?: string;
+// Ask the member to approve a charge (no money moves yet). Returns the pending
+// charge id; the merchant then watches it resolve via realtime/awaitChargeResult.
+export async function requestCharge(token: string, poiId: string, amount: number): Promise<{
+  ok: boolean; charge_id?: string; amount?: number; member_name?: string; error?: string; message?: string;
 }> {
-  const { data, error } = await supabase.functions.invoke('charge-on-scan', {
+  const { data, error } = await supabase.functions.invoke('request-charge', {
     body: { token, poi_id: poiId, amount },
   });
   if (error) {
-    // supabase-js surfaces non-2xx as a generic error; the body has the real reason
     try {
       const body = await (error as any).context?.json?.();
       if (body) return { ok: false, error: body.error, message: body.message || body.error };
     } catch { /* fall through */ }
     return { ok: false, error: error.message, message: error.message };
   }
-  return data as { ok: boolean; amount?: number; member_name?: string; card_last4?: string };
+  return data as { ok: boolean; charge_id?: string; amount?: number; member_name?: string };
+}
+
+// Wait for the member's decision on a pending charge — realtime first, with a
+// slow poll as a safety net, and an overall timeout.
+export async function awaitChargeResult(
+  chargeId: string, timeoutMs = 90_000,
+): Promise<{ status: 'succeeded' | 'declined' | 'failed' | 'timeout'; failure_reason?: string }> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (r: { status: 'succeeded' | 'declined' | 'failed' | 'timeout'; failure_reason?: string }) => {
+      if (done) return; done = true;
+      clearInterval(poll); clearTimeout(timer); try { supabase.removeChannel(ch); } catch { /* noop */ }
+      resolve(r);
+    };
+    const check = (row: any) => {
+      if (row && row.status && row.status !== 'pending') finish({ status: row.status, failure_reason: row.failure_reason });
+    };
+    const ch = supabase
+      .channel(`poscharge:${chargeId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pos_charges', filter: `id=eq.${chargeId}` }, (p) => check(p.new))
+      .subscribe();
+    const poll = setInterval(async () => {
+      const { data } = await (supabase as any).from('pos_charges').select('status, failure_reason').eq('id', chargeId).maybeSingle();
+      check(data);
+    }, 3000);
+    const timer = setTimeout(() => finish({ status: 'timeout' }), timeoutMs);
+  });
 }
 
 // Recent scan-to-pay charges for the venue (refund surface).

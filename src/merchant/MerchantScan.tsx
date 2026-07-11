@@ -3,11 +3,11 @@ import { motion } from 'framer-motion';
 import { X, Loader2, CheckCircle2, XCircle, ScanLine } from 'lucide-react';
 import { useQrScanner } from './useQrScanner';
 import {
-  parseToken, verifyRedemption, confirmRedemption, voidRedemption, chargeOnScan, REASON_TEXT,
+  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, REASON_TEXT,
   type Verdict, type Venue,
 } from '@/lib/merchant';
 
-type Phase = 'scanning' | 'verifying' | 'verdict' | 'confirming' | 'done' | 'paydone';
+type Phase = 'scanning' | 'verifying' | 'verdict' | 'confirming' | 'done' | 'paydone' | 'awaiting';
 type Mode = 'perk' | 'pay';
 
 interface Props {
@@ -42,10 +42,24 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
         setNote('Enter the bill amount first (min ฿150).'); setTimeout(() => setNote(null), 1800); start(); return;
       }
       setPhase('verifying');
-      const res = await chargeOnScan(token, venue.id, amt);
-      setPayResult(res.ok
-        ? { ok: true, amount: res.amount, member_name: res.member_name, card_last4: res.card_last4 }
-        : { ok: false, message: res.message || 'Charge failed' });
+      const req = await requestCharge(token, venue.id, amt);
+      if (!req.ok || !req.charge_id) {
+        setPayResult({ ok: false, message: req.message || 'Could not start the charge' });
+        setPhase('paydone');
+        return;
+      }
+      // Money doesn't move until the member approves on their phone.
+      setPayResult({ ok: false, member_name: req.member_name, amount: amt, message: 'awaiting' });
+      setPhase('awaiting');
+      const result = await awaitChargeResult(req.charge_id);
+      if (result.status === 'succeeded') {
+        setPayResult({ ok: true, amount: amt, member_name: req.member_name });
+      } else {
+        const msg = result.status === 'declined' ? 'Member declined the charge'
+          : result.status === 'timeout' ? 'Timed out waiting for the member'
+          : (result.failure_reason || 'Card was declined');
+        setPayResult({ ok: false, message: msg });
+      }
       setPhase('paydone');
       return;
     }
@@ -152,6 +166,13 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
         {(state === 'starting' || phase === 'verifying') && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40">
             <Loader2 className="w-8 h-8 animate-spin text-white" />
+          </div>
+        )}
+        {phase === 'awaiting' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 px-8 text-center">
+            <Loader2 className="w-9 h-9 animate-spin text-accent" />
+            <p className="text-white font-display font-bold text-lg mt-4">Waiting for {payResult?.member_name || 'the member'}</p>
+            <p className="text-white/70 text-sm mt-1">They're confirming ฿{(payResult?.amount || 0).toLocaleString()} on their phone.</p>
           </div>
         )}
         {note && (

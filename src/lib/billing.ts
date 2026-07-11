@@ -20,6 +20,22 @@ export async function createCheckout(tier: PaidTier, plan: BillingPlan = 'monthl
   return data as CheckoutResult;
 }
 
+// Member's decision on a pending scan-to-pay charge. confirm → the venue's
+// direct charge runs; decline → nothing moves.
+export async function respondToCharge(chargeId: string, decline = false): Promise<{ ok: boolean; error?: string; message?: string }> {
+  const { data, error } = await supabase.functions.invoke('confirm-charge', {
+    body: { charge_id: chargeId, action: decline ? 'decline' : 'confirm' },
+  });
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.();
+      if (body) return { ok: false, error: body.error, message: body.message || body.error };
+    } catch { /* fall through */ }
+    return { ok: false, error: error.message, message: error.message };
+  }
+  return data as { ok: boolean };
+}
+
 // Card-on-file for scan-to-pay: opens a Stripe Checkout in *setup* mode (no
 // charge) — the stripe-webhook stores the card back onto the profile.
 export async function createCardSetupSession(): Promise<CheckoutResult> {

@@ -12,6 +12,7 @@ import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
 import RedemptionWinSheet, { type RedemptionWin } from '@/components/RedemptionWinSheet';
+import PayApprovalSheet, { type PendingCharge } from '@/components/PayApprovalSheet';
 import Shield from '@/components/Shield';
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
@@ -42,6 +43,7 @@ const Passport = () => {
   const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const [win, setWin] = useState<RedemptionWin | null>(null);
+  const [pendingCharge, setPendingCharge] = useState<PendingCharge | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [uid, setUid] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -82,10 +84,17 @@ const Passport = () => {
         totalSaved: amt > 0 ? saved + amt : saved,
       });
     };
+    // A merchant just requested a charge → surface the approval sheet.
+    const onPending = (row: any) => {
+      if (!row || row.status !== 'pending' || row.member_id !== uid) return;
+      haptic('medium');
+      setPendingCharge({ id: row.id, amount: Number(row.amount) || 0, poiName: row.poi_name, cardLast4: null });
+    };
     const ch = supabase
       .channel(`redemptions:${uid}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pos_charges', filter: `member_id=eq.${uid}` }, (p) => onPending(p.new))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -108,6 +117,14 @@ const Passport = () => {
           getBadges(user.id, t), getStamps(user.id), getPassportProgress(), getJourney(user.id),
         ]);
         getMemberPerks().then(setPerks).catch(() => {});
+        // Catch a charge that's already waiting (e.g. opened from the push, or
+        // the realtime INSERT arrived before we subscribed).
+        (supabase.from as any)('pos_charges')
+          .select('id, amount, poi_name').eq('member_id', user.id).eq('status', 'pending')
+          .order('created_at', { ascending: false }).limit(1).maybeSingle()
+          .then(({ data: pc }: { data: any }) => {
+            if (pc) setPendingCharge({ id: pc.id, amount: Number(pc.amount) || 0, poiName: pc.poi_name, cardLast4: null });
+          });
         // A signup trigger pre-fills display_name with the email local-part, so
         // treat a name that still equals the email prefix as "not set yet" —
         // that's what surfaces the inviting "Add your name" instead of a raw
@@ -465,6 +482,8 @@ const Passport = () => {
       <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={name} />
 
       <RedemptionWinSheet win={win} onClose={() => setWin(null)} />
+
+      <PayApprovalSheet charge={pendingCharge} onDone={() => setPendingCharge(null)} />
 
       {/* Share sheet */}
       {shareOpen && (

@@ -78,6 +78,7 @@ export type AnalyticsEvent =
   | 'shared_route_opened'
   | 'shared_route_cta'
   | 'redemption_shared'
+  | 'pos_charge_response'
   | 'perks_map_opened'
   | 'perks_map_pin_tapped';
 

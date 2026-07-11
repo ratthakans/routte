@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { CreditCard, X, Loader2 } from 'lucide-react';
+import { respondToCharge } from '@/lib/billing';
+import { haptic } from '@/lib/haptic';
+import { track } from '@/lib/analytics';
+import { toast } from 'sonner';
+
+export interface PendingCharge {
+  id: string;
+  amount: number;
+  poiName?: string | null;
+  cardLast4?: string | null;
+}
+
+/** The moment of consent: a merchant asked to charge the member's card. Money
+ *  only moves if they tap Confirm here. Blocks the screen so it can't be
+ *  missed, and can't be charged silently. */
+export default function PayApprovalSheet({ charge, onDone }: { charge: PendingCharge | null; onDone: () => void }) {
+  const [busy, setBusy] = useState<'confirm' | 'decline' | null>(null);
+
+  const act = async (decline: boolean) => {
+    if (!charge) return;
+    setBusy(decline ? 'decline' : 'confirm');
+    haptic(decline ? 'light' : 'medium');
+    const res = await respondToCharge(charge.id, decline);
+    setBusy(null);
+    track('pos_charge_response', { amount: charge.amount, declined: decline, ok: !!res.ok });
+    if (res.ok) {
+      if (!decline) { haptic('success'); toast.success(`Paid ฿${charge.amount.toLocaleString()} ✓`); }
+    } else {
+      toast.error(res.message || 'Could not complete');
+    }
+    onDone();
+  };
+
+  return (
+    <AnimatePresence>
+      {charge && (
+        <motion.div className="fixed inset-0 z-[70] flex items-end justify-center"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />
+          <motion.div
+            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+            className="relative w-full max-w-md rounded-t-3xl surface-1 border-t hairline px-6 pt-6"
+            style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center glow-accent mb-4">
+              <CreditCard className="w-6 h-6" />
+            </div>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent mb-1.5">Approve payment</p>
+            <h2 className="font-display font-bold text-3xl text-foreground leading-tight tabular-nums">฿{charge.amount.toLocaleString()}</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {charge.poiName ? `at ${charge.poiName}` : 'A partner venue'} wants to charge
+              {charge.cardLast4 ? ` your card ····${charge.cardLast4}` : ' your saved card'}.
+            </p>
+
+            <button
+              onClick={() => act(false)} disabled={!!busy}
+              className="mt-6 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm flex items-center justify-center gap-2 uppercase tracking-wider glow-accent disabled:opacity-60"
+            >
+              {busy === 'confirm' ? <Loader2 className="w-4 h-4 animate-spin" /> : `Pay ฿${charge.amount.toLocaleString()}`}
+            </button>
+            <button onClick={() => act(true)} disabled={!!busy}
+              className="mt-2 w-full h-11 text-sm text-muted-foreground flex items-center justify-center gap-1.5 disabled:opacity-60">
+              {busy === 'decline' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><X className="w-4 h-4" /> Not now</>}
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

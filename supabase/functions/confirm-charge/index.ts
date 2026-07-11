@@ -1,0 +1,126 @@
+// Step 2 of member-approved payment: the MEMBER taps Confirm (or Decline) on
+// their phone. Confirm runs the actual Stripe direct charge against the pending
+// row created by request-charge; Decline just marks it declined. Only the row's
+// own member can act on it.
+// Config: STRIPE_SECRET_KEY, PUSH_SECRET
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  try {
+    const secret = Deno.env.get('STRIPE_SECRET_KEY');
+    if (!secret) return json({ configured: false });
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+
+    const { charge_id, action } = await req.json();
+    if (!charge_id) return json({ error: 'charge_id required' }, 400);
+
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { data: charge } = await admin.from('pos_charges')
+      .select('id, poi_id, member_id, amount, commission_pct, commission_amount, net_amount, status, poi_name')
+      .eq('id', charge_id).maybeSingle();
+    if (!charge) return json({ error: 'not_found' }, 404);
+    if (charge.member_id !== user.id) return json({ error: 'not_your_charge' }, 403);
+    if (charge.status !== 'pending') return json({ error: 'not_pending', message: `Already ${charge.status}` }, 400);
+
+    // Decline — no money moves.
+    if (action === 'decline') {
+      await admin.from('pos_charges').update({ status: 'declined' }).eq('id', charge.id);
+      return json({ ok: true, declined: true });
+    }
+
+    const stripe = (path: string, form: URLSearchParams, acctHeader?: string) =>
+      fetch(`https://api.stripe.com/v1${path}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded',
+          ...(acctHeader ? { 'Stripe-Account': acctHeader } : {}),
+        },
+        body: form.toString(),
+      }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
+
+    const { data: msa } = await admin.from('merchant_stripe_accounts')
+      .select('stripe_account_id, charges_enabled').eq('poi_id', charge.poi_id).maybeSingle();
+    if (!msa?.charges_enabled) {
+      await admin.from('pos_charges').update({ status: 'failed', failure_reason: 'venue_not_ready' }).eq('id', charge.id);
+      return json({ error: 'not_ready', message: 'Venue is still completing Stripe onboarding' }, 400);
+    }
+    const acctId = msa.stripe_account_id;
+
+    const { data: prof } = await admin.from('profiles')
+      .select('stripe_customer_id, stripe_default_pm_id, stripe_card_last4').eq('user_id', user.id).maybeSingle();
+    if (!prof?.stripe_customer_id || !prof?.stripe_default_pm_id) {
+      await admin.from('pos_charges').update({ status: 'failed', failure_reason: 'no_card' }).eq('id', charge.id);
+      return json({ error: 'no_card' }, 400);
+    }
+
+    // Clone the platform card onto the connected account (cached per member×acct).
+    let cloneCustomer: string, clonePm: string;
+    const { data: cachedClone } = await admin.from('pos_payment_method_clones')
+      .select('cloned_customer_id, cloned_pm_id').eq('member_id', user.id).eq('stripe_account_id', acctId).maybeSingle();
+    if (cachedClone) {
+      cloneCustomer = cachedClone.cloned_customer_id; clonePm = cachedClone.cloned_pm_id;
+    } else {
+      const cr = await stripe('/customers', new URLSearchParams({ 'metadata[member_id]': user.id }), acctId);
+      if (!cr.ok) return json({ error: cr.body?.error?.message, stage: 'clone_customer' }, 400);
+      cloneCustomer = cr.body.id;
+      const clf = new URLSearchParams();
+      clf.set('customer', prof.stripe_customer_id); clf.set('payment_method', prof.stripe_default_pm_id);
+      const clr = await stripe('/payment_methods', clf, acctId);
+      if (!clr.ok) return json({ error: clr.body?.error?.message, stage: 'clone_payment_method' }, 400);
+      clonePm = clr.body.id;
+      const atr = await stripe(`/payment_methods/${clonePm}/attach`, new URLSearchParams({ customer: cloneCustomer }), acctId);
+      if (!atr.ok) return json({ error: atr.body?.error?.message, stage: 'attach_cloned_pm' }, 400);
+      await admin.from('pos_payment_method_clones').upsert({ member_id: user.id, stripe_account_id: acctId, cloned_customer_id: cloneCustomer, cloned_pm_id: clonePm });
+    }
+
+    const amt = Number(charge.amount);
+    const commission = Number(charge.commission_amount);
+    const pf = new URLSearchParams();
+    pf.set('amount', String(Math.round(amt * 100)));
+    pf.set('currency', 'thb');
+    pf.set('customer', cloneCustomer);
+    pf.set('payment_method', clonePm);
+    pf.set('off_session', 'true');
+    pf.set('confirm', 'true');
+    pf.set('application_fee_amount', String(Math.round(commission * 100)));
+    pf.set('description', `Routte pay · ${charge.poi_name || 'venue'}`);
+    pf.set('metadata[kind]', 'pos_charge');
+    pf.set('metadata[charge_id]', charge.id);
+    // Idempotency-keyed on the pending row so a double-tap can't double-charge.
+    const pr = await fetch('https://api.stripe.com/v1/payment_intents', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded',
+        'Stripe-Account': acctId, 'Idempotency-Key': `poscharge_${charge.id}`,
+      },
+      body: pf.toString(),
+    }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
+    const succeeded = pr.ok && pr.body.status === 'succeeded';
+
+    await admin.from('pos_charges').update({
+      status: succeeded ? 'succeeded' : 'failed',
+      stripe_payment_intent_id: pr.body?.id ?? null,
+      commission_amount: succeeded ? commission : 0,
+      net_amount: succeeded ? Number(charge.net_amount) : 0,
+      failure_reason: succeeded ? null : (pr.body?.error?.message || pr.body?.status || 'declined'),
+    }).eq('id', charge.id);
+
+    if (!succeeded) return json({ ok: false, error: 'charge_failed', message: pr.body?.error?.message || 'Card was declined' }, 402);
+
+    return json({ ok: true, amount: amt, card_last4: prof.stripe_card_last4, venue: charge.poi_name });
+  } catch (e) {
+    return json({ error: (e as Error).message }, 500);
+  }
+});
