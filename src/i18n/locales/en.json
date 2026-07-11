@@ -240,7 +240,10 @@
     "deleteConfirm": "Delete your account and all your data permanently? This cannot be undone.",
     "deleteFailed": "Could not delete account. Please try again or contact support.",
     "deleting": "Deleting…",
-    "deleteAccount": "Delete account"
+    "deleteAccount": "Delete account",
+    "vibeInterests": "Your vibe & interests",
+    "allPreferences": "All preferences",
+    "settings": "Settings"
   },
   "concierge": {
     "title": "ORIONS VÆST",

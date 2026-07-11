@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
@@ -484,6 +484,19 @@ const Passport = () => {
             )}
           </section>
 
+          {/* Community — badges are earned here, so it lives with them now */}
+          <section className="grid grid-cols-2 gap-2">
+            <button onClick={() => navigate('/communities')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
+              <Users className="w-5 h-5 text-accent" />
+              <p className="text-sm font-display font-bold text-foreground mt-2">{t('communities.title')}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.communitiesSub')}</p>
+            </button>
+            <button onClick={() => navigate('/events')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
+              <CalendarDays className="w-5 h-5 text-accent" />
+              <p className="text-sm font-display font-bold text-foreground mt-2">{t('events.title')}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.meetupsSub')}</p>
+            </button>
+          </section>
 
           {/* Upgrade teaser — free tier only */}
           {!loading && tier === 'free' && (

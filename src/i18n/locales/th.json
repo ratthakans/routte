@@ -240,7 +240,10 @@
     "deleteConfirm": "ลบบัญชีและข้อมูลทั้งหมดของคุณอย่างถาวร? ไม่สามารถกู้คืนได้",
     "deleteFailed": "ลบบัญชีไม่สำเร็จ กรุณาลองใหม่หรือติดต่อฝ่ายสนับสนุน",
     "deleting": "กำลังลบ…",
-    "deleteAccount": "ลบบัญชี"
+    "deleteAccount": "ลบบัญชี",
+    "vibeInterests": "วิบ & ความสนใจ",
+    "allPreferences": "ตั้งค่าทั้งหมด",
+    "settings": "ตั้งค่า"
   },
   "concierge": {
     "title": "ORIONS VÆST",

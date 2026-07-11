@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
   Flame, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
-  Users, CalendarDays, Headset,
+  Headset,
 } from 'lucide-react';
 import SupportChat from '@/components/SupportChat';
 import { useRouteStore } from '@/stores/useRouteStore';
@@ -23,7 +23,7 @@ const Profile = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const {
-    interests: storedInterests, setInterests, mood, transport, setTransport, energy, setEnergy,
+    interests: storedInterests, setInterests, mood, setMood, transport, energy, setEnergy,
     clearCurrentRoute, savedRoutes, wishlist, toggleWishlist, removeSavedRoute, setCurrentRoute, streakDays,
   } = useRouteStore();
   const streak = streakDays();
@@ -41,7 +41,6 @@ const Profile = () => {
   const [dataOptOut, setDataOptOut] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
-  const currentMoodLabel = mood ? t(`onboarding.moods.${mood}`) : t('profile.pickVibe');
 
 
   // The webhook saves the card asynchronously (server-side, regardless of where
@@ -137,7 +136,6 @@ const Profile = () => {
     }
   };
 
-  const selectedInterests = ALL_INTERESTS.filter((i) => storedInterests.includes(i.id));
   // Newest first, and collapse re-saves of the same route (same name+city kept
   // showing as 3 identical "Temples & Steam" cards) down to the latest copy.
   const sortedRoutes = [...savedRoutes]
@@ -171,9 +169,16 @@ const Profile = () => {
           that showed the same streak/trips twice and never showed the user) */}
       <motion.div
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
-        className="mx-5 mt-4 rounded-3xl border border-border surface-2 p-5 shrink-0"
+        className="relative mx-5 mt-4 rounded-3xl border border-border surface-2 p-5 shrink-0 overflow-hidden"
       >
-        <div className="flex items-center gap-3.5">
+        {/* Fluid accent — two blurred orbs drifting behind the identity */}
+        <motion.div aria-hidden className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-accent/25 blur-[70px]"
+          animate={{ x: [0, 24, -12, 0], y: [0, 18, 34, 0], scale: [1, 1.12, 0.94, 1] }}
+          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }} />
+        <motion.div aria-hidden className="pointer-events-none absolute -bottom-20 -left-12 w-52 h-52 rounded-full bg-[hsl(280_70%_60%/0.16)] blur-[64px]"
+          animate={{ x: [0, -18, 14, 0], y: [0, -14, 20, 0], scale: [1, 1.08, 0.92, 1] }}
+          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut', delay: 2 }} />
+        <div className="relative flex items-center gap-3.5">
           <button
             onClick={() => navigate('/passport')}
             className="w-14 h-14 rounded-full shrink-0 overflow-hidden border-2 border-accent/40 bg-secondary flex items-center justify-center"
@@ -237,31 +242,38 @@ const Profile = () => {
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
         </button>
 
-        {/* Explore Routte — moved off the passport card to keep it clean */}
-        <section className="grid grid-cols-2 gap-2">
-          <button onClick={() => navigate('/communities')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
-            <Users className="w-5 h-5 text-accent" />
-            <p className="text-sm font-display font-bold text-foreground mt-2">{t('communities.title')}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.communitiesSub')}</p>
-          </button>
-          <button onClick={() => navigate('/events')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
-            <CalendarDays className="w-5 h-5 text-accent" />
-            <p className="text-sm font-display font-bold text-foreground mt-2">{t('events.title')}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.meetupsSub')}</p>
-          </button>
-        </section>
-
-        {/* Inline interests editor */}
+        {/* Your vibe & interests — mood + tags merged into one taste control */}
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('explore.yourInterests')}</h2>
+            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('profile.vibeInterests')}</h2>
             <button
-              onClick={() => setEditingInterests(true)}
+              onClick={() => navigate('/preferences')}
               className="text-[10px] font-bold uppercase tracking-wider text-accent hover:text-accent/80"
             >
-              {t('explore.editAll')}
+              {t('profile.allPreferences')}
             </button>
           </div>
+          {/* Vibe (mood) */}
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {(['energetic', 'calm', 'cultural', 'romantic'] as const).map((m) => {
+              const sel = mood === m;
+              return (
+                <button
+                  key={m}
+                  onClick={() => { setMood(sel ? null : m); flashSaved(); }}
+                  className={`relative inline-flex items-center px-3 h-8 rounded-full border text-[11px] font-bold transition-colors ${
+                    sel ? 'border-accent text-accent-foreground' : 'border-border surface-2 text-foreground hover:border-accent/40'
+                  }`}
+                >
+                  {sel && (
+                    <motion.span layoutId={`profile-mood-${m}`} className="absolute inset-0 rounded-full bg-gradient-accent" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />
+                  )}
+                  <span className="relative">{t(`onboarding.moods.${m}`)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {/* Interests */}
           <div className="flex flex-wrap gap-1.5">
             {(() => {
               const selSet = new Set(storedInterests);
@@ -311,41 +323,6 @@ const Profile = () => {
                 </>
               );
             })()}
-          </div>
-        </section>
-
-        {/* Single Preferences CTA — full screen lives at /preferences */}
-        <section>
-          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-2">{t('profile.preferences')}</h2>
-          <button
-            onClick={() => navigate('/preferences')}
-            className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center justify-between hover:border-accent/40 transition-colors text-left"
-          >
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-display font-bold text-foreground">{currentMoodLabel}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                {selectedInterests.length > 0 ? t('profile.interestsPicked', { n: selectedInterests.length }) : t('profile.noneYet')}
-                {' · '}
-                {t(`profile.transports.${transport}`)}
-              </p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 ml-3" />
-          </button>
-
-          {/* Language — explicit choice persists; default follows the device */}
-          <div className="mt-2 w-full rounded-2xl border border-border surface-2 p-4 flex items-center justify-between">
-            <p className="text-sm font-medium text-foreground">Language · ภาษา</p>
-            <div className="flex rounded-full surface-1 border hairline p-0.5 gap-0.5">
-              {(['en', 'th'] as const).map((l) => (
-                <button key={l}
-                  onClick={async () => { const { setLanguage } = await import('@/i18n'); setLanguage(l); }}
-                  className={`px-3 h-8 rounded-full text-[12px] font-bold transition-colors ${
-                    i18n.language === l ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'
-                  }`}>
-                  {l === 'en' ? 'EN' : 'ไทย'}
-                </button>
-              ))}
-            </div>
           </div>
         </section>
 
@@ -488,9 +465,24 @@ const Profile = () => {
           </div>
         </section>
 
-        {/* Account */}
+        {/* Settings — language, data, support */}
         <section className="space-y-2">
-          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.dataPrivacy')}</h2>
+          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.settings')}</h2>
+          {/* Language — explicit choice persists; default follows the device */}
+          <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center justify-between">
+            <p className="text-sm font-medium text-foreground">Language · ภาษา</p>
+            <div className="flex rounded-full surface-1 border hairline p-0.5 gap-0.5">
+              {(['en', 'th'] as const).map((l) => (
+                <button key={l}
+                  onClick={async () => { const { setLanguage } = await import('@/i18n'); setLanguage(l); }}
+                  className={`px-3 h-8 rounded-full text-[12px] font-bold transition-colors ${
+                    i18n.language === l ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'
+                  }`}>
+                  {l === 'en' ? 'EN' : 'ไทย'}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center gap-3">
             <Shield className="w-4 h-4 text-accent shrink-0" />
             <div className="flex-1 min-w-0">
