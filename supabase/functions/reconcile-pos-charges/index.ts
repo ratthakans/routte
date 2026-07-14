@@ -12,8 +12,10 @@ const json = (b: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   try {
+    // Fail closed: this endpoint has verify_jwt=false, so a missing PUSH_SECRET
+    // must reject (not silently allow anyone to trigger reconciliation).
     const pushSecret = Deno.env.get('PUSH_SECRET');
-    if (pushSecret && req.headers.get('x-push-secret') !== pushSecret) {
+    if (!pushSecret || req.headers.get('x-push-secret') !== pushSecret) {
       return json({ error: 'unauthorized' }, 401);
     }
     const secret = Deno.env.get('STRIPE_SECRET_KEY')!;

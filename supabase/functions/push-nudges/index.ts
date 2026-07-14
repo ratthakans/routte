@@ -21,8 +21,9 @@ async function push(secret: string, user_id: string, title: string, body: string
 }
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get('PUSH_SECRET') ?? '';
-  if (req.headers.get('x-push-secret') !== secret) {
+  // Fail closed: an unset PUSH_SECRET must reject (not accept an empty header).
+  const secret = Deno.env.get('PUSH_SECRET');
+  if (!secret || req.headers.get('x-push-secret') !== secret) {
     return new Response('forbidden', { status: 403 });
   }
 
