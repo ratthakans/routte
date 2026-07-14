@@ -25,12 +25,21 @@ async function verify(payload: string, header: string, secret: string): Promise<
 
 Deno.serve(async (req) => {
   try {
+    // Two possible signers: the account webhook (STRIPE_WEBHOOK_SECRET) and the
+    // Connect webhook (STRIPE_CONNECT_WEBHOOK_SECRET) — pos_charge PaymentIntents
+    // fire on connected accounts and are delivered by a separate endpoint with
+    // its own secret. Accept a signature valid under EITHER so scan-to-pay
+    // settles instantly via the webhook instead of waiting for the reconcile
+    // cron. Connect secret is optional (unset = same behavior as before).
     const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
-    if (!secret) return new Response('not configured', { status: 200 });
+    const connectSecret = Deno.env.get('STRIPE_CONNECT_WEBHOOK_SECRET');
+    if (!secret && !connectSecret) return new Response('not configured', { status: 200 });
 
     const sig = req.headers.get('Stripe-Signature') || '';
     const payload = await req.text();
-    if (!(await verify(payload, sig, secret))) return new Response('bad signature', { status: 400 });
+    const signed = (secret && await verify(payload, sig, secret)) ||
+                   (connectSecret && await verify(payload, sig, connectSecret));
+    if (!signed) return new Response('bad signature', { status: 400 });
 
     const event = JSON.parse(payload);
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
