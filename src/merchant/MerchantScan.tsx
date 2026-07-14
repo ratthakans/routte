@@ -4,9 +4,11 @@ import { motion } from 'framer-motion';
 import { X, Loader2, CheckCircle2, XCircle, ScanLine } from 'lucide-react';
 import { useQrScanner } from './useQrScanner';
 import {
-  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, REASON_TEXT,
+  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, REASON_TEXT,
   type Verdict, type Venue,
 } from '@/lib/merchant';
+
+const MAX_CHARGE = 100000; // ฿ — mirrors POS_MAX_CHARGE in request-charge
 
 type Phase = 'scanning' | 'verifying' | 'verdict' | 'confirming' | 'done' | 'paydone' | 'awaiting';
 type Mode = 'perk' | 'pay';
@@ -33,6 +35,8 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
   modeRef.current = mode;
   const payAmountRef = useRef('');
   payAmountRef.current = payAmount;
+  // The charge we're waiting on — must be voided server-side if staff bail out.
+  const chargeIdRef = useRef<string | null>(null);
 
   const handleResult = useCallback(async (raw: string) => {
     const token = parseToken(raw);
@@ -43,6 +47,9 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
       if (!Number.isFinite(amt) || amt < 150) {
         setNote(t('merchant.scan.enterBillFirst')); setTimeout(() => setNote(null), 1800); start(); return;
       }
+      if (amt > MAX_CHARGE) {
+        setNote(t('merchant.scan.amountTooHigh')); setTimeout(() => setNote(null), 1800); start(); return;
+      }
       setPhase('verifying');
       const req = await requestCharge(token, venue.id, amt);
       if (!req.ok || !req.charge_id) {
@@ -51,9 +58,11 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
         return;
       }
       // Money doesn't move until the member approves on their phone.
+      chargeIdRef.current = req.charge_id;
       setPayResult({ ok: false, member_name: req.member_name, amount: amt, message: 'awaiting' });
       setPhase('awaiting');
       const result = await awaitChargeResult(req.charge_id);
+      chargeIdRef.current = null;
       if (result.status === 'succeeded') {
         setPayResult({ ok: true, amount: amt, member_name: req.member_name });
       } else {
@@ -84,13 +93,19 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
     if (phase === 'verdict' && verdict?.ok && verdict.redemption_id) voidRedemption(verdict.redemption_id);
   };
   const rescan = () => { dropPending(); setVerdict(null); setAmount(''); setPhase('scanning'); start(); };
-  const closeScan = () => { dropPending(); stop(); onClose(); };
+  const closeScan = () => {
+    dropPending();
+    // Awaiting-approval charge: void it server-side so the member can't approve
+    // a bill the shop already abandoned (best-effort; expires server-side too).
+    if (chargeIdRef.current) { cancelCharge(chargeIdRef.current).catch(() => {}); chargeIdRef.current = null; }
+    stop(); onClose();
+  };
 
   const confirm = async () => {
     if (!verdict?.redemption_id) return;
     setPhase('confirming');
     const amt = amount ? parseFloat(amount) : undefined;
-    const res = await confirmRedemption(verdict.redemption_id, Number.isFinite(amt as number) ? amt : undefined);
+    const res = await confirmRedemption(verdict.redemption_id, Number.isFinite(amt as number) && (amt as number) > 0 ? amt : undefined);
     if (res.ok) { setPhase('done'); onRecorded(); setTimeout(onClose, 1100); }
     else { setVerdict({ ...verdict, ok: false, reason: res.reason }); setPhase('verdict'); }
   };
@@ -119,7 +134,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
           onClick={closeScan}
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
           className="absolute right-4 w-10 h-10 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white"
-          aria-label={t('merchant.common.close')}
+          aria-label={phase === 'awaiting' ? t('merchant.scan.cancelCharge') : t('merchant.common.close')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -152,7 +167,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
               <div className="flex items-center gap-2">
                 <span className="text-white text-xl font-display font-bold">฿</span>
                 <input
-                  type="number" inputMode="decimal" value={payAmount}
+                  type="number" inputMode="decimal" min="0" value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
                   placeholder="0"
                   className="flex-1 h-12 rounded-xl bg-white/10 border border-white/20 px-3 text-xl font-display font-bold text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-accent/60"
@@ -175,6 +190,9 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
             <Loader2 className="w-9 h-9 animate-spin text-accent" />
             <p className="text-white font-display font-bold text-lg mt-4">{t('merchant.scan.waiting', { name: payResult?.member_name || t('merchant.scan.theMember') })}</p>
             <p className="text-white/70 text-sm mt-1">{t('merchant.scan.confirming', { amount: (payResult?.amount || 0).toLocaleString() })}</p>
+            <button onClick={closeScan} className="mt-6 px-6 h-11 rounded-xl border border-white/30 text-white font-semibold text-sm">
+              {t('merchant.scan.cancelCharge')}
+            </button>
           </div>
         )}
         {note && (
@@ -258,7 +276,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] text-muted-foreground shrink-0">{t('merchant.scan.bill')}</span>
                   <input
-                    type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+                    type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => setAmount(e.target.value)}
                     placeholder={t('merchant.common.billPlaceholder')} autoFocus={(verdict.value_desc || '').includes('%')}
                     className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />

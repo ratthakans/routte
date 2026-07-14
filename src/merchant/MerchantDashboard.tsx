@@ -25,6 +25,8 @@ const MerchantDashboard = () => {
   const [manual, setManual] = useState(false);
   const [pickVenue, setPickVenue] = useState(false);
   const [pending, setPending] = useState(0);
+  const [loadError, setLoadError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
 
   // Returning from a successful Stripe package checkout (promote lives on the More tab).
   useEffect(() => {
@@ -37,21 +39,28 @@ const MerchantDashboard = () => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/login', { replace: true }); return; }
-      const vs = await getMyVenues(user.id);
-      if (!vs.length) { navigate('/register', { replace: true }); return; }
-      setVenues(vs);
-      setVenue(vs[0]);
+      try {
+        // Only a SUCCESSFUL empty result means "no venues" — a network failure
+        // must not bounce an existing merchant to /register.
+        const vs = await getMyVenues(user.id);
+        if (!vs.length) { navigate('/register', { replace: true }); return; }
+        setVenues(vs);
+        setVenue(vs[0]);
+      } catch {
+        setLoadError(true);
+      }
       setLoading(false);
     })();
-  }, [navigate]);
+  }, [navigate, retryTick]);
 
   const refresh = useCallback(async (v: Venue) => {
-    const [d, t, s] = await Promise.all([
+    // On a flaky network keep whatever is on screen instead of blanking it.
+    const [d, t, s] = await Promise.allSettled([
       getVenueDeals(v.id), getTodayRedemptions(v.id), getVenueStats(v.id, 7),
     ]);
-    setDeals(d);
-    setToday(t);
-    setStats(s);
+    if (d.status === 'fulfilled') setDeals(d.value);
+    if (t.status === 'fulfilled') setToday(t.value);
+    if (s.status === 'fulfilled') setStats(s.value);
     setPending(queueSize());
   }, []);
 
@@ -71,6 +80,21 @@ const MerchantDashboard = () => {
   }, [venue, refresh]);
 
   const confirmedCount = today.filter((r) => r.status === 'confirmed').length;
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-background safe-area-top flex flex-col items-center justify-center px-8 text-center">
+        <CloudOff className="w-10 h-10 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground mt-3 max-w-xs">{t('merchant.dashboard.loadError')}</p>
+        <button
+          onClick={() => { setLoadError(false); setLoading(true); setRetryTick((n) => n + 1); }}
+          className="mt-5 px-6 h-11 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm"
+        >
+          {t('merchant.dashboard.retry')}
+        </button>
+      </div>
+    );
+  }
 
   if (loading || !venue) {
     return <div className="min-h-screen bg-background safe-area-top flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;

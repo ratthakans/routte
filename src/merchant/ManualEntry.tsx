@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { X, Loader2, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
-import { recordManual, type DealRow, type Venue } from '@/lib/merchant';
+import { recordManual, REASON_TEXT, type DealRow, type Venue } from '@/lib/merchant';
 
 interface Props {
   venue: Venue;
@@ -24,8 +24,13 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
     if (!dealId) { toast.error(t('merchant.manualEntry.pickPerk')); return; }
     setSaving(true);
     const amt = amount ? parseFloat(amount) : null;
-    const res = await recordManual(venue.id, dealId, Number.isFinite(amt as number) ? amt : null);
+    const res = await recordManual(venue.id, dealId, Number.isFinite(amt as number) && (amt as number) > 0 ? amt : null);
     setSaving(false);
+    // Server said no (limit reached, unpublished deal, …) — don't pretend it saved.
+    if (res.rejected) {
+      toast.error(REASON_TEXT[res.reason || ''] || res.reason || t('merchant.scan.somethingWrong'));
+      return;
+    }
     toast.success(res.queued ? t('merchant.manualEntry.savedOffline') : t('merchant.manualEntry.recorded'));
     onRecorded();
     onClose();
@@ -63,7 +68,7 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
             </div>
             <div className="space-y-1.5">
               <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.billOptional')}</label>
-              <input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t('merchant.common.billPlaceholder')}
+              <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t('merchant.common.billPlaceholder')}
                 className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             </div>
             <button onClick={submit} disabled={saving}

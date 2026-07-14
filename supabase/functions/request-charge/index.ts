@@ -25,8 +25,9 @@ Deno.serve(async (req) => {
     const amt = Math.round(Number(amount) * 100) / 100;
     if (!token || !poi_id) return json({ error: 'token and poi_id required' }, 400);
     const MIN_CHARGE = Number(Deno.env.get('POS_MIN_CHARGE') ?? '150');
-    if (!(amt >= MIN_CHARGE && amt <= 50000)) {
-      return json({ error: 'amount_out_of_range', message: `Amount must be ฿${MIN_CHARGE}–฿50,000` }, 400);
+    const MAX_CHARGE = Number(Deno.env.get('POS_MAX_CHARGE') ?? '100000');
+    if (!(amt >= MIN_CHARGE && amt <= MAX_CHARGE)) {
+      return json({ error: 'amount_out_of_range', message: `Amount must be ฿${MIN_CHARGE}–฿${MAX_CHARGE.toLocaleString()}` }, 400);
     }
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);

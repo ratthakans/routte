@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Search, Loader2, MapPin, CheckCircle2, LogOut } from 'lucide-react';
+import { Search, Loader2, MapPin, CheckCircle2, LogOut, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { searchPois, submitClaim, requestVenue, getMyVenues, type Venue } from '@/lib/merchant';
 
+interface PendingClaim { id: string; created_at: string; venue: string | null }
+
 const MerchantRegister = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const [pendingClaims, setPendingClaims] = useState<PendingClaim[]>([]);
+  const [showSearch, setShowSearch] = useState(false);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Venue[]>([]);
   const [searching, setSearching] = useState(false);
@@ -41,8 +45,23 @@ const MerchantRegister = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/login', { replace: true }); return; }
       setEmail(user.email ?? '');
-      const vs = await getMyVenues(user.id);
-      if (vs.length) navigate('/', { replace: true });
+      try {
+        const vs = await getMyVenues(user.id);
+        if (vs.length) { navigate('/', { replace: true }); return; }
+      } catch { /* offline — fall through to the claim UI */ }
+      // A pending claim means "wait for review", not "start over with search".
+      const { data: claims } = await supabase.from('poi_claims')
+        .select('id, poi_id, status, created_at')
+        .eq('requester_id', user.id)
+        .order('created_at', { ascending: false });
+      const pending = ((claims || []) as { id: string; poi_id: string; status: string; created_at: string }[])
+        .filter((c) => c.status === 'pending');
+      if (!pending.length) return;
+      // poi_claims.poi_id has no FK, so PostgREST can't embed pois(name) — join by hand.
+      const { data: pois } = await supabase.from('pois')
+        .select('id, name').in('id', pending.map((c) => c.poi_id));
+      const names = new Map((pois || []).map((p) => [p.id, p.name]));
+      setPendingClaims(pending.map((c) => ({ id: c.id, created_at: c.created_at, venue: names.get(c.poi_id) ?? null })));
     })();
   }, [navigate]);
 
@@ -98,6 +117,32 @@ const MerchantRegister = () => {
             {typeLabel}
           </span>
         )}
+        {/* Pending claim(s) — waiting on admin review, not a blank slate */}
+        {pendingClaims.length > 0 && (
+          <div className="mt-5 space-y-3">
+            {pendingClaims.map((c) => (
+              <div key={c.id} className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3">
+                <Clock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  {c.venue && <p className="text-sm font-display font-bold text-foreground truncate">{c.venue}</p>}
+                  <p className="text-sm text-amber-400">{t('merchant.register.pendingTitle')}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {t('merchant.register.pendingSubmitted', { date: new Date(c.created_at).toLocaleDateString() })}
+                  </p>
+                </div>
+              </div>
+            ))}
+            {!showSearch && (
+              <button onClick={() => setShowSearch(true)}
+                className="w-full h-11 rounded-xl border border-border text-foreground font-semibold text-sm">
+                {t('merchant.register.claimAnother')}
+              </button>
+            )}
+          </div>
+        )}
+
+        {(pendingClaims.length === 0 || showSearch) && (
+        <>
         <p className="text-sm text-muted-foreground mt-3">
           {t('merchant.register.findYourPlace', { type: bizType || t('merchant.register.place') })}
         </p>
@@ -177,6 +222,8 @@ const MerchantRegister = () => {
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('merchant.register.sendClaim')}
             </button>
           </div>
+        )}
+        </>
         )}
       </div>
     </div>

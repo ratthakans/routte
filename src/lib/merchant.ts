@@ -81,17 +81,33 @@ function newKey(): string {
   try { return crypto.randomUUID(); } catch { return `k_${Date.now()}_${Math.round(performance.now())}`; }
 }
 
-async function postManual(item: QueuedRedemption): Promise<boolean> {
-  const { data, error } = await rpc('record_manual_redemption', {
-    p_poi_id: item.poiId, p_deal_id: item.dealId, p_client_key: item.clientKey, p_amount: item.amount,
-  });
-  return !error && data?.ok !== false;
+// 'network' = the request never reached the server (safe to queue and retry);
+// 'rejected' = the server saw it and said no (retrying will never succeed).
+async function postManual(item: QueuedRedemption): Promise<{ status: 'ok' | 'rejected' | 'network'; reason?: string }> {
+  try {
+    const { data, error } = await rpc('record_manual_redemption', {
+      p_poi_id: item.poiId, p_deal_id: item.dealId, p_client_key: item.clientKey, p_amount: item.amount,
+    });
+    if (error) {
+      // PostgREST errors carry a code; a dead network yields a codeless error.
+      return (error as any).code ? { status: 'rejected', reason: error.message } : { status: 'network' };
+    }
+    if (data?.ok === false) return { status: 'rejected', reason: data?.reason };
+    return { status: 'ok' };
+  } catch {
+    return { status: 'network' };
+  }
 }
 
-/** Record a perk without scanning (offline-safe, idempotent). */
-export async function recordManual(poiId: string, dealId: string, amount: number | null): Promise<{ queued: boolean }> {
+/** Record a perk without scanning (offline-safe, idempotent). Only network
+ *  failures are queued — a server rejection is surfaced, never retried. */
+export async function recordManual(
+  poiId: string, dealId: string, amount: number | null,
+): Promise<{ queued: boolean; rejected?: boolean; reason?: string }> {
   const item: QueuedRedemption = { clientKey: newKey(), poiId, dealId, amount };
-  if (navigator.onLine && (await postManual(item))) return { queued: false };
+  const res = navigator.onLine ? await postManual(item) : { status: 'network' as const };
+  if (res.status === 'ok') return { queued: false };
+  if (res.status === 'rejected') return { queued: false, rejected: true, reason: res.reason };
   const q = loadQueue(); q.push(item); saveQueue(q);
   return { queued: true };
 }
@@ -104,8 +120,10 @@ export async function flushQueue(): Promise<number> {
   const remaining: QueuedRedemption[] = [];
   let flushed = 0;
   for (const item of q) {
-    if (await postManual(item)) flushed++;
-    else remaining.push(item);
+    const res = await postManual(item);
+    if (res.status === 'ok') flushed++;
+    else if (res.status === 'network') remaining.push(item);
+    // 'rejected' items are dropped — the server will never accept them.
   }
   saveQueue(remaining);
   return flushed;
@@ -113,11 +131,12 @@ export async function flushQueue(): Promise<number> {
 
 export async function getVenueStats(poiId: string, days: number): Promise<VenueStats> {
   const since = new Date(Date.now() - days * 86400000); since.setHours(0, 0, 0, 0);
-  const { data } = await from('redemptions')
+  const { data, error } = await from('redemptions')
     .select('value_desc,amount,status,created_at')
     .eq('poi_id', poiId)
     .gte('created_at', since.toISOString())
     .limit(2000);
+  if (error) throw new Error(error.message);
   const rows = (data || []) as any[];
   const confirmed = rows.filter((r) => r.status === 'confirmed');
 
@@ -173,8 +192,11 @@ export async function getVenueInsights(poiId: string, days: number): Promise<Ven
 }
 
 export async function getMyVenues(userId: string): Promise<Venue[]> {
-  const { data } = await from('pois')
+  const { data, error } = await from('pois')
     .select('id,name,city').eq('claimed_by', userId).eq('is_active', true).order('name');
+  // Distinguish "no venues" from "query failed" — a network error must not
+  // funnel an existing merchant into /register.
+  if (error) throw new Error(error.message);
   return (data || []) as Venue[];
 }
 
@@ -188,9 +210,10 @@ function describe(v: any): string {
 
 /** Published deals at a venue + per-badge overrides, for the staff quick-view. */
 export async function getVenueDeals(poiId: string): Promise<DealRow[]> {
-  const { data } = await from('deals')
+  const { data, error } = await from('deals')
     .select('id,title,base_value, deal_badge_overrides(value, badges(icon))')
     .eq('poi_id', poiId).eq('status', 'published');
+  if (error) throw new Error(error.message);
   return ((data || []) as any[]).map((d) => ({
     id: d.id,
     title: d.title,
@@ -218,12 +241,13 @@ export async function confirmRedemption(redemptionId: string, amount?: number): 
 
 export async function getTodayRedemptions(poiId: string): Promise<TodayRow[]> {
   const start = new Date(); start.setHours(0, 0, 0, 0);
-  const { data } = await from('redemptions')
+  const { data, error } = await from('redemptions')
     .select('id,value_desc,amount,status,created_at')
     .eq('poi_id', poiId)
     .gte('created_at', start.toISOString())
     .order('created_at', { ascending: false })
     .limit(50);
+  if (error) throw new Error(error.message);
   return (data || []) as TodayRow[];
 }
 
@@ -437,6 +461,14 @@ export async function requestCharge(token: string, poiId: string, amount: number
     return { ok: false, error: error.message, message: error.message };
   }
   return data as { ok: boolean; charge_id?: string; amount?: number; member_name?: string };
+}
+
+// Merchant abandons a still-pending charge (closed the sheet before the member
+// approved) — voids it server-side so the member can't approve it later.
+export async function cancelCharge(chargeId: string): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('cancel-charge', { body: { charge_id: chargeId } });
+  if (error) return { ok: false, error: error.message };
+  return data as { ok: boolean; error?: string };
 }
 
 // Wait for the member's decision on a pending charge — realtime first, with a

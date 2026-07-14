@@ -480,7 +480,9 @@
       "confirmApply": "Confirm & apply",
       "cantApply": "Can't apply",
       "somethingWrong": "Something went wrong.",
-      "scanAgain": "Scan again"
+      "scanAgain": "Scan again",
+      "cancelCharge": "Cancel charge",
+      "amountTooHigh": "Amount too high (max ฿100,000)."
     },
     "dashboard": {
       "packageActive": "Package active — your venue is now promoted 🎉",
@@ -492,7 +494,9 @@
       "saved": "saved",
       "confirmedTotal": "{{confirmed}} confirmed · {{total}} total",
       "noRedemptions": "No redemptions yet today.",
-      "perk": "perk"
+      "perk": "perk",
+      "loadError": "Couldn't load your venues — check your connection and try again.",
+      "retry": "Retry"
     },
     "deals": {
       "myPerks": "My perks",
@@ -563,7 +567,10 @@
       "contactEmailPlaceholder": "Contact email",
       "phonePlaceholder": "Phone (optional)",
       "verifyPlaceholder": "Anything to help us verify you own this venue (optional)",
-      "sendClaim": "Send claim"
+      "sendClaim": "Send claim",
+      "pendingTitle": "Your claim is being reviewed",
+      "pendingSubmitted": "Submitted {{date}}",
+      "claimAnother": "Claim another venue"
     },
     "login": {
       "accountCreated": "Account created. Check your email to confirm, then sign in.",
