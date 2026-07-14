@@ -1,0 +1,19 @@
+{
+	"appId": "to.routte.merchant",
+	"appName": "Routte Merchant",
+	"webDir": "dist-merchant",
+	"server": {
+		"androidScheme": "https",
+		"iosScheme": "https"
+	},
+	"packageClassList": [
+		"AppPlugin",
+		"CAPBrowserPlugin",
+		"HapticsPlugin",
+		"LocalNotificationsPlugin",
+		"PushNotificationsPlugin",
+		"SharePlugin",
+		"SplashScreenPlugin",
+		"StatusBarPlugin"
+	]
+}
