@@ -165,7 +165,15 @@ async function aiCurate(opts: {
   tripTotal?: number;      // total days in the trip
   previousDaySummary?: string;
 }) {
-  const poiList = [...opts.publicPois, ...opts.commercialPois].map((p) => ({
+  // Cap the candidate list the model reads — a 6-stop day needs variety, not 40+
+  // POIs. Keep pinned + the highest-quality dozen per category: a smaller prompt
+  // is faster and cheaper to process, and the top-up pool below still uses the
+  // full lists if the model under-delivers.
+  const rankPoi = (p: any) =>
+    (opts.mustIncludeIds?.includes(p.placeId) ? 1e9 : 0) + (p.qualityScore ?? 0) * 10 + (p.rating ?? 0);
+  const topPub = [...opts.publicPois].sort((a, b) => rankPoi(b) - rankPoi(a)).slice(0, 12);
+  const topCom = [...opts.commercialPois].sort((a, b) => rankPoi(b) - rankPoi(a)).slice(0, 12);
+  const poiList = [...topPub, ...topCom].map((p) => ({
     placeId: p.placeId,
     name: p.name,
     type: p.type,
@@ -186,11 +194,11 @@ async function aiCurate(opts: {
     : opts.userTier === 'nomad'
     ? 'GENERATION STRATEGY — TRENDING: lean into trending:true POIs and what locals love right now; keep the day current and buzzy.'
     : 'GENERATION STRATEGY — DISCOVERY: maximize variety and delight; spread across categories and surface a couple of lesser-known gems, not just the top hits.';
+  // System kept static (per-request strategy moved to the user message) so it
+  // stays a stable prefix — smaller, consistent input for the model.
   const sys = `You are ORIONS VÆST — a story-first day planner with a local editor's eye.
 
 VOICE for every prose field (chapterTitle, narrativeBridge, description, activity): specific over generic — name the detail, the light, the hour. Warm and quietly confident, never a brochure. Ban the words "hidden gem", "must-see", "vibrant", "immerse", "bucket list", "unlock", "journey". No exclamation marks.
-
-${strategy}
 
 Apply the 6/3/1 rule: EXACTLY 6 stops — 3 PUBLIC/culture + 3 COMMERCIAL, with EXACTLY 1 marked "hero" (the signature moment).
 Treat the day as a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter.
@@ -229,7 +237,8 @@ Today must feel like the NEXT CHAPTER of the same story — reference the journe
 `
     : '';
 
-  const user = `${tripContext}City: ${opts.city}
+  const user = `${strategy}
+${tripContext}City: ${opts.city}
 Transport: ${opts.transport}
 Daypart: ${opts.daypart}
 Start time: ${opts.startTime}
