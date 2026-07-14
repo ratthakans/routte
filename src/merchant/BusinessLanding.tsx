@@ -30,6 +30,8 @@ const BusinessLanding = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const start = () => navigate('/login');
+  // New merchants land on the type picker — /#register deep-links here too (e.g. from routte.to).
+  const goRegister = () => document.getElementById('register')?.scrollIntoView({ behavior: 'smooth' });
   const pick = (type: string) => {
     try { sessionStorage.setItem('routte_biz_type', type); } catch { /* ignore */ }
     navigate('/login');
@@ -72,7 +74,7 @@ const BusinessLanding = () => {
               {t('merchant.landing.heroDesc')}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button onClick={start} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+              <button onClick={goRegister} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
                 <Store className="w-4 h-4" /> {t('merchant.landing.listFree')}
               </button>
               <a href="#pricing" className="h-[52px] px-6 rounded-2xl border border-border surface-2 font-bold text-sm flex items-center">{t('merchant.landing.seePricing')}</a>
@@ -82,7 +84,7 @@ const BusinessLanding = () => {
       </section>
 
       {/* Register — pick your business type */}
-      <section className="max-w-5xl mx-auto px-5 -mt-10 relative z-10">
+      <section id="register" className="max-w-5xl mx-auto px-5 -mt-10 relative z-10 scroll-mt-20">
         <div className="rounded-3xl border border-border surface-2 p-6 md:p-8 shadow-elevated">
           <p className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('merchant.landing.registerYourBusiness')}</p>
           <h2 className="mt-2 text-xl md:text-2xl font-display font-bold">{t('merchant.landing.whatKind')}</h2>
@@ -164,7 +166,7 @@ const BusinessLanding = () => {
                   <li key={f} className="flex items-start gap-2 text-[13px] text-foreground"><Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {f}</li>
                 ))}
               </ul>
-              <button onClick={start} className={`mt-6 w-full h-12 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform ${p.featured ? 'bg-gradient-accent text-accent-foreground' : 'border border-border surface-2 text-foreground'}`}>
+              <button onClick={goRegister} className={`mt-6 w-full h-12 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform ${p.featured ? 'bg-gradient-accent text-accent-foreground' : 'border border-border surface-2 text-foreground'}`}>
                 {p.id === 'listed' ? t('merchant.landing.getStarted') : t('merchant.landing.choosePlan', { name })}
               </button>
             </div>
@@ -207,7 +209,7 @@ const BusinessLanding = () => {
             </div>
           ))}
         </div>
-        <p className="mt-4 text-[12px] text-muted-foreground">{t('merchant.landing.questions')} <a href="mailto:rakan.suwanphakdee@gmail.com" className="text-accent font-bold">rakan.suwanphakdee@gmail.com</a></p>
+        <p className="mt-4 text-[12px] text-muted-foreground">{t('merchant.landing.questions')} <a href="mailto:partners@routte.to" className="text-accent font-bold">partners@routte.to</a></p>
       </section>
 
       {/* Footer */}

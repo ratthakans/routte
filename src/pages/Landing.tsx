@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp, Check, Loader2 } from 'lucide-react';
+import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp, Check, Loader2, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getStoredRef, captureRef } from '@/lib/referral';
@@ -127,6 +127,110 @@ const PassportArtifact = () => (
         </div>
       </div>
     </div>
+  </div>
+);
+
+/** Mini phone frame for the "Inside the app" showcase — pure CSS, no screenshots. */
+const PhoneShell = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="snap-center shrink-0 w-[240px] md:w-auto">
+    <div className="rounded-[2rem] border border-border bg-card overflow-hidden shadow-elevated">
+      <div className="pt-3 pb-2 flex justify-center"><span className="w-16 h-1.5 rounded-full bg-border" /></div>
+      <div className="px-4 pb-5 min-h-[300px]">{children}</div>
+    </div>
+    <p className="mt-3 text-center text-[11px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+  </div>
+);
+
+const ScreenHome = () => (
+  <div>
+    <p className="text-[11px] text-muted-foreground">Good morning, Mai</p>
+    <p className="mt-1 text-lg font-display font-bold leading-tight">Today's story<br />starts here.</p>
+    <p className="mt-1 text-[11px] text-muted-foreground">Chiang Mai · clear skies · 31°</p>
+    <div className="mt-4 flex gap-1.5">
+      {['1 day', '2 days', '3 days'].map((d, i) => (
+        <span key={d} className={`text-[10px] font-semibold rounded-full px-2.5 py-1 border ${i === 0 ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border surface-2 text-muted-foreground'}`}>{d}</span>
+      ))}
+    </div>
+    <div className="mt-4 h-11 rounded-2xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
+      <Sparkles className="w-3.5 h-3.5" /> Create Routte
+    </div>
+    <div className="mt-3 rounded-2xl border border-border surface-2 p-3">
+      <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Mood</p>
+      <p className="text-[12px] font-semibold mt-0.5">Slow morning, golden evening</p>
+    </div>
+  </div>
+);
+
+const ScreenTrip = () => (
+  <div>
+    <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">Chapter 2 of 6</p>
+    <div className="mt-2 flex gap-1">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className={`h-1 flex-1 rounded-full ${i < 2 ? 'bg-accent' : 'bg-border'}`} />
+      ))}
+    </div>
+    <div className="mt-4 rounded-2xl border border-border surface-2 p-3">
+      <div className="flex items-center justify-between">
+        <span className="font-mono-data text-[11px] text-muted-foreground">10:30</span>
+        <span className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">45 min</span>
+      </div>
+      <p className="mt-1 text-sm font-display font-bold">Slow Coffee</p>
+      <p className="text-[11px] text-muted-foreground">A Nimman roaster, corner table</p>
+      <p className="mt-2 text-[10px] text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" /> 6 min walk from you</p>
+    </div>
+    <div className="mt-3 h-11 rounded-2xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
+      Done, next <ChevronRight className="w-3.5 h-3.5" />
+    </div>
+    <p className="mt-3 text-[10px] text-muted-foreground text-center">Up next · Market Wander, 13:00</p>
+  </div>
+);
+
+const ScreenPassport = () => (
+  <div>
+    <div className="flex items-center justify-between">
+      <span className="text-[9px] font-mono-data uppercase tracking-[0.24em] text-accent">Passport</span>
+      <span className="text-[9px] font-mono-data text-muted-foreground">LVL 7</span>
+    </div>
+    <div className="mt-3 flex items-center gap-2.5">
+      <span className="w-9 h-9 rounded-full flex items-center justify-center text-base shrink-0"
+        style={{ backgroundColor: '#f9731622', boxShadow: 'inset 0 0 0 1px #f9731655' }}>🌏</span>
+      <div>
+        <p className="text-sm font-display font-bold leading-tight">Routter</p>
+        <p className="text-[10px] text-muted-foreground italic">“Living here”</p>
+      </div>
+    </div>
+    <div className="mt-3 rounded-2xl border border-accent/25 bg-accent/10 p-3 flex items-center justify-between">
+      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><TrendingUp className="w-3 h-3 text-accent" /> Saved</span>
+      <span className="text-lg font-display font-bold text-accent tabular-nums">฿12,480</span>
+    </div>
+    <p className="mt-3 text-[9px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">Badges</p>
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {[{ e: '🌏', n: 'Routter' }, { e: '☕', n: 'Coffee Club' }, { e: '🌙', n: 'Night Owl' }].map((b) => (
+        <span key={b.n} className="inline-flex items-center gap-1 pl-1.5 pr-2 py-0.5 rounded-full bg-secondary/60 border border-border text-[10px] font-semibold">
+          <span className="text-[11px] leading-none">{b.e}</span>{b.n}
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
+const ScreenPay = () => (
+  <div>
+    <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">Scan-to-pay</p>
+    <div className="mt-3 rounded-2xl border border-border surface-2 p-3 text-center">
+      <p className="text-[11px] text-muted-foreground">Slow Bar Nimman</p>
+      <p className="mt-1 text-2xl font-display font-bold tabular-nums">฿420</p>
+      <p className="mt-0.5 text-[10px] text-muted-foreground">Visa ·· 4242</p>
+    </div>
+    <div className="mt-3 flex justify-center">
+      <div className="w-16 h-16 rounded-2xl bg-background border border-border flex items-center justify-center">
+        <QrCode className="w-9 h-9 text-foreground" />
+      </div>
+    </div>
+    <div className="mt-3 h-11 rounded-2xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
+      <Check className="w-3.5 h-3.5" /> Pay ฿420
+    </div>
+    <p className="mt-2 text-[10px] text-muted-foreground text-center">Receipt lands on your phone.</p>
   </div>
 );
 
@@ -286,6 +390,20 @@ const Landing = () => {
         </div>
       </section>
 
+      {/* Inside the app — stylized screens, not screenshots */}
+      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
+        <div className="mb-8">
+          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Inside the app</div>
+          <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">The four screens you'll live in.</h2>
+        </div>
+        <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-5 px-5 pb-2 md:grid md:grid-cols-4 md:overflow-visible md:mx-0 md:px-0 md:pb-0">
+          <PhoneShell label="Today's story"><ScreenHome /></PhoneShell>
+          <PhoneShell label="On the route"><ScreenTrip /></PhoneShell>
+          <PhoneShell label="Your passport"><ScreenPassport /></PhoneShell>
+          <PhoneShell label="Pay the bill"><ScreenPay /></PhoneShell>
+        </div>
+      </section>
+
       {/* Features */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="grid gap-4 md:grid-cols-3">
@@ -362,6 +480,41 @@ const Landing = () => {
               </ul>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* For business — cross-sell to partner.routte.to */}
+      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
+        <div className="rounded-3xl border border-border bg-card p-8 md:p-12">
+          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Routte for business</div>
+          <div className="mt-3 grid md:grid-cols-[1.2fr_1fr] gap-8 items-center">
+            <div>
+              <h2 className="text-2xl md:text-3xl font-display font-bold">Own a café, studio, or bar?</h2>
+              <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
+                Put your venue on every Routte — travelers discover you inside AI-planned days.
+              </p>
+              <ul className="mt-5 space-y-2">
+                {[
+                  'Free to list — claim your venue and offer a perk at no cost',
+                  'Scan-to-save perks — members redeem at your counter, verified in seconds',
+                  'Scan-to-pay — money lands in your Stripe balance instantly, paid out to your Thai bank automatically',
+                ].map((v) => (
+                  <li key={v} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
+                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {v}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-col items-start md:items-center gap-3">
+              <a href={`${BUSINESS}/#register`}
+                className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 active:scale-[0.98] transition-transform">
+                <Store className="w-4 h-4" /> List your business — free
+              </a>
+              <a href={BUSINESS} className="text-[13px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+                See partner pricing <ChevronRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
