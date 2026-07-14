@@ -143,7 +143,11 @@ Deno.serve(async (req) => {
     // connected account. 'requires_action' cannot complete off-session, so it
     // is a genuine failure and falls through to the failed branch below.
     if (pr.ok && piStatus === 'processing') {
-      await admin.from('pos_charges').update({ stripe_payment_intent_id: pr.body?.id ?? null }).eq('id', charge.id);
+      // Money is now in Stripe's async settlement — release the claim back to
+      // 'pending' (PI recorded) so reconcile-pos-charges, which polls pending
+      // rows that carry a PaymentIntent, can finalize it. Leaving it 'charging'
+      // would strand it forever.
+      await admin.from('pos_charges').update({ status: 'pending', stripe_payment_intent_id: pr.body?.id ?? null }).eq('id', charge.id);
       return json({ ok: false, processing: true, message: 'Payment is processing — you\'ll get a confirmation shortly.' }, 202);
     }
 
