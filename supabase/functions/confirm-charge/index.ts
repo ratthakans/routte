@@ -11,6 +11,9 @@ const json = (body: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Hoisted so the catch can release a row we claimed before crashing.
+  let claimedId: string | null = null;
+  let adminForRecovery: ReturnType<typeof createClient> | null = null;
   try {
     const secret = Deno.env.get('STRIPE_SECRET_KEY');
     if (!secret) return json({ configured: false });
@@ -27,6 +30,7 @@ Deno.serve(async (req) => {
     if (!charge_id) return json({ error: 'charge_id required' }, 400);
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    adminForRecovery = admin;
     const { data: charge } = await admin.from('pos_charges')
       .select('id, poi_id, member_id, amount, commission_pct, commission_amount, net_amount, status, poi_name, requested_at, created_at')
       .eq('id', charge_id).maybeSingle();
@@ -43,11 +47,24 @@ Deno.serve(async (req) => {
       return json({ error: 'expired', message: 'This charge request expired — ask the venue to scan again.' }, 400);
     }
 
-    // Decline — no money moves.
+    // Decline — no money moves. Conditional on still-pending so it can't race a
+    // confirm that's already charging.
     if (action === 'decline') {
-      await admin.from('pos_charges').update({ status: 'declined' }).eq('id', charge.id);
+      const { data: d } = await admin.from('pos_charges').update({ status: 'declined' })
+        .eq('id', charge.id).eq('status', 'pending').select('id').maybeSingle();
+      if (!d) return json({ error: 'not_pending', message: 'This charge was already handled.' }, 409);
       return json({ ok: true, declined: true });
     }
+
+    // Atomically claim the row (pending → charging) BEFORE touching Stripe. If
+    // this affects 0 rows, another device already declined/charged it — bail out
+    // so we never charge a card for a request the member already declined, and
+    // never leave the row 'declined' while money actually moved. The Stripe call
+    // stays Idempotency-Keyed, so a claim + retry can't double-charge.
+    const { data: claimed } = await admin.from('pos_charges').update({ status: 'charging' })
+      .eq('id', charge.id).eq('status', 'pending').select('id').maybeSingle();
+    if (!claimed) return json({ error: 'not_pending', message: 'This charge was already handled.' }, 409);
+    claimedId = charge.id;
 
     const stripe = (path: string, form: URLSearchParams, acctHeader?: string) =>
       fetch(`https://api.stripe.com/v1${path}`, {
@@ -142,6 +159,12 @@ Deno.serve(async (req) => {
 
     return json({ ok: true, amount: amt, card_last4: prof.stripe_card_last4, venue: charge.poi_name });
   } catch (e) {
+    // If we claimed the row (charging) but threw before writing a terminal
+    // status, release it back to pending so it isn't stuck. A retry re-runs the
+    // same Idempotency-Keyed PaymentIntent, so this cannot double-charge.
+    if (claimedId && adminForRecovery) {
+      try { await adminForRecovery.from('pos_charges').update({ status: 'pending' }).eq('id', claimedId).eq('status', 'charging'); } catch { /* best effort */ }
+    }
     return json({ error: (e as Error).message }, 500);
   }
 });

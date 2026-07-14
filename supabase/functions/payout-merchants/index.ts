@@ -114,8 +114,31 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Atomically claim the un-swept charges for THIS payout. If a parallel run
+      // (cron + admin button, or two admins) already claimed them, our UPDATE
+      // matches 0 rows — we delete our empty payout and skip. This is what stops
+      // one batch of charges being paid to the bank twice.
+      const { data: claimed } = await admin.from('pos_charges')
+        .update({ payout_id: payout.id })
+        .eq('poi_id', poiId).eq('status', 'succeeded').is('payout_id', null)
+        .select('id, amount, commission_amount, net_amount');
+      if (!claimed || claimed.length === 0) {
+        await admin.from('merchant_payouts').delete().eq('id', payout.id);
+        results.push({ poi_id: poiId, skipped: 'already_claimed' });
+        continue;
+      }
+      // Pay exactly what we actually claimed (a parallel run may have taken part).
+      const cGross = Math.round(claimed.reduce((s, c) => s + Number(c.amount), 0) * 100) / 100;
+      const cCommission = Math.round(claimed.reduce((s, c) => s + Number(c.commission_amount), 0) * 100) / 100;
+      const cNet = Math.round(claimed.reduce((s, c) => s + Number(c.net_amount), 0) * 100) / 100;
+      const cNetSatang = Math.round(cNet * 100);
+      if (cGross !== gross || cNet !== net) {
+        await admin.from('merchant_payouts')
+          .update({ gross_amount: cGross, commission_amount: cCommission, net_amount: cNet }).eq('id', payout.id);
+      }
+
       const pf = new URLSearchParams();
-      pf.set('amount', String(netSatang));
+      pf.set('amount', String(cNetSatang));
       pf.set('currency', 'thb');
       pf.set('metadata[payout_id]', payout.id);
       pf.set('metadata[poi_id]', poiId);
@@ -134,10 +157,10 @@ Deno.serve(async (req) => {
       if (pr.ok) {
         await admin.from('merchant_payouts')
           .update({ status: 'paid', stripe_transfer_id: payoutObj.id }).eq('id', payout.id);
-        await admin.from('pos_charges')
-          .update({ payout_id: payout.id }).in('id', list.map((c) => c.id));
-        results.push({ poi_id: poiId, paid: true, charge_count: list.length, net_amount: net, swept_amount: net, payout_id: payoutObj.id });
+        results.push({ poi_id: poiId, paid: true, charge_count: claimed.length, net_amount: cNet, swept_amount: cNet, payout_id: payoutObj.id });
       } else {
+        // Payout failed — release the claim so these charges are swept again next run.
+        await admin.from('pos_charges').update({ payout_id: null }).in('id', claimed.map((c) => c.id));
         await admin.from('merchant_payouts')
           .update({ status: 'failed', failure_reason: payoutObj?.error?.message || 'payout_failed' }).eq('id', payout.id);
         results.push({ poi_id: poiId, error: payoutObj?.error?.message || 'payout_failed' });

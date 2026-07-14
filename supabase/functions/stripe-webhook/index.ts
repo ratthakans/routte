@@ -149,16 +149,50 @@ Deno.serve(async (req) => {
       }
     } else if (['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.created'].includes(event.type) && userId && VALID_TIERS.includes(tier)) {
       // Reject unknown/absent tier — never grant a paid tier off malformed metadata.
-      await admin.from('user_subscriptions').upsert({
-        user_id: userId,
-        tier,
-        status: 'active',
-        provider: 'stripe',
-        provider_subscription_id: obj.subscription ?? obj.id ?? null,
-        current_period_end: obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null,
-        expires_at: null, // ongoing subscription — no expiry
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id' });
+      // A completed Checkout means paid+active; subscription.* events carry the
+      // REAL status — a failed renewal (past_due/unpaid) must NOT keep granting
+      // the tier as 'active' until a possibly-missed 'deleted' event arrives.
+      const subStatus = event.type === 'checkout.session.completed' ? 'active' : String(obj.status ?? '');
+      if (subStatus === 'active' || subStatus === 'trialing') {
+        const newSubId = obj.subscription ?? obj.id ?? null;
+        // Double-billing guard: if the member already has a DIFFERENT active
+        // Stripe subscription, cancel the old one now that the new one is live.
+        // This lets an upgrade (Routter→Vanguard) go through Checkout normally
+        // without leaving two subscriptions billing in parallel. Best-effort —
+        // the webhook must still 200 even if the cancel call fails.
+        const { data: prevSub } = await admin.from('user_subscriptions')
+          .select('provider_subscription_id').eq('user_id', userId).maybeSingle();
+        const oldSub = prevSub?.provider_subscription_id;
+        if (oldSub && oldSub.startsWith('sub_') && oldSub !== newSubId) {
+          const apiKey = Deno.env.get('STRIPE_SECRET_KEY');
+          if (apiKey) {
+            await fetch(`https://api.stripe.com/v1/subscriptions/${oldSub}`, {
+              method: 'DELETE', headers: { Authorization: `Bearer ${apiKey}` },
+            }).catch(() => { /* best effort */ });
+          }
+        }
+        await admin.from('user_subscriptions').upsert({
+          user_id: userId,
+          tier,
+          status: 'active',
+          provider: 'stripe',
+          provider_subscription_id: newSubId,
+          current_period_end: obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null,
+          expires_at: null, // ongoing subscription — no expiry
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id' });
+      } else if (subStatus === 'past_due' || subStatus === 'unpaid' || subStatus === 'incomplete') {
+        // Payment is failing — stop granting the tier as active, but don't hard
+        // cancel (Stripe is still retrying; a successful retry re-activates above).
+        await admin.from('user_subscriptions').update({
+          status: subStatus, updated_at: new Date().toISOString(),
+        }).eq('user_id', userId);
+      } else {
+        // canceled / incomplete_expired / unpaid-final → drop to free.
+        await admin.from('user_subscriptions').update({
+          tier: 'free', status: 'canceled', updated_at: new Date().toISOString(),
+        }).eq('user_id', userId);
+      }
     } else if (event.type === 'customer.subscription.deleted' && userId) {
       await admin.from('user_subscriptions').update({ tier: 'free', status: 'canceled', updated_at: new Date().toISOString() })
         .eq('user_id', userId);
