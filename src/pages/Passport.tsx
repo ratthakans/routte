@@ -435,7 +435,6 @@ const Passport = () => {
                   {showAllPerks ? t('passport.showLess') : t('passport.showAllPerks', { count: perks.length })}
                 </button>
               )}
-              <p className="mt-2 text-[11px] text-muted-foreground/70">{t('passport.perksHint')}</p>
             </section>
           )}
 
@@ -484,17 +483,17 @@ const Passport = () => {
             )}
           </section>
 
-          {/* Community — badges are earned here, so it lives with them now */}
+          {/* Community & events — compact rows (badges are earned here) */}
           <section className="grid grid-cols-2 gap-2">
-            <button onClick={() => navigate('/communities')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
-              <Users className="w-5 h-5 text-accent" />
-              <p className="text-sm font-display font-bold text-foreground mt-2">{t('communities.title')}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.communitiesSub')}</p>
+            <button onClick={() => navigate('/communities')} className="flex items-center gap-2 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors">
+              <Users className="w-4 h-4 text-accent shrink-0" />
+              <span className="text-[13px] font-semibold text-foreground flex-1 text-left truncate">{t('communities.title')}</span>
+              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </button>
-            <button onClick={() => navigate('/events')} className="rounded-2xl border border-border surface-2 p-3.5 text-left hover:border-accent/40 transition-colors">
-              <CalendarDays className="w-5 h-5 text-accent" />
-              <p className="text-sm font-display font-bold text-foreground mt-2">{t('events.title')}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.meetupsSub')}</p>
+            <button onClick={() => navigate('/events')} className="flex items-center gap-2 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors">
+              <CalendarDays className="w-4 h-4 text-accent shrink-0" />
+              <span className="text-[13px] font-semibold text-foreground flex-1 text-left truncate">{t('events.title')}</span>
+              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </button>
           </section>
 
