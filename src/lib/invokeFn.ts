@@ -9,9 +9,16 @@ export interface InvokeOpts {
 }
 
 export class InvokeError extends Error {
+  code?: string;
   constructor(message: string, public cause?: unknown) {
     super(message);
     this.name = 'InvokeError';
+    // Carry the server's structured code (free_limit / no_pois / …) through the
+    // wrapper so callers can branch on it — without this the code was lost and
+    // e.g. the free-limit upgrade screen never showed.
+    if (cause && typeof cause === 'object' && 'code' in cause) {
+      this.code = (cause as { code?: string }).code;
+    }
   }
 }
 
@@ -46,6 +53,10 @@ export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {})
     } catch (e) {
       clearTimeout(timer);
       lastErr = e;
+      // A structured server state (free_limit / no_pois / …) won't change on
+      // retry — stop immediately instead of burning another request.
+      const structured = e && typeof e === 'object' && 'code' in e && (e as { code?: string }).code;
+      if (structured) break;
       if (attempt < retries) {
         await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
       }

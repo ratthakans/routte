@@ -43,6 +43,10 @@ const Generating = () => {
   const [attempt, setAttempt] = useState(0);
   const [slowHint, setSlowHint] = useState(false);
   const ran = useRef(false);
+  // Set true when the user cancels or the screen unmounts — every post-await
+  // step checks it so a request that finishes after Cancel can't yank the user
+  // to /route, wipe their picks, or spend a generation they walked away from.
+  const cancelled = useRef(false);
 
   const picks: any[] = Array.isArray(state.picks) ? state.picks : [];
   const activePhases = picks.length > 0
@@ -50,6 +54,7 @@ const Generating = () => {
     : phases;
 
   const run = useCallback(async () => {
+    cancelled.current = false;
     setError(null);
     setErrCode(null);
     setPhase(0);
@@ -122,14 +127,11 @@ const Generating = () => {
         retries: 0,
       });
 
-      // Server returns a 200 with { error, code } for expected states (free limit,
-      // no POIs) — surface those distinctly instead of a generic failure.
-      if (data && (data as any).error) {
-        setErrCode((data as any).code || 'error');
-        setError((data as any).error);
-        haptic('heavy');
-        return;
-      }
+      // User cancelled / left while the request was in flight — stop here so we
+      // don't navigate them back or mutate state behind their back. (Expected
+      // server states like free_limit are thrown by invokeFn and handled in
+      // catch, so `data` here is always a real route.)
+      if (cancelled.current) return;
 
       if (!data || !data.stops || data.stops.length === 0) throw new Error('No route returned');
 
@@ -143,6 +145,15 @@ const Generating = () => {
           })),
           ...data.stops.slice(picks.length),
         ];
+        // Dedupe: if the server didn't reserve the first N slots for our picks,
+        // a picked place could otherwise appear twice in the day.
+        const seen = new Set<string>();
+        stops = stops.filter((s: any) => {
+          const key = String(s.dbId || s.placeId || s.id || s.name || '');
+          if (key && seen.has(key)) return false;
+          if (key) seen.add(key);
+          return true;
+        });
       }
 
       setProgress(100);
@@ -175,6 +186,7 @@ const Generating = () => {
     if (ran.current && attempt === 0) return;
     ran.current = true;
     run();
+    return () => { cancelled.current = true; };
   }, [run, attempt]);
 
   if (error) {
@@ -299,7 +311,7 @@ const Generating = () => {
             </motion.p>
           )}
           <button
-            onClick={() => navigate('/home', { replace: true })}
+            onClick={() => { cancelled.current = true; navigate('/home', { replace: true }); }}
             className="mt-1 w-full text-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
             Cancel

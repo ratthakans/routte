@@ -21,17 +21,27 @@ const AdminPayouts = () => {
   const [pending, setPending] = useState<PendingRow[]>([]);
   const [history, setHistory] = useState<PayoutRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const [{ data: p }, { data: h }] = await Promise.all([
+    setFailed(false);
+    const [pRes, hRes] = await Promise.all([
       (supabase.rpc as any)('admin_pending_payouts'),
       (supabase.from as any)('merchant_payouts')
         .select('id, poi_id, gross_amount, commission_amount, net_amount, status, failure_reason, created_at, pois(name)')
         .order('created_at', { ascending: false }).limit(50),
     ]);
-    setPending(((p as PendingRow[]) || []));
-    setHistory(((h as PayoutRow[]) || []));
+    // Never render ฿0 as if it were truth when the query actually failed — a
+    // money desk that quietly shows "no volume" on a network error is worse
+    // than one that says it couldn't load.
+    if (pRes.error || hRes.error) {
+      setFailed(true);
+      setLoading(false);
+      return;
+    }
+    setPending(((pRes.data as PendingRow[]) || []));
+    setHistory(((hRes.data as PayoutRow[]) || []));
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -54,6 +64,15 @@ const AdminPayouts = () => {
           <RefreshCw className="w-3.5 h-3.5" /> Refresh
         </button>
       </div>
+
+      {failed && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 flex items-center justify-between gap-3">
+          <p className="text-sm text-foreground">Couldn't load payout data — the figures below may be incomplete. Check your connection and try again.</p>
+          <button onClick={load} className="h-8 px-3 shrink-0 rounded-lg bg-destructive/20 text-destructive text-xs font-semibold inline-flex items-center gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div className="rounded-xl border border-border surface-2 p-4">

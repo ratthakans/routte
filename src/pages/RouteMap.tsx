@@ -4,6 +4,7 @@ import { useRef, useEffect } from 'react';
 import { ChevronLeft, Clock, MapPin, Star, Footprints, Share2, Sun } from 'lucide-react';
 import { allRoutes } from '@/data/mockData';
 import { useRouteStore } from '@/stores/useRouteStore';
+import { createRouteShareLink } from '@/lib/shareRoute';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
 import TrustBadge from '@/components/TrustBadge';
 import topoPattern from '@/assets/topo-pattern.webp';
@@ -34,7 +35,9 @@ const RouteMap = () => {
   const totalLabel = totalDwell > 0 ? `${Math.floor(totalDwell / 60)}h ${totalDwell % 60}m` : '—';
 
   const handleShare = async () => {
-    const url = window.location.origin + '/route';
+    // Mint a real public link (/r/:id) — the old `/origin/route` needed a login
+    // and had no route for the recipient, and was unopenable inside the app.
+    const url = (await createRouteShareLink(route)) || 'https://routte.to';
     try {
       if (navigator.share) await navigator.share({ title: route.name, text: `Check out ${route.name} on ROUTTE`, url });
       else { await navigator.clipboard.writeText(url); }

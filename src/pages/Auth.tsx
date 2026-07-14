@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { authRedirectUrl, isNative } from '@/lib/nativeAuth';
@@ -64,6 +64,8 @@ const Auth = () => {
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const canSubmit = !loading && emailValid && password.length >= 6;
 
+  const [confirmSentTo, setConfirmSentTo] = useState<string | null>(null);
+
   const handleEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailValid) {
@@ -74,11 +76,18 @@ const Auth = () => {
     setError(null);
     try {
       if (mode === 'signup') {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email, password,
           options: { emailRedirectTo: authRedirectUrl('/home') },
         });
         if (error) throw error;
+        // Email confirmation on → no session yet. Show a "check your email"
+        // screen instead of navigating into a guarded route that bounces the
+        // new user straight back to /auth with the form wiped.
+        if (!data.session) {
+          setConfirmSentTo(email);
+          return;
+        }
         track('signup_completed', { method: 'email' });
         redeemStoredRef();
         toast.success(t('auth.accountCreated'));
@@ -140,8 +149,36 @@ const Auth = () => {
     } catch {
       toast.error(t('auth.googleFailed'));
       setLoading(false);
+    } finally {
+      // Native opens the system browser and returns here immediately — reset so
+      // the button isn't stuck disabled if the user backs out of Google sign-in
+      // without completing it. (Web keeps the spinner through its redirect.)
+      if (isNative()) setLoading(false);
     }
   };
+
+  if (confirmSentTo) {
+    return (
+      <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background px-7 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-sm flex flex-col gap-6 text-center">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-accent/12 border border-accent/25 flex items-center justify-center">
+            <Mail className="w-6 h-6 text-accent" />
+          </div>
+          <div className="space-y-2">
+            <span className="text-2xl font-extrabold tracking-[0.35em] text-foreground uppercase">Routte</span>
+            <h1 className="text-2xl font-display font-bold text-foreground pt-2">{t('auth.checkEmailTitle')}</h1>
+            <p className="text-sm text-muted-foreground">{t('auth.checkEmailBody', { email: confirmSentTo })}</p>
+          </div>
+          <button
+            onClick={() => { setConfirmSentTo(null); setMode('login'); }}
+            className="mx-auto text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            {t('auth.backToSignIn')}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (recovery) {
     return (

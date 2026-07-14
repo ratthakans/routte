@@ -132,7 +132,15 @@ const ActiveTrip = () => {
     stopEvents: events,
   });
 
+  // Guard against a double-tap (shaky hand / lag) firing the advance twice —
+  // which would double-record the stop and skip the next one unseen. Reset
+  // whenever we actually land on a new stop.
+  const advancing = useRef(false);
+  useEffect(() => { advancing.current = false; }, [currentIndex]);
+
   const handleComplete = () => {
+    if (advancing.current) return;
+    advancing.current = true;
     setBouncing(true);
     vibrate(30);
     setTimeout(() => setBouncing(false), 400);
@@ -149,6 +157,8 @@ const ActiveTrip = () => {
   };
 
   const handleSkip = () => {
+    if (advancing.current) return;
+    advancing.current = true;
     setSkipped(prev => new Set(prev).add(currentIndex));
     const events = recordStop(false, 'user_skipped');
     track('stop_skipped', { stop_id: current?.id, route_id: route.id });
@@ -274,7 +284,7 @@ const ActiveTrip = () => {
               <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-accent text-accent" />{current.rating}</span>
-                <span>{t('explore.reviews', { n: current.reviews.toLocaleString() })}</span>
+                <span>{t('explore.reviews', { n: (current.reviews ?? 0).toLocaleString() })}</span>
                 <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{current.distance}</span>
               </div>
             </div>
@@ -321,7 +331,7 @@ const ActiveTrip = () => {
               <Navigation className="w-4 h-4" />{t('activeTrip.openInMaps')}<ExternalLink className="w-3 h-3" />
             </button>
             <div className="flex flex-wrap gap-2">
-              {current.highlights.map(h => (
+              {(current.highlights ?? []).map(h => (
                 <span key={h} className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-xs font-medium">{h}</span>
               ))}
             </div>
