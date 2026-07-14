@@ -2,12 +2,24 @@ import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp, Check, Loader2, Store } from 'lucide-react';
+import { Sparkles, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp, Check, Loader2, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getStoredRef, captureRef } from '@/lib/referral';
 import heroImg from '@/assets/hero-home-new.webp';
 import Shield from '@/components/Shield';
+// Real Thailand travel photography — this is what makes routte.to read like a
+// travel app, not an abstract AI landing page.
+import expTemple from '@/assets/stop-temple.webp';
+import expFood from '@/assets/stop-food.webp';
+import expCoffee from '@/assets/stop-coffee.webp';
+import expMarket from '@/assets/stop-market.webp';
+import expViewpoint from '@/assets/stop-viewpoint.webp';
+import expHeritage from '@/assets/stop-heritage.webp';
+import expCooking from '@/assets/act-cooking.webp';
+import expKayak from '@/assets/act-kayak.webp';
+import expElephant from '@/assets/act-elephant.webp';
+import expBistro from '@/assets/stop-bistro.webp';
 
 /** Capture demand while the app is download-only — no more dead-end store chips. */
 const WaitlistForm = () => {
@@ -50,13 +62,16 @@ const WaitlistForm = () => {
 
 const BUSINESS = 'https://partner.routte.to';
 
-const FEATURES = [
-  { icon: Sparkles, title: 'AI story routes', body: 'Tell Routte your mood and your hours — get a day told as a story, not a list of pins. Six chapters with a hero moment, ready in under a minute.' },
-  { icon: Ticket, title: 'Passport perks', body: 'Show your passport QR at partner venues to save real baht. Your passport keeps a running total of everything you\'ve saved.' },
-  { icon: Sparkles, title: 'Multi-day trips', body: 'Plan 2–3 days in one go. Each day continues the story — no repeated places, and day two remembers what you saw on day one.' },
-  { icon: Ticket, title: 'Scan-to-pay', body: 'Save a card once, then pay the bill at partner venues with the same passport QR. Charged in one tap, receipt on your phone.' },
-  { icon: Users, title: 'Communities & meetups', body: 'Earn badges, join member events, and meet people who travel like you.' },
-  { icon: Sparkles, title: 'AI concierge', body: 'ORIONS VÆST — a local fixer in your pocket. Visa runs, work cafés, where tonight is actually good. Answers from live city data.' },
+// Real experiences the AI weaves into a day — each is a real photo, not an icon.
+const EXPERIENCES = [
+  { img: expTemple, label: 'Temples at first light', tag: 'Culture' },
+  { img: expFood, label: 'Street-food crawls', tag: 'Food' },
+  { img: expCooking, label: 'Cooking classes', tag: 'Do' },
+  { img: expKayak, label: 'Kayak the river', tag: 'Adventure' },
+  { img: expCoffee, label: 'Slow coffee corners', tag: 'Café' },
+  { img: expMarket, label: 'Night markets', tag: 'After dark' },
+  { img: expElephant, label: 'Elephant sanctuaries', tag: 'Nature' },
+  { img: expViewpoint, label: 'Golden-hour viewpoints', tag: 'Views' },
 ];
 
 const CHAPTERS = [
@@ -66,22 +81,18 @@ const CHAPTERS = [
   { t: '16:30', c: 'Golden Hush', d: 'Rooftop as the light turns', hero: true },
 ];
 
-const UPDATES = [
-  { tag: 'New', date: 'Jul 2026', title: 'Scan-to-pay at partner venues', body: 'Pay the bill with your passport QR — card charged in one tap, no cash, no card machine.' },
-  { tag: 'New', date: 'Jul 2026', title: 'Multi-day trips', body: 'Two or three days planned as one continuing story — day two never repeats day one.' },
-  { tag: 'New', date: 'Jul 2026', title: 'Trip Pass', body: 'Here for a short trip? Unlock every perk for 14 days — no subscription.' },
-  { tag: 'Live', date: 'Jul 2026', title: 'Scan-to-save perk network', body: 'Real discounts at partner cafés, studios and shops — verified in seconds.' },
-];
-
 // Matches the in-app Routter tier crest exactly (see badges table: 🌏 gold enamel).
 const ROUTTER = { shape: 'heater' as const, color: '#f97316', finish: 'enamel' as const, rim: 'gold' as const, emblem: '🌏' };
 
 // Mirrors src/lib/billing.ts TIER_FEATURES + live Stripe prices — keep in sync.
+// Three ways in — the marketing ladder: taste it free, unlock your trip, or live here.
 const PRICING = [
-  { name: 'Visitor', price: 'Free', cadence: '', pitch: 'Start the story', points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Communities & meetups'] },
-  { name: 'Trip Pass', price: '฿199', cadence: 'once · 14 days', pitch: 'Here for a week or two', points: ['Unlimited routes for 14 days', 'Every partner perk', 'No subscription'] },
-  { name: 'Routter', price: '฿249', cadence: '/month', pitch: 'Living the season here', points: ['Unlimited AI story routes', 'Every partner perk (scan to save)', 'City guides + AI concierge'] },
-  { name: 'Vanguard', price: '฿690', cadence: '/month', pitch: 'The city is your office', points: ['Everything in Routter', 'Bigger, exclusive partner perks', 'Priority concierge + booking help'] },
+  { name: 'Visitor', price: 'Free', cadence: '', pitch: 'Taste it', featured: false,
+    points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Communities & meetups'] },
+  { name: 'Trip Pass', price: '฿199', cadence: 'once · 14 days', pitch: 'Here for a trip', featured: true,
+    points: ['Unlimited routes for 14 days', 'Every partner perk — scan to save', 'No subscription, no auto-renew'] },
+  { name: 'Routter', price: '฿249', cadence: '/month', pitch: 'Living here', featured: false,
+    points: ['Unlimited AI story routes', 'Every partner perk + scan-to-pay', 'City guides + AI concierge'] },
 ];
 
 /** The passport artifact — the same object the app renders, used as the hero visual. */
@@ -127,110 +138,6 @@ const PassportArtifact = () => (
         </div>
       </div>
     </div>
-  </div>
-);
-
-/** Mini phone frame for the "Inside the app" showcase — pure CSS, no screenshots. */
-const PhoneShell = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="snap-center shrink-0 w-[240px] md:w-auto">
-    <div className="rounded-[2rem] border border-border bg-card overflow-hidden shadow-elevated">
-      <div className="pt-3 pb-2 flex justify-center"><span className="w-16 h-1.5 rounded-full bg-border" /></div>
-      <div className="px-4 pb-5 min-h-[300px]">{children}</div>
-    </div>
-    <p className="mt-3 text-center text-[11px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
-  </div>
-);
-
-const ScreenHome = () => (
-  <div>
-    <p className="text-[11px] text-muted-foreground">Good morning, Mai</p>
-    <p className="mt-1 text-lg font-display font-bold leading-tight">Today's story<br />starts here.</p>
-    <p className="mt-1 text-[11px] text-muted-foreground">Chiang Mai · clear skies · 31°</p>
-    <div className="mt-4 flex gap-1.5">
-      {['1 day', '2 days', '3 days'].map((d, i) => (
-        <span key={d} className={`text-[10px] font-semibold rounded-full px-2.5 py-1 border ${i === 0 ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border surface-2 text-muted-foreground'}`}>{d}</span>
-      ))}
-    </div>
-    <div className="mt-4 h-11 rounded-2xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
-      <Sparkles className="w-3.5 h-3.5" /> Create Routte
-    </div>
-    <div className="mt-3 rounded-2xl border border-border surface-2 p-3">
-      <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Mood</p>
-      <p className="text-[12px] font-semibold mt-0.5">Slow morning, golden evening</p>
-    </div>
-  </div>
-);
-
-const ScreenTrip = () => (
-  <div>
-    <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">Chapter 2 of 6</p>
-    <div className="mt-2 flex gap-1">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className={`h-1 flex-1 rounded-full ${i < 2 ? 'bg-accent' : 'bg-border'}`} />
-      ))}
-    </div>
-    <div className="mt-4 rounded-2xl border border-border surface-2 p-3">
-      <div className="flex items-center justify-between">
-        <span className="font-mono-data text-[11px] text-muted-foreground">10:30</span>
-        <span className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">45 min</span>
-      </div>
-      <p className="mt-1 text-sm font-display font-bold">Slow Coffee</p>
-      <p className="text-[11px] text-muted-foreground">A Nimman roaster, corner table</p>
-      <p className="mt-2 text-[10px] text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" /> 6 min walk from you</p>
-    </div>
-    <div className="mt-3 h-11 rounded-2xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
-      Done, next <ChevronRight className="w-3.5 h-3.5" />
-    </div>
-    <p className="mt-3 text-[10px] text-muted-foreground text-center">Up next · Market Wander, 13:00</p>
-  </div>
-);
-
-const ScreenPassport = () => (
-  <div>
-    <div className="flex items-center justify-between">
-      <span className="text-[9px] font-mono-data uppercase tracking-[0.24em] text-accent">Passport</span>
-      <span className="text-[9px] font-mono-data text-muted-foreground">LVL 7</span>
-    </div>
-    <div className="mt-3 flex items-center gap-2.5">
-      <span className="w-9 h-9 rounded-full flex items-center justify-center text-base shrink-0"
-        style={{ backgroundColor: '#f9731622', boxShadow: 'inset 0 0 0 1px #f9731655' }}>🌏</span>
-      <div>
-        <p className="text-sm font-display font-bold leading-tight">Routter</p>
-        <p className="text-[10px] text-muted-foreground italic">“Living here”</p>
-      </div>
-    </div>
-    <div className="mt-3 rounded-2xl border border-accent/25 bg-accent/10 p-3 flex items-center justify-between">
-      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><TrendingUp className="w-3 h-3 text-accent" /> Saved</span>
-      <span className="text-lg font-display font-bold text-accent tabular-nums">฿12,480</span>
-    </div>
-    <p className="mt-3 text-[9px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">Badges</p>
-    <div className="mt-1.5 flex flex-wrap gap-1.5">
-      {[{ e: '🌏', n: 'Routter' }, { e: '☕', n: 'Coffee Club' }, { e: '🌙', n: 'Night Owl' }].map((b) => (
-        <span key={b.n} className="inline-flex items-center gap-1 pl-1.5 pr-2 py-0.5 rounded-full bg-secondary/60 border border-border text-[10px] font-semibold">
-          <span className="text-[11px] leading-none">{b.e}</span>{b.n}
-        </span>
-      ))}
-    </div>
-  </div>
-);
-
-const ScreenPay = () => (
-  <div>
-    <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">Scan-to-pay</p>
-    <div className="mt-3 rounded-2xl border border-border surface-2 p-3 text-center">
-      <p className="text-[11px] text-muted-foreground">Slow Bar Nimman</p>
-      <p className="mt-1 text-2xl font-display font-bold tabular-nums">฿420</p>
-      <p className="mt-0.5 text-[10px] text-muted-foreground">Visa ·· 4242</p>
-    </div>
-    <div className="mt-3 flex justify-center">
-      <div className="w-16 h-16 rounded-2xl bg-background border border-border flex items-center justify-center">
-        <QrCode className="w-9 h-9 text-foreground" />
-      </div>
-    </div>
-    <div className="mt-3 h-11 rounded-2xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
-      <Check className="w-3.5 h-3.5" /> Pay ฿420
-    </div>
-    <p className="mt-2 text-[10px] text-muted-foreground text-center">Receipt lands on your phone.</p>
   </div>
 );
 
@@ -362,8 +269,34 @@ const Landing = () => {
         </div>
       </section>
 
+      {/* Real experiences — actual Thailand photography, the "this is a travel app" moment */}
+      <section className="max-w-6xl mx-auto px-5 py-16 md:py-24">
+        <div className="mb-8 md:flex md:items-end md:justify-between md:gap-8">
+          <div>
+            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Real places, real days</div>
+            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold max-w-md text-balance">Your day, built around what's actually good.</h2>
+          </div>
+          <p className="mt-3 md:mt-0 text-sm text-muted-foreground max-w-xs">Temples, street food, cooking classes, riverside cafés — woven into one route by time, light, and your taste.</p>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+          {EXPERIENCES.map((e, i) => (
+            <motion.div key={e.label}
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 4) * 0.06 }}
+              className="group relative rounded-2xl overflow-hidden aspect-[3/4] border border-border">
+              <img src={e.img} alt={e.label} loading="lazy" decoding="async"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-3">
+                <span className="text-[9px] font-mono-data uppercase tracking-[0.18em] text-accent">{e.tag}</span>
+                <p className="text-sm font-display font-bold text-foreground leading-tight">{e.label}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
       {/* The story — a route rendered as chapters */}
-      <section className="max-w-6xl mx-auto px-5 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24 grid md:grid-cols-2 gap-10 items-center">
         <div>
           <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">The day, as a story</div>
           <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">Six chapters, not fifteen pins.</h2>
@@ -390,34 +323,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Inside the app — stylized screens, not screenshots */}
-      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <div className="mb-8">
-          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Inside the app</div>
-          <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">The four screens you'll live in.</h2>
-        </div>
-        <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-5 px-5 pb-2 md:grid md:grid-cols-4 md:overflow-visible md:mx-0 md:px-0 md:pb-0">
-          <PhoneShell label="Today's story"><ScreenHome /></PhoneShell>
-          <PhoneShell label="On the route"><ScreenTrip /></PhoneShell>
-          <PhoneShell label="Your passport"><ScreenPassport /></PhoneShell>
-          <PhoneShell label="Pay the bill"><ScreenPay /></PhoneShell>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <div className="grid gap-4 md:grid-cols-3">
-          {FEATURES.map((f, i) => (
-            <motion.div key={f.title} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
-              className="rounded-3xl border border-border surface-2 p-6">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center"><f.icon className="w-5 h-5" /></div>
-              <h3 className="mt-4 text-lg font-display font-bold">{f.title}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{f.body}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
       {/* Scan-to-save proof */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="rounded-3xl border border-border overflow-hidden bg-gradient-to-br from-accent/10 to-transparent p-8 md:p-12 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
@@ -428,53 +333,39 @@ const Landing = () => {
               Partner venues appear inside your route. Flash your passport QR at the counter and the discount is applied on the spot — no coupons, no screenshots. Your passport keeps the running total.
             </p>
           </div>
-          <div className="flex items-center justify-center">
-            <div className="w-40 h-40 rounded-3xl bg-background border border-border flex items-center justify-center relative">
-              <QrCode className="w-24 h-24 text-foreground" />
-              <span className="absolute -bottom-3 px-3 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[11px] font-bold">฿30 saved</span>
+          <div className="relative rounded-2xl overflow-hidden aspect-[4/3] md:aspect-square border border-border">
+            <img src={expBistro} alt="A partner café" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
+            {/* The passport QR, flashed at the counter */}
+            <div className="absolute top-4 right-4 w-20 h-20 rounded-2xl bg-background/95 backdrop-blur border border-border flex items-center justify-center shadow-elevated">
+              <QrCode className="w-12 h-12 text-foreground" />
+            </div>
+            <div className="absolute left-4 bottom-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-accent text-accent-foreground text-[12px] font-bold">
+              <TrendingUp className="w-3.5 h-3.5" /> ฿30 saved
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* What's new */}
-      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <div className="flex items-end justify-between mb-6">
-          <h2 className="text-2xl md:text-3xl font-display font-bold">What's new</h2>
-          <span className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">Updates</span>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {UPDATES.map((u) => (
-            <div key={u.title} className="rounded-3xl border border-border bg-card p-6">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-accent bg-accent/12 border border-accent/25 rounded-full px-2.5 py-0.5">{u.tag}</span>
-                <span className="text-[11px] text-muted-foreground font-mono-data">{u.date}</span>
-              </div>
-              <h3 className="mt-3 text-base font-display font-bold">{u.title}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{u.body}</p>
-            </div>
-          ))}
         </div>
       </section>
 
       {/* Pricing — the same tiers the app sells, same numbers */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="flex items-end justify-between mb-6">
-          <h2 className="text-2xl md:text-3xl font-display font-bold">One story, four ways in</h2>
+          <h2 className="text-2xl md:text-3xl font-display font-bold">Three ways in</h2>
           <span className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">Pricing</span>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           {PRICING.map((p) => (
-            <div key={p.name} className={`rounded-3xl border p-6 ${p.name === 'Trip Pass' ? 'border-accent/50 bg-gradient-to-br from-accent/12 to-transparent' : 'border-border surface-2'}`}>
+            <div key={p.name} className={`relative rounded-3xl border p-6 ${p.featured ? 'border-accent/50 bg-gradient-to-br from-accent/12 to-transparent' : 'border-border surface-2'}`}>
+              {p.featured && <span className="absolute top-5 right-5 text-[9px] font-mono-data uppercase tracking-wider text-accent bg-accent/12 border border-accent/25 rounded-full px-2 py-0.5">Most popular</span>}
               <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">{p.pitch}</p>
               <h3 className="mt-2 text-lg font-display font-bold">{p.name}</h3>
-              <p className="mt-1 text-2xl font-display font-bold tabular-nums">
+              <p className="mt-1 text-3xl font-display font-bold tabular-nums">
                 {p.price}<span className="text-xs text-muted-foreground font-normal"> {p.cadence}</span>
               </p>
-              <ul className="mt-4 space-y-1.5">
+              <ul className="mt-5 space-y-2">
                 {p.points.map((pt) => (
                   <li key={pt} className="text-[13px] text-muted-foreground leading-relaxed flex gap-2">
-                    <span className="text-accent">·</span>{pt}
+                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" />{pt}
                   </li>
                 ))}
               </ul>
