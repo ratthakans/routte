@@ -376,19 +376,21 @@ Deno.serve(async (req) => {
     const SUPABASE_URL_C = Deno.env.get('SUPABASE_URL');
     const SERVICE_ROLE_C = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const cacheClient = SUPABASE_URL_C && SERVICE_ROLE_C ? createClient(SUPABASE_URL_C, SERVICE_ROLE_C) : null;
-    const lifestyleSig = lifestyle && Object.keys(lifestyle).length
-      ? Object.keys(lifestyle).sort().map((k) => `${k}=${(lifestyle as any)[k] ?? ''}`).join(',')
-      : '';
+    // Cache identity is intentionally COARSE: city + transport + daypart +
+    // interests + mood. energy and the 5 lifestyle fields still shape the first
+    // generation for this key, but they're left OUT of the key itself — folding
+    // them in exploded the key space so two similar users almost never shared a
+    // route and nearly every request was a full ~13s miss. Dropping them lets
+    // matching requests hit the cache (and makes pre-warming effective), while
+    // interests+mood keep routes personalized on the signals users notice most.
     const cacheKeyBase = [
       city.toLowerCase(),
       transport,
       daypart,
       [...interests].sort().join('|'),
       mood || '',
-      `e${energy}`,
-      lifestyleSig,
     ].join('::');
-    const cacheKey = `v3:${cacheKeyBase}`;
+    const cacheKey = `v4:${cacheKeyBase}`;
     // Trip days are contextual (previous-day story + exclusions) — never cache.
     if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1) {
       try {
