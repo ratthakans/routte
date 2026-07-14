@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Sparkles, Ticket, Users, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -129,6 +130,57 @@ const PassportArtifact = () => (
   </div>
 );
 
+/** The signature moment — the italic word breathes through the ways a day can be told. */
+const STORY_WORDS = ['a story.', 'a route.', 'a ritual.', 'a chapter.', 'a memory.'];
+const RotatingWord = () => {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((v) => (v + 1) % STORY_WORDS.length), 3400);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="relative inline-flex align-baseline">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={i}
+          initial={{ opacity: 0, y: '0.3em', filter: 'blur(6px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, y: '-0.3em', filter: 'blur(6px)' }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+          className="font-serif-editorial italic font-normal inline-block"
+        >
+          {STORY_WORDS[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+};
+
+/** Mouse-parallax 3D tilt. Pointer devices only — touch keeps the resting pose. */
+const TiltCard = ({ children }: { children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const mx = useMotionValue(0.5);
+  const my = useMotionValue(0.5);
+  const rx = useSpring(useTransform(my, [0, 1], [7, -7]), { stiffness: 150, damping: 18 });
+  const ry = useSpring(useTransform(mx, [0, 1], [-7, 7]), { stiffness: 150, damping: 18 });
+  return (
+    <motion.div
+      ref={ref}
+      onPointerMove={(e) => {
+        if (e.pointerType === 'touch' || !ref.current) return;
+        const r = ref.current.getBoundingClientRect();
+        mx.set((e.clientX - r.left) / r.width);
+        my.set((e.clientY - r.top) / r.height);
+      }}
+      onPointerLeave={() => { mx.set(0.5); my.set(0.5); }}
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 1200 }}
+      className="[transform-style:preserve-3d] will-change-transform"
+    >
+      {children}
+    </motion.div>
+  );
+};
+
 const Landing = () => {
   const navigate = useNavigate();
   // Routte is app-only — routte.to promotes the download, it doesn't open the web app.
@@ -150,10 +202,21 @@ const Landing = () => {
       </header>
 
       {/* Hero — copy + the real passport artifact */}
-      <section className="relative">
+      <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={heroImg} alt="" className="w-full h-full object-cover opacity-40" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/85 to-background" />
+          {/* Stronger scrim so the headline stays legible over the image — esp. on mobile. */}
+          <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/90 to-background" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/60 via-transparent to-transparent md:from-background/40" />
+          {/* Living accent aurora — slow breathing glow, respects reduced-motion via the global rule. */}
+          <motion.div
+            aria-hidden
+            className="absolute inset-0 pointer-events-none"
+            animate={{ opacity: [0.45, 0.8, 0.45] }}
+            transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ background: 'radial-gradient(55% 45% at 72% 28%, hsl(var(--accent) / 0.20), transparent 70%)' }}
+          />
+          <div className="absolute inset-0 noise opacity-50" />
         </div>
         <div className="relative max-w-6xl mx-auto px-5 pt-16 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
@@ -161,7 +224,7 @@ const Landing = () => {
               <Sparkles className="w-3 h-3" /> AI travel, told as a story
             </div>
             <h1 className="mt-5 text-4xl md:text-6xl font-display font-bold leading-[1.05] tracking-tight text-balance">
-              Every day is<br /><span className="font-serif-editorial italic font-normal">a story.</span>
+              Every day is<br /><RotatingWord />
             </h1>
             <p className="mt-4 text-base md:text-lg text-muted-foreground max-w-lg">
               Routte turns your mood and your hours into a route worth living — with real perks, and a passport that remembers every city you've been.
@@ -175,8 +238,22 @@ const Landing = () => {
               </span>
             </div>
           </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} className="pt-6 md:pt-0">
-            <PassportArtifact />
+          <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} className="relative pt-6 md:pt-0">
+            {/* Accent halo behind the card — pulses gently so the hero feels lit, not pasted. */}
+            <motion.div
+              aria-hidden
+              className="absolute inset-6 rounded-[2rem] blur-3xl pointer-events-none"
+              animate={{ opacity: [0.3, 0.55, 0.3], scale: [0.94, 1.04, 0.94] }}
+              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+              style={{ background: 'radial-gradient(circle at 50% 40%, hsl(var(--accent) / 0.28), transparent 70%)' }}
+            />
+            <motion.div
+              className="relative"
+              animate={{ y: [0, -10, 0] }}
+              transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <TiltCard><PassportArtifact /></TiltCard>
+            </motion.div>
           </motion.div>
         </div>
       </section>
