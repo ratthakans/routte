@@ -364,15 +364,11 @@ Deno.serve(async (req) => {
 
     const cfg = TRANSPORT_CFG[transport] || TRANSPORT_CFG.walk;
     const startTime = DAYPART_START[daypart];
-    const center = explicitCoords ?? (await geocode(city));
-    if (!center) {
-      return new Response(JSON.stringify({ error: `Could not locate "${city}"` }), {
-        status: 404,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
 
-    // ---------- Step 0: Cache check (skip if user has picks) ----------
+    // ---------- Step 0: Cache check FIRST (before geocode) ----------
+    // The cache key is derived purely from request params, so a hit must not
+    // pay for anything else — geocoding here used to add a Google roundtrip
+    // (~200-400ms) to every hit. Geocode only after a miss.
     const SUPABASE_URL_C = Deno.env.get('SUPABASE_URL');
     const SERVICE_ROLE_C = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const cacheClient = SUPABASE_URL_C && SERVICE_ROLE_C ? createClient(SUPABASE_URL_C, SERVICE_ROLE_C) : null;
@@ -414,6 +410,15 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Cache miss → now geocode (Google roundtrip only on the expensive path).
+    const center = explicitCoords ?? (await geocode(city));
+    if (!center) {
+      return new Response(JSON.stringify({ error: `Could not locate "${city}"` }), {
+        status: 404,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const tGeocode = Date.now();
 
     // ---------- Step 1: DB-curated POIs (Hybrid) + trust + trends + taste ----------
     let publicPois: PlaceLite[] = [];
@@ -454,7 +459,14 @@ Deno.serve(async (req) => {
     try {
       if (admin) {
         const cityKey = city.split(',')[0].trim();
-        const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb, subRes, commFavRes] = await Promise.all([
+        // Free-tier metering runs INSIDE the batch below (it used to be a
+        // sequential extra roundtrip after it). Safe to fire unconditionally:
+        // the logged-in probe is a read-only count, and the anon consume only
+        // fires when there's no user — anon callers are always free-tier.
+        const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+        const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+        const anonMax = parseInt(Deno.env.get('ANON_DAILY_ROUTES') ?? '10', 10);
+        const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb, subRes, commFavRes, meterRes] = await Promise.all([
           admin.from('pois')
             .select('id,name,type,category,city,lat,lng,rating,reviews,photo_url,dwell_minutes,description,highlights,verified,claimed_by,opening_hours,affiliate_url,affiliate_label')
             .eq('is_active', true).ilike('city', `${cityKey}%`),
@@ -474,6 +486,11 @@ Deno.serve(async (req) => {
           userId
             ? admin.rpc('community_favorite_pois', { _user_id: userId, _city: cityKey, _limit: 8 })
             : Promise.resolve({ data: null } as any),
+          userId
+            ? admin.from('route_generations')
+              .select('*', { count: 'exact', head: true })
+              .eq('user_id', userId).gte('created_at', monthStart.toISOString())
+            : admin.rpc('consume_rate_limit', { _key: `genroute_anon:${ip}`, _max: anonMax, _window_seconds: 86400 }),
         ]);
         exemplars = (exemplarRes as any)?.data || [];
 
@@ -488,18 +505,13 @@ Deno.serve(async (req) => {
         // user gets the monthly cap; an anonymous caller (public anon key only,
         // e.g. a logged-out web preview) is capped hard per-IP per day so the
         // shipped anon key can't be used to burn unlimited Claude+Places spend.
+        // (Queries already ran in the batch above; just read the result here.)
         if (userTier === 'free') {
           if (userId) {
-            const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
             const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '30', 10);
-            const { count } = await admin.from('route_generations')
-              .select('*', { count: 'exact', head: true })
-              .eq('user_id', userId).gte('created_at', monthStart.toISOString());
-            overFreeLimit = (count ?? 0) >= limit;
+            overFreeLimit = (((meterRes as any)?.count) ?? 0) >= limit;
           } else {
-            const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-            const anonMax = parseInt(Deno.env.get('ANON_DAILY_ROUTES') ?? '10', 10);
-            const { data: rl } = await admin.rpc('consume_rate_limit', { _key: `genroute_anon:${ip}`, _max: anonMax, _window_seconds: 86400 });
+            const rl = (meterRes as any)?.data;
             const row: any = Array.isArray(rl) ? rl[0] : rl;
             overFreeLimit = row?.allowed === false;
           }
@@ -600,7 +612,7 @@ Deno.serve(async (req) => {
         taste = (tasteRes as any)?.data || null;
         dbPublicCount = publicPois.length;
         dbCommercialCount = commercialPois.length;
-        console.log(`[generate-route ${rid}] db pois public=${dbPublicCount} commercial=${dbCommercialCount} verified=${verifiedPoiIds.size} trending=${trendingNames.length} quality_known=${qualityById.size} disliked=${dislikedPoiIds.size} taste=${taste?.persona || 'none'}`);
+        console.log(`[generate-route ${rid}] db pois public=${dbPublicCount} commercial=${dbCommercialCount} verified=${verifiedPoiIds.size} trending=${trendingNames.length} quality_known=${qualityById.size} disliked=${dislikedPoiIds.size} taste=${taste?.persona || 'none'} | geocode=${tGeocode - t0}ms db=${Date.now() - tGeocode}ms`);
       }
     } catch (e) {
       console.warn(`[generate-route ${rid}] db enrichment failed:`, (e as Error).message);
@@ -629,6 +641,7 @@ Deno.serve(async (req) => {
       }
       publicPois = publicPois.concat(extraPub);
       commercialPois = commercialPois.concat(extraCom);
+      console.log(`[generate-route ${rid}] places top-up pub=+${extraPub.length} com=+${extraCom.length} (${Date.now() - t0}ms elapsed)`);
     }
 
     if (publicPois.length + commercialPois.length === 0) {
@@ -682,6 +695,7 @@ Deno.serve(async (req) => {
       tripTotal: totalDays,
       previousDaySummary,
     });
+    console.log(`[generate-route ${rid}] ai curate done (${Date.now() - t0}ms elapsed)`);
 
     // Meter this fresh generation (fire-and-forget) — counted against the free cap.
     if (userId && admin) {
