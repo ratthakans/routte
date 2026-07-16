@@ -25,14 +25,14 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState<string | null>(null);
-  // Charge mode: bill the member's saved card instead of applying a perk.
-  // Perk-only: mode is fixed to 'perk' (the pay path stays in code but is unreachable).
-  const [mode] = useState<Mode>('perk');
+  // Charge-only: scanning always bills the member's saved card. mode is fixed to
+  // 'pay'; the perk (scan-to-save) path stays in code but is unreachable.
+  const [mode] = useState<Mode>('pay');
   const [payAmount, setPayAmount] = useState('');
   const [payResult, setPayResult] = useState<{ ok: boolean; amount?: number; member_name?: string; card_last4?: string; message?: string } | null>(null);
 
   // Refs so the (stable) scanner callback always sees the current values.
-  const modeRef = useRef<Mode>('perk');
+  const modeRef = useRef<Mode>('pay');
   modeRef.current = mode;
   const payAmountRef = useRef('');
   payAmountRef.current = payAmount;

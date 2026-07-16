@@ -344,10 +344,7 @@ const Profile = () => {
           )}
         </section>
 
-        {/* Payment card hidden — Routte is a perks/discovery product, not a
-            payment rail. Scan-to-pay (charge) is disabled, so a member never
-            needs a saved card. Kept behind `false` so it's trivial to re-enable. */}
-        {false && (
+        {/* Payment — card on file for scan-to-pay at partner venues */}
         <section className="space-y-2">
           <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.payment')}</h2>
           <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center gap-3">
@@ -394,7 +391,6 @@ const Profile = () => {
             </button>
           </div>
         </section>
-        )}
 
         {/* Settings — language, data, support */}
         <section className="space-y-2">
