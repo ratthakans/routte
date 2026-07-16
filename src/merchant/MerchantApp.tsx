@@ -2,6 +2,7 @@
 // admin. HashRouter so static hosting needs no rewrite rules. Reuses the shared
 // Supabase backend + the Phase-1 redemption RPCs.
 import { Toaster as Sonner } from '@/components/ui/sonner';
+import { Capacitor } from '@capacitor/core';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
@@ -43,10 +44,17 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
 
 // Public root: a marketing/pricing portal for logged-out businesses; the
 // working dashboard once signed in (app-only, same rule as Protected).
+// BusinessLanding is the partner.routte.to pitch — it belongs on the web only.
+// In the native app a signed-out merchant goes straight to Login; the hero
+// copy and pricing table read as a squeezed website, not an app.
 const Root = () => {
   const { session, loading } = useAuthSession();
   if (loading) return <div className="min-h-screen bg-background" />;
-  if (!session) return <BusinessLanding />;
+  if (!session) {
+    return Capacitor.isNativePlatform()
+      ? <Navigate to="/login" replace />
+      : <BusinessLanding />;
+  }
   if (!isMerchantApp()) return <MerchantAppWall />;
   return <MerchantDashboard />;
 };

@@ -10,7 +10,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-const APP_URL = 'https://app.routte.to';
+const APP_URL = 'https://routte.to';
 const TRIP_PASS_DAYS = '14';
 // price id per (tier, plan)
 const PRICE: Record<string, string | undefined> = {
@@ -52,8 +52,8 @@ Deno.serve(async (req) => {
     form.set('mode', isTrip ? 'payment' : 'subscription');
     form.set('line_items[0][price]', price);
     form.set('line_items[0][quantity]', '1');
-    form.set('success_url', `${APP_URL}/passport?upgraded=1`);
-    form.set('cancel_url', `${APP_URL}/upgrade`);
+    form.set('success_url', `${APP_URL}/pay-return?status=ok`);
+    form.set('cancel_url', `${APP_URL}/pay-return?status=cancel`);
     form.set('client_reference_id', user.id);
     form.set('customer_email', user.email ?? '');
     form.set('metadata[user_id]', user.id);

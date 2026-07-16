@@ -8,7 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-const APP_URL = 'https://app.routte.to';
+const APP_URL = 'https://routte.to';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -56,8 +56,8 @@ Deno.serve(async (req) => {
     form.set('line_items[0][price_data][currency]', 'thb');
     form.set('line_items[0][price_data][unit_amount]', String(Math.round(Number(ev.price) * 100)));
     form.set('line_items[0][price_data][product_data][name]', `Ticket · ${ev.title}`);
-    form.set('success_url', `${APP_URL}/events?ticket=ok`);
-    form.set('cancel_url', `${APP_URL}/events`);
+    form.set('success_url', `${APP_URL}/pay-return?status=ok`);
+    form.set('cancel_url', `${APP_URL}/pay-return?status=cancel`);
     form.set('client_reference_id', user.id);
     form.set('customer_email', user.email ?? '');
     form.set('metadata[kind]', 'event_ticket');

@@ -9,7 +9,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-const APP_URL = 'https://app.routte.to';
+const APP_URL = 'https://routte.to';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
     // TH accounts require an explicit currency on setup-mode sessions.
     form.set('currency', 'thb');
     form.set('customer', customerId!);
-    form.set('success_url', `${APP_URL}/profile?card=ok`);
-    form.set('cancel_url', `${APP_URL}/profile`);
+    form.set('success_url', `${APP_URL}/pay-return?status=ok`);
+    form.set('cancel_url', `${APP_URL}/pay-return?status=cancel`);
     form.set('metadata[kind]', 'card_setup');
     form.set('metadata[user_id]', user.id);
     const res = await stripe('/checkout/sessions', form);

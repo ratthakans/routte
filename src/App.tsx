@@ -48,6 +48,7 @@ const Terms = lazy(() => import("./pages/legal/Terms"));
 const DataTerms = lazy(() => import("./pages/legal/DataTerms"));
 const Demo = lazy(() => import("./pages/Demo"));
 const Landing = lazy(() => import("./pages/Landing"));
+const PayReturn = lazy(() => import("./pages/PayReturn"));
 const DataProduct = lazy(() => import("./pages/DataProduct"));
 const Passport = lazy(() => import("./pages/Passport"));
 const Communities = lazy(() => import("./pages/Communities"));
@@ -94,7 +95,7 @@ const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRo
 
 // Routte is app-only: on a web browser (not the native app) only the public
 // marketing/legal pages are reachable — every in-app screen shows the download wall.
-const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/demo', '/data', '/data-terms', '/pay-return', ...SEO_PATHS]);
 const isWebOkPath = (pathname: string) => WEB_OK.has(pathname) || isSharedRoutePath(pathname);
 
 // Tester escape hatch: opening any link with `?preview` unlocks the full web app
@@ -146,9 +147,22 @@ const ShellSwitch = () => {
     <ErrorBoundary resetKey={pathname}>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route path="/" element={session ? <Navigate to="/home" replace /> : <Landing />} />
+          {/* Landing is the routte.to marketing page — never the app's first screen.
+              In the native app a signed-out user goes straight to Auth; showing
+              the site's pricing/"download the app" pitch inside the app reads as
+              a web page, not an app. */}
+          <Route
+            path="/"
+            element={
+              session ? <Navigate to="/home" replace />
+              : Capacitor.isNativePlatform() ? <Navigate to="/auth" replace />
+              : <Landing />
+            }
+          />
           <Route path="/welcome" element={<Navigate to="/" replace />} />
           <Route path="/auth" element={<Auth />} />
+          {/* Stripe Checkout return target — web-safe, no session needed. */}
+          <Route path="/pay-return" element={<PayReturn />} />
           <Route path="/onboarding" element={guard(<Onboarding />)} />
           <Route path="/home" element={guard(<HomeGate />)} />
           <Route path="/profile" element={guard(<Profile />)} />
