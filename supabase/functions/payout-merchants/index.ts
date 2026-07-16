@@ -43,8 +43,9 @@ Deno.serve(async (req) => {
 
     const { dry_run } = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    // Un-swept charges grouped per venue — these already succeeded on the
-    // venue's OWN Stripe balance (Direct charge), we're only sweeping to bank.
+    // Un-settled charges grouped per venue — these succeeded into the ØRIONS
+    // platform balance (charge-to-platform model); here we Transfer each venue's
+    // net share FROM ØRIONS TO the venue's connected account, on ØRIONS's cycle.
     const { data: charges } = await admin.from('pos_charges')
       .select('id, poi_id, amount, commission_amount, net_amount, created_at')
       .eq('status', 'succeeded').is('payout_id', null);
@@ -61,17 +62,6 @@ Deno.serve(async (req) => {
       .in('poi_id', [...byPoi.keys()]);
     const acctByPoi = new Map((accounts || []).map((a) => [a.poi_id, a]));
 
-    const stripeAcct = (path: string, acctHeader: string, method = 'GET', form?: URLSearchParams) =>
-      fetch(`https://api.stripe.com/v1${path}`, {
-        method,
-        headers: {
-          Authorization: `Bearer ${secret}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Stripe-Account': acctHeader,
-        },
-        body: form?.toString(),
-      }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
-
     const results: unknown[] = [];
     for (const [poiId, list] of byPoi) {
       const gross = Math.round(list.reduce((s, c) => s + Number(c.amount), 0) * 100) / 100;
@@ -79,28 +69,15 @@ Deno.serve(async (req) => {
       const net = Math.round(list.reduce((s, c) => s + Number(c.net_amount), 0) * 100) / 100;
       const acct = acctByPoi.get(poiId);
 
-      if (!acct?.payouts_enabled) {
-        results.push({ poi_id: poiId, skipped: 'payouts_not_enabled', charge_count: list.length, net_amount: net });
+      // The venue must have a connected account to Transfer to. No account yet →
+      // the venue is still owed (tracked in pos_charges), we just can't settle via
+      // Stripe until they onboard Connect; leave the charges for a later run.
+      if (!acct?.stripe_account_id) {
+        results.push({ poi_id: poiId, skipped: 'no_connected_account', charge_count: list.length, net_amount: net });
         continue;
       }
       if (dry_run) {
         results.push({ poi_id: poiId, dry_run: true, charge_count: list.length, gross_amount: gross, net_amount: net });
-        continue;
-      }
-
-      // Sweep whatever's actually sitting available on their Stripe balance
-      // (Direct charges may have landed seconds ago in test mode, but live
-      // mode holds new charge funds briefly — pay out only what's payable).
-      const bal = await stripeAcct('/balance', acct.stripe_account_id);
-      const availableThb = (bal.body?.available || []).find((b: any) => b.currency === 'thb')?.amount ?? 0;
-      // net is baht; the Stripe balance is satang. Only sweep when the settled
-      // balance covers the FULL amount owed for this batch. Otherwise pay
-      // nothing and leave every charge un-swept for the next run — never mark a
-      // charge paid that this payout didn't actually cover (that would strand
-      // the shortfall forever and underpay the venue).
-      const netSatang = Math.round(net * 100);
-      if (availableThb < netSatang) {
-        results.push({ poi_id: poiId, skipped: 'funds_settling', charge_count: list.length, net_amount: net, available_amount: availableThb / 100 });
         continue;
       }
 
@@ -137,17 +114,20 @@ Deno.serve(async (req) => {
           .update({ gross_amount: cGross, commission_amount: cCommission, net_amount: cNet }).eq('id', payout.id);
       }
 
+      // Transfer FROM the ØRIONS platform balance TO the venue's connected account
+      // (no Stripe-Account header — this is a platform-side transfer). The venue's
+      // own payout schedule then moves it from their Stripe balance to their bank.
       const pf = new URLSearchParams();
       pf.set('amount', String(cNetSatang));
       pf.set('currency', 'thb');
+      pf.set('destination', acct.stripe_account_id);
       pf.set('metadata[payout_id]', payout.id);
       pf.set('metadata[poi_id]', poiId);
-      const pr = await fetch('https://api.stripe.com/v1/payouts', {
+      const pr = await fetch('https://api.stripe.com/v1/transfers', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${secret}`,
           'Content-Type': 'application/x-www-form-urlencoded',
-          'Stripe-Account': acct.stripe_account_id,
           'Idempotency-Key': `payout_${payout.id}`,
         },
         body: pf.toString(),
@@ -157,13 +137,13 @@ Deno.serve(async (req) => {
       if (pr.ok) {
         await admin.from('merchant_payouts')
           .update({ status: 'paid', stripe_transfer_id: payoutObj.id }).eq('id', payout.id);
-        results.push({ poi_id: poiId, paid: true, charge_count: claimed.length, net_amount: cNet, swept_amount: cNet, payout_id: payoutObj.id });
+        results.push({ poi_id: poiId, paid: true, charge_count: claimed.length, net_amount: cNet, transferred_amount: cNet, transfer_id: payoutObj.id });
       } else {
-        // Payout failed — release the claim so these charges are swept again next run.
+        // Transfer failed — release the claim so these charges settle again next run.
         await admin.from('pos_charges').update({ payout_id: null }).in('id', claimed.map((c) => c.id));
         await admin.from('merchant_payouts')
-          .update({ status: 'failed', failure_reason: payoutObj?.error?.message || 'payout_failed' }).eq('id', payout.id);
-        results.push({ poi_id: poiId, error: payoutObj?.error?.message || 'payout_failed' });
+          .update({ status: 'failed', failure_reason: payoutObj?.error?.message || 'transfer_failed' }).eq('id', payout.id);
+        results.push({ poi_id: poiId, error: payoutObj?.error?.message || 'transfer_failed' });
       }
     }
 

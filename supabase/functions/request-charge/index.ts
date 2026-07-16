@@ -32,14 +32,15 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-    // Venue must be onboarded AND able to accept charges (holds the commission
-    // snapshot). Check charges_enabled BEFORE burning the token below — a
-    // not-ready venue must not cost the member a QR refresh (confirm-charge
-    // would later reject and the single-use token would already be spent).
+    // Scan-to-pay charges land in the ØRIONS platform balance (see confirm-charge),
+    // NOT the venue's own Stripe account — so a venue can accept payments before it
+    // has finished (or even started) Stripe Connect onboarding. All we need here is
+    // the commission rate: use the venue's stored rate if it has an account row,
+    // else the platform default. What the venue is owed is tracked in pos_charges
+    // and settled later by payout-merchants (Transfer on ØRIONS's cycle).
     const { data: msa } = await admin.from('merchant_stripe_accounts')
-      .select('commission_pct, charges_enabled').eq('poi_id', poi_id).maybeSingle();
-    if (!msa) return json({ error: 'not_onboarded', message: 'Venue has not enabled Routte payments yet' }, 400);
-    if (!msa.charges_enabled) return json({ error: 'venue_not_ready', message: 'Venue is finishing Stripe setup — try again shortly' }, 400);
+      .select('commission_pct').eq('poi_id', poi_id).maybeSingle();
+    const commissionPct = Number(msa?.commission_pct ?? Deno.env.get('POS_COMMISSION_PCT') ?? '10');
 
     // Resolve + burn the scanned token (as the merchant → enforces venue ownership).
     const { data: resolved, error: rpcErr } = await userClient.rpc('resolve_pay_token', { p_token: token, p_poi_id: poi_id });
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
 
     const { data: poi } = await admin.from('pois').select('name').eq('id', poi_id).maybeSingle();
     const COMMISSION_FLOOR = Number(Deno.env.get('POS_COMMISSION_FLOOR') ?? '25');
-    const commission = Math.min(amt, Math.max(Math.round(amt * Number(msa.commission_pct)) / 100, COMMISSION_FLOOR));
+    const commission = Math.min(amt, Math.max(Math.round(amt * commissionPct) / 100, COMMISSION_FLOOR));
     const net = Math.round((amt - commission) * 100) / 100;
 
     // Record the PENDING charge — the member's realtime subscription fires on
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
     const { data: row, error: insErr } = await admin.from('pos_charges').insert({
       poi_id, member_id: memberId, amount: amt, currency: 'thb',
       status: 'pending', poi_name: poi?.name ?? null,
-      commission_pct: msa.commission_pct, commission_amount: commission, net_amount: net,
+      commission_pct: commissionPct, commission_amount: commission, net_amount: net,
       requested_at: new Date().toISOString(),
     }).select('id').single();
     if (insErr || !row) return json({ error: insErr?.message || 'insert_failed' }, 400);

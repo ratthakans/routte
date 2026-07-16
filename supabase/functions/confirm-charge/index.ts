@@ -66,24 +66,6 @@ Deno.serve(async (req) => {
     if (!claimed) return json({ error: 'not_pending', message: 'This charge was already handled.' }, 409);
     claimedId = charge.id;
 
-    const stripe = (path: string, form: URLSearchParams, acctHeader?: string) =>
-      fetch(`https://api.stripe.com/v1${path}`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded',
-          ...(acctHeader ? { 'Stripe-Account': acctHeader } : {}),
-        },
-        body: form.toString(),
-      }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
-
-    const { data: msa } = await admin.from('merchant_stripe_accounts')
-      .select('stripe_account_id, charges_enabled').eq('poi_id', charge.poi_id).maybeSingle();
-    if (!msa?.charges_enabled) {
-      await admin.from('pos_charges').update({ status: 'failed', failure_reason: 'venue_not_ready' }).eq('id', charge.id);
-      return json({ error: 'not_ready', message: 'Venue is still completing Stripe onboarding' }, 400);
-    }
-    const acctId = msa.stripe_account_id;
-
     const { data: prof } = await admin.from('profiles')
       .select('stripe_customer_id, stripe_default_pm_id, stripe_card_last4').eq('user_id', user.id).maybeSingle();
     if (!prof?.stripe_customer_id || !prof?.stripe_default_pm_id) {
@@ -91,45 +73,29 @@ Deno.serve(async (req) => {
       return json({ error: 'no_card' }, 400);
     }
 
-    // Clone the platform card onto the connected account (cached per member×acct).
-    let cloneCustomer: string, clonePm: string;
-    const { data: cachedClone } = await admin.from('pos_payment_method_clones')
-      .select('cloned_customer_id, cloned_pm_id').eq('member_id', user.id).eq('stripe_account_id', acctId).maybeSingle();
-    if (cachedClone) {
-      cloneCustomer = cachedClone.cloned_customer_id; clonePm = cachedClone.cloned_pm_id;
-    } else {
-      const cr = await stripe('/customers', new URLSearchParams({ 'metadata[member_id]': user.id }), acctId);
-      if (!cr.ok) return json({ error: cr.body?.error?.message, stage: 'clone_customer' }, 400);
-      cloneCustomer = cr.body.id;
-      const clf = new URLSearchParams();
-      clf.set('customer', prof.stripe_customer_id); clf.set('payment_method', prof.stripe_default_pm_id);
-      const clr = await stripe('/payment_methods', clf, acctId);
-      if (!clr.ok) return json({ error: clr.body?.error?.message, stage: 'clone_payment_method' }, 400);
-      clonePm = clr.body.id;
-      const atr = await stripe(`/payment_methods/${clonePm}/attach`, new URLSearchParams({ customer: cloneCustomer }), acctId);
-      if (!atr.ok) return json({ error: atr.body?.error?.message, stage: 'attach_cloned_pm' }, 400);
-      await admin.from('pos_payment_method_clones').upsert({ member_id: user.id, stripe_account_id: acctId, cloned_customer_id: cloneCustomer, cloned_pm_id: clonePm });
-    }
-
+    // Charge the member's saved card straight to the ØRIONS platform balance —
+    // no connected account, no card cloning, no application_fee. The FULL amount
+    // lands in ØRIONS; pos_charges.net_amount is what the venue is owed and gets
+    // settled later by payout-merchants (a Transfer on ØRIONS's cycle). This lets
+    // a venue accept scan-to-pay before it has finished Stripe Connect onboarding.
     const amt = Number(charge.amount);
-    const commission = Number(charge.commission_amount);
     const pf = new URLSearchParams();
     pf.set('amount', String(Math.round(amt * 100)));
     pf.set('currency', 'thb');
-    pf.set('customer', cloneCustomer);
-    pf.set('payment_method', clonePm);
+    pf.set('customer', prof.stripe_customer_id);
+    pf.set('payment_method', prof.stripe_default_pm_id);
     pf.set('off_session', 'true');
     pf.set('confirm', 'true');
-    pf.set('application_fee_amount', String(Math.round(commission * 100)));
     pf.set('description', `Routte pay · ${charge.poi_name || 'venue'}`);
     pf.set('metadata[kind]', 'pos_charge');
     pf.set('metadata[charge_id]', charge.id);
+    pf.set('metadata[poi_id]', charge.poi_id);
     // Idempotency-keyed on the pending row so a double-tap can't double-charge.
     const pr = await fetch('https://api.stripe.com/v1/payment_intents', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded',
-        'Stripe-Account': acctId, 'Idempotency-Key': `poscharge_${charge.id}`,
+        'Idempotency-Key': `poscharge_${charge.id}`,
       },
       body: pf.toString(),
     }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
