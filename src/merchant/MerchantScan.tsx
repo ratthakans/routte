@@ -26,7 +26,8 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState<string | null>(null);
   // Charge mode: bill the member's saved card instead of applying a perk.
-  const [mode, setMode] = useState<Mode>('perk');
+  // Perk-only: mode is fixed to 'perk' (the pay path stays in code but is unreachable).
+  const [mode] = useState<Mode>('perk');
   const [payAmount, setPayAmount] = useState('');
   const [payResult, setPayResult] = useState<{ ok: boolean; amount?: number; member_name?: string; card_last4?: string; message?: string } | null>(null);
 
@@ -143,21 +144,10 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
           <ScanLine className="w-3.5 h-3.5 text-accent" /> {venue.name}
         </div>
 
-        {/* Perk / Charge mode toggle */}
-        {phase === 'scanning' && (
-          <div style={{ top: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} className="absolute left-0 right-0 flex justify-center">
-            <div className="flex rounded-full bg-black/50 backdrop-blur p-1 gap-1">
-              {(['perk', 'pay'] as const).map((m) => (
-                <button key={m} onClick={() => { setMode(m); setNote(null); }}
-                  className={`px-4 h-8 rounded-full text-[12px] font-bold transition-colors ${
-                    mode === m ? 'bg-gradient-accent text-accent-foreground' : 'text-white/80'
-                  }`}>
-                  {m === 'perk' ? t('merchant.scan.perk') : t('merchant.scan.chargeBaht')}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* Perk-only: scan-to-pay (charge) is disabled — the app is a perks/
+            discovery product, not a payment rail, so the merchant only ever
+            applies deals. The mode toggle and the pay flow below are kept in the
+            code but made unreachable (mode is permanently 'perk'). */}
 
         {/* Charge mode: bill amount first, then scan */}
         {phase === 'scanning' && mode === 'pay' && (

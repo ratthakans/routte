@@ -115,7 +115,10 @@ const MerchantMore = () => {
           </div>
         )}
 
-        {/* Scan-to-pay — direct charges: money lands in the venue Stripe balance instantly */}
+        {/* Scan-to-pay / "get paid" card hidden — Routte is a perks/discovery
+            product now, not a payment rail: no charging, no Stripe Connect
+            onboarding, no payouts. Kept behind `false` to re-enable later. */}
+        {false && (
         <div className="rounded-2xl border border-border surface-2 p-4 mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Wallet className="w-5 h-5" /></div>
@@ -173,6 +176,7 @@ const MerchantMore = () => {
             </div>
           )}
         </div>
+        )}
 
         <div className="space-y-2.5">
           <Row icon={<TrendingUp className="w-5 h-5" />} title={t('merchant.more.getDiscovered')} sub={t('merchant.more.getDiscoveredSub')} onClick={() => setBoostOpen(true)} />
