@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.app.json --noEmit && vite build",
+    "build": "tsc -p tsconfig.app.json --noEmit && vite build && cp member-vercel.json dist/vercel.json",
     "build:dev": "vite build --mode development",
     "build:admin": "tsc -p tsconfig.app.json --noEmit && vite build --config vite.admin.config.ts && mv dist-admin/admin.html dist-admin/index.html && cp admin-vercel.json dist-admin/vercel.json",
     "lint": "eslint .",
