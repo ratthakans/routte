@@ -49,6 +49,7 @@ const DataTerms = lazy(() => import("./pages/legal/DataTerms"));
 const Demo = lazy(() => import("./pages/Demo"));
 const Landing = lazy(() => import("./pages/Landing"));
 const PayReturn = lazy(() => import("./pages/PayReturn"));
+const GlobalPayApproval = lazy(() => import("./components/GlobalPayApproval"));
 const DataProduct = lazy(() => import("./pages/DataProduct"));
 const Passport = lazy(() => import("./pages/Passport"));
 const Communities = lazy(() => import("./pages/Communities"));
@@ -144,6 +145,10 @@ const ShellSwitch = () => {
   );
 
   const routes = (
+    <>
+    {/* Scan-to-pay approval can arrive on any screen — mount the listener globally
+        (not just on Passport) so a merchant charge always surfaces for approval. */}
+    {session && <Suspense fallback={null}><GlobalPayApproval /></Suspense>}
     <ErrorBoundary resetKey={pathname}>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
@@ -201,6 +206,7 @@ const ShellSwitch = () => {
         </Routes>
       </Suspense>
     </ErrorBoundary>
+    </>
   );
 
   // App-first presentation on the web: full-bleed *app* screens (auth, onboarding,

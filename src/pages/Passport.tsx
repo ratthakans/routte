@@ -96,17 +96,12 @@ const Passport = () => {
         totalSaved: nextTotal,
       });
     };
-    // A merchant just requested a charge → surface the approval sheet.
-    const onPending = (row: any) => {
-      if (!row || row.status !== 'pending' || row.member_id !== uid) return;
-      haptic('medium');
-      setPendingCharge({ id: row.id, amount: Number(row.amount) || 0, poiName: row.poi_name, cardLast4: null });
-    };
+    // Scan-to-pay approval is handled app-wide by <GlobalPayApproval/> now, so
+    // Passport only listens for the redemption (perk) celebration.
     const ch = supabase
       .channel(`redemptions:${uid}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pos_charges', filter: `member_id=eq.${uid}` }, (p) => onPending(p.new))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,18 +124,6 @@ const Passport = () => {
           getBadges(user.id, t), getStamps(user.id), getPassportProgress(), getJourney(user.id),
         ]);
         getMemberPerks().then(setPerks).catch(() => {});
-        // Catch a charge that's already waiting (e.g. opened from the push, or
-        // the realtime INSERT arrived before we subscribed). Only surface a
-        // *fresh* request (< 3 min) — an abandoned/timed-out charge must not
-        // re-pop the approval sheet hours later and get paid.
-        const freshCutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString();
-        (supabase.from as any)('pos_charges')
-          .select('id, amount, poi_name').eq('member_id', user.id).eq('status', 'pending')
-          .gt('created_at', freshCutoff)
-          .order('created_at', { ascending: false }).limit(1).maybeSingle()
-          .then(({ data: pc }: { data: any }) => {
-            if (pc) setPendingCharge({ id: pc.id, amount: Number(pc.amount) || 0, poiName: pc.poi_name, cardLast4: null });
-          });
         // A signup trigger pre-fills display_name with the email local-part, so
         // treat a name that still equals the email prefix as "not set yet" —
         // that's what surfaces the inviting "Add your name" instead of a raw
@@ -522,7 +505,6 @@ const Passport = () => {
 
       <RedemptionWinSheet win={win} onClose={() => setWin(null)} />
 
-      <PayApprovalSheet charge={pendingCharge} onDone={() => setPendingCharge(null)} />
 
       {/* Share sheet */}
       {shareOpen && (
