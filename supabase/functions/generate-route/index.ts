@@ -352,6 +352,12 @@ Deno.serve(async (req) => {
       .map((n: unknown) => String(n).toLowerCase().trim()).filter(Boolean).slice(0, 60);
     const previousDaySummary: string = String(body.previousDaySummary || '').slice(0, 600);
     const lifestyle = (body.lifestyle && typeof body.lifestyle === 'object') ? body.lifestyle : {};
+    // Cache-refresh bypass, used by the refresh_hot_route_cache() cron: without
+    // it a re-warm request lands while the entry is STILL valid, hits the cache
+    // below, and returns without regenerating — so the entry silently expires
+    // and the "keep hot keys warm" loop never actually refreshes anything.
+    // Skips the cache READ only; the fresh route still upserts the same key.
+    const forceRefresh = body.refresh === true;
     const explicitCoords = body.lat && body.lng ? { lat: Number(body.lat), lng: Number(body.lng) } : null;
     console.log(`[generate-route ${rid}] start city="${city}" transport=${transport} daypart=${daypart} interests=${interests.length} picks=${pickedPoiIds.length}`);
 
@@ -388,7 +394,9 @@ Deno.serve(async (req) => {
     ].join('::');
     const cacheKey = `v4:${cacheKeyBase}`;
     // Trip days are contextual (previous-day story + exclusions) — never cache.
-    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1) {
+    // forceRefresh (cron re-warm) skips the read so a still-valid entry gets
+    // regenerated instead of served back; the hit counter isn't bumped either.
+    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1 && !forceRefresh) {
       try {
         const { data: cached } = await cacheClient
           .from('route_cache')
