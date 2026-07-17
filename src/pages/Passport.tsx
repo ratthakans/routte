@@ -466,16 +466,11 @@ const Passport = () => {
             )}
           </section>
 
-          {/* Community & events — compact rows (badges are earned here) */}
-          <section className="grid grid-cols-2 gap-2">
-            <button onClick={() => navigate('/communities')} className="flex items-center gap-2 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors">
+          {/* Community — meetups/events removed; community is where badges are earned */}
+          <section>
+            <button onClick={() => navigate('/communities')} className="w-full flex items-center gap-2 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors">
               <Users className="w-4 h-4 text-accent shrink-0" />
               <span className="text-[13px] font-semibold text-foreground flex-1 text-left truncate">{t('communities.title')}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            </button>
-            <button onClick={() => navigate('/events')} className="flex items-center gap-2 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors">
-              <CalendarDays className="w-4 h-4 text-accent shrink-0" />
-              <span className="text-[13px] font-semibold text-foreground flex-1 text-left truncate">{t('events.title')}</span>
               <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </button>
           </section>

@@ -88,7 +88,7 @@ const ROUTTER = { shape: 'heater' as const, color: '#f97316', finish: 'enamel' a
 // Three ways in — the marketing ladder: taste it free, unlock your trip, or live here.
 const PRICING = [
   { name: 'Visitor', price: 'Free', cadence: '', pitch: 'Taste it', featured: false,
-    points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Communities & meetups'] },
+    points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Join the community'] },
   { name: 'Trip Pass', price: '฿199', cadence: 'once · 14 days', pitch: 'Here for a trip', featured: true,
     points: ['Unlimited routes for 14 days', 'Every partner perk — scan to save', 'No subscription, no auto-renew'] },
   { name: 'Routter', price: '฿249', cadence: '/month', pitch: 'Living here', featured: false,

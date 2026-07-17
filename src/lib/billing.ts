@@ -55,13 +55,13 @@ export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
   free: [
     '3 AI story routes / month',
     'Passport that tracks what you save',
-    'Join communities & meetups',
+    'Join the community',
   ],
   nomad: [
     'Unlimited AI story routes',
     'Every partner perk (scan to save)',
     'City guides + AI concierge',
-    'Meetups & community perks',
+    'Community perks',
   ],
   vip: [
     'Everything in Routter',
