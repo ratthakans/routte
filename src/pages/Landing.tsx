@@ -232,13 +232,13 @@ const Landing = () => {
         <div className="relative max-w-6xl mx-auto px-5 pt-16 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent border border-accent/30 bg-accent/10 rounded-full px-3 py-1">
-              <Sparkles className="w-3 h-3" /> AI travel, told as a story
+              <Sparkles className="w-3 h-3" /> AI travel · real places, not AI guesses
             </div>
             <h1 className="mt-5 text-4xl md:text-6xl font-display font-bold leading-[1.05] tracking-tight text-balance">
               Every day is<br /><RotatingWord />
             </h1>
             <p className="mt-4 text-base md:text-lg text-muted-foreground max-w-lg">
-              Routte turns your mood and your hours into a route worth living — with real perks, and a passport that remembers every city you've been.
+              An AI day planner that sends you only to real, hand-picked places — verified open, worth the walk — with a member perk waiting at every stop. No AI slop, no dead ends.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button onClick={getApp} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
