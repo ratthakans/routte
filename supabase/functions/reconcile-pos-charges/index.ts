@@ -1,8 +1,9 @@
 // Reconcile scan-to-pay charges that confirm-charge left 'pending' because the
 // PaymentIntent came back 'processing' (Thai cards needing async settlement).
-// Runs on a cron; polls each charge's PaymentIntent on its connected account and
-// flips the row to succeeded/failed once Stripe settles it. Deterministic
-// backstop to the payment_intent.* Connect webhook.
+// Runs on a cron; polls each charge's PaymentIntent on the ØRIONS PLATFORM
+// account (confirm-charge bills straight to the platform — no connected
+// account) and flips the row to succeeded/failed once Stripe settles it.
+// Deterministic backstop to the payment_intent.* webhook.
 // verify_jwt=false; authenticated with the shared PUSH_SECRET (x-push-secret).
 // Config: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, PUSH_SECRET
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -35,18 +36,12 @@ Deno.serve(async (req) => {
     });
     if (due.length === 0) return json({ ok: true, checked: 0, updated: [] });
 
-    // Resolve the connected account per poi.
-    const poiIds = [...new Set(due.map((r) => r.poi_id))];
-    const { data: accts } = await admin.from('merchant_stripe_accounts')
-      .select('poi_id, stripe_account_id').in('poi_id', poiIds);
-    const acctByPoi = new Map((accts || []).map((a) => [a.poi_id, a.stripe_account_id]));
-
     const updated: unknown[] = [];
     for (const r of due) {
-      const acctId = acctByPoi.get(r.poi_id);
-      if (!acctId) continue;
+      // Platform charge → poll the PI on the platform account (no Stripe-Account
+      // header). Works for every venue, onboarded to Connect or not.
       const pr = await fetch(`https://api.stripe.com/v1/payment_intents/${r.stripe_payment_intent_id}`, {
-        headers: { Authorization: `Bearer ${secret}`, 'Stripe-Account': acctId },
+        headers: { Authorization: `Bearer ${secret}` },
       }).then(async (x) => ({ ok: x.ok, body: await x.json() }));
       if (!pr.ok) continue;
       const st = pr.body?.status;

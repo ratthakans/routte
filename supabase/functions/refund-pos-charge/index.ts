@@ -1,7 +1,9 @@
-// Undo a scan-to-pay charge: full refund of a direct charge, issued ON the
-// venue's connected account, with refund_application_fee=true so Routte's
-// commission goes back too — the member is made completely whole and neither
-// side keeps money from a mistaken bill.
+// Undo a scan-to-pay charge: full refund of a PLATFORM charge (confirm-charge
+// bills the member's card straight into the ØRIONS balance — no connected
+// account, no application_fee), so the refund is issued on the platform too.
+// The member is made completely whole; the venue's tracked net for this charge
+// is zeroed when the row flips to 'refunded' (payout-merchants only sweeps
+// status='succeeded').
 // Caller: the venue owner (their JWT) or an admin.
 // Config: STRIPE_SECRET_KEY
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -42,19 +44,17 @@ Deno.serve(async (req) => {
     ]);
     if (poi?.claimed_by !== user.id && !role) return json({ error: 'not_your_venue' }, 403);
 
-    const { data: msa } = await admin.from('merchant_stripe_accounts')
-      .select('stripe_account_id').eq('poi_id', charge.poi_id).maybeSingle();
-    if (!msa) return json({ error: 'not_onboarded' }, 400);
-
+    // Platform charge → platform refund. No Stripe-Account header (the
+    // PaymentIntent lives on the ØRIONS account) and no refund_application_fee
+    // (there is none on a platform charge). A venue without Stripe Connect can
+    // still refund — onboarding is only needed to RECEIVE settlement.
     const rf = new URLSearchParams();
     rf.set('payment_intent', charge.stripe_payment_intent_id);
-    rf.set('refund_application_fee', 'true');
     const rr = await fetch('https://api.stripe.com/v1/refunds', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${secret}`,
         'Content-Type': 'application/x-www-form-urlencoded',
-        'Stripe-Account': msa.stripe_account_id,
         'Idempotency-Key': `refund_${charge.id}`,
       },
       body: rf.toString(),
