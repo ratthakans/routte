@@ -44,6 +44,7 @@ const Generating = lazy(() => import("./pages/Generating"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const Concierge = lazy(() => import("./pages/Concierge"));
 const Privacy = lazy(() => import("./pages/legal/Privacy"));
+const Support = lazy(() => import("./pages/legal/Support"));
 const Terms = lazy(() => import("./pages/legal/Terms"));
 const DataTerms = lazy(() => import("./pages/legal/DataTerms"));
 const Demo = lazy(() => import("./pages/Demo"));
@@ -89,14 +90,14 @@ const queryClient = new QueryClient({
   },
 });
 
-const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/privacy', '/terms', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 // /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
 const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname);
 
 // Routte is app-only: on a web browser (not the native app) only the public
 // marketing/legal pages are reachable — every in-app screen shows the download wall.
-const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/demo', '/data', '/data-terms', '/pay-return', ...SEO_PATHS]);
+const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', '/pay-return', ...SEO_PATHS]);
 const isWebOkPath = (pathname: string) => WEB_OK.has(pathname) || isSharedRoutePath(pathname);
 
 // Tester escape hatch: opening any link with `?preview` unlocks the full web app
@@ -192,6 +193,7 @@ const ShellSwitch = () => {
           <Route path="/end-trip" element={guard(<EndTrip />)} />
           <Route path="/system-status" element={<SystemStatus />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/support" element={<Support />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/demo" element={<Demo />} />
           <Route path="/r/:id" element={<SharedRoute />} />

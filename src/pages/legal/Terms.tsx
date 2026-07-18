@@ -21,7 +21,7 @@ const Terms = () => {
         </button>
 
         <h1 className="text-2xl font-display font-bold mb-1">Terms of Service</h1>
-        <p className="text-xs text-muted-foreground mb-8">Last updated: June 29, 2026</p>
+        <p className="text-xs text-muted-foreground mb-8">Last updated: July 18, 2026</p>
 
         <div className="space-y-6">
           <Section title="The service">
@@ -46,7 +46,7 @@ const Terms = () => {
             <ul className="list-disc pl-5 space-y-1">
               <li>You must provide accurate information and keep your credentials secure.</li>
               <li>You are responsible for activity under your account.</li>
-              <li>You may delete your account at any time by contacting us.</li>
+              <li>You may delete your account at any time in Profile → Delete account (or by contacting us).</li>
             </ul>
           </Section>
 
@@ -67,6 +67,15 @@ const Terms = () => {
               are provided by Google Maps Platform and belong to their respective owners.
               AI-generated route stories are provided for your personal use.
             </p>
+          </Section>
+
+          <Section title="Payments & refunds">
+            <ul className="list-disc pl-5 space-y-1">
+              <li>Paid plans (Trip Pass, Routter, Vanguard) are billed in Thai Baht via Stripe. Subscriptions renew automatically until cancelled; a Trip Pass is a one-time purchase for a fixed period. Purchases made on the web are managed on the web.</li>
+              <li>Scan-to-pay lets a partner venue bill your saved card only after you approve the exact amount on your device. The venue is the seller of the goods or services; ROUTTE processes the payment on the venue's behalf.</li>
+              <li>Mistaken or disputed scan-to-pay charges can be refunded by the venue in full — contact the venue or us. Refunds return to the original card within a few business days.</li>
+              <li>Except where required by law, subscription fees for periods already started are non-refundable; cancelling stops the next renewal.</li>
+            </ul>
           </Section>
 
           <Section title="Disclaimer & liability">
