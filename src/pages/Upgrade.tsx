@@ -19,6 +19,11 @@ const Upgrade = () => {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [plan, setPlan] = useState<Exclude<BillingPlan, 'trip'>>('monthly');
+  // On iOS this screen is informational only. Prices and buy actions are hidden:
+  // a wall of prices behind a button that does nothing reads as incomplete under
+  // guideline 2.1, and pointing people to buy on the web would breach 3.1.1. So
+  // native shows what each tier includes and says nothing about where to buy.
+  const native = isNative();
 
   useEffect(() => {
     (async () => {
@@ -73,7 +78,7 @@ const Upgrade = () => {
           </p>
 
           {/* Trip Pass — one-time, great for a single trip */}
-          {current === 'free' && (
+          {current === 'free' && !native && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               className="rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent p-5 mb-4">
               <div className="flex items-center justify-between">
@@ -95,8 +100,8 @@ const Upgrade = () => {
             </motion.div>
           )}
 
-          {/* Monthly / Annual toggle */}
-          <div className="flex items-center gap-1 p-1 rounded-full border border-border surface-2 w-fit mb-4">
+          {/* Monthly / Annual toggle — a billing control, so web only */}
+          <div className={`${native ? 'hidden' : 'flex'} items-center gap-1 p-1 rounded-full border border-border surface-2 w-fit mb-4`}>
             {(['monthly', 'annual'] as const).map((p) => (
               <button key={p} onClick={() => { haptic('light'); setPlan(p); }}
                 className={`px-4 h-9 rounded-full text-[13px] font-bold transition-colors ${plan === p ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
@@ -131,10 +136,10 @@ const Upgrade = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-display font-bold text-foreground tabular-nums">{priceLabel}</p>
+                        {!native && <p className="text-lg font-display font-bold text-foreground tabular-nums">{priceLabel}</p>}
                         {isCurrent
                           ? <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{t('upgrade.current')}</span>
-                          : (priceInfo && plan === 'annual') && <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{priceInfo.annualNote}</span>}
+                          : (!native && priceInfo && plan === 'annual') && <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{priceInfo.annualNote}</span>}
                       </div>
                     </div>
 
@@ -146,7 +151,7 @@ const Upgrade = () => {
                       ))}
                     </ul>
 
-                    {paid && !isCurrent && (
+                    {paid && !isCurrent && !native && (
                       <button onClick={() => upgrade(tier as PaidTier)} disabled={busy === busyKey}
                         className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
                         {busy === busyKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Sparkles className="w-4 h-4" /> {t('upgrade.cta')}</>}
@@ -159,7 +164,9 @@ const Upgrade = () => {
           )}
 
           <p className="text-[11px] text-muted-foreground text-center mt-5">
-            Cancel anytime. Prices in THB. {isNative() ? 'Purchases are handled by the App Store / Google Play.' : 'Secure checkout by Stripe.'}
+            {native
+              ? 'Your current plan is marked above.'
+              : 'Cancel anytime. Prices in THB. Secure checkout by Stripe.'}
           </p>
         </div>
       </div>
