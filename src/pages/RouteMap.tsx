@@ -146,7 +146,7 @@ const RouteMap = () => {
             <Stat icon={<MapPin className="w-3.5 h-3.5" />} value={`${stops.length}`} label="Stops" />
             <Stat icon={<Footprints className="w-3.5 h-3.5" />} value={route.totalDistance.replace(/\s/g, '')} label="Distance" />
             <Stat icon={<Clock className="w-3.5 h-3.5" />} value={totalLabel} label="Time" />
-            <Stat icon={<Sun className="w-3.5 h-3.5" />} value={(route.daypart || '—').slice(0, 4)} label="Daypart" />
+            <Stat icon={<Sun className="w-3.5 h-3.5" />} value={route.daypart || '—'} label="Daypart" />
           </div>
         </div>
 
@@ -225,7 +225,9 @@ const RouteMap = () => {
 const Stat = ({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) => (
   <div className="p-2.5 rounded-xl bg-background/60 text-center">
     <div className="flex items-center justify-center text-accent mb-1">{icon}</div>
-    <div className="text-[13px] font-display font-bold text-foreground leading-none">{value}</div>
+    {/* Long values (e.g. the "afternoon" daypart) step down a size rather than
+        being hard-truncated — slicing turned "night" into "nigh" on screen. */}
+    <div className={`${value.length > 7 ? 'text-[11px]' : 'text-[13px]'} font-display font-bold text-foreground leading-none`}>{value}</div>
     <div className="text-[9px] font-mono-data font-medium uppercase tracking-[0.16em] text-muted-foreground mt-1">{label}</div>
   </div>
 );

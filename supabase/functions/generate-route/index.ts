@@ -308,9 +308,16 @@ async function computeDistance(
     });
     const data = await res.json();
     const r = data?.routes?.[0];
-    if (!r) return null;
+    if (!r) {
+      // Was a silent `return null` — every leg failing just showed as "~" and a
+      // 0.0 km total, which is exactly how a 10-day Routes API outage went
+      // unnoticed. Surface the status + Google's error so it can't hide again.
+      console.error('computeDistance: no route', res.status, JSON.stringify(data).slice(0, 300));
+      return null;
+    }
     return { meters: r.distanceMeters || 0, seconds: parseInt(r.duration || '0', 10) };
-  } catch {
+  } catch (e) {
+    console.error('computeDistance: threw', String(e).slice(0, 300));
     return null;
   }
 }
