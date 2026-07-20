@@ -109,7 +109,10 @@ const Home = () => {
     setShowLocationDialog(false);
   };
 
-  const totalKm = savedRoutes.reduce((acc: number, r: any) => acc + (r.distance_km || 0), 0);
+  // SavedRoute carries totalDistance as a display string ("8.0 km") — there is no
+  // distance_km field on it or in saved_routes, so the old read was undefined on
+  // every row and this counter was pinned at 0 km no matter how many trips existed.
+  const totalKm = savedRoutes.reduce((acc: number, r: any) => acc + (parseFloat(r.totalDistance) || 0), 0);
   const hasStats = savedRoutes.length > 0;
   const cityShort = lastLocation.split(',')[0];
 

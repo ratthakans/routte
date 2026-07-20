@@ -90,7 +90,11 @@ const queryClient = new QueryClient({
   },
 });
 
-const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+// /generating is a takeover screen: it must not sit inside AppShell, where the
+// shell's own min-h-dvh + the page's min-h-dvh stack into something taller than
+// the viewport (making a "loading" screen scrollable) and the BottomNav renders
+// over a step the user can't navigate away from anyway.
+const FULL_BLEED = new Set(['/', '/auth', '/welcome', '/end-trip', '/onboarding', '/generating', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 // /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
 const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname);

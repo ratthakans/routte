@@ -79,6 +79,10 @@ const SmartSuggestions = () => {
     });
   };
 
+  // Nothing to show and nothing still coming: render the whole rail away rather
+  // than leaving the "AI picks" heading stranded above an empty grid.
+  if (!isLoading && vibes.length === 0) return null;
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">

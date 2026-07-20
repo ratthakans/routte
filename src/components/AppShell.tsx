@@ -10,7 +10,11 @@ import BottomNav from './BottomNav';
 const AppShell = ({ children }: { children: ReactNode }) => {
   return (
     <div className="min-h-dvh w-full bg-background text-foreground">
-      <div className="relative mx-auto w-full max-w-[480px] min-h-dvh">
+      {/* overflow-x-hidden matches the full-bleed wrapper in App.tsx. Without it
+          the tabbed screens (Home/Explore/Profile/Passport) were the only ones
+          that could scroll sideways when a child — a long place name, a wide
+          card — outgrew the 480px column. */}
+      <div className="relative mx-auto w-full max-w-[480px] min-h-dvh overflow-x-hidden">
         <main className="min-h-dvh relative safe-area-top">
           {children}
         </main>

@@ -25,7 +25,13 @@ export function useSuggestVibes(input: UseVibesInput) {
     queryKey: ['suggest-vibes', input.city, input.daypart, input.interests.join(','), input.mood || '', input.tasteProfile ? 'p' : 'np'],
     queryFn: async (): Promise<{ vibes: Vibe[]; fallback: boolean }> => {
       const { data, error } = await supabase.functions.invoke('suggest-vibes', { body: input });
-      if (error || !data?.vibes) return { vibes: [], fallback: true };
+      if (error || !data?.vibes) {
+        // Don't swallow this silently — an empty result makes the whole
+        // "AI picks" rail vanish from Home, which reads as a missing feature
+        // rather than a failed fetch.
+        console.error('suggest-vibes failed', error?.message || 'no vibes in response');
+        return { vibes: [], fallback: true };
+      }
       return data;
     },
     staleTime: 30 * 60 * 1000,

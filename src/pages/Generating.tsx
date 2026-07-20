@@ -193,7 +193,7 @@ const Generating = () => {
     // Free monthly limit reached → turn the wall into an upgrade moment.
     if (errCode === 'free_limit') {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-background safe-area-top px-6 text-center">
+        <div className="flex min-h-dvh flex-col items-center justify-center bg-background safe-area-top px-6 text-center">
           <div className="w-16 h-16 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center mb-4">
             <Crown className="w-7 h-7" />
           </div>
@@ -225,7 +225,7 @@ const Generating = () => {
 
     const noPois = errCode === 'no_pois';
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background safe-area-top px-6 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-background safe-area-top px-6 text-center">
         <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
           <AlertCircle className="w-6 h-6 text-destructive" />
         </div>
@@ -255,7 +255,7 @@ const Generating = () => {
   const chaptersDone = Math.max(0, Math.min(CHAPTERS.length, Math.floor(((progress - 5) / 90) * CHAPTERS.length)));
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background safe-area-top px-6">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background safe-area-top px-6">
       <div className="flex flex-col items-center gap-6 w-full max-w-xs">
         {/* ORIONS seal — a composing mark, no longer the whole screen */}
         <motion.div className="relative w-20 h-20 rounded-2xl overflow-hidden shrink-0" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.5 }}>
