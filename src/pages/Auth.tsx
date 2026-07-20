@@ -157,6 +157,36 @@ const Auth = () => {
     }
   };
 
+  // App Store guideline 4.8: an app offering a third-party login service must
+  // offer an equivalent that limits collection to name and email and lets the
+  // user keep their address private. Sign in with Apple is that equivalent.
+  // Same shape as handleGoogle — the Services ID and its return URL point at
+  // Supabase, and useDeepLinkAuth completes the routte:// callback on device.
+  const handleApple = async () => {
+    setLoading(true);
+    try {
+      if (isNative()) {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'apple',
+          options: { redirectTo: authRedirectUrl('/home'), skipBrowserRedirect: true },
+        });
+        if (error) throw error;
+        if (data?.url) await Browser.open({ url: data.url });
+      } else {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'apple',
+          options: { redirectTo: authRedirectUrl('/home') },
+        });
+        if (error) throw error;
+      }
+    } catch {
+      toast.error(t('auth.appleFailed'));
+      setLoading(false);
+    } finally {
+      if (isNative()) setLoading(false);
+    }
+  };
+
   if (confirmSentTo) {
     return (
       <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background px-7 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -336,6 +366,15 @@ const Auth = () => {
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
               </svg>
               {t('auth.continueGoogle')}
+            </button>
+            <button
+              onClick={handleApple} disabled={loading}
+              className="w-full h-14 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md text-foreground font-semibold text-sm hover:bg-white/10 active:scale-[0.98] transition-all flex items-center justify-center gap-3"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.05 12.54c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.25 2.74 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.08 2.65-2.14.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.29-.88-2.31-3.5zM14.86 5.9c.6-.74 1.01-1.75.9-2.77-.87.04-1.94.59-2.57 1.32-.56.64-1.06 1.68-.93 2.67.98.08 1.98-.5 2.6-1.22z"/>
+              </svg>
+              {t('auth.continueApple')}
             </button>
 
             <button
