@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { X, Loader2, CheckCircle2, XCircle, ScanLine, Check } from 'lucide-react';
 import { useQrScanner } from './useQrScanner';
 import {
-  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, REASON_TEXT,
+  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, getChargeStatus, REASON_TEXT,
   type Verdict, type Venue,
 } from '@/lib/merchant';
 
@@ -94,18 +94,32 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
       }
       // Money doesn't move until the member approves on their phone.
       chargeIdRef.current = req.charge_id;
-      setPayResult({ ok: false, member_name: req.member_name, amount: amt, message: 'awaiting' });
+      // Show what the card is actually charged, and take it from the server's
+      // reply rather than re-deriving it here — the server rounds, and staff
+      // should never read a figure that differs from the member's screen.
+      const chargedAmt = Number((req as any).amount ?? charged);
+      setPayResult({ ok: false, member_name: req.member_name, amount: chargedAmt, message: 'awaiting' });
       setPhase('awaiting');
-      const result = await awaitChargeResult(req.charge_id);
+      let result = await awaitChargeResult(req.charge_id);
       if (result.status === 'timeout') {
         // Leave the ref set until the cancel lands, otherwise closeScan skips it
         // and the charge stays approvable — the member could pay a request the
         // terminal already called dead, and staff would charge them again.
-        try { await cancelCharge(req.charge_id); } catch { /* reported below */ }
+        try { await cancelCharge(req.charge_id); } catch { /* re-read below */ }
+        // The member may have approved in the moments before we gave up. Read
+        // the row back rather than trusting our own clock: reporting "declined"
+        // for a card that was charged is the worst answer this screen can give.
+        const settled = await getChargeStatus(req.charge_id);
+        if (settled && settled.status !== 'pending' && settled.status !== 'charging') {
+          result = {
+            status: settled.status as typeof result.status,
+            failure_reason: settled.failure_reason,
+          };
+        }
       }
       chargeIdRef.current = null;
       if (result.status === 'succeeded') {
-        setPayResult({ ok: true, amount: amt, member_name: req.member_name });
+        setPayResult({ ok: true, amount: chargedAmt, member_name: req.member_name });
       } else {
         // Never fall back to "card declined" for a status we don't recognise —
         // that sends staff to charge the customer a second time. Say plainly

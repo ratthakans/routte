@@ -178,6 +178,15 @@
   .font-serif-editorial { font-family: 'Instrument Serif', 'Times New Roman', serif; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Touch devices get no scrollbar track at all — a persistent grey bar down the
+     right edge is a browser tell, and this is meant to read as an app. Scoped to
+     `pointer: coarse` so the admin back-office, which is used on a desktop with
+     a mouse and genuinely needs a visible scroll position, keeps its own. */
+  @media (pointer: coarse) {
+    ::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    html { scrollbar-width: none; -ms-overflow-style: none; }
+  }
   .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .safe-area-top { padding-top: env(safe-area-inset-top, 0px); }
 

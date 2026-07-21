@@ -505,7 +505,12 @@ export async function cancelCharge(chargeId: string): Promise<{ ok: boolean; err
 // Wait for the member's decision on a pending charge — realtime first, with a
 // slow poll as a safety net, and an overall timeout.
 export async function awaitChargeResult(
-  chargeId: string, timeoutMs = 90_000,
+  // Must stay under confirm-charge's 5-minute staleness window but comfortably
+  // above how long a member actually takes: unlock the phone, open Routte, read
+  // the amount, tap Pay. At 90s the terminal gave up first, reported failure,
+  // and cancelled a charge the member was still in the middle of approving —
+  // the terminal said declined while the card was charged.
+  chargeId: string, timeoutMs = 4 * 60_000,
 ): Promise<{ status: 'succeeded' | 'declined' | 'failed' | 'timeout'; failure_reason?: string }> {
   return new Promise((resolve) => {
     let done = false;
@@ -540,6 +545,15 @@ export async function awaitChargeResult(
 export interface PosChargeRow {
   id: string; amount: number; net_amount: number; status: string; created_at: string;
 }
+/** Read a charge's current status — used when the terminal's own wait expires
+ *  and it must not guess. */
+export async function getChargeStatus(chargeId: string): Promise<{ status: string; failure_reason: string | null } | null> {
+  const { data, error } = await (supabase as any).from('pos_charges')
+    .select('status, failure_reason').eq('id', chargeId).maybeSingle();
+  if (error) { console.error('getChargeStatus failed', error.message); return null; }
+  return data ?? null;
+}
+
 export async function getRecentCharges(poiId: string, limit = 10): Promise<PosChargeRow[]> {
   const { data, error } = await (supabase as any).from('pos_charges')
     .select('id, amount, net_amount, status, created_at')
