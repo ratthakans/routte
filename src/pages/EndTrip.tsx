@@ -45,6 +45,7 @@ const EndTrip = () => {
 
   const route = currentRoute || allRoutes.find((r) => r.id === state?.routeId) || allRoutes[0];
   const visitedCount = state?.visited ?? route.stops.length;
+  const heroStop = route.stops.find((s: any) => s.routeCategory === 'hero') || route.stops[0];
   const durationLabel = formatDuration(state?.durationMs);
   const completedRealTrip = visitedCount > 0; // don't record abandoned trips
 
@@ -183,7 +184,9 @@ const EndTrip = () => {
           className="w-full max-w-sm md:max-w-xl space-y-6 text-center">
           <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }}
             className="w-full h-44 rounded-2xl overflow-hidden relative mx-auto">
-            <img src={stopImage(route.stops[0])} alt={route.stops[0]?.name || 'Trip highlight'} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
+            {/* Same as RouteView: the recap's "highlight" should be the stop the
+                model marked as the signature moment, not whichever came first. */}
+            <img src={stopImage(heroStop)} alt={heroStop?.name || 'Trip highlight'} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
             {/* Symmetric radial vignette — keeps focal point dead-center on any aspect */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.05)_0%,hsl(var(--background)/0.55)_75%,hsl(var(--background)/0.75)_100%)]" />
             <div className="absolute inset-0 flex items-center justify-center">

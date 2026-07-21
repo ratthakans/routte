@@ -126,7 +126,11 @@ const RouteView = () => {
 
   const openAddAt = (i: number) => { setAddAt(i); setAddOpen(true); };
 
-  const heroImg = stopImage(currentRoute.stops[0]);
+  // The model already picks one stop as the day's signature moment; use its
+  // photo for the hero. stops[0] is just whatever comes first on the clock —
+  // usually breakfast, and a café interior is a poor face for the whole route.
+  const heroStop = currentRoute.stops.find((s: any) => s.routeCategory === 'hero') || currentRoute.stops[0];
+  const heroImg = stopImage(heroStop);
 
   // No safe-area-top on the root — the header below already pads itself with
   // max(1rem, env(safe-area-inset-top)). Applying it in both places stacked two
