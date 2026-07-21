@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import AppOnlyWall from "@/components/AppOnlyWall";
+import UpdateRequiredWall from "@/components/UpdateRequiredWall";
+import { useMinVersionGate } from "@/hooks/useMinVersionGate";
 import StatusBarScrim from "@/components/StatusBarScrim";
 import { MotionConfig } from "framer-motion";
 import Auth from "./pages/Auth";
@@ -131,6 +133,7 @@ const HomeGate = () => {
 const ShellSwitch = () => {
   const { pathname } = useLocation();
   const { session, loading } = useAuthSession();
+  const versionGate = useMinVersionGate('member');
   const fullBleed = isFullBleed(pathname);
 
   // Register for push notifications once the user is signed in (native only).
@@ -144,6 +147,17 @@ const ShellSwitch = () => {
   // "Rendered fewer hooks than expected" when a web visitor navigates across
   // the boundary (e.g. landing → /auth).
   if (isWebBrowser && !isWebOkPath(pathname)) return <AppOnlyWall />;
+
+  // Retired build — same placement rule as the wall above: after every hook.
+  if (versionGate.blocked) {
+    return (
+      <UpdateRequiredWall
+        message={versionGate.message}
+        installedBuild={versionGate.installedBuild}
+        requiredBuild={versionGate.requiredBuild}
+      />
+    );
+  }
 
   const guard = (el: ReactNode) => (
     <Protected session={session} loading={loading}>{el}</Protected>

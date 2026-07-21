@@ -21,6 +21,8 @@ const MerchantMore = lazy(() => import('./MerchantMore'));
 const BusinessLanding = lazy(() => import('./BusinessLanding'));
 
 import MerchantAppWall, { isMerchantApp } from './MerchantAppWall';
+import UpdateRequiredWall from '@/components/UpdateRequiredWall';
+import { useMinVersionGate } from '@/hooks/useMinVersionGate';
 
 // The working app is app-only (native shell or installed PWA) — a plain
 // browser tab gets the install wall. Marketing, register and login stay on
@@ -59,7 +61,21 @@ const Root = () => {
   return <MerchantDashboard />;
 };
 
-const MerchantApp = () => (
+const MerchantApp = () => {
+  // Gated at the root, above /login: a retired terminal build must be stopped
+  // before staff can sign in and start taking money with it.
+  const versionGate = useMinVersionGate('merchant');
+  if (versionGate.blocked) {
+    return (
+      <UpdateRequiredWall
+        message={versionGate.message}
+        installedBuild={versionGate.installedBuild}
+        requiredBuild={versionGate.requiredBuild}
+      />
+    );
+  }
+
+  return (
   <ErrorBoundary>
     <Sonner />
     <StatusBarScrim />
@@ -79,6 +95,7 @@ const MerchantApp = () => (
       </Suspense>
     </HashRouter>
   </ErrorBoundary>
-);
+  );
+};
 
 export default MerchantApp;

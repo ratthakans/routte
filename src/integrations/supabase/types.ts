@@ -102,6 +102,27 @@ export type Database = {
         }
         Relationships: []
       }
+      app_min_versions: {
+        Row: {
+          app: string
+          message: string | null
+          min_build: number
+          updated_at: string
+        }
+        Insert: {
+          app: string
+          message?: string | null
+          min_build?: number
+          updated_at?: string
+        }
+        Update: {
+          app?: string
+          message?: string | null
+          min_build?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       badges: {
         Row: {
           community_id: string | null
