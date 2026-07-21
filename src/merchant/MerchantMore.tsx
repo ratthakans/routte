@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { TrendingUp, Users, LogOut, ChevronRight, Loader2, Store, Headset, Wallet } from 'lucide-react';
+import i18n, { setLanguage } from '@/i18n';
+import { TrendingUp, Users, LogOut, ChevronRight, Loader2, Store, Headset, Wallet , Languages } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -29,6 +30,7 @@ const MerchantMore = () => {
   const [charges, setCharges] = useState<PosChargeRow[]>([]);
   const [refunding, setRefunding] = useState<string | null>(null);
   const [payError, setPayError] = useState(false);
+  const [lang, setLang] = useState<'th' | 'en'>(i18n.language === 'en' ? 'en' : 'th');
 
   useEffect(() => {
     (async () => {
@@ -185,6 +187,28 @@ const MerchantMore = () => {
             <Row icon={<Users className="w-5 h-5" />} title={t('merchant.more.manageCommunity')} sub={t('merchant.more.manageCommunitySub')} onClick={() => navigate('/community')} />
           )}
           <Row icon={<Headset className="w-5 h-5" />} title={t('merchant.more.contactSupport')} sub={t('merchant.more.contactSupportSub')} onClick={() => setSupportOpen(true)} />
+        </div>
+
+        {/* Thai is the default for the terminal, but a venue may well have
+            staff who read English — the choice sticks once made. */}
+        <div className="mt-4 flex items-center justify-between rounded-2xl border border-border surface-2 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Languages className="w-5 h-5 text-muted-foreground" />
+            <span className="text-sm text-foreground">{t('merchant.more.language')}</span>
+          </div>
+          <div className="flex items-center gap-1 p-1 rounded-full border border-border">
+            {(['th', 'en'] as const).map((lng) => (
+              <button
+                key={lng}
+                onClick={() => { setLanguage(lng); setLang(lng); }}
+                className={`px-3 h-8 rounded-full text-[12px] font-bold transition-colors ${
+                  lang === lng ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'
+                }`}
+              >
+                {lng === 'th' ? 'ไทย' : 'EN'}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="mt-8 pt-5 border-t border-border/60">

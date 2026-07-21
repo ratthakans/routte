@@ -3,7 +3,12 @@ import { Capacitor } from '@capacitor/core';
 import MerchantApp from './MerchantApp';
 import { configureStatusBar } from '@/lib/nativeUI';
 import '../index.css';
-import '../i18n';
+import { setDefaultLanguage } from '../i18n';
+
+// Thai by default — the terminal is operated by Thai counter staff, not by the
+// device owner's language preference. Overridden the moment anyone picks a
+// language in More.
+setDefaultLanguage('th');
 
 document.documentElement.classList.add('dark');
 document.documentElement.classList.remove('light');

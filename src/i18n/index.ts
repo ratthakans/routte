@@ -26,4 +26,16 @@ export function setLanguage(lang: 'en' | 'th') {
   try { localStorage.setItem('routte-lang', lang); } catch { /* best-effort */ }
 }
 
+/**
+ * Set a default only when the user has never chosen one. The member app follows
+ * the device, but every venue on Routte is Thai and the person holding the
+ * terminal is Thai counter staff — an English till on a phone that happens to
+ * be set to English is the wrong default for them. An explicit choice still
+ * wins, and always will.
+ */
+export function setDefaultLanguage(lang: 'en' | 'th') {
+  if (stored === 'en' || stored === 'th') return;
+  i18n.changeLanguage(lang);
+}
+
 export default i18n;

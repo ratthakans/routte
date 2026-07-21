@@ -622,7 +622,8 @@
       "manageCommunitySub": "Create events & see your members",
       "contactSupport": "Contact support",
       "contactSupportSub": "Questions about your venue, perks or payouts",
-      "payUnavailable": "Can't load your payout details right now — check your connection."
+      "payUnavailable": "Can't load your payout details right now — check your connection.",
+      "language": "Language"
     },
     "insights": {
       "couldNotLoad": "Could not load insights.",
