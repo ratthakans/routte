@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { X, Loader2, CheckCircle2, XCircle, ScanLine } from 'lucide-react';
+import { X, Loader2, CheckCircle2, XCircle, ScanLine, Check } from 'lucide-react';
 import { useQrScanner } from './useQrScanner';
 import {
   parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, REASON_TEXT,
@@ -10,7 +10,11 @@ import {
 
 const MAX_CHARGE = 100000; // ฿ — mirrors POS_MAX_CHARGE in request-charge
 
-type Phase = 'scanning' | 'verifying' | 'verdict' | 'confirming' | 'done' | 'paydone' | 'awaiting';
+// 'amount' sits between scanning and verifying: staff scan the passport first,
+// then type the bill. Typing a number into a keypad laid over a live camera —
+// which is what the old amount-first order required — is not how anyone works a
+// counter.
+type Phase = 'scanning' | 'amount' | 'verifying' | 'verdict' | 'confirming' | 'done' | 'paydone' | 'awaiting';
 type Mode = 'perk' | 'pay';
 
 interface Props {
@@ -34,8 +38,8 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
   // Refs so the (stable) scanner callback always sees the current values.
   const modeRef = useRef<Mode>('pay');
   modeRef.current = mode;
-  const payAmountRef = useRef('');
-  payAmountRef.current = payAmount;
+  // The passport token captured by the scan, held while staff type the bill.
+  const scannedTokenRef = useRef<string | null>(null);
   // The charge we're waiting on — must be voided server-side if staff bail out.
   const chargeIdRef = useRef<string | null>(null);
 
@@ -44,13 +48,33 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
     if (!token) { setNote(t('merchant.scan.notCode')); setTimeout(() => setNote(null), 1500); start(); return; }
 
     if (modeRef.current === 'pay') {
-      const amt = parseFloat(payAmountRef.current);
-      if (!Number.isFinite(amt) || amt < 150) {
-        setNote(t('merchant.scan.enterBillFirst')); setTimeout(() => setNote(null), 1800); start(); return;
-      }
-      if (amt > MAX_CHARGE) {
-        setNote(t('merchant.scan.amountTooHigh')); setTimeout(() => setNote(null), 1800); start(); return;
-      }
+      // Scan first, bill second. The token is good for three minutes, which is
+      // what makes this order possible at all.
+      scannedTokenRef.current = token;
+      setPayAmount('');
+      setPhase('amount');
+      return;
+    }
+
+    setPhase('verifying');
+    const v = await verifyRedemption(token, venue.id);
+    setVerdict(v);
+    setPhase('verdict');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venue.id]);
+
+  /** Send the charge request for the passport we already scanned. */
+  const submitCharge = async () => {
+    const token = scannedTokenRef.current;
+    if (!token) { setPhase('scanning'); start(); return; }
+    const amt = parseFloat(payAmount);
+    if (!Number.isFinite(amt) || amt < 150) {
+      setNote(t('merchant.scan.enterBillFirst')); setTimeout(() => setNote(null), 1800); return;
+    }
+    if (amt > MAX_CHARGE) {
+      setNote(t('merchant.scan.amountTooHigh')); setTimeout(() => setNote(null), 1800); return;
+    }
+    {
       setPhase('verifying');
       const req = await requestCharge(token, venue.id, amt);
       if (!req.ok || !req.charge_id) {
@@ -88,15 +112,8 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
         setPayResult({ ok: false, message: msg });
       }
       setPhase('paydone');
-      return;
     }
-
-    setPhase('verifying');
-    const v = await verifyRedemption(token, venue.id);
-    setVerdict(v);
-    setPhase('verdict');
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [venue.id]);
+  };
 
   const { videoRef, canvasRef, start, stop, state, error } = useQrScanner(handleResult);
 
@@ -159,28 +176,55 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
           <ScanLine className="w-3.5 h-3.5 text-accent" /> {venue.name}
         </div>
 
-        {/* Perk-only: scan-to-pay (charge) is disabled — the app is a perks/
-            discovery product, not a payment rail, so the merchant only ever
-            applies deals. The mode toggle and the pay flow below are kept in the
-            code but made unreachable (mode is permanently 'perk'). */}
-
-        {/* Charge mode: bill amount first, then scan */}
+        {/* Charge mode is scan-first: nothing overlays the camera except the
+            instruction, so staff can aim with both hands and read the frame. */}
         {phase === 'scanning' && mode === 'pay' && (
-          <div className="absolute bottom-8 left-6 right-6">
-            <div className="rounded-2xl bg-black/60 backdrop-blur p-4">
-              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-white/70 mb-2">{t('merchant.scan.billAmount')}</p>
-              <div className="flex items-center gap-2">
-                <span className="text-white text-xl font-display font-bold">฿</span>
-                <input
-                  type="number" inputMode="decimal" min="0" value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
-                  placeholder="0"
-                  className="flex-1 h-12 rounded-xl bg-white/10 border border-white/20 px-3 text-xl font-display font-bold text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-accent/60"
-                />
-              </div>
-              <p className="text-[11px] text-white/60 mt-2">
-                {parseFloat(payAmount) >= 150 ? t('merchant.scan.nowScan') : t('merchant.scan.enterBillThenScan')}
-              </p>
+          <div className="absolute bottom-10 left-6 right-6">
+            <p className="text-center text-white/80 text-sm">{t('merchant.scan.showPassport')}</p>
+          </div>
+        )}
+
+        {/* Passport captured — now the bill, on a plain screen with the camera
+            out of the way. */}
+        {phase === 'amount' && (
+          <div className="absolute inset-0 flex flex-col bg-background px-6 pt-[max(4.5rem,calc(env(safe-area-inset-top)+3rem))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-2 text-accent mb-6">
+              <Check className="w-4 h-4" />
+              <span className="text-[11px] font-mono-data uppercase tracking-[0.18em]">{t('merchant.scan.passportScanned')}</span>
+            </div>
+
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mb-3">
+              {t('merchant.scan.billAmount')}
+            </p>
+            <div className="flex items-center gap-3">
+              <span className="text-4xl font-display font-bold text-muted-foreground">฿</span>
+              <input
+                type="number" inputMode="decimal" min="0" autoFocus
+                value={payAmount} onChange={(e) => setPayAmount(e.target.value)}
+                placeholder="0"
+                className="flex-1 min-w-0 h-16 bg-transparent text-4xl font-display font-bold text-foreground placeholder:text-muted-foreground/30 focus:outline-none"
+              />
+            </div>
+            <div className="h-px bg-border mt-1" />
+
+            {note && <p className="text-[12px] text-destructive mt-3">{note}</p>}
+
+            <div className="mt-auto flex flex-col gap-2">
+              <button
+                onClick={submitCharge}
+                disabled={!(parseFloat(payAmount) >= 150)}
+                className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm disabled:opacity-40"
+              >
+                {parseFloat(payAmount) >= 150
+                  ? t('merchant.scan.requestCharge', { amount: parseFloat(payAmount).toLocaleString() })
+                  : t('merchant.scan.enterBillFirst')}
+              </button>
+              <button
+                onClick={() => { scannedTokenRef.current = null; setPayAmount(''); setNote(null); setPhase('scanning'); start(); }}
+                className="w-full h-11 text-[13px] text-muted-foreground"
+              >
+                {t('merchant.scan.scanAgain')}
+              </button>
             </div>
           </div>
         )}

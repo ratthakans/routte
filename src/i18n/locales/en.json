@@ -486,10 +486,13 @@
       "confirmApply": "Confirm & apply",
       "cantApply": "Can't apply",
       "somethingWrong": "Something went wrong.",
-      "scanAgain": "Scan again",
+      "scanAgain": "Scan a different passport",
       "cancelCharge": "Cancel charge",
       "amountTooHigh": "Amount too high (max ฿100,000).",
-      "statusUnknown": "Couldn't confirm this payment. Check the member's app before charging again."
+      "statusUnknown": "Couldn't confirm this payment. Check the member's app before charging again.",
+      "showPassport": "Ask the member to show their passport QR",
+      "passportScanned": "Passport scanned",
+      "requestCharge": "Request ฿{{amount}}"
     },
     "dashboard": {
       "packageActive": "Package active — your venue is now promoted 🎉",
