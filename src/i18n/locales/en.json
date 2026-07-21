@@ -422,7 +422,8 @@
     "notNow": "Not now",
     "paid": "Paid ฿{{amount}} ✓",
     "couldNotComplete": "Could not complete",
-    "processing": "Payment is processing…"
+    "processing": "Payment is processing…",
+    "youSaved": "You saved ฿{{amount}}"
   },
   "merchant": {
     "common": {
@@ -462,7 +463,7 @@
     },
     "scan": {
       "notCode": "Not a Routte passport code.",
-      "enterBillFirst": "Enter the bill amount first (min ฿150).",
+      "enterBillFirst": "Enter the bill amount",
       "couldNotStartCharge": "Could not start the charge",
       "memberDeclined": "Member declined the charge",
       "timedOut": "Timed out waiting for the member",
@@ -492,7 +493,11 @@
       "statusUnknown": "Couldn't confirm this payment. Check the member's app before charging again.",
       "showPassport": "Ask the member to show their passport QR",
       "passportScanned": "Passport scanned",
-      "requestCharge": "Request ฿{{amount}}"
+      "requestCharge": "Request ฿{{amount}}",
+      "memberPays": "Member pays",
+      "memberSaves": "Member discount ({{pct}}%)",
+      "routteFee": "Routte fee ({{pct}}%)",
+      "youReceive": "You receive"
     },
     "dashboard": {
       "packageActive": "Package active — your venue is now promoted 🎉",

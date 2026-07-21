@@ -9,9 +9,13 @@ import { toast } from 'sonner';
 
 export interface PendingCharge {
   id: string;
+  /** What the card is actually charged, i.e. the bill less the member discount. */
   amount: number;
   poiName?: string | null;
   cardLast4?: string | null;
+  /** Pre-discount bill, shown struck through beside the amount. */
+  billAmount?: number | null;
+  discountAmount?: number | null;
 }
 
 /** The moment of consent: a merchant asked to charge the member's card. Money
@@ -62,7 +66,21 @@ export default function PayApprovalSheet({ charge, onDone }: { charge: PendingCh
               <CreditCard className="w-6 h-6" />
             </div>
             <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent mb-1.5">{t('pay.eyebrow')}</p>
-            <h2 className="font-display font-bold text-3xl text-foreground leading-tight tabular-nums">฿{charge.amount.toLocaleString()}</h2>
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <h2 className="font-display font-bold text-3xl text-foreground leading-tight tabular-nums">฿{charge.amount.toLocaleString()}</h2>
+              {/* The saving is the whole reason to scan, so it sits next to the
+                  figure rather than buried in the body copy. */}
+              {!!charge.discountAmount && charge.discountAmount > 0 && (
+                <span className="text-sm text-muted-foreground line-through tabular-nums">
+                  ฿{(charge.billAmount ?? 0).toLocaleString()}
+                </span>
+              )}
+            </div>
+            {!!charge.discountAmount && charge.discountAmount > 0 && (
+              <p className="text-[13px] font-semibold text-accent mt-1">
+                {t('pay.youSaved', { amount: charge.discountAmount.toLocaleString() })}
+              </p>
+            )}
             <p className="text-sm text-muted-foreground mt-1">
               {t('pay.desc', {
                 who: charge.poiName || t('pay.partnerVenue'),

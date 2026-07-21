@@ -9,6 +9,11 @@ import {
 } from '@/lib/merchant';
 
 const MAX_CHARGE = 100000; // ฿ — mirrors POS_MAX_CHARGE in request-charge
+// Mirrors POS_MEMBER_DISCOUNT_PCT / POS_COMMISSION_PCT in request-charge. Shown
+// so staff can see the split before requesting; the server stays authoritative.
+const DISCOUNT_PCT = 10;
+const COMMISSION_PCT = 5;
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // 'amount' sits between scanning and verifying: staff scan the passport first,
 // then type the bill. Typing a number into a keypad laid over a live camera —
@@ -68,7 +73,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
     const token = scannedTokenRef.current;
     if (!token) { setPhase('scanning'); start(); return; }
     const amt = parseFloat(payAmount);
-    if (!Number.isFinite(amt) || amt < 150) {
+    if (!Number.isFinite(amt) || amt <= 0) {
       setNote(t('merchant.scan.enterBillFirst')); setTimeout(() => setNote(null), 1800); return;
     }
     if (amt > MAX_CHARGE) {
@@ -114,6 +119,15 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
       setPhase('paydone');
     }
   };
+
+  // Same arithmetic as request-charge: both cuts come off the bill, so the
+  // venue's total give-up is exactly DISCOUNT_PCT + COMMISSION_PCT.
+  const bill = parseFloat(payAmount);
+  const billValid = Number.isFinite(bill) && bill > 0 && bill <= MAX_CHARGE;
+  const discount = billValid ? round2(bill * DISCOUNT_PCT / 100) : 0;
+  const charged = billValid ? round2(bill - discount) : 0;
+  const fee = billValid ? round2(bill * COMMISSION_PCT / 100) : 0;
+  const payout = billValid ? round2(bill - discount - fee) : 0;
 
   const { videoRef, canvasRef, start, stop, state, error } = useQrScanner(handleResult);
 
@@ -207,16 +221,41 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
             </div>
             <div className="h-px bg-border mt-1" />
 
+            {/* Show the split before staff commit to it — the venue is giving up
+                15% and should see that as numbers, not a percentage they have to
+                work out at the counter. */}
+            {billValid && (
+              <div className="mt-5 rounded-2xl border border-border surface-2 p-4 space-y-2">
+                <div className="flex justify-between text-[13px]">
+                  <span className="text-muted-foreground">{t('merchant.scan.memberPays')}</span>
+                  <span className="font-display font-bold text-foreground tabular-nums">฿{charged.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-[13px]">
+                  <span className="text-muted-foreground">{t('merchant.scan.memberSaves', { pct: DISCOUNT_PCT })}</span>
+                  <span className="text-accent tabular-nums">−฿{discount.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-[13px]">
+                  <span className="text-muted-foreground">{t('merchant.scan.routteFee', { pct: COMMISSION_PCT })}</span>
+                  <span className="text-muted-foreground tabular-nums">−฿{fee.toLocaleString()}</span>
+                </div>
+                <div className="h-px bg-border" />
+                <div className="flex justify-between text-sm">
+                  <span className="font-semibold text-foreground">{t('merchant.scan.youReceive')}</span>
+                  <span className="font-display font-bold text-foreground tabular-nums">฿{payout.toLocaleString()}</span>
+                </div>
+              </div>
+            )}
+
             {note && <p className="text-[12px] text-destructive mt-3">{note}</p>}
 
             <div className="mt-auto flex flex-col gap-2">
               <button
                 onClick={submitCharge}
-                disabled={!(parseFloat(payAmount) >= 150)}
+                disabled={!billValid}
                 className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm disabled:opacity-40"
               >
-                {parseFloat(payAmount) >= 150
-                  ? t('merchant.scan.requestCharge', { amount: parseFloat(payAmount).toLocaleString() })
+                {billValid
+                  ? t('merchant.scan.requestCharge', { amount: charged.toLocaleString() })
                   : t('merchant.scan.enterBillFirst')}
               </button>
               <button

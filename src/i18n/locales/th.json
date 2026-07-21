@@ -422,7 +422,8 @@
     "notNow": "ไว้ก่อน",
     "paid": "จ่ายแล้ว ฿{{amount}} ✓",
     "couldNotComplete": "ทำรายการไม่สำเร็จ",
-    "processing": "กำลังดำเนินการชำระเงิน…"
+    "processing": "กำลังดำเนินการชำระเงิน…",
+    "youSaved": "ประหยัดไป ฿{{amount}}"
   },
   "merchant": {
     "common": {
@@ -462,7 +463,7 @@
     },
     "scan": {
       "notCode": "ไม่ใช่โค้ดพาสปอร์ต Routte",
-      "enterBillFirst": "กรอกยอดบิลก่อน (ขั้นต่ำ ฿150)",
+      "enterBillFirst": "ใส่ยอดบิล",
       "couldNotStartCharge": "เริ่มการเรียกเก็บไม่สำเร็จ",
       "memberDeclined": "สมาชิกปฏิเสธการเรียกเก็บ",
       "timedOut": "หมดเวลารอสมาชิก",
@@ -492,7 +493,11 @@
       "statusUnknown": "ยืนยันผลการชำระเงินไม่ได้ ตรวจสอบในแอปของลูกค้าก่อนเรียกเก็บซ้ำ",
       "showPassport": "ขอให้ลูกค้าเปิด QR พาสปอร์ต",
       "passportScanned": "สแกนพาสปอร์ตแล้ว",
-      "requestCharge": "ขอเรียกเก็บ ฿{{amount}}"
+      "requestCharge": "ขอเรียกเก็บ ฿{{amount}}",
+      "memberPays": "ลูกค้าจ่าย",
+      "memberSaves": "ส่วนลดสมาชิก ({{pct}}%)",
+      "routteFee": "ค่าดำเนินการ Routte ({{pct}}%)",
+      "youReceive": "ร้านได้รับ"
     },
     "dashboard": {
       "packageActive": "แพ็กเกจใช้งานแล้ว — ร้านของคุณได้รับการโปรโมทแล้ว 🎉",

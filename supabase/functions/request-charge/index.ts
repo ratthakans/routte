@@ -21,12 +21,16 @@ Deno.serve(async (req) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) return json({ error: 'Unauthorized' }, 401);
 
+    // `amount` is the BILL, before the member discount.
     const { token, poi_id, amount } = await req.json();
-    const amt = Math.round(Number(amount) * 100) / 100;
+    const bill = Math.round(Number(amount) * 100) / 100;
     if (!token || !poi_id) return json({ error: 'token and poi_id required' }, 400);
-    const MIN_CHARGE = Number(Deno.env.get('POS_MIN_CHARGE') ?? '150');
+    // No minimum any more. The point of the product is that scanning always
+    // works — a ฿60 coffee is the common case in Nimman, and a floor that
+    // excluded it made the whole feature unusable at exactly the venues we have.
+    const MIN_CHARGE = Number(Deno.env.get('POS_MIN_CHARGE') ?? '1');
     const MAX_CHARGE = Number(Deno.env.get('POS_MAX_CHARGE') ?? '100000');
-    if (!(amt >= MIN_CHARGE && amt <= MAX_CHARGE)) {
+    if (!(bill >= MIN_CHARGE && bill <= MAX_CHARGE)) {
       return json({ error: 'amount_out_of_range', message: `Amount must be ฿${MIN_CHARGE}–฿${MAX_CHARGE.toLocaleString()}` }, 400);
     }
 
@@ -40,7 +44,8 @@ Deno.serve(async (req) => {
     // and settled later by payout-merchants (Transfer on ØRIONS's cycle).
     const { data: msa } = await admin.from('merchant_stripe_accounts')
       .select('commission_pct').eq('poi_id', poi_id).maybeSingle();
-    const commissionPct = Number(msa?.commission_pct ?? Deno.env.get('POS_COMMISSION_PCT') ?? '10');
+    const commissionPct = Number(msa?.commission_pct ?? Deno.env.get('POS_COMMISSION_PCT') ?? '5');
+    const discountPct = Number(Deno.env.get('POS_MEMBER_DISCOUNT_PCT') ?? '10');
 
     // Resolve + burn the scanned token (as the merchant → enforces venue ownership).
     const { data: resolved, error: rpcErr } = await userClient.rpc('resolve_pay_token', { p_token: token, p_poi_id: poi_id });
@@ -56,14 +61,24 @@ Deno.serve(async (req) => {
     }
 
     const { data: poi } = await admin.from('pois').select('name').eq('id', poi_id).maybeSingle();
-    const COMMISSION_FLOOR = Number(Deno.env.get('POS_COMMISSION_FLOOR') ?? '25');
-    const commission = Math.min(amt, Math.max(Math.round(amt * commissionPct) / 100, COMMISSION_FLOOR));
-    const net = Math.round((amt - commission) * 100) / 100;
+
+    // bill 100 → member pays 90, ROUTTE keeps 5, venue is owed 85.
+    // Both percentages are taken off the BILL, so the venue's 15% is exactly
+    // that regardless of how the two parts are split. No commission floor: it
+    // turned a ฿60 coffee into a 40%+ take, which is not a business anyone
+    // would sign up for.
+    const discount = Math.round(bill * discountPct) / 100;
+    const charged = Math.round((bill - discount) * 100) / 100;
+    const commission = Math.round(bill * commissionPct) / 100;
+    const net = Math.round((bill - discount - commission) * 100) / 100;
 
     // Record the PENDING charge — the member's realtime subscription fires on
     // this insert and shows the approval sheet. No Stripe call yet.
+    // `amount` is what the card gets charged, so everything downstream
+    // (confirm-charge, refunds, reconciliation) keeps working unchanged.
     const { data: row, error: insErr } = await admin.from('pos_charges').insert({
-      poi_id, member_id: memberId, amount: amt, currency: 'thb',
+      poi_id, member_id: memberId, amount: charged, currency: 'thb',
+      bill_amount: bill, discount_pct: discountPct, discount_amount: discount,
       status: 'pending', poi_name: poi?.name ?? null,
       commission_pct: commissionPct, commission_amount: commission, net_amount: net,
       requested_at: new Date().toISOString(),
@@ -75,11 +90,19 @@ Deno.serve(async (req) => {
     if (push) {
       fetch(`${url}/functions/v1/send-push`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-push-secret': push },
-        body: JSON.stringify({ user_id: memberId, title: `Approve ฿${amt.toLocaleString()}?`, body: `${poi?.name || 'A venue'} is asking to charge your card — open Routte to confirm.` }),
+        body: JSON.stringify({
+          user_id: memberId,
+          title: `Approve ฿${charged.toLocaleString()}?`,
+          body: `${poi?.name || 'A venue'} — ฿${bill.toLocaleString()} bill, ฿${discount.toLocaleString()} member discount. Open Routte to confirm.`,
+        }),
       }).catch(() => {});
     }
 
-    return json({ ok: true, charge_id: row.id, amount: amt, member_name: resolved.member_name });
+    return json({
+      ok: true, charge_id: row.id,
+      amount: charged, bill_amount: bill, discount_amount: discount, net_amount: net,
+      member_name: resolved.member_name,
+    });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
   }
