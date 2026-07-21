@@ -285,8 +285,11 @@ const valueOf = (kind: 'percent' | 'freebie', pct?: number, item?: string) =>
   kind === 'percent' ? { pct: pct ?? 0 } : { item: item ?? 'item' };
 
 export async function getBadgeCatalog(): Promise<BadgeOption[]> {
-  const { data } = await from('badges')
+  const { data, error } = await from('badges')
     .select('id,name,icon,source,tier').eq('status', 'active').order('source');
+  // An empty catalogue lets a merchant build a perk with no targeting and never
+  // learn why the badge list was blank.
+  if (error) console.error('getBadgeCatalog failed', error.message);
   return (data || []) as BadgeOption[];
 }
 
@@ -327,10 +330,13 @@ export async function deleteDeal(id: string): Promise<{ ok: boolean; error?: str
 }
 
 export async function getMyDeals(userId: string): Promise<MyDeal[]> {
-  const { data } = await from('deals')
+  // On failure this renders "No perks yet — create your first perk", which
+  // invites a duplicate of a perk the merchant already has.
+  const { data, error } = await from('deals')
     .select('id,title,base_value,status,admin_note,required_badges, pois(name), deal_badge_overrides(value, badges(icon))')
     .eq('created_by', userId)
     .order('created_at', { ascending: false });
+  if (error) console.error('getMyDeals failed', error.message);
   return ((data || []) as any[]).map((d) => ({
     id: d.id,
     title: d.title,
@@ -347,8 +353,11 @@ export async function getMyDeals(userId: string): Promise<MyDeal[]> {
 
 export async function searchPois(q: string): Promise<Venue[]> {
   if (q.trim().length < 2) return [];
-  const { data } = await from('pois')
+  const { data, error } = await from('pois')
     .select('id,name,city').ilike('name', `%${q.trim()}%`).eq('is_active', true).limit(20);
+  // No results is rendered as "we don't have your venue — request we add it", so
+  // a failed search makes merchants file duplicates of venues we already list.
+  if (error) console.error('searchPois failed', error.message);
   return (data || []) as Venue[];
 }
 
@@ -397,8 +406,10 @@ export async function createPoiCheckout(
 // Void a still-'verified' (previewed, not confirmed) redemption — used when the
 // merchant cancels/closes the scan before applying it.
 export async function voidRedemption(redemptionId: string): Promise<void> {
+  // Best-effort: the row auto-voids via the stale sweep. Still log it — until
+  // the sweep runs the redemption counts against the member's daily limit.
   try { await (supabase.rpc as any)('void_redemption', { p_redemption_id: redemptionId }); }
-  catch { /* best-effort; the row auto-voids via the stale sweep anyway */ }
+  catch (e) { console.error('voidRedemption failed', String(e)); }
 }
 
 // ---------- Scan-to-pay (charge the member's saved card) ----------
@@ -407,23 +418,43 @@ export interface PayState {
   optedIn: boolean;
   payoutsEnabled: boolean;
   commissionPct: number;
+  commissionFloor: number; // minimum commission per charge, in baht
   todayGross: number;      // succeeded charges today
   pendingNet: number;      // succeeded, not yet paid out (all time)
 }
 
+/**
+ * Mirrors POS_COMMISSION_FLOOR in request-charge. The server is authoritative;
+ * this exists only so the merchant UI can disclose the floor, because quoting a
+ * flat percentage is misleading — at the ฿150 minimum charge a ฿25 floor is
+ * really 16.7%. Changing the env var without changing this makes the app lie.
+ */
+export const COMMISSION_FLOOR_THB = 25;
+
 export async function getPayState(poiId: string): Promise<PayState> {
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
   const anyFrom = (t: string) => (supabase as any).from(t);
-  const [{ data: msa }, { data: charges }] = await Promise.all([
+  const [msaRes, chargesRes] = await Promise.all([
     anyFrom('merchant_stripe_accounts').select('payouts_enabled, commission_pct').eq('poi_id', poiId).maybeSingle(),
     anyFrom('pos_charges').select('amount, net_amount, created_at, payout_id, status')
       .eq('poi_id', poiId).eq('status', 'succeeded').order('created_at', { ascending: false }).limit(500),
   ]);
-  const rows = (charges || []) as any[];
+  // Throw rather than fall back to zeros. Returning optedIn:false / ฿0 owed on a
+  // failed read is indistinguishable from a genuinely un-onboarded venue with no
+  // sales — a live venue would be shown "Set up payments" and told it is owed
+  // nothing. An error the caller must handle is the honest answer.
+  const err = msaRes.error || chargesRes.error;
+  if (err) {
+    console.error('getPayState failed', err.message);
+    throw new Error(err.message);
+  }
+  const msa = msaRes.data;
+  const rows = (chargesRes.data || []) as any[];
   return {
     optedIn: !!msa,
     payoutsEnabled: !!msa?.payouts_enabled,
     commissionPct: Number(msa?.commission_pct ?? 10),
+    commissionFloor: COMMISSION_FLOOR_THB,
     todayGross: rows.filter((c) => new Date(c.created_at) >= dayStart).reduce((s, c) => s + Number(c.amount), 0),
     pendingNet: rows.filter((c) => !c.payout_id).reduce((s, c) => s + Number(c.net_amount), 0),
   };
@@ -510,9 +541,15 @@ export interface PosChargeRow {
   id: string; amount: number; net_amount: number; status: string; created_at: string;
 }
 export async function getRecentCharges(poiId: string, limit = 10): Promise<PosChargeRow[]> {
-  const { data } = await (supabase as any).from('pos_charges')
+  const { data, error } = await (supabase as any).from('pos_charges')
     .select('id, amount, net_amount, status, created_at')
     .eq('poi_id', poiId).order('created_at', { ascending: false }).limit(limit);
+  // An empty list silently hides the refund buttons, so a venue that just
+  // mis-charged a customer would have no way to undo it and no idea why.
+  if (error) {
+    console.error('getRecentCharges failed', error.message);
+    throw new Error(error.message);
+  }
   return (data || []) as PosChargeRow[];
 }
 

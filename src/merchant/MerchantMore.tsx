@@ -28,6 +28,7 @@ const MerchantMore = () => {
   const [payBusy, setPayBusy] = useState(false);
   const [charges, setCharges] = useState<PosChargeRow[]>([]);
   const [refunding, setRefunding] = useState<string | null>(null);
+  const [payError, setPayError] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -48,8 +49,10 @@ const MerchantMore = () => {
           searchParams.delete('connect');
           setSearchParams(searchParams, { replace: true });
         }
-        getPayState(v.id).then(setPay).catch(() => {});
-        getRecentCharges(v.id).then(setCharges).catch(() => {});
+        // Surface a failed read instead of rendering a confident ฿0 — a venue
+        // that is live and owed money must never be shown "Set up payments".
+        getPayState(v.id).then((s) => { setPay(s); setPayError(false); }).catch(() => setPayError(true));
+        getRecentCharges(v.id).then(setCharges).catch(() => setPayError(true));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,12 +124,14 @@ const MerchantMore = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Wallet className="w-5 h-5" /></div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-display font-bold text-foreground">{t('merchant.more.getPaidWithRoutte')}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {pay?.payoutsEnabled
-                  ? t('merchant.more.payActive', { pct: pay.commissionPct })
-                  : pay?.optedIn
-                    ? t('merchant.more.payOnboarding')
-                    : t('merchant.more.payDefault')}
+              <p className={`text-[11px] mt-0.5 ${payError ? 'text-destructive' : 'text-muted-foreground'}`}>
+                {payError
+                  ? t('merchant.more.payUnavailable')
+                  : pay?.payoutsEnabled
+                    ? t('merchant.more.payActive', { pct: pay.commissionPct, floor: pay.commissionFloor })
+                    : pay?.optedIn
+                      ? t('merchant.more.payOnboarding')
+                      : t('merchant.more.payDefault')}
               </p>
             </div>
             {pay?.payoutsEnabled

@@ -32,10 +32,24 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data: charge } = await admin.from('pos_charges')
-      .select('id, poi_id, member_id, amount, status, stripe_payment_intent_id')
+      .select('id, poi_id, member_id, amount, status, stripe_payment_intent_id, payout_id')
       .eq('id', charge_id).maybeSingle();
     if (!charge) return json({ error: 'not_found' }, 404);
     if (charge.status !== 'succeeded') return json({ error: 'not_refundable', message: `Charge is ${charge.status}` }, 400);
+
+    // Settled charges cannot be refunded from here. payout-merchants stamps
+    // payout_id but deliberately leaves status 'succeeded', so without this
+    // guard a charge already transferred to the venue stays refundable: the
+    // member would be repaid out of the ØRIONS balance while the venue keeps
+    // its net, and nothing claws it back. Losing the full gross per incident.
+    // Reversing the transfer as well is the eventual fix; until then these go
+    // to a human.
+    if (charge.payout_id) {
+      return json({
+        error: 'already_settled',
+        message: 'This charge has already been paid out to the venue. Contact support to arrange the refund.',
+      }, 409);
+    }
 
     // Venue owner or admin only.
     const [{ data: poi }, { data: role }] = await Promise.all([

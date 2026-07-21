@@ -54,7 +54,12 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
       setPhase('verifying');
       const req = await requestCharge(token, venue.id, amt);
       if (!req.ok || !req.charge_id) {
-        setPayResult({ ok: false, message: req.message || t('merchant.scan.couldNotStartCharge') });
+        // request-charge answers with a bare reason code and no message, so this
+        // was rendering literals like "expired_or_used" at the counter. The
+        // friendly strings already existed — they were only wired into the perk
+        // path.
+        const raw = req.message || '';
+        setPayResult({ ok: false, message: REASON_TEXT[raw] || raw || t('merchant.scan.couldNotStartCharge') });
         setPhase('paydone');
         return;
       }

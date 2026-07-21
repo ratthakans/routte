@@ -476,7 +476,7 @@
       "theMember": "the member",
       "confirming": "They're confirming ฿{{amount}} on their phone.",
       "chargedTo": "Charged to {{name}}",
-      "stripeBalance": "In your Stripe balance now — pays out to your bank automatically.",
+      "stripeBalance": "Charged. Settles to your account tonight, after commission.",
       "chargeFailed": "Charge failed",
       "newCharge": "New charge",
       "perkApplied": "Perk applied",
@@ -597,10 +597,10 @@
       "couldNotStartOnboarding": "Could not start Stripe onboarding.",
       "paymentsBeingSetUp": "Payments are being set up — you're on the list.",
       "couldNotStartCheckout": "Could not start checkout.",
-      "paymentsEnabled": "Payments enabled — money lands in your Stripe balance instantly 🎉",
+      "paymentsEnabled": "Payments enabled — takings settle to your account each night 🎉",
       "onboardingReceived": "Onboarding received — Stripe is reviewing your details.",
       "getPaidWithRoutte": "Get paid with Routte",
-      "payActive": "Active · {{pct}}% commission · paid to your balance instantly",
+      "payActive": "Active · {{pct}}% commission (min ฿{{floor}}) · settles nightly",
       "payOnboarding": "Onboarding started — finish with Stripe to receive payouts",
       "payDefault": "Charge members' saved cards — money lands in your Stripe balance, paid to your bank automatically",
       "live": "LIVE",
@@ -613,7 +613,8 @@
       "manageCommunity": "Manage community",
       "manageCommunitySub": "Create events & see your members",
       "contactSupport": "Contact support",
-      "contactSupportSub": "Questions about your venue, perks or payouts"
+      "contactSupportSub": "Questions about your venue, perks or payouts",
+      "payUnavailable": "Can't load your payout details right now — check your connection."
     },
     "insights": {
       "couldNotLoad": "Could not load insights.",
