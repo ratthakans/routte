@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import i18n, { setLanguage } from '@/i18n';
+import { Capacitor } from '@capacitor/core';
 import { TrendingUp, Users, LogOut, ChevronRight, Loader2, Store, Headset, Wallet , Languages } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -78,8 +79,39 @@ const MerchantMore = () => {
     setPayBusy(true);
     const res = await startConnectOnboarding(venue.id);
     setPayBusy(false);
-    if (res.url) { window.location.href = res.url; return; }
-    toast.error(res.error || t('merchant.more.couldNotStartOnboarding'));
+    if (!res.url) {
+      toast.error(res.error || t('merchant.more.couldNotStartOnboarding'));
+      return;
+    }
+
+    if (!Capacitor.isNativePlatform()) { window.location.href = res.url; return; }
+
+    // On device this cannot be a same-webview navigation. Stripe's return URL
+    // points at partner.routte.to, so the webview would come back as an
+    // ordinary web page with no window.Capacitor — isMerchantApp() turns false,
+    // the install wall appears, and there is no browser chrome to get back.
+    // The venue would have to force-quit mid-onboarding.
+    //
+    // Open the system browser instead (same shape as Google/Apple sign-in) and
+    // re-sync when it closes, so we don't depend on the return URL reaching us
+    // at all.
+    const { Browser } = await import('@capacitor/browser');
+    const finished = await Browser.addListener('browserFinished', async () => {
+      finished.remove();
+      setPayBusy(true);
+      try {
+        const st = await syncConnectStatus(venue.id);
+        if (st.payouts_enabled) toast.success(t('merchant.more.paymentsEnabled'));
+        else toast(t('merchant.more.onboardingReceived'));
+        const s = await getPayState(venue.id);
+        setPay(s); setPayError(false);
+      } catch {
+        setPayError(true);
+      } finally {
+        setPayBusy(false);
+      }
+    });
+    await Browser.open({ url: res.url });
   };
 
   const promote = async (tier: BoostTier) => {
@@ -87,7 +119,18 @@ const MerchantMore = () => {
     setBoosting(true);
     const res = await createPoiCheckout(venue.id, tier === 'featured' ? 'premium' : 'pro');
     setBoosting(false);
-    if (res.url) { window.location.href = res.url; return; }
+    if (res.url) {
+      // Same reason as setupPayments: a same-webview navigation strands the
+      // venue on a web page with no way back into the app.
+      if (Capacitor.isNativePlatform()) {
+        const { Browser } = await import('@capacitor/browser');
+        await Browser.open({ url: res.url });
+      } else {
+        window.location.href = res.url;
+      }
+      setBoostOpen(false);
+      return;
+    }
     if (!res.configured) { toast(t('merchant.more.paymentsBeingSetUp')); setBoostOpen(false); return; }
     toast.error(res.error || t('merchant.more.couldNotStartCheckout'));
   };
