@@ -59,7 +59,11 @@
     "newPassword": "New password",
     "updatePassword": "Update password",
     "passwordUpdated": "Password updated — you’re signed in",
-    "passwordTooShort": "Password must be at least 6 characters"
+    "passwordTooShort": "Password must be at least 6 characters",
+    "confirmPassword": "Confirm password",
+    "passwordsDontMatch": "Passwords don't match",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "onboarding": {
     "step1Title": "What do you love?",

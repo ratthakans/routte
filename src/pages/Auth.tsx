@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Loader2, Sparkles, Mail } from 'lucide-react';
+import { Loader2, Sparkles, Mail, Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { authRedirectUrl, isNative } from '@/lib/nativeAuth';
@@ -19,6 +19,10 @@ const Auth = () => {
   const [showForm, setShowForm] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  // Signing up blind is how people end up locked out of an account they just
+  // made — let them read what they typed, and make them type it twice.
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Password-recovery mode: a reset link creates a session, so we must catch it
@@ -62,7 +66,8 @@ const Auth = () => {
   };
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const canSubmit = !loading && emailValid && password.length >= 6;
+  const passwordsMatch = mode === 'login' || confirmPassword === password;
+  const canSubmit = !loading && emailValid && password.length >= 6 && passwordsMatch;
 
   const [confirmSentTo, setConfirmSentTo] = useState<string | null>(null);
 
@@ -309,14 +314,46 @@ const Auth = () => {
 
         {showForm ? (
           <form onSubmit={handleEmail} className="w-full space-y-3">
+            {/* text-base (16px) is load-bearing: iOS zooms the page into any
+                focused input smaller than that, and never zooms back out. */}
             <input
               type="email" required placeholder={t('auth.email')} value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-14 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/40 transition-all"
+              autoComplete="email" autoCapitalize="none" autoCorrect="off" inputMode="email"
+              className="w-full h-14 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md px-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/40 transition-all"
             />
-            <input
-              type="password" required minLength={6} placeholder={t('auth.password')} value={password} onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-14 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/40 transition-all"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'} required minLength={6}
+                placeholder={t('auth.password')} value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                className="w-full h-14 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md pl-4 pr-12 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/40 transition-all"
+              />
+              <button
+                type="button" onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {mode === 'signup' && (
+              <div className="space-y-1">
+                <input
+                  type={showPassword ? 'text' : 'password'} required
+                  placeholder={t('auth.confirmPassword')} value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  className={`w-full h-14 rounded-2xl border backdrop-blur-md px-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all ${
+                    confirmPassword && !passwordsMatch
+                      ? 'border-destructive/60 bg-destructive/5 focus:ring-destructive/30'
+                      : 'border-white/10 bg-white/5 focus:ring-accent/40 focus:border-accent/40'
+                  }`}
+                />
+                {confirmPassword && !passwordsMatch && (
+                  <p className="text-[11px] text-destructive px-1">{t('auth.passwordsDontMatch')}</p>
+                )}
+              </div>
+            )}
             {error && (
               <div role="alert" className="text-[11px] text-destructive bg-destructive/10 border border-destructive/30 rounded-xl px-3 py-2">
                 {error}
@@ -330,7 +367,7 @@ const Auth = () => {
             </button>
             <div className="flex items-center justify-between gap-2 pt-1">
               <button
-                type="button" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
+                type="button" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setConfirmPassword(''); }}
                 className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 {mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')}
