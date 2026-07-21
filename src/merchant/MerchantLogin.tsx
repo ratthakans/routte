@@ -78,14 +78,14 @@ const MerchantLogin = () => {
             <label className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.login.email')}</label>
             <input
               type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
           <div className="space-y-1.5">
             <label className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.login.password')}</label>
             <input
               type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
           {error && (

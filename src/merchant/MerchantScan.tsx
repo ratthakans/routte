@@ -268,7 +268,7 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                   <input
                     type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => setAmount(e.target.value)}
                     placeholder={t('merchant.common.billPlaceholder')} autoFocus={(verdict.value_desc || '').includes('%')}
-                    className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />
                 </div>
                 {(verdict.value_desc || '').includes('%') && !amount && (

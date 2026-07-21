@@ -91,7 +91,7 @@ const DealBuilder = () => {
 
           <Field label={t('merchant.dealBuilder.titleOptional')}>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('merchant.dealBuilder.titlePlaceholder')}
-              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
           </Field>
 
           {/* Kind */}
@@ -109,18 +109,18 @@ const DealBuilder = () => {
           {kind === 'percent' ? (
             <Field label={t('merchant.dealBuilder.discountPct')}>
               <input type="number" inputMode="numeric" value={pct} onChange={(e) => setPct(e.target.value)}
-                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             </Field>
           ) : (
             <Field label={t('merchant.dealBuilder.freeItem')}>
               <input value={item} onChange={(e) => setItem(e.target.value)} placeholder={t('merchant.dealBuilder.freeItemPlaceholder')}
-                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             </Field>
           )}
 
           <Field label={t('merchant.dealBuilder.limitPerDay')}>
             <input type="number" inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)}
-              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
           </Field>
 
           {/* Required badges */}
@@ -154,10 +154,10 @@ const DealBuilder = () => {
                   </select>
                   {o.kind === 'percent' ? (
                     <input type="number" value={o.pct ?? ''} onChange={(e) => setOverride(i, { pct: +e.target.value })}
-                      className="w-16 h-10 rounded-lg border border-border bg-background px-2 text-[13px] text-foreground" />
+                      className="w-16 h-10 rounded-lg border border-border bg-background px-2 text-base text-foreground" />
                   ) : (
                     <input value={o.item ?? ''} onChange={(e) => setOverride(i, { item: e.target.value })} placeholder={t('merchant.dealBuilder.itemPlaceholder')}
-                      className="w-24 h-10 rounded-lg border border-border bg-background px-2 text-[13px] text-foreground" />
+                      className="w-24 h-10 rounded-lg border border-border bg-background px-2 text-base text-foreground" />
                   )}
                   <button onClick={() => removeOverride(i)} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-destructive shrink-0">
                     <X className="w-4 h-4" />

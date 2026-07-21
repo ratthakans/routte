@@ -153,7 +153,7 @@ const MerchantRegister = () => {
           <input
             value={q} onChange={(e) => { setQ(e.target.value); setPicked(null); }}
             placeholder={t('merchant.register.searchPlaceholder')}
-            className="w-full h-12 rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="w-full h-12 rounded-xl border border-border bg-background pl-9 pr-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           {searching && <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />}
         </div>
@@ -183,9 +183,9 @@ const MerchantRegister = () => {
           <div className="mt-2 rounded-2xl border border-border bg-card p-4 space-y-3">
             <p className="text-sm font-display font-bold text-foreground">{t('merchant.register.addQuoted', { q: q.trim() })}</p>
             <input value={reqCity} onChange={(e) => setReqCity(e.target.value)} placeholder={t('merchant.register.cityPlaceholder')}
-              className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full h-11 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <input value={reqUrl} onChange={(e) => setReqUrl(e.target.value)} placeholder={t('merchant.register.mapsLinkPlaceholder')}
-              className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full h-11 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <div className="flex gap-2">
               <button onClick={sendVenueRequest} disabled={reqBusy}
                 className="flex-1 h-11 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
@@ -210,13 +210,13 @@ const MerchantRegister = () => {
               {picked.city && <p className="text-[11px] text-muted-foreground">{picked.city}</p>}
             </div>
             <input value={business} onChange={(e) => setBusiness(e.target.value)} placeholder={t('merchant.register.businessNamePlaceholder')}
-              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('merchant.register.contactEmailPlaceholder')} type="email"
-              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('merchant.register.phonePlaceholder')}
-              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} placeholder={t('merchant.register.verifyPlaceholder')}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             <button onClick={submit} disabled={saving}
               className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('merchant.register.sendClaim')}

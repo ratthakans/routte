@@ -2,7 +2,10 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Same as index.html: without maximum-scale/user-scalable the terminal
+         could be pinched, and iOS auto-zoomed into any focused input, leaving
+         the screen panned off to one side with the header cut off. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#080a0e" />
     <link rel="manifest" href="/merchant-manifest.webmanifest" />

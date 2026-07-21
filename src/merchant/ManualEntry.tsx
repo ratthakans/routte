@@ -69,7 +69,7 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
             <div className="space-y-1.5">
               <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.billOptional')}</label>
               <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t('merchant.common.billPlaceholder')}
-                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
+                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             </div>
             <button onClick={submit} disabled={saving}
               className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
