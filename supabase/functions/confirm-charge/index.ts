@@ -120,7 +120,13 @@ Deno.serve(async (req) => {
     await admin.from('pos_charges').update({
       status: succeeded ? 'succeeded' : 'failed',
       stripe_payment_intent_id: pr.body?.id ?? null,
-      commission_amount: succeeded ? commission : 0,
+      // Read straight off the claimed row. A bare `commission` used to live here;
+      // its declaration was removed with application_fee_amount in the
+      // platform-balance pivot, so this line threw a ReferenceError *after* the
+      // card had already been charged — the update never ran, the PaymentIntent
+      // id was never stored, and the stale-charge cron later marked the row
+      // expired. Every live charge was taken and then disowned.
+      commission_amount: succeeded ? Number(charge.commission_amount) : 0,
       net_amount: succeeded ? Number(charge.net_amount) : 0,
       failure_reason: succeeded ? null : (pr.body?.error?.message || pr.body?.status || 'declined'),
     }).eq('id', charge.id);

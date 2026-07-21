@@ -483,8 +483,15 @@ export async function awaitChargeResult(
       clearInterval(poll); clearTimeout(timer); try { supabase.removeChannel(ch); } catch { /* noop */ }
       resolve(r);
     };
+    // 'charging' is transient — confirm-charge writes it the instant the member
+    // taps Pay, before Stripe has been called. Treating it as terminal resolved
+    // this promise immediately, and MerchantScan has no case for it, so staff
+    // were told "Card was declined" on every successful payment.
+    const PENDING_STATUSES = new Set(['pending', 'charging']);
     const check = (row: any) => {
-      if (row && row.status && row.status !== 'pending') finish({ status: row.status, failure_reason: row.failure_reason });
+      if (row && row.status && !PENDING_STATUSES.has(row.status)) {
+        finish({ status: row.status, failure_reason: row.failure_reason });
+      }
     };
     const ch = supabase
       .channel(`poscharge:${chargeId}`)

@@ -488,7 +488,8 @@
       "somethingWrong": "Something went wrong.",
       "scanAgain": "Scan again",
       "cancelCharge": "Cancel charge",
-      "amountTooHigh": "Amount too high (max ฿100,000)."
+      "amountTooHigh": "Amount too high (max ฿100,000).",
+      "statusUnknown": "Couldn't confirm this payment. Check the member's app before charging again."
     },
     "dashboard": {
       "packageActive": "Package active — your venue is now promoted 🎉",

@@ -63,13 +63,23 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
       setPayResult({ ok: false, member_name: req.member_name, amount: amt, message: 'awaiting' });
       setPhase('awaiting');
       const result = await awaitChargeResult(req.charge_id);
+      if (result.status === 'timeout') {
+        // Leave the ref set until the cancel lands, otherwise closeScan skips it
+        // and the charge stays approvable — the member could pay a request the
+        // terminal already called dead, and staff would charge them again.
+        try { await cancelCharge(req.charge_id); } catch { /* reported below */ }
+      }
       chargeIdRef.current = null;
       if (result.status === 'succeeded') {
         setPayResult({ ok: true, amount: amt, member_name: req.member_name });
       } else {
+        // Never fall back to "card declined" for a status we don't recognise —
+        // that sends staff to charge the customer a second time. Say plainly
+        // that the outcome is unknown instead.
         const msg = result.status === 'declined' ? t('merchant.scan.memberDeclined')
           : result.status === 'timeout' ? t('merchant.scan.timedOut')
-          : (result.failure_reason || t('merchant.scan.cardDeclined'));
+          : result.status === 'failed' ? (result.failure_reason || t('merchant.scan.cardDeclined'))
+          : t('merchant.scan.statusUnknown');
         setPayResult({ ok: false, message: msg });
       }
       setPhase('paydone');
