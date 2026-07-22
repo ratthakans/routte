@@ -19,15 +19,22 @@ export async function initPush(): Promise<void> {
     if (perm.receive !== 'granted') return;
 
     await PushNotifications.addListener('registration', async (token) => {
-      await (supabase.rpc as any)('register_push_token', {
+      // Every failure here was swallowed, which is how device_tokens stayed
+      // empty with nothing anywhere to say why. Without a row the member's
+      // phone never buzzes and staff have to ask them to open the app.
+      const { error } = await (supabase.rpc as any)('register_push_token', {
         p_token: token.value,
         p_platform: Capacitor.getPlatform(),
-      }).catch(() => {});
+      });
+      if (error) console.error('register_push_token failed', error.message);
     });
-    await PushNotifications.addListener('registrationError', () => { /* ignore */ });
+    await PushNotifications.addListener('registrationError', (err) => {
+      console.error('push registration failed', JSON.stringify(err));
+    });
 
     await PushNotifications.register();
-  } catch {
+  } catch (e) {
+    console.error('initPush threw', String(e));
     started = false; // allow retry
   }
 }
