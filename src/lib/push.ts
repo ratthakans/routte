@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 
 let started = false;
+let foregroundHooked = false;
 
 export async function initPush(): Promise<void> {
   if (started || !Capacitor.isNativePlatform()) return;
@@ -12,11 +13,30 @@ export async function initPush(): Promise<void> {
   try {
     const { PushNotifications } = await import('@capacitor/push-notifications');
 
+    // Retry when the app comes back to the foreground. Turning notifications on
+    // happens in Settings, i.e. outside the app, and iOS does not restart us on
+    // the way back — so the one attempt made at launch had already failed and
+    // nothing would ever try again. Registering once per foreground is cheap:
+    // APNs returns the same token and register_push_token upserts.
+    if (!foregroundHooked) {
+      foregroundHooked = true;
+      const { App } = await import('@capacitor/app');
+      App.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) { started = false; initPush(); }
+      }).catch(() => { /* listener is a nicety, not the mechanism */ });
+    }
+
     let perm = await PushNotifications.checkPermissions();
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
       perm = await PushNotifications.requestPermissions();
     }
-    if (perm.receive !== 'granted') return;
+    if (perm.receive !== 'granted') {
+      // Let a later attempt through — the guard exists to stop duplicate
+      // registrations, not to make one refusal permanent for the whole session.
+      console.error('push permission not granted:', perm.receive);
+      started = false;
+      return;
+    }
 
     await PushNotifications.addListener('registration', async (token) => {
       // Every failure here was swallowed, which is how device_tokens stayed

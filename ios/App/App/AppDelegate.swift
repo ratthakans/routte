@@ -46,4 +46,22 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 
+    // MARK: - Push notifications
+    //
+    // iOS hands the APNs device token to the app through these two callbacks and
+    // nowhere else. Without them the token is simply dropped: PushNotifications
+    // .register() succeeds, no 'registration' event ever fires, no
+    // 'registrationError' either — the JS side just waits forever and
+    // device_tokens stays empty with nothing to explain why. These forward to
+    // the Capacitor plugin, which is what turns the callback into the event the
+    // web layer listens for.
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
 }
