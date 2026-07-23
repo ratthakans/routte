@@ -1029,7 +1029,15 @@ Deno.serve(async (req) => {
     // served 10×). A real day needs ≥4 stops; below that, don't poison the cache.
     // Only ever cache the WRITTEN route — a skeleton served from cache for 12h
     // would be a day of blank cards.
-    const writeCache = () => {
+    const writeCache = (proseComplete: boolean) => {
+      // A half-written day cached for 12h would serve blank cards to everyone
+      // who asked for that city. Skipping is right — but say so out loud: the
+      // hourly re-warm cron would otherwise report success while quietly
+      // warming nothing, which is exactly how the last cache outage hid.
+      if (!proseComplete) {
+        console.error(`[generate-route ${rid}] NOT caching ${cacheKey} — prose incomplete`);
+        return;
+      }
       if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1 && baseHydrated.length >= 4) {
         cacheClient.from('route_cache').upsert({
           cache_key: cacheKey,
@@ -1091,7 +1099,7 @@ Deno.serve(async (req) => {
               console.log(`[generate-route ${rid}] prose half ${i} streamed at ${Date.now() - t0}ms`);
             }));
             controller.enqueue(enc.encode(JSON.stringify({ type: 'done', _timing: (route as any)._timing }) + '\n'));
-            if (wrote === prosePromises.length) writeCache();
+            writeCache(wrote === prosePromises.length);
             console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length}`);
           } catch (e) {
             // The route line is already on the wire, so the client keeps a
@@ -1111,7 +1119,7 @@ Deno.serve(async (req) => {
     const proseParts = await Promise.all(prosePromises);
     proseParts.forEach(applyProse);
     (route as any)._timing.proseMs = Date.now() - tProse;
-    if (proseParts.every(Boolean)) writeCache();
+    writeCache(proseParts.every(Boolean));
 
     console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length} exemplars=${exemplars.length}`);
     (route as any)._timing.totalMs = Date.now() - t0;
