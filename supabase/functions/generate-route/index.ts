@@ -688,6 +688,7 @@ Deno.serve(async (req) => {
       }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
+    const tAi = Date.now();
     const ai = await aiCurate({
       city,
       transport,
@@ -815,7 +816,10 @@ Deno.serve(async (req) => {
       const to = { lat: stop.lat, lng: stop.lng };
       return computeDistance(from, to, cfg.travelMode);
     });
+    const aiMs = Date.now() - tAi;
+    const tLegs = Date.now();
     const legResults = await Promise.all(legs);
+    const legsMs = Date.now() - tLegs;
 
     let totalMeters = 0;
     let cursor = startTime;
@@ -864,7 +868,7 @@ Deno.serve(async (req) => {
       }).then(() => {}, (err) => console.warn(`[generate-route ${rid}] cache write failed`, err));
     }
 
-    console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms stops=${baseHydrated.length} exemplars=${exemplars.length}`);
+    console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (ai=${aiMs}ms legs=${legsMs}ms) stops=${baseHydrated.length} exemplars=${exemplars.length}`);
     return new Response(JSON.stringify(route), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
