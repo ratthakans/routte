@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight } from 'lucide-react';
+import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyVenues, getVenueDeals, getTodayRedemptions, getVenueStats, flushQueue, queueSize,
-  type Venue, type DealRow, type TodayRow, type VenueStats,
+  getMyVenues, getVenueDeals, getTodayRedemptions, getVenueStats, getPayState, flushQueue, queueSize,
+  type Venue, type DealRow, type TodayRow, type VenueStats, type PayState,
 } from '@/lib/merchant';
 import MerchantScan from './MerchantScan';
 import ManualEntry from './ManualEntry';
@@ -27,6 +27,7 @@ const MerchantDashboard = () => {
   const [pending, setPending] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
+  const [payState, setPayState] = useState<PayState | null>(null);
 
   // Returning from a successful Stripe package checkout (promote lives on the More tab).
   useEffect(() => {
@@ -55,12 +56,16 @@ const MerchantDashboard = () => {
 
   const refresh = useCallback(async (v: Venue) => {
     // On a flaky network keep whatever is on screen instead of blanking it.
-    const [d, t, s] = await Promise.allSettled([
-      getVenueDeals(v.id), getTodayRedemptions(v.id), getVenueStats(v.id, 7),
+    const [d, t, s, p] = await Promise.allSettled([
+      getVenueDeals(v.id), getTodayRedemptions(v.id), getVenueStats(v.id, 7), getPayState(v.id),
     ]);
     if (d.status === 'fulfilled') setDeals(d.value);
     if (t.status === 'fulfilled') setToday(t.value);
     if (s.status === 'fulfilled') setStats(s.value);
+    // Feeds the scanner's fee breakdown. Left null on failure so the scanner
+    // hides the split rather than showing the platform default as if it were
+    // this venue's rate.
+    if (p.status === 'fulfilled') setPayState(p.value);
     setPending(queueSize());
   }, []);
 
@@ -139,6 +144,29 @@ const MerchantDashboard = () => {
           )}
         </div>
 
+        {/* Charging works before Stripe onboarding by design — the money sits in
+            the platform balance. So a venue can take real payments for weeks
+            with nothing telling them they cannot be paid out. Cera Coffee is in
+            exactly that state with ฿85 stranded, which is why this is loud and
+            on the home screen rather than a small button two tabs away. */}
+        {payState && !payState.payoutsEnabled && (
+          <button
+            onClick={() => navigate('/more')}
+            className="mt-4 w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex items-center gap-3 text-left"
+          >
+            <Wallet className="w-5 h-5 text-amber-500 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] font-bold text-foreground">
+                {payState.pendingNet > 0
+                  ? t('merchant.dashboard.payoutBlockedWithMoney', { amount: payState.pendingNet.toLocaleString() })
+                  : t('merchant.dashboard.payoutBlocked')}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t('merchant.dashboard.payoutBlockedSub')}</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </button>
+        )}
+
         {/* Scan CTA */}
         <button
           onClick={() => setScanning(true)}
@@ -204,7 +232,7 @@ const MerchantDashboard = () => {
       </div>
 
       {scanning && (
-        <MerchantScan venue={venue} onClose={() => setScanning(false)} onRecorded={() => refresh(venue)} />
+        <MerchantScan venue={venue} commissionPct={payState?.commissionPct} onClose={() => setScanning(false)} onRecorded={() => refresh(venue)} />
       )}
       {manual && (
         <ManualEntry venue={venue} deals={deals} onClose={() => setManual(false)} onRecorded={() => refresh(venue)} />

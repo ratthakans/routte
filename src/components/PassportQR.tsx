@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import { Loader2, RefreshCw, X } from 'lucide-react';
 import { issueToken } from '@/lib/passport';
@@ -20,6 +21,7 @@ interface Props {
  * screenshot is worthless the moment it's used or the window lapses.
  */
 const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
+  const { t } = useTranslation();
   const [token, setToken] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState(0);
   const [remaining, setRemaining] = useState(WINDOW_SEC);
@@ -35,10 +37,14 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
     if ('error' in res) {
       setError(
         res.error === 'rate_limited'
-          ? 'Too many refreshes — wait a moment and try again.'
+          ? t('passportQr.rateLimited')
           : res.error === 'unauthenticated'
-          ? 'Please sign in again.'
-          : 'Could not create your code. Tap retry.',
+          ? t('passportQr.signInAgain')
+          // Offline is the common case at a counter, and it needs different
+          // advice than a server fault: ask the venue for wifi, don't retry.
+          : !navigator.onLine
+          ? t('passportQr.offline')
+          : t('passportQr.failed'),
       );
       setToken(null);
       return;
@@ -91,12 +97,12 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
             <button
               onClick={onClose}
               className="self-end mb-4 w-9 h-9 rounded-full glass-strong flex items-center justify-center text-foreground"
-              aria-label="Close"
+              aria-label={t('common.close')}
             >
               <X className="w-4 h-4" />
             </button>
 
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent mb-1">Routte Passport</p>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent mb-1">{t('passportQr.title')}</p>
             <h2 className="text-lg font-display font-bold text-foreground mb-6 flex items-center gap-2">
               <span>{tierIcon}</span> {memberName}
             </h2>
@@ -136,11 +142,11 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
             <div className="mt-6 text-center">
               {token && !error && (
                 <p className="text-[11px] font-mono-data text-muted-foreground">
-                  refreshes in <span className="text-accent font-bold tabular-nums">{remaining}s</span>
+                  {t('passportQr.refreshesIn')} <span className="text-accent font-bold tabular-nums">{remaining}s</span>
                 </p>
               )}
               <p className="text-sm text-muted-foreground mt-2 max-w-[260px] mx-auto leading-relaxed">
-                Show this to staff. They scan it to apply your perk — no need to hand over your phone.
+                {t('passportQr.instruction')}
               </p>
             </div>
           </motion.div>

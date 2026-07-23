@@ -122,6 +122,10 @@ export interface GroupedPOIs {
   total: number;
   loading: boolean;
   fromDb: boolean;
+  /** The lookup failed. Distinct from a genuine zero result — callers must not
+   *  render "no places here" when we simply could not ask. */
+  failed: boolean;
+  refetch?: () => void;
 }
 
 async function fetchDiscover(city: string, ec: ExploreCategory, near?: { lat: number; lng: number } | null): Promise<ExplorePOI[]> {
@@ -170,12 +174,14 @@ function dedupeMerge(db: ExplorePOI[], live: ExplorePOI[]): ExplorePOI[] {
 
 const TIER_RANK = { standard: 1, pro: 2, premium: 3 } as const;
 
+const EMPTY_GROUPS = { places: [], food: [], activities: [], total: 0, fromDb: false };
+
 export const usePOIs = (city: string, near?: { lat: number; lng: number } | null): GroupedPOIs => {
   const nearKey = near ? `${near.lat.toFixed(3)},${near.lng.toFixed(3)}` : '';
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['pois', city, nearKey],
     queryFn: async () => {
-      const { data: rows } = await supabase
+      const { data: rows, error: poisErr } = await supabase
         .from('pois')
         .select('id,name,type,category,city,lat,lng,description,photo_url,explore_category,mood,rating,reviews,highlights,opening_hours,dwell_minutes,crowd_level,place_id,verified')
         .eq('is_active', true)
@@ -239,20 +245,29 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
       const total = merged.places.length + merged.food.length + merged.activities.length;
       const fromDb = dbItems.length > 0;
 
+      // Never substitute invented venues for a failed lookup. The mock set is
+      // decorated with the same trust badges as real results, so an outage used
+      // to read as a normal Explore page — a member could heart a fabricated
+      // cafe, walk to it, and find nothing there. Only fall back in dev, and
+      // only when the query genuinely succeeded and returned nothing.
       if (total === 0) {
-        const mock = groupExplore(city);
-        const decorate = (arr: ExplorePOI[]) =>
-          arr.map((p) => ({ ...p, trustLevel: trustLevelFor(p) }));
-        return {
-          places: decorate(mock.places).slice(0, DISPLAY_CAP),
-          food: decorate(mock.food).slice(0, DISPLAY_CAP),
-          activities: decorate(mock.activities).slice(0, DISPLAY_CAP),
-          total: mock.places.length + mock.food.length + mock.activities.length,
-          fromDb: false,
-        };
+        if (poisErr) return { ...EMPTY_GROUPS, failed: true };
+        if (import.meta.env.DEV) {
+          const mock = groupExplore(city);
+          const decorate = (arr: ExplorePOI[]) =>
+            arr.map((p) => ({ ...p, trustLevel: trustLevelFor(p) }));
+          return {
+            places: decorate(mock.places).slice(0, DISPLAY_CAP),
+            food: decorate(mock.food).slice(0, DISPLAY_CAP),
+            activities: decorate(mock.activities).slice(0, DISPLAY_CAP),
+            total: mock.places.length + mock.food.length + mock.activities.length,
+            fromDb: false,
+            failed: false,
+          };
+        }
       }
 
-      return { ...merged, total, fromDb };
+      return { ...merged, total, fromDb, failed: false };
     },
     staleTime: 30 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
@@ -265,5 +280,8 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
     total: data?.total || 0,
     loading: isLoading,
     fromDb: data?.fromDb || false,
+    // Either the query threw, or it returned but the underlying read failed.
+    failed: isError || data?.failed || false,
+    refetch,
   };
 };

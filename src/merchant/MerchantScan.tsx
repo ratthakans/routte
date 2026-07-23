@@ -9,10 +9,11 @@ import {
 } from '@/lib/merchant';
 
 const MAX_CHARGE = 100000; // ฿ — mirrors POS_MAX_CHARGE in request-charge
-// Mirrors POS_MEMBER_DISCOUNT_PCT / POS_COMMISSION_PCT in request-charge. Shown
-// so staff can see the split before requesting; the server stays authoritative.
+// Member discount is a platform-wide rate (POS_MEMBER_DISCOUNT_PCT). The venue's
+// fee is NOT — request-charge reads each venue's own commission_pct and only
+// falls back to 5, so a negotiated rate rendered here as a flat 5 showed the
+// venue a payout figure that was simply wrong. It now arrives as a prop.
 const DISCOUNT_PCT = 10;
-const COMMISSION_PCT = 5;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // 'amount' sits between scanning and verifying: staff scan the passport first,
@@ -26,9 +27,13 @@ interface Props {
   venue: Venue;
   onClose: () => void;
   onRecorded: () => void;
+  /** The venue's real commission rate. Undefined until it loads — the split is
+   *  hidden rather than guessed, because a wrong payout figure is worse than
+   *  no payout figure. */
+  commissionPct?: number;
 }
 
-const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
+const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>('scanning');
   const [verdict, setVerdict] = useState<Verdict | null>(null);
@@ -140,8 +145,9 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
   const billValid = Number.isFinite(bill) && bill > 0 && bill <= MAX_CHARGE;
   const discount = billValid ? round2(bill * DISCOUNT_PCT / 100) : 0;
   const charged = billValid ? round2(bill - discount) : 0;
-  const fee = billValid ? round2(bill * COMMISSION_PCT / 100) : 0;
-  const payout = billValid ? round2(bill - discount - fee) : 0;
+  const feeKnown = typeof commissionPct === 'number';
+  const fee = billValid && feeKnown ? round2(bill * commissionPct! / 100) : 0;
+  const payout = billValid && feeKnown ? round2(bill - discount - fee) : 0;
 
   const { videoRef, canvasRef, start, stop, state, error } = useQrScanner(handleResult);
 
@@ -216,9 +222,20 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
             out of the way. */}
         {phase === 'amount' && (
           <div className="absolute inset-0 flex flex-col bg-background px-6 pt-[max(4.5rem,calc(env(safe-area-inset-top)+3rem))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <div className="flex items-center gap-2 text-accent mb-6">
-              <Check className="w-4 h-4" />
-              <span className="text-[11px] font-mono-data uppercase tracking-[0.18em]">{t('merchant.scan.passportScanned')}</span>
+            {/* The panel covers the screen's close button, so it carries its own —
+                a customer who walks away mid-flow must not strand the till. */}
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2 text-accent">
+                <Check className="w-4 h-4" />
+                <span className="text-[11px] font-mono-data uppercase tracking-[0.18em]">{t('merchant.scan.passportScanned')}</span>
+              </div>
+              <button
+                onClick={closeScan}
+                aria-label={t('merchant.common.close')}
+                className="w-11 h-11 -mr-2 flex items-center justify-center text-muted-foreground"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
             <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mb-3">
@@ -248,15 +265,19 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                   <span className="text-muted-foreground">{t('merchant.scan.memberSaves', { pct: DISCOUNT_PCT })}</span>
                   <span className="text-accent tabular-nums">−฿{discount.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-[13px]">
-                  <span className="text-muted-foreground">{t('merchant.scan.routteFee', { pct: COMMISSION_PCT })}</span>
-                  <span className="text-muted-foreground tabular-nums">−฿{fee.toLocaleString()}</span>
-                </div>
-                <div className="h-px bg-border" />
-                <div className="flex justify-between text-sm">
-                  <span className="font-semibold text-foreground">{t('merchant.scan.youReceive')}</span>
-                  <span className="font-display font-bold text-foreground tabular-nums">฿{payout.toLocaleString()}</span>
-                </div>
+                {feeKnown && (
+                  <>
+                    <div className="flex justify-between text-[13px]">
+                      <span className="text-muted-foreground">{t('merchant.scan.routteFee', { pct: commissionPct })}</span>
+                      <span className="text-muted-foreground tabular-nums">−฿{fee.toLocaleString()}</span>
+                    </div>
+                    <div className="h-px bg-border" />
+                    <div className="flex justify-between text-sm">
+                      <span className="font-semibold text-foreground">{t('merchant.scan.youReceive')}</span>
+                      <span className="font-display font-bold text-foreground tabular-nums">฿{payout.toLocaleString()}</span>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -268,8 +289,11 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
                 disabled={!billValid}
                 className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm disabled:opacity-40"
               >
+                {/* Bill first: this is the last thing read before money moves, and
+                    it must echo what was typed. Showing only the discounted
+                    figure meant staff typed 1000 and the button said 900. */}
                 {billValid
-                  ? t('merchant.scan.requestCharge', { amount: charged.toLocaleString() })
+                  ? t('merchant.scan.requestCharge', { bill: bill.toLocaleString(), amount: charged.toLocaleString() })
                   : t('merchant.scan.enterBillFirst')}
               </button>
               <button
@@ -302,9 +326,19 @@ const MerchantScan = ({ venue, onClose, onRecorded }: Props) => {
             <span className="px-3 py-1.5 rounded-full bg-black/70 text-white text-xs">{note}</span>
           </div>
         )}
+        {/* pointer-events-none: this overlay renders after the close button, so
+            without it the whole screen swallows taps and a camera-permission
+            error leaves staff with no way back but force-quitting — mid-sale,
+            with a customer waiting. */}
         {error && (
-          <div className="absolute inset-0 flex items-center justify-center px-8 text-center">
-            <p className="text-white/90 text-sm">{error}</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center gap-4 pointer-events-none">
+            <p className="text-white/90 text-sm">{t('merchant.scan.cameraBlocked')}</p>
+            <button
+              onClick={closeScan}
+              className="pointer-events-auto px-5 h-11 rounded-xl border border-white/30 text-white text-sm font-semibold"
+            >
+              {t('merchant.common.close')}
+            </button>
           </div>
         )}
       </div>

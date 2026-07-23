@@ -15,7 +15,8 @@
     "stops": "stops",
     "seeAll": "See all",
     "edit": "Edit",
-    "readAll": "Read all"
+    "readAll": "Read all",
+    "retry": "Retry"
   },
   "nav": {
     "routte": "Routte",
@@ -192,7 +193,8 @@
       "anyRating": "Any"
     },
     "yourInterests": "Your interests",
-    "editAll": "Edit all"
+    "editAll": "Edit all",
+    "loadFailed": "Couldn't load places right now — check your connection."
   },
   "profile": {
     "explorer": "Explorer",
@@ -469,10 +471,7 @@
       "timedOut": "Timed out waiting for the member",
       "cardDeclined": "Card was declined",
       "perk": "Perk",
-      "chargeBaht": "Charge ฿",
       "billAmount": "Bill amount",
-      "nowScan": "Now scan the member's passport QR to charge.",
-      "enterBillThenScan": "Enter the bill (min ฿150), then scan the member's passport.",
       "waiting": "Waiting for {{name}}",
       "theMember": "the member",
       "confirming": "They're confirming ฿{{amount}} on their phone.",
@@ -493,11 +492,12 @@
       "statusUnknown": "Couldn't confirm this payment. Check the member's app before charging again.",
       "showPassport": "Ask the member to show their passport QR",
       "passportScanned": "Passport scanned",
-      "requestCharge": "Request ฿{{amount}}",
+      "requestCharge": "Bill ฿{{bill}} · charge ฿{{amount}}",
       "memberPays": "Member pays",
       "memberSaves": "Member discount ({{pct}}%)",
       "routteFee": "Routte fee ({{pct}}%)",
-      "youReceive": "You receive"
+      "youReceive": "You receive",
+      "cameraBlocked": "Can't use the camera. Enable it in Settings → Routte Merchant → Camera, then try again."
     },
     "dashboard": {
       "packageActive": "Package active — your venue is now promoted 🎉",
@@ -511,7 +511,10 @@
       "noRedemptions": "No redemptions yet today.",
       "perk": "perk",
       "loadError": "Couldn't load your venues — check your connection and try again.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "payoutBlocked": "You can't be paid out yet",
+      "payoutBlockedWithMoney": "฿{{amount}} waiting — set up payouts to receive it",
+      "payoutBlockedSub": "Connect your bank with Stripe · about 5 minutes"
     },
     "deals": {
       "myPerks": "My perks",
@@ -608,7 +611,7 @@
       "paymentsEnabled": "Payments enabled — takings settle to your account each night 🎉",
       "onboardingReceived": "Onboarding received — Stripe is reviewing your details.",
       "getPaidWithRoutte": "Get paid with Routte",
-      "payActive": "Active · {{pct}}% commission (min ฿{{floor}}) · settles nightly",
+      "payActive": "Active · {{pct}}% fee · settles nightly",
       "payOnboarding": "Onboarding started — finish with Stripe to receive payouts",
       "payDefault": "Charge members' saved cards — money lands in your Stripe balance, paid to your bank automatically",
       "live": "LIVE",
@@ -825,5 +828,18 @@
         }
       }
     }
+  },
+  "route": {
+    "stopRemoved": "Stop removed",
+    "needTwoStops": "A route needs at least 2 stops"
+  },
+  "passportQr": {
+    "title": "Routte Passport",
+    "refreshesIn": "refreshes in",
+    "instruction": "Show this to staff. They scan it — no need to hand over your phone.",
+    "rateLimited": "Too many refreshes — wait a moment and try again.",
+    "signInAgain": "Please sign in again.",
+    "offline": "You're offline — your passport needs a connection. Ask staff for the wifi.",
+    "failed": "Couldn't create your code. Tap retry."
   }
 }

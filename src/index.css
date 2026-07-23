@@ -134,6 +134,25 @@
        viewport meta this stops the app "zooming and shifting like a website". */
     overscroll-behavior: none;
     touch-action: pan-x pan-y;
+    /* iOS paints a translucent grey rectangle on every tap — a hard square over
+       our rounded buttons, most obviously on the Home hero. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Long-pressing an image or control pops the iOS Copy / Look Up sheet. On the
+     route screen that gesture is also drag-to-reorder, so the two fight each
+     other. Chrome stays selectable — prose below opts back in. */
+  button, a, [role="button"], img, svg, label {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Text people may genuinely want to copy: place names, stories, addresses,
+     concierge replies. */
+  p, h1, h2, h3, h4, blockquote, li, input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   body {

@@ -173,7 +173,7 @@ const MerchantMore = () => {
                 {payError
                   ? t('merchant.more.payUnavailable')
                   : pay?.payoutsEnabled
-                    ? t('merchant.more.payActive', { pct: pay.commissionPct, floor: pay.commissionFloor })
+                    ? t('merchant.more.payActive', { pct: pay.commissionPct })
                     : pay?.optedIn
                       ? t('merchant.more.payOnboarding')
                       : t('merchant.more.payDefault')}

@@ -1,6 +1,6 @@
 import { motion, Reorder, useDragControls } from 'framer-motion';
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints, X as XIcon, GripVertical, Sparkles, Share2, RotateCw } from 'lucide-react';
 import CoRoutteSheet from '@/components/CoRoutteSheet';
 import AddStopSheet from '@/components/AddStopSheet';
@@ -17,6 +17,7 @@ import { shareContent } from '@/lib/share';
 import { createRouteShareLink } from '@/lib/shareRoute';
 import { track } from '@/lib/analytics';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
 const DAYPART_START: Record<string, string> = {
   morning: '08:00', afternoon: '13:00', evening: '17:00', night: '20:00',
@@ -24,12 +25,17 @@ const DAYPART_START: Record<string, string> = {
 
 const RouteView = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const location = useLocation();
   const routeId = (location.state as any)?.routeId;
   const { currentRoute: storeRoute, setCurrentRoute, trip, transport, interests, mood, energy } = useRouteStore();
 
-  // No live route and no explicit routeId → don't render a mock; go home.
-  useEffect(() => { if (!storeRoute && !routeId) navigate('/home', { replace: true }); }, [storeRoute, routeId, navigate]);
+  // No live route and no explicit routeId → go home without painting anything.
+  // The old guard lived in an effect, i.e. after render, while the fallback was
+  // `|| allRoutes[0]` — so a cold open of /route with an empty store (app killed
+  // by iOS, deep link, refresh) flashed one full frame of a fabricated Lampang
+  // route, hero image and all, before bouncing.
+  if (!storeRoute && !routeId) return <Navigate to="/home" replace />;
 
   const currentRoute: GeneratedRoute = storeRoute || allRoutes.find((r) => r.id === routeId) || allRoutes[0];
 
@@ -81,13 +87,22 @@ const RouteView = () => {
 
   const handleRemoveStop = async (stopId: string) => {
     if (currentRoute.stops.length <= 2) {
-      toast.error('A ROUTTE needs at least 2 stops');
+      toast.error(t('route.needTwoStops'));
       return;
     }
+    // Undo, because this is a 28px x on a card the user is also dragging and
+    // tapping, and Explore already offers undo for far cheaper actions.
+    const before = currentRoute;
     const stops = currentRoute.stops.filter((s) => s.id !== stopId);
     const optimistic = { ...currentRoute, stops };
     setCurrentRoute(optimistic);
-    haptic('light'); toast.success('Stop removed');
+    haptic('light');
+    toast.success(t('route.stopRemoved'), {
+      action: {
+        label: t('common.undo'),
+        onClick: () => { setCurrentRoute(before); recompute(before.stops, before); },
+      },
+    });
     await recompute(stops, optimistic);
   };
 
@@ -195,7 +210,7 @@ const RouteView = () => {
         className="relative mx-5 mt-4 rounded-3xl overflow-hidden shadow-elevated"
         style={{ height: 'min(38vh, 340px)' }}
       >
-        <img src={heroImg} alt="" className="absolute inset-0 w-full h-full object-cover"  loading="lazy" decoding="async" />
+        <img src={heroImg} alt="" className="absolute inset-0 w-full h-full object-cover" decoding="async" {...({ fetchpriority: 'high' } as any)} />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/10" />
         <div className="absolute inset-0 noise" />
 

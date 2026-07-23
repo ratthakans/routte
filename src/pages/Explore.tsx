@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  MapPin, ChevronRight, X, Search, Star, Sparkles, Landmark, Utensils, Mountain, Plus, Check, Heart, Bell, SlidersHorizontal,
+  MapPin, ChevronRight, X, Search, Star, Sparkles, Landmark, Utensils, Mountain, Plus, Check, Heart, Bell, SlidersHorizontal, WifiOff,
 } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import TrustBadge from '@/components/TrustBadge';
@@ -443,6 +443,17 @@ const Explore = () => {
                 </div>
               </div>
             ))}
+          </div>
+        ) : groups.failed ? (
+          /* A failed lookup must never read as "there is nothing in Bangkok". */
+          <div className="text-center py-12">
+            <div className="w-14 h-14 rounded-2xl bg-destructive/10 mx-auto mb-3 flex items-center justify-center">
+              <WifiOff className="w-6 h-6 text-destructive" />
+            </div>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto">{t('explore.loadFailed')}</p>
+            <button onClick={() => groups.refetch?.()} className="mt-4 px-4 py-2 rounded-full border border-border text-xs font-bold text-foreground">
+              {t('common.retry')}
+            </button>
           </div>
         ) : sorted.length === 0 ? (
           <div className="text-center py-12">

@@ -418,18 +418,10 @@ export interface PayState {
   optedIn: boolean;
   payoutsEnabled: boolean;
   commissionPct: number;
-  commissionFloor: number; // minimum commission per charge, in baht
   todayGross: number;      // succeeded charges today
   pendingNet: number;      // succeeded, not yet paid out (all time)
 }
 
-/**
- * Mirrors POS_COMMISSION_FLOOR in request-charge. The server is authoritative;
- * this exists only so the merchant UI can disclose the floor, because quoting a
- * flat percentage is misleading — at the ฿150 minimum charge a ฿25 floor is
- * really 16.7%. Changing the env var without changing this makes the app lie.
- */
-export const COMMISSION_FLOOR_THB = 25;
 
 export async function getPayState(poiId: string): Promise<PayState> {
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
@@ -454,7 +446,6 @@ export async function getPayState(poiId: string): Promise<PayState> {
     optedIn: !!msa,
     payoutsEnabled: !!msa?.payouts_enabled,
     commissionPct: Number(msa?.commission_pct ?? 10),
-    commissionFloor: COMMISSION_FLOOR_THB,
     todayGross: rows.filter((c) => new Date(c.created_at) >= dayStart).reduce((s, c) => s + Number(c.amount), 0),
     pendingNet: rows.filter((c) => !c.payout_id).reduce((s, c) => s + Number(c.net_amount), 0),
   };
