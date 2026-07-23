@@ -444,6 +444,8 @@ Deno.serve(async (req) => {
     let trendingNames: string[] = [];
     let userTier = 'free';
     let overFreeLimit = false;
+    let placesMs = 0;
+    let dbMs = 0;
     let communityFavorites: string[] = [];
     let trendingByPoiId = new Map<string, number>();
     let verifiedPoiIds = new Set<string>();
@@ -481,6 +483,7 @@ Deno.serve(async (req) => {
         const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
         const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
         const anonMax = parseInt(Deno.env.get('ANON_DAILY_ROUTES') ?? '10', 10);
+        const tDb = Date.now();
         const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb, subRes, commFavRes, meterRes] = await Promise.all([
           admin.from('pois')
             .select('id,name,type,category,city,lat,lng,rating,reviews,photo_url,dwell_minutes,description,highlights,verified,claimed_by,opening_hours,affiliate_url,affiliate_label')
@@ -507,6 +510,7 @@ Deno.serve(async (req) => {
               .eq('user_id', userId).gte('created_at', monthStart.toISOString())
             : admin.rpc('consume_rate_limit', { _key: `genroute_anon:${ip}`, _max: anonMax, _window_seconds: 86400 }),
         ]);
+        dbMs = Date.now() - tDb;
         exemplars = (exemplarRes as any)?.data || [];
 
         // Caller's passport tier (respect Trip Pass expiry) → generation strategy.
@@ -651,7 +655,9 @@ Deno.serve(async (req) => {
         else tasks.push(Promise.resolve([]));
         if (NEED_COM > 0) tasks.push(searchNearby(center, r, COMMERCIAL_TYPES, 'commercial'));
         else tasks.push(Promise.resolve([]));
+        const tPlaces = Date.now();
         [extraPub, extraCom] = await Promise.all(tasks);
+        placesMs = Date.now() - tPlaces;
         if (extraPub.length + extraCom.length >= 4 || (NEED_PUB === 0 && NEED_COM === 0)) break;
       }
       publicPois = publicPois.concat(extraPub);
@@ -852,6 +858,7 @@ Deno.serve(async (req) => {
       openingLine: typeof ai.openingLine === 'string' ? ai.openingLine : '',
       closingLine: typeof ai.closingLine === 'string' ? ai.closingLine : '',
       persona: taste?.persona || null,
+      _timing: { totalMs: 0, dbMs, placesMs, aiMs, legsMs },
     };
 
     // Write cache (only when no user-specific picks and not a trip day).
@@ -869,6 +876,7 @@ Deno.serve(async (req) => {
     }
 
     console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (ai=${aiMs}ms legs=${legsMs}ms) stops=${baseHydrated.length} exemplars=${exemplars.length}`);
+    (route as any)._timing.totalMs = Date.now() - t0;
     return new Response(JSON.stringify(route), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
