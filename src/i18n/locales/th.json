@@ -831,7 +831,8 @@
   },
   "route": {
     "stopRemoved": "ลบจุดแวะแล้ว",
-    "needTwoStops": "เส้นทางต้องมีอย่างน้อย 2 จุด"
+    "needTwoStops": "เส้นทางต้องมีอย่างน้อย 2 จุด",
+    "writing": "ORIONS กำลังเขียนเรื่องของวันนี้…"
   },
   "passportQr": {
     "title": "พาสปอร์ต Routte",

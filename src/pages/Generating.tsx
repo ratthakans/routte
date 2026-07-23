@@ -204,16 +204,27 @@ const Generating = () => {
           onChunk: (c) => {
             if (cancelled.current) return;
             if (c?.type === 'route' && c.route) {
-              data = c.route;
+              // _writing tells RouteView the day is on screen but not yet
+              // written, so it can hold the space the prose is going to take
+              // instead of letting six chapter titles shove the page around
+              // when they land.
+              data = { ...c.route, _writing: true };
               // onChunk is sync; without catching here a throw from deliver()
               // would surface as an unhandled rejection instead of the error
               // screen, and the reader loop would carry on regardless.
-              deliver(c.route).catch((err) => {
+              deliver(data).catch((err) => {
                 data = null;
                 console.error('deliver failed', err);
               });
             } else if (c?.type === 'prose') {
               applyProse(c);
+            } else if (c?.type === 'done') {
+              // Whatever is written by now is all there is — drop the shimmer
+              // so stops the model skipped don't shimmer forever.
+              const store = useRouteStore.getState();
+              if (store.currentRoute) {
+                store.setCurrentRoute({ ...(store.currentRoute as any), _writing: false });
+              }
             }
           },
         });

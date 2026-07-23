@@ -284,6 +284,10 @@ async function aiProse(opts: {
   tripDay?: number;
   tripTotal?: number;
   previousDaySummary?: string;
+  /** placeIds this call is responsible for writing. The rest are context. */
+  writeFor: string[];
+  /** Only one half asks for the route-level fields, so they aren't written twice. */
+  routeLevel: boolean;
   stops: Array<{
     placeId: string;
     name: string;
@@ -300,25 +304,29 @@ The day is already chosen and timed. Write it.
 
 VOICE for every prose field (chapterTitle, narrativeBridge, description, activity): specific over generic — name the detail, the light, the hour. Warm and quietly confident, never a brochure. Ban the words "hidden gem", "must-see", "vibrant", "immerse", "bucket list", "unlock", "journey". No exclamation marks.
 
-Treat the day as a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter, in the order given. The stop marked "hero" is the signature moment — give it the strongest writing.
+The day is a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter, in the order given. The stop marked "hero" is the signature moment — give it the strongest writing.
 
-For each stop produce, keyed by its exact placeId:
+You are given the WHOLE day so your writing connects, but you write ONLY the stops marked WRITE. Skip every stop marked context — do not include them in your output.
+${opts.writeFor.length === 0 ? 'No stops are marked WRITE in this pass: return an empty stops array and only the route-level fields below.' : `
+For each stop you write, keyed by its exact placeId:
 - chapterTitle: 2-4 word evocative chapter name (e.g. "First Light", "Slow Lunch", "Golden Hush")
-- narrativeBridge: 1 short sentence (<=16 words) that links this stop emotionally to the next; for the last stop, a closing reflection
+- narrativeBridge: 1 short sentence (<=16 words) that links this stop emotionally to the NEXT stop in the day (context stops included); for the last stop of the day, a closing reflection
 - interestEcho: 1-3 of the user's interests this stop satisfies (use exact strings from the provided interests list, or [] if none)
 - activity: imperative <=12 words ("Order kopi, browse heritage walls")
 - description: 1 short sentence
 - highlights: 3 short phrases
 - mood: one word
-
+`}${opts.routeLevel ? `
 Also produce route-level:
 - name: short evocative route name
 - concept: 2 sentence vibe (<=220 chars)
 - openingLine: one poetic opening sentence that introduces the day's arc
 - closingLine: one poetic closing sentence that lands the arc
 - momentOfDay: the single line that captures the hero moment
-
-Write for EVERY stop given — no omissions, no extras. Output strict JSON only.`;
+` : `
+Do NOT produce route-level fields (name, concept, openingLine, closingLine, momentOfDay) — another pass owns those.
+`}
+Write every WRITE stop and nothing else. Output strict JSON only.`;
 
   const tripContext = (opts.tripTotal && opts.tripTotal > 1)
     ? `TRIP CONTEXT: DAY ${opts.tripDay} of a ${opts.tripTotal}-day trip in ${opts.city}.
@@ -339,16 +347,16 @@ Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
 
 The day, in order:
-${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min`).join('\n')}
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}`).join('\n')}
 
 Respond JSON:
 {
-  "name": "...",
+${opts.routeLevel ? `  "name": "...",
   "concept": "...",
   "openingLine": "...",
   "closingLine": "...",
   "momentOfDay": "...",
-  "stops": [
+` : ''}  "stops": [
     {
       "placeId": "...",
       "chapterTitle": "...",
@@ -362,7 +370,7 @@ Respond JSON:
   ]
 }`;
 
-  return await aiJson({ system: sys, user, maxTokens: 3000, model: 'claude-haiku-4-5-20251001' });
+  return await aiJson({ system: sys, user, maxTokens: 1600, model: 'claude-haiku-4-5-20251001' });
 }
 
 async function computeDistance(
@@ -906,28 +914,48 @@ Deno.serve(async (req) => {
     // Start writing now. Google's leg lookups and Anthropic's prose call have
     // nothing to say to each other, so the writing costs us only whatever it
     // exceeds the legs by, instead of landing end-to-end after them.
+    //
+    // And it goes out as two halves in parallel. One call writing all six stops
+    // measured 12s — long enough that a user who had already been handed the
+    // route sat looking at blank chapter cards for most of it. Each half writes
+    // three stops but is shown the whole day, so the bridges still connect
+    // across the seam. The first half owns the route-level fields (name,
+    // concept, the opening and closing lines) because those sit at the top of
+    // the screen, where the user is already looking.
     const tProse = Date.now();
-    const prosePromise = aiProse({
-      city, daypart, transport, interests, mood, taste, lifestyle, exemplars,
-      tripDay: dayIndex + 1,
-      tripTotal: totalDays,
-      previousDaySummary,
-      stops: baseHydrated.map((st) => ({
-        placeId: st.placeId,
-        name: st.name,
-        category: st.category,
-        primaryType: st.primaryType,
-        routeCategory: st.routeCategory,
-        time: st.time,
-        dwellMinutes: st.dwellMinutes,
-      })),
-    }).catch((e) => {
-      // A day with real places, real times, and no writing is still a usable
-      // day. Losing the whole generation because the second call fell over is
-      // not a trade worth making.
-      console.error(`[generate-route ${rid}] prose failed: ${String(e).slice(0, 200)}`);
-      return null;
-    });
+    const proseStops = baseHydrated.map((st) => ({
+      placeId: st.placeId,
+      name: st.name,
+      category: st.category,
+      primaryType: st.primaryType,
+      routeCategory: st.routeCategory,
+      time: st.time,
+      dwellMinutes: st.dwellMinutes,
+    }));
+    const mid = Math.ceil(proseStops.length / 2);
+    // Three ways, not two. Bolting the route-level fields onto the first half
+    // made that call take 9.9s while the other finished in 5.4s — the whole
+    // point of splitting was lost to the slowest branch. The day's name and
+    // concept are their own small call now, and all three run at once.
+    const halves: Array<Array<typeof proseStops[number]>> =
+      [proseStops.slice(0, mid), proseStops.slice(mid), []].filter((h, i) => h.length > 0 || i === 2);
+    const prosePromises = halves.map((half, i) =>
+      aiProse({
+        city, daypart, transport, interests, mood, taste, lifestyle, exemplars,
+        tripDay: dayIndex + 1,
+        tripTotal: totalDays,
+        previousDaySummary,
+        stops: proseStops,
+        writeFor: half.map((st) => st.placeId),
+        routeLevel: half.length === 0,
+      }).catch((e) => {
+        // A day with real places, real times, and half its writing is still a
+        // usable day. Losing the whole generation because one half fell over is
+        // not a trade worth making.
+        console.error(`[generate-route ${rid}] prose half ${i} failed: ${String(e).slice(0, 200)}`);
+        return null;
+      }),
+    );
 
     const tLegs = Date.now();
     const legResults = await Promise.all(legs);
@@ -1025,30 +1053,45 @@ Deno.serve(async (req) => {
             controller.enqueue(enc.encode(JSON.stringify({ type: 'route', route }) + '\n'));
             console.log(`[generate-route ${rid}] skeleton streamed at ${Date.now() - t0}ms`);
 
-            const prose = await prosePromise;
-            applyProse(prose);
-            (route as any)._timing.proseMs = Date.now() - tProse;
-            (route as any)._timing.totalMs = Date.now() - t0;
-            controller.enqueue(enc.encode(JSON.stringify({
-              type: 'prose',
-              name: route.name,
-              concept: route.concept,
-              momentOfDay: route.momentOfDay,
-              openingLine: route.openingLine,
-              closingLine: route.closingLine,
-              stops: baseHydrated.map((st) => ({
-                placeId: st.placeId,
-                chapterTitle: st.chapterTitle,
-                narrativeBridge: st.narrativeBridge,
-                description: st.description,
-                activity: st.activity,
-                mood: st.mood,
-                highlights: st.highlights,
-                interestEcho: st.interestEcho,
-              })),
-              _timing: (route as any)._timing,
-            }) + '\n'));
-            if (prose) writeCache();
+            // Emit each half the moment it lands rather than waiting for both —
+            // the top of the day is written first and the user is reading top-down.
+            let wrote = 0;
+            await Promise.all(prosePromises.map(async (pp, i) => {
+              const prose = await pp;
+              if (!prose) return;
+              wrote++;
+              applyProse(prose);
+              const ids = new Set((halves[i] || []).map((st) => st.placeId));
+              (route as any)._timing.proseMs = Date.now() - tProse;
+              (route as any)._timing.totalMs = Date.now() - t0;
+              controller.enqueue(enc.encode(JSON.stringify({
+                type: 'prose',
+                ...(halves[i].length === 0 ? {
+                  name: route.name,
+                  concept: route.concept,
+                  momentOfDay: route.momentOfDay,
+                  openingLine: route.openingLine,
+                  closingLine: route.closingLine,
+                } : {}),
+                // Last half out carries `final` so the client can stop showing
+                // "still writing" on stops that are never going to be written.
+                final: false,
+                stops: baseHydrated.filter((st) => ids.has(st.placeId)).map((st) => ({
+                  placeId: st.placeId,
+                  chapterTitle: st.chapterTitle,
+                  narrativeBridge: st.narrativeBridge,
+                  description: st.description,
+                  activity: st.activity,
+                  mood: st.mood,
+                  highlights: st.highlights,
+                  interestEcho: st.interestEcho,
+                })),
+                _timing: (route as any)._timing,
+              }) + '\n'));
+              console.log(`[generate-route ${rid}] prose half ${i} streamed at ${Date.now() - t0}ms`);
+            }));
+            controller.enqueue(enc.encode(JSON.stringify({ type: 'done', _timing: (route as any)._timing }) + '\n'));
+            if (wrote === prosePromises.length) writeCache();
             console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length}`);
           } catch (e) {
             // The route line is already on the wire, so the client keeps a
@@ -1065,10 +1108,10 @@ Deno.serve(async (req) => {
       });
     }
 
-    const prose = await prosePromise;
-    applyProse(prose);
+    const proseParts = await Promise.all(prosePromises);
+    proseParts.forEach(applyProse);
     (route as any)._timing.proseMs = Date.now() - tProse;
-    if (prose) writeCache();
+    if (proseParts.every(Boolean)) writeCache();
 
     console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length} exemplars=${exemplars.length}`);
     (route as any)._timing.totalMs = Date.now() - t0;

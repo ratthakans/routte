@@ -46,6 +46,11 @@ const RouteView = () => {
   const [addAt, setAddAt] = useState<number>(0);
 
   const { data: social } = useRouteSocialProof(currentRoute.name, currentRoute.city);
+  // The route arrives on screen before its writing does. Rather than let six
+  // chapter titles and five bridges shove the page around as they land — or
+  // show the placeholder name and then swap it under the user's eyes — hold
+  // their space with a shimmer until the words are here.
+  const writing = (currentRoute as any)._writing === true;
 
   const recompute = async (stops: RouteStop[], optimistic: GeneratedRoute) => {
     if (!currentRoute.center) return;
@@ -237,12 +242,21 @@ const RouteView = () => {
           <p className="text-[10px] text-accent uppercase tracking-[0.24em] font-bold mb-2">
             {currentRoute.date || 'Today'}
           </p>
-          <h1 className="font-display font-bold text-foreground tracking-tight leading-[0.95] text-[28px] line-clamp-1">
-            {currentRoute.name.split(' ').slice(0, 3).join(' ')}
-          </h1>
-          <h1 className="font-serif-editorial italic text-foreground leading-[0.95] text-[26px] -mt-0.5 line-clamp-1">
-            {currentRoute.name.split(' ').slice(3).join(' ') || currentRoute.concept?.split('.')[0] || ''}
-          </h1>
+          {writing ? (
+            <div className="py-1">
+              <div className="skeleton h-7 w-52 rounded-lg" />
+              <div className="skeleton h-6 w-36 rounded-lg mt-1.5" />
+            </div>
+          ) : (
+            <>
+              <h1 className="font-display font-bold text-foreground tracking-tight leading-[0.95] text-[28px] line-clamp-1">
+                {currentRoute.name.split(' ').slice(0, 3).join(' ')}
+              </h1>
+              <h1 className="font-serif-editorial italic text-foreground leading-[0.95] text-[26px] -mt-0.5 line-clamp-1">
+                {currentRoute.name.split(' ').slice(3).join(' ') || currentRoute.concept?.split('.')[0] || ''}
+              </h1>
+            </>
+          )}
 
           {/* 3 ambient stats inline */}
           <div className="mt-3 flex items-center gap-3 text-[11px] font-mono-data text-foreground/90">
@@ -314,9 +328,15 @@ const RouteView = () => {
       )}
 
       {/* Storytelling band — opening line + persona */}
-      {(currentRoute.openingLine || currentRoute.persona) && (
+      {(currentRoute.openingLine || currentRoute.persona || writing) && (
         <div className="px-5 pt-5">
           <div className="rounded-2xl border border-border/60 surface-2 p-4">
+            {writing && !currentRoute.openingLine && (
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
+                <span className="text-[12px] text-muted-foreground">{t('route.writing')}</span>
+              </div>
+            )}
             {currentRoute.persona && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent mb-2">
                 <Sparkles className="w-3 h-3" /> For the {currentRoute.persona}
@@ -358,6 +378,7 @@ const RouteView = () => {
               stop={stop}
               index={i}
               total={currentRoute.stops.length}
+              writing={writing}
               onOpen={() => setSelectedStop(stop)}
               onRemove={() => handleRemoveStop(stop.id)}
               
@@ -440,12 +461,13 @@ interface RSProps {
   stop: RouteStop;
   index: number;
   total: number;
+  writing: boolean;
   onOpen: () => void;
   onRemove: () => void;
   onDragEnd: () => void;
 }
 
-const ReorderableStop = ({ stop, index, total, onOpen, onRemove, onDragEnd }: RSProps) => {
+const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDragEnd }: RSProps) => {
   const controls = useDragControls();
   const tt = stopTypeLabel(stop);
   const isHero = stop.routeCategory === 'hero';
@@ -514,11 +536,13 @@ const ReorderableStop = ({ stop, index, total, onOpen, onRemove, onDragEnd }: RS
                     </span>
                   )}
                 </div>
-                {stop.chapterTitle && (
+                {stop.chapterTitle ? (
                   <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.18em] text-accent/90 truncate">
                     Ch.{index + 1} · {stop.chapterTitle}
                   </p>
-                )}
+                ) : writing ? (
+                  <div className="skeleton h-2.5 w-28 rounded-full my-0.5" />
+                ) : null}
                 <h3 className="font-display font-semibold text-foreground text-[15px] leading-tight truncate">{stop.name}</h3>
                 <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                   <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-foreground/60 text-foreground/60" />{stop.rating}</span>
@@ -556,11 +580,13 @@ const ReorderableStop = ({ stop, index, total, onOpen, onRemove, onDragEnd }: RS
 
         </div>
       </div>
-      {stop.narrativeBridge && index < total - 1 && (
+      {index < total - 1 && (stop.narrativeBridge ? (
         <p className="ml-9 mt-2 text-[11px] italic font-serif-editorial text-muted-foreground/80 leading-snug">
           ↓ {stop.narrativeBridge}
         </p>
-      )}
+      ) : writing ? (
+        <div className="skeleton ml-9 mt-2.5 h-2.5 w-44 rounded-full" />
+      ) : null)}
     </Reorder.Item>
   );
 };

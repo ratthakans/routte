@@ -831,7 +831,8 @@
   },
   "route": {
     "stopRemoved": "Stop removed",
-    "needTwoStops": "A route needs at least 2 stops"
+    "needTwoStops": "A route needs at least 2 stops",
+    "writing": "ORIONS is writing your day…"
   },
   "passportQr": {
     "title": "Routte Passport",
