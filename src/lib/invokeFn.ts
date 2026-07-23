@@ -66,3 +66,71 @@ export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {})
   const message = lastErr instanceof Error ? lastErr.message : 'Request failed';
   throw new InvokeError(message, lastErr);
 }
+
+/**
+ * NDJSON streaming invoke — one parsed object per line, delivered as it lands.
+ *
+ * supabase.functions.invoke() buffers the whole body before it resolves, which
+ * defeats the point, so this goes to the function URL directly with the same
+ * auth headers the client would have sent. Returns the number of chunks
+ * delivered; zero means the stream opened and closed empty, which callers
+ * should treat as a failure and fall back to invokeFn().
+ */
+export async function streamFn(
+  name: string,
+  opts: { body?: unknown; timeoutMs?: number; onChunk: (chunk: any) => void },
+): Promise<number> {
+  const { body, timeoutMs = 75_000, onChunk } = opts;
+  const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${name}`;
+  const anon = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const { data: { session } } = await supabase.auth.getSession();
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anon,
+        Authorization: `Bearer ${session?.access_token || anon}`,
+      },
+      body: JSON.stringify(body ?? {}),
+      signal: ctrl.signal,
+    });
+    if (!res.ok || !res.body) {
+      // A structured server state (free_limit / no_pois) still arrives as JSON
+      // even on the streaming path — surface its code so the caller can branch.
+      let payload: any = null;
+      try { payload = await res.json(); } catch { /* not JSON */ }
+      const err = new Error(payload?.error || `HTTP ${res.status}`) as Error & { code?: string };
+      err.code = payload?.code;
+      throw err;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    let count = 0;
+    const flushLine = (line: string) => {
+      const t = line.trim();
+      if (!t) return;
+      // One malformed line must not kill a stream whose earlier lines were good.
+      try { onChunk(JSON.parse(t)); count++; } catch { /* partial or junk */ }
+    };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let nl: number;
+      while ((nl = buf.indexOf('\n')) !== -1) {
+        flushLine(buf.slice(0, nl));
+        buf = buf.slice(nl + 1);
+      }
+    }
+    flushLine(buf);
+    return count;
+  } finally {
+    clearTimeout(timer);
+  }
+}

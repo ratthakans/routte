@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { AlertCircle, RotateCw, Sparkles, Crown, Check } from 'lucide-react';
 import topoPattern from '@/assets/topo-pattern.webp';
 import { useRouteStore } from '@/stores/useRouteStore';
-import { invokeFn } from '@/lib/invokeFn';
+import { invokeFn, streamFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
 import { track } from '@/lib/analytics';
 import type { GeneratedRoute } from '@/data/mockData';
@@ -99,30 +99,141 @@ const Generating = () => {
         ? `"${prev.name}" — ${(prev.stops || []).map((s: any) => s.name).join(', ')}. Moment: ${prev.momentOfDay || ''}`
         : '';
 
-      const data = await invokeFn<GeneratedRoute & { stops: any[]; error?: string }>('generate-route', {
-        body: {
-          totalDays,
-          dayIndex,
-          excludeNames,
-          previousDaySummary,
-          city: state.location || 'Lampang, Thailand',
-          transport: state.transport || 'walk',
-          interests: state.interests || [],
-          mood: state.mood || null,
-          daypart: state.daypart || 'morning',
-          energy: typeof state.energy === 'number' ? state.energy : 3,
-          pickedPoiIds,
-          lifestyle: {
-            pace: storeState.pace,
-            time_of_day: storeState.timeOfDay,
-            social_mode: storeState.socialMode,
-            food_role: storeState.foodRole,
-            discovery: storeState.discovery,
-          },
+      // Both paths — streamed and buffered — land here, so the picks
+      // reconciliation and the navigation happen exactly once and identically.
+      let delivered = false;
+      const deliver = async (route: any) => {
+        if (delivered || cancelled.current) return;
+        if (!route || !route.stops || route.stops.length === 0) throw new Error('No route returned');
+        delivered = true;
+
+        let stops = route.stops;
+        if (picks.length > 0) {
+          stops = [
+            ...picks.map((p: any, i: number) => ({
+              ...p,
+              id: p.id || `pick-${i}`,
+              time: route.stops[i]?.time || '',
+              // Keep the server's placeId on picked stops — it is the key the
+              // prose patch arrives under, and without it a user's own picks
+              // would be the only stops that never got written.
+              placeId: p.placeId || route.stops[i]?.placeId,
+            })),
+            ...route.stops.slice(picks.length),
+          ];
+          // Dedupe: if the server didn't reserve the first N slots for our picks,
+          // a picked place could otherwise appear twice in the day.
+          const seen = new Set<string>();
+          stops = stops.filter((s: any) => {
+            const key = String(s.dbId || s.placeId || s.id || s.name || '');
+            if (key && seen.has(key)) return false;
+            if (key) seen.add(key);
+            return true;
+          });
+        }
+
+        setProgress(100);
+        const finalRoute = { ...(route as GeneratedRoute), stops };
+        setCurrentRoute(finalRoute);
+        if (totalDays > 1) {
+          (await import('@/stores/useRouteStore')).useRouteStore.getState().setTripDay(dayIndex, finalRoute);
+        }
+        track('route_generated', { city: state.location, stops: stops.length, picks: picks.length, transport: state.transport });
+        clearPicks();
+        haptic('success');
+        setTimeout(() => navigate('/route', { replace: true }), 300);
+      };
+
+      // The writing arrives after the user is already on the route screen, so
+      // it is folded into whatever is in the store right then rather than the
+      // route object we sent — they may have removed a stop in the meantime.
+      const applyProse = (patch: any) => {
+        const store = useRouteStore.getState();
+        const cur: any = store.currentRoute;
+        if (!cur) return;
+        const byId = new Map<string, any>();
+        (Array.isArray(patch.stops) ? patch.stops : []).forEach((w: any) => {
+          if (w?.placeId) byId.set(String(w.placeId), w);
+        });
+        const next = {
+          ...cur,
+          name: patch.name || cur.name,
+          concept: patch.concept || cur.concept,
+          momentOfDay: patch.momentOfDay || cur.momentOfDay,
+          openingLine: patch.openingLine ?? cur.openingLine,
+          closingLine: patch.closingLine ?? cur.closingLine,
+          stops: cur.stops.map((st: any) => {
+            const w = byId.get(String(st.placeId));
+            return w ? { ...st, ...w } : st;
+          }),
+        };
+        store.setCurrentRoute(next);
+        if (totalDays > 1) store.setTripDay(dayIndex, next);
+      };
+
+      const payload = {
+        totalDays,
+        dayIndex,
+        excludeNames,
+        previousDaySummary,
+        city: state.location || 'Lampang, Thailand',
+        transport: state.transport || 'walk',
+        interests: state.interests || [],
+        mood: state.mood || null,
+        daypart: state.daypart || 'morning',
+        energy: typeof state.energy === 'number' ? state.energy : 3,
+        pickedPoiIds,
+        lifestyle: {
+          pace: storeState.pace,
+          time_of_day: storeState.timeOfDay,
+          social_mode: storeState.socialMode,
+          food_role: storeState.foodRole,
+          discovery: storeState.discovery,
         },
+      };
+
+      // The server streams the day in two pieces: the route itself — real
+      // places, real map, real times — and then the writing a few seconds
+      // later. Waiting for the writing before showing anything was most of the
+      // wait, and none of it was time the user needed to spend on a spinner.
+      let data: (GeneratedRoute & { stops: any[]; error?: string }) | null = null;
+      try {
+        const chunks = await streamFn('generate-route', {
+          body: { ...payload, stream: true },
+          timeoutMs: 75_000,
+          onChunk: (c) => {
+            if (cancelled.current) return;
+            if (c?.type === 'route' && c.route) {
+              data = c.route;
+              // onChunk is sync; without catching here a throw from deliver()
+              // would surface as an unhandled rejection instead of the error
+              // screen, and the reader loop would carry on regardless.
+              deliver(c.route).catch((err) => {
+                data = null;
+                console.error('deliver failed', err);
+              });
+            } else if (c?.type === 'prose') {
+              applyProse(c);
+            }
+          },
+        });
+        if (chunks === 0 || !data) throw new Error('Empty stream');
+        return; // deliver() already navigated
+      } catch (e) {
+        if (cancelled.current) return;
+        // Already on /route with a usable day — a prose failure is not worth
+        // regenerating the whole thing and bouncing the user back.
+        if (data) return;
+        const code = (e as { code?: string })?.code;
+        if (code) throw e; // free_limit / no_pois — same handling as before
+        console.warn('stream failed, falling back to buffered invoke', e);
+      }
+
+      data = await invokeFn<GeneratedRoute & { stops: any[]; error?: string }>('generate-route', {
         // An Opus route generation can legitimately take 40-60s. A short client
         // timeout + retry doubles server cost while still failing — wait longer,
         // don't retry automatically (the error screen has a manual Try Again).
+        body: payload,
         timeoutMs: 75_000,
         retries: 0,
       });
@@ -132,40 +243,7 @@ const Generating = () => {
       // server states like free_limit are thrown by invokeFn and handled in
       // catch, so `data` here is always a real route.)
       if (cancelled.current) return;
-
-      if (!data || !data.stops || data.stops.length === 0) throw new Error('No route returned');
-
-      let stops = data.stops;
-      if (picks.length > 0) {
-        stops = [
-          ...picks.map((p: any, i: number) => ({
-            ...p,
-            id: p.id || `pick-${i}`,
-            time: data.stops[i]?.time || '',
-          })),
-          ...data.stops.slice(picks.length),
-        ];
-        // Dedupe: if the server didn't reserve the first N slots for our picks,
-        // a picked place could otherwise appear twice in the day.
-        const seen = new Set<string>();
-        stops = stops.filter((s: any) => {
-          const key = String(s.dbId || s.placeId || s.id || s.name || '');
-          if (key && seen.has(key)) return false;
-          if (key) seen.add(key);
-          return true;
-        });
-      }
-
-      setProgress(100);
-      const finalRoute = { ...(data as GeneratedRoute), stops };
-      setCurrentRoute(finalRoute);
-      if (totalDays > 1) {
-        (await import('@/stores/useRouteStore')).useRouteStore.getState().setTripDay(dayIndex, finalRoute);
-      }
-      track('route_generated', { city: state.location, stops: stops.length, picks: picks.length, transport: state.transport });
-      clearPicks();
-      haptic('success');
-      setTimeout(() => navigate('/route', { replace: true }), 300);
+      await deliver(data);
     } catch (e) {
       console.error('generate-route failed', e);
       // invokeFn throws for the expected server states too, preserving `code`

@@ -127,7 +127,13 @@ async function searchNearby(
   }));
 }
 
-async function aiCurate(opts: {
+// The model call is split in two. This one only CHOOSES: six placeIds, their
+// category, and a dwell time — a couple of hundred output tokens instead of the
+// ~2,500 a fully written day costs. It is the call the user is actually waiting
+// on, because nothing about the map, the timings, or the route itself can be
+// computed until we know which places are in it. aiProse() below writes the day
+// afterwards, in parallel with the leg lookups.
+async function aiPick(opts: {
   city: string;
   transport: Transport;
   interests: string[];
@@ -198,36 +204,18 @@ async function aiCurate(opts: {
   // stays a stable prefix — smaller, consistent input for the model.
   const sys = `You are ORIONS VÆST — a story-first day planner with a local editor's eye.
 
-VOICE for every prose field (chapterTitle, narrativeBridge, description, activity): specific over generic — name the detail, the light, the hour. Warm and quietly confident, never a brochure. Ban the words "hidden gem", "must-see", "vibrant", "immerse", "bucket list", "unlock", "journey". No exclamation marks.
+Your ONLY job is to CHOOSE and ORDER the stops. Write no prose; another pass does that.
 
 Apply the 6/3/1 rule: EXACTLY 6 stops — 3 PUBLIC/culture + 3 COMMERCIAL, with EXACTLY 1 marked "hero" (the signature moment).
-Treat the day as a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter.
-ALWAYS include every POI marked pinned:true (user-picked must-visits) — build the story around them.
-QUALITY GATE: avoid POIs with quality<30 unless claimed:true or pinned:true; prefer quality≥70 when available.
+Order them as a day with a clear arc tied to the DAYPART, beginning at the start time.
+ALWAYS include every POI marked pinned:true (user-picked must-visits) — build the day around them.
+QUALITY GATE: avoid POIs with quality<30 unless claimed:true or pinned:true; prefer quality>=70 when available.
 PRIORITIZE POIs with trust:"verified" then "registered" over "discovered" when quality is comparable.
 PREFER trending:true POIs when they fit the user's taste — they reflect what locals love now.
-TAILOR vocabulary, pace, and stop selection to the user's persona, top interests, and recent moods.
+TAILOR stop selection to the user's persona, top interests, and recent moods; avoid their disliked categories unless pinned.
 RESPECT the user's pace: relaxed=fewer-deeper stops with longer dwell, intense=tighter cadence.
 HOURS RULE: never schedule a stop when openNow:false (unless pinned:true). When closesInMin is small (<45), schedule that stop earlier in the day; never make it the last stop. When hoursKnown:false, proceed but prefer hoursKnown:true alternatives when equal.
-
-
-For each stop produce:
-- chapterTitle: 2–4 word evocative chapter name (e.g. "First Light", "Slow Lunch", "Golden Hush")
-- narrativeBridge: 1 short sentence (≤16 words) that links this stop emotionally to the next; for the last stop, a closing reflection
-- interestEcho: 1–3 of the user's interests this stop satisfies (use exact strings from the provided interests list, or [] if none)
-- activity: imperative ≤12 words ("Order kopi, browse heritage walls")
-- description: 1 short sentence
-- highlights: 3 short phrases
-- mood: one word
-- dwellMinutes: 15–90
-- routeCategory: "culture" | "commercial" | "hero"
-
-Also produce route-level:
-- name: short evocative route name
-- concept: 2 sentence vibe (≤220 chars)
-- openingLine: one poetic opening sentence that introduces the day's arc
-- closingLine: one poetic closing sentence that lands the arc
-- momentOfDay: the single line that captures the hero moment
+dwellMinutes is 15-90 and reflects how long the place is worth.
 
 Pick ONLY from the provided POI list using their exact placeId. Output strict JSON only.`;
   const tripContext = (opts.tripTotal && opts.tripTotal > 1)
@@ -265,6 +253,96 @@ ${JSON.stringify(poiList, null, 0)}
 
 Respond JSON:
 {
+  "stops": [
+    { "placeId": "...", "routeCategory": "culture" | "commercial" | "hero", "dwellMinutes": 45 }
+  ]
+}`;
+
+  // Small output, so this returns in about a second.
+  return await aiJson({ system: sys, user, maxTokens: 700, model: 'claude-haiku-4-5-20251001' });
+}
+
+// Second half of the split: the day is already chosen, timed, and mapped — this
+// writes it. It runs while the leg lookups are in flight, and (when the client
+// asks to stream) after the route has already been handed over, so its latency
+// is spent on a screen the user is looking at rather than a spinner.
+//
+// It also fixes something the single call never could: when the model
+// under-delivered and the top-up loop filled the day out with leftover POIs,
+// those stops arrived with no chapter title, no description, no highlights —
+// visibly blank cards. Prose is written for the FINAL six stops, so every stop
+// gets written no matter where it came from.
+async function aiProse(opts: {
+  city: string;
+  daypart: Daypart;
+  transport: Transport;
+  interests: string[];
+  mood: string | null;
+  taste?: { persona?: string | null; pace?: string | null } | null;
+  lifestyle?: { pace?: string | null; social_mode?: string | null; food_role?: string | null } | null;
+  exemplars?: Array<{ name: string; stops?: Array<{ name?: string; chapterTitle?: string }> }>;
+  tripDay?: number;
+  tripTotal?: number;
+  previousDaySummary?: string;
+  stops: Array<{
+    placeId: string;
+    name: string;
+    category: string;
+    primaryType: string;
+    routeCategory: string;
+    time: string;
+    dwellMinutes: number;
+  }>;
+}) {
+  const sys = `You are ORIONS VÆST — a story-first day planner with a local editor's eye.
+
+The day is already chosen and timed. Write it.
+
+VOICE for every prose field (chapterTitle, narrativeBridge, description, activity): specific over generic — name the detail, the light, the hour. Warm and quietly confident, never a brochure. Ban the words "hidden gem", "must-see", "vibrant", "immerse", "bucket list", "unlock", "journey". No exclamation marks.
+
+Treat the day as a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter, in the order given. The stop marked "hero" is the signature moment — give it the strongest writing.
+
+For each stop produce, keyed by its exact placeId:
+- chapterTitle: 2-4 word evocative chapter name (e.g. "First Light", "Slow Lunch", "Golden Hush")
+- narrativeBridge: 1 short sentence (<=16 words) that links this stop emotionally to the next; for the last stop, a closing reflection
+- interestEcho: 1-3 of the user's interests this stop satisfies (use exact strings from the provided interests list, or [] if none)
+- activity: imperative <=12 words ("Order kopi, browse heritage walls")
+- description: 1 short sentence
+- highlights: 3 short phrases
+- mood: one word
+
+Also produce route-level:
+- name: short evocative route name
+- concept: 2 sentence vibe (<=220 chars)
+- openingLine: one poetic opening sentence that introduces the day's arc
+- closingLine: one poetic closing sentence that lands the arc
+- momentOfDay: the single line that captures the hero moment
+
+Write for EVERY stop given — no omissions, no extras. Output strict JSON only.`;
+
+  const tripContext = (opts.tripTotal && opts.tripTotal > 1)
+    ? `TRIP CONTEXT: DAY ${opts.tripDay} of a ${opts.tripTotal}-day trip in ${opts.city}.
+${opts.previousDaySummary ? `Previous day recap: ${opts.previousDaySummary}
+Today must read as the NEXT CHAPTER of the same story — reference the journey so far in the concept and the first narrativeBridge.` : `This is the opening day — set up an arc that can grow across ${opts.tripTotal} days.`}
+`
+    : '';
+
+  const user = `${tripContext}City: ${opts.city}
+Daypart: ${opts.daypart}
+Transport: ${opts.transport}
+Interests: ${opts.interests.join(', ') || 'general'}
+Mood: ${opts.mood || 'balanced'}
+User persona: ${opts.taste?.persona || 'unknown'}
+User pace: ${opts.taste?.pace || 'balanced'}
+LIFESTYLE — tune tone and pacing: pace=${opts.lifestyle?.pace || 'unspecified'} | social=${opts.lifestyle?.social_mode || 'unspecified'} | food=${opts.lifestyle?.food_role || 'unspecified'}
+Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming and storytelling, do NOT copy literally:
+${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
+
+The day, in order:
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min`).join('\n')}
+
+Respond JSON:
+{
   "name": "...",
   "concept": "...",
   "openingLine": "...",
@@ -278,17 +356,13 @@ Respond JSON:
       "interestEcho": ["..."],
       "mood": "...",
       "description": "...",
-      "highlights": ["..","..",".."],
-      "dwellMinutes": 45,
-      "activity": "...",
-      "routeCategory": "culture" | "commercial" | "hero"
+      "highlights": ["..", "..", ".."],
+      "activity": "..."
     }
   ]
 }`;
 
-  // Haiku for route generation — much faster gen; the story quality holds up
-  // well for this structured task. (Concierge etc. keep the default model.)
-  return await aiJson({ system: sys, user, maxTokens: 4000, model: 'claude-haiku-4-5-20251001' });
+  return await aiJson({ system: sys, user, maxTokens: 3000, model: 'claude-haiku-4-5-20251001' });
 }
 
 async function computeDistance(
@@ -365,6 +439,11 @@ Deno.serve(async (req) => {
     // and the "keep hot keys warm" loop never actually refreshes anything.
     // Skips the cache READ only; the fresh route still upserts the same key.
     const forceRefresh = body.refresh === true;
+    // Opt-in NDJSON streaming: chunk 1 is the finished, mapped, timed route with
+    // the prose fields still blank; chunk 2 patches the writing in. Callers that
+    // don't ask for it (the cache-warm cron, admin tools) get the single JSON
+    // body they always got, fully written.
+    const wantsStream = body.stream === true;
     const explicitCoords = body.lat && body.lng ? { lat: Number(body.lat), lng: Number(body.lng) } : null;
     console.log(`[generate-route ${rid}] start city="${city}" transport=${transport} daypart=${daypart} interests=${interests.length} picks=${pickedPoiIds.length}`);
 
@@ -695,7 +774,7 @@ Deno.serve(async (req) => {
     }
 
     const tAi = Date.now();
-    const ai = await aiCurate({
+    const ai = await aiPick({
       city,
       transport,
       interests,
@@ -717,7 +796,7 @@ Deno.serve(async (req) => {
       tripTotal: totalDays,
       previousDaySummary,
     });
-    console.log(`[generate-route ${rid}] ai curate done (${Date.now() - t0}ms elapsed)`);
+    console.log(`[generate-route ${rid}] ai pick done (${Date.now() - t0}ms elapsed)`);
 
     // Meter this fresh generation (fire-and-forget) — counted against the free cap.
     if (userId && admin) {
@@ -822,7 +901,34 @@ Deno.serve(async (req) => {
       const to = { lat: stop.lat, lng: stop.lng };
       return computeDistance(from, to, cfg.travelMode);
     });
-    const aiMs = Date.now() - tAi;
+    const pickMs = Date.now() - tAi;
+
+    // Start writing now. Google's leg lookups and Anthropic's prose call have
+    // nothing to say to each other, so the writing costs us only whatever it
+    // exceeds the legs by, instead of landing end-to-end after them.
+    const tProse = Date.now();
+    const prosePromise = aiProse({
+      city, daypart, transport, interests, mood, taste, lifestyle, exemplars,
+      tripDay: dayIndex + 1,
+      tripTotal: totalDays,
+      previousDaySummary,
+      stops: baseHydrated.map((st) => ({
+        placeId: st.placeId,
+        name: st.name,
+        category: st.category,
+        primaryType: st.primaryType,
+        routeCategory: st.routeCategory,
+        time: st.time,
+        dwellMinutes: st.dwellMinutes,
+      })),
+    }).catch((e) => {
+      // A day with real places, real times, and no writing is still a usable
+      // day. Losing the whole generation because the second call fell over is
+      // not a trade worth making.
+      console.error(`[generate-route ${rid}] prose failed: ${String(e).slice(0, 200)}`);
+      return null;
+    });
+
     const tLegs = Date.now();
     const legResults = await Promise.all(legs);
     const legsMs = Date.now() - tLegs;
@@ -845,8 +951,8 @@ Deno.serve(async (req) => {
 
     const route = {
       id: `r_${Date.now()}`,
-      name: ai.name || `Day in ${city}`,
-      concept: ai.concept || 'A day shaped by ORIONS VÆST.',
+      name: `Day in ${city}`,
+      concept: 'A day shaped by ORIONS VÆST.',
       city,
       date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
       transport,
@@ -854,11 +960,38 @@ Deno.serve(async (req) => {
       center,
       stops: baseHydrated,
       totalDistance: `${(totalMeters / 1000).toFixed(1)} km`,
-      momentOfDay: ai.momentOfDay || 'A small, perfect moment somewhere along the way.',
-      openingLine: typeof ai.openingLine === 'string' ? ai.openingLine : '',
-      closingLine: typeof ai.closingLine === 'string' ? ai.closingLine : '',
+      momentOfDay: 'A small, perfect moment somewhere along the way.',
+      openingLine: '',
+      closingLine: '',
       persona: taste?.persona || null,
-      _timing: { totalMs: 0, dbMs, placesMs, aiMs, legsMs },
+      _timing: { totalMs: 0, dbMs, placesMs, pickMs, proseMs: 0, legsMs },
+    };
+
+    // Fold the writing onto the finished route. Every field falls back to what
+    // the skeleton already carried, so a half-answer degrades one field at a
+    // time instead of blanking the day.
+    const applyProse = (prose: any) => {
+      if (!prose) return;
+      if (typeof prose.name === 'string' && prose.name.trim()) route.name = prose.name.trim();
+      if (typeof prose.concept === 'string' && prose.concept.trim()) route.concept = prose.concept.trim();
+      if (typeof prose.momentOfDay === 'string' && prose.momentOfDay.trim()) route.momentOfDay = prose.momentOfDay.trim();
+      if (typeof prose.openingLine === 'string') route.openingLine = prose.openingLine;
+      if (typeof prose.closingLine === 'string') route.closingLine = prose.closingLine;
+      const byId = new Map<string, any>();
+      (Array.isArray(prose.stops) ? prose.stops : []).forEach((w: any) => {
+        if (w?.placeId) byId.set(String(w.placeId), w);
+      });
+      baseHydrated.forEach((st) => {
+        const w = byId.get(st.placeId);
+        if (!w) return;
+        if (typeof w.chapterTitle === 'string') st.chapterTitle = w.chapterTitle.trim();
+        if (typeof w.narrativeBridge === 'string') st.narrativeBridge = w.narrativeBridge.trim();
+        if (typeof w.description === 'string') st.description = w.description.trim();
+        if (typeof w.activity === 'string') st.activity = w.activity.trim();
+        if (typeof w.mood === 'string' && w.mood.trim()) st.mood = w.mood.trim();
+        if (Array.isArray(w.highlights)) st.highlights = w.highlights.slice(0, 4);
+        if (Array.isArray(w.interestEcho)) st.interestEcho = w.interestEcho.slice(0, 3);
+      });
     };
 
     // Write cache (only when no user-specific picks and not a trip day).
@@ -866,16 +999,78 @@ Deno.serve(async (req) => {
     // yield a 1–2 stop "route" that would then be served for 12h (this actually
     // happened during the Places-blocked incident — a 1-stop Chiang Mai route got
     // served 10×). A real day needs ≥4 stops; below that, don't poison the cache.
-    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1 && baseHydrated.length >= 4) {
-      cacheClient.from('route_cache').upsert({
-        cache_key: cacheKey,
-        payload: route as any,
-        city,
-        expires_at: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
-      }).then(() => {}, (err) => console.warn(`[generate-route ${rid}] cache write failed`, err));
+    // Only ever cache the WRITTEN route — a skeleton served from cache for 12h
+    // would be a day of blank cards.
+    const writeCache = () => {
+      if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1 && baseHydrated.length >= 4) {
+        cacheClient.from('route_cache').upsert({
+          cache_key: cacheKey,
+          payload: route as any,
+          city,
+          expires_at: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
+        }).then(() => {}, (err) => console.warn(`[generate-route ${rid}] cache write failed`, err));
+      }
+    };
+
+    if (wantsStream) {
+      // NDJSON: one JSON object per line. The route goes out the moment it is
+      // mapped and timed — the client can render the day while the writing is
+      // still being generated — and the prose lands as a patch a few seconds
+      // later. Ending the stream is what tells the client the day is finished.
+      const enc = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          try {
+            (route as any)._timing.totalMs = Date.now() - t0;
+            controller.enqueue(enc.encode(JSON.stringify({ type: 'route', route }) + '\n'));
+            console.log(`[generate-route ${rid}] skeleton streamed at ${Date.now() - t0}ms`);
+
+            const prose = await prosePromise;
+            applyProse(prose);
+            (route as any)._timing.proseMs = Date.now() - tProse;
+            (route as any)._timing.totalMs = Date.now() - t0;
+            controller.enqueue(enc.encode(JSON.stringify({
+              type: 'prose',
+              name: route.name,
+              concept: route.concept,
+              momentOfDay: route.momentOfDay,
+              openingLine: route.openingLine,
+              closingLine: route.closingLine,
+              stops: baseHydrated.map((st) => ({
+                placeId: st.placeId,
+                chapterTitle: st.chapterTitle,
+                narrativeBridge: st.narrativeBridge,
+                description: st.description,
+                activity: st.activity,
+                mood: st.mood,
+                highlights: st.highlights,
+                interestEcho: st.interestEcho,
+              })),
+              _timing: (route as any)._timing,
+            }) + '\n'));
+            if (prose) writeCache();
+            console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length}`);
+          } catch (e) {
+            // The route line is already on the wire, so the client keeps a
+            // usable day; there is nothing left to report but the log.
+            console.error(`[generate-route ${rid}] stream failed: ${String(e).slice(0, 200)}`);
+          } finally {
+            controller.close();
+          }
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' },
+      });
     }
 
-    console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (ai=${aiMs}ms legs=${legsMs}ms) stops=${baseHydrated.length} exemplars=${exemplars.length}`);
+    const prose = await prosePromise;
+    applyProse(prose);
+    (route as any)._timing.proseMs = Date.now() - tProse;
+    if (prose) writeCache();
+
+    console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length} exemplars=${exemplars.length}`);
     (route as any)._timing.totalMs = Date.now() - t0;
     return new Response(JSON.stringify(route), {
       status: 200,
