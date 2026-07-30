@@ -248,9 +248,14 @@ const Auth = () => {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col justify-between bg-background overflow-hidden px-7 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+    // overflow-hidden used to live on this root, which clipped the sign-in
+    // block on any viewport shorter than the content (App Review saw exactly
+    // that on an iPad: "the bottom options were not visible"). Only the
+    // background needs clipping — the drifting orbs are positioned outside the
+    // bounds — so it moves down one level and the screen scrolls when it must.
+    <div className="relative flex min-h-dvh flex-col justify-between bg-background px-7 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       {/* Cinematic background */}
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 overflow-hidden">
         <img
           src={heroLogin}
           alt="Mountain trail at dawn"
