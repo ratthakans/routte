@@ -1,9 +1,13 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { QrCode, Tag, TrendingUp, Menu } from 'lucide-react';
+import { Home, Tag, TrendingUp, Menu } from 'lucide-react';
 
 const TABS = [
-  { to: '/', icon: QrCode, labelKey: 'merchant.nav.home' },
+  // Home is a house, not a QR glyph: the dashboard's own primary button is a
+  // QrCode, so using it here too put the same icon on screen twice meaning two
+  // different things. Home also matches the member app's tab bar, which this
+  // nav is deliberately styled after.
+  { to: '/', icon: Home, labelKey: 'merchant.nav.home' },
   { to: '/deals', icon: Tag, labelKey: 'merchant.nav.perks' },
   { to: '/insights', icon: TrendingUp, labelKey: 'merchant.nav.insights' },
   { to: '/more', icon: Menu, labelKey: 'merchant.nav.more' },

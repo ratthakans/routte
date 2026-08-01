@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Loader2, TrendingUp, Users, Ticket, Eye, MousePointerClick, Footprints, Store, ChevronDown } from 'lucide-react';
+// Perks are a Tag everywhere, matching the tab bar. Ticket is spoken for — the
+// business landing uses it for the "activity" venue category.
+import { Loader2, TrendingUp, Users, Tag, Eye, MousePointerClick, Footprints, Store, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getMyVenues, getVenueInsights, type Venue, type VenueInsights } from '@/lib/merchant';
 import MerchantNav from './MerchantNav';
@@ -100,7 +102,7 @@ const MerchantInsights = () => {
             {/* KPI cards */}
             <div className="mt-4 grid grid-cols-3 gap-2">
               <Kpi icon={<TrendingUp className="w-4 h-4" />} value={`฿${data.redemptions.baht_saved.toLocaleString()}`} label={t('merchant.insights.savedForMembers')} accent />
-              <Kpi icon={<Ticket className="w-4 h-4" />} value={String(data.redemptions.count)} label={t('merchant.insights.perksGiven')} />
+              <Kpi icon={<Tag className="w-4 h-4" />} value={String(data.redemptions.count)} label={t('merchant.insights.perksGiven')} />
               <Kpi icon={<Users className="w-4 h-4" />} value={String(data.redemptions.customers)} label={t('merchant.insights.customers')} />
             </div>
 

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { X, Loader2, WifiOff } from 'lucide-react';
+// CloudOff, not WifiOff, and the same glyph the dashboard uses for its offline
+// state: the phone can hold a perfectly good wifi bar and still not reach us.
+import { X, Loader2, CloudOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { recordManual, REASON_TEXT, type DealRow, type Venue } from '@/lib/merchant';
 
@@ -51,7 +53,7 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
 
         {!navigator.onLine && (
           <div className="flex items-center gap-2 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
-            <WifiOff className="w-3.5 h-3.5" /> {t('merchant.manualEntry.offlineSync')}
+            <CloudOff className="w-3.5 h-3.5" /> {t('merchant.manualEntry.offlineSync')}
           </div>
         )}
 
