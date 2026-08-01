@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { QrCode, TrendingUp, BadgeCheck, Check, ArrowRight, Store, Users, Ticket, MapPin, UtensilsCrossed } from 'lucide-react';
 import heroImg from '@/assets/hero-home-new.webp';
+// A real counter with a real person behind it. The member landing dropped its
+// CSS mockups for photography for the same reason: a drawn box reads as a
+// placeholder no matter how neatly it is drawn.
+import venueImg from '@/assets/stop-coffee.webp';
 
 const TYPES = [
   { id: 'activity', icon: Ticket },
@@ -132,9 +136,13 @@ const BusinessLanding = () => {
             </p>
           </div>
           <div className="flex items-center justify-center">
-            <div className="w-40 h-40 rounded-3xl bg-background border border-border flex items-center justify-center relative">
-              <span className="text-5xl font-display font-bold text-foreground tabular-nums">฿</span>
-              <span className="absolute -bottom-3 px-3 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[11px] font-bold">{t('merchant.landing.scanChargePaid')}</span>
+            <div className="w-full max-w-[15rem] aspect-square rounded-3xl overflow-hidden border border-border relative">
+              <img src={venueImg} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+              {/* Scrim so the badge stays readable whatever the photo does. The
+                  badge sits inside the frame now — the old one hung off the
+                  bottom edge, which overflow-hidden would clip. */}
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
+              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full bg-gradient-accent text-accent-foreground text-[11px] font-bold">{t('merchant.landing.scanChargePaid')}</span>
             </div>
           </div>
         </div>
