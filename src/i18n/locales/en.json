@@ -373,7 +373,10 @@
     "tripPassDesc": "14 days of everything. No subscription.",
     "current": "Your plan",
     "cta": "Continue",
-    "restore": "Restore purchase"
+    "restore": "Restore purchase",
+    "planEyebrow": "Your plan",
+    "planTitle": "What each plan includes",
+    "planSubtitle": "Your current plan is marked below."
   },
   "activeTrip": {
     "swap": {

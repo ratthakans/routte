@@ -14,6 +14,7 @@ import { stopImage } from '@/lib/stopVisual';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
 import { getTierInfo, TIER_META } from '@/lib/passport';
+import { isNative } from '@/lib/billing';
 
 const formatDuration = (ms?: number) => {
   if (!ms || ms < 1000) return '—';
@@ -217,7 +218,9 @@ const EndTrip = () => {
             <p className="text-sm text-foreground leading-relaxed">"{route.momentOfDay}"</p>
           </div>
 
-          {isFreeTier && (
+          {/* Web only: this card names a price (Trip Pass ฿199) for digital
+              content, which needs In-App Purchase to appear on device. */}
+          {isFreeTier && !isNative() && (
             <button
               onClick={() => { track('trip_pass_interest', { from: 'trip_end' }); navigate('/upgrade?from=trip_end'); }}
               className="w-full p-4 rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent text-left hover:border-accent/50 transition-colors"

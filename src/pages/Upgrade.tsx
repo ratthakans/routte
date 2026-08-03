@@ -36,7 +36,11 @@ const Upgrade = () => {
 
   const go = async (label: string, run: () => Promise<{ url?: string; configured: boolean; error?: string }>) => {
     haptic('medium');
-    if (isNative()) { toast('In-app purchase is coming to the app soon.'); return; }
+    // Every buy CTA is already hidden on native, so this is unreachable there —
+    // it stays as a backstop. It must not promise a future purchase either:
+    // saying one is "coming soon" is what told App Review the app intends to
+    // sell digital goods without In-App Purchase (guideline 3.1.1).
+    if (isNative()) return;
     setBusy(label);
     const res = await run();
     setBusy(null);
@@ -66,15 +70,18 @@ const Upgrade = () => {
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">Upgrade</span>
+              {/* On device this screen is a plain description of what each tier
+                  includes — no prices, no buy buttons. The wording follows: an
+                  eyebrow reading "Upgrade" frames it as a storefront. */}
+              <span className="text-accent font-medium">{native ? t('upgrade.planEyebrow') : 'Upgrade'}</span>
             </p>
           </div>
         </header>
 
         <div className="px-5 pt-4">
-          <h1 className="text-2xl font-display font-bold text-foreground">{t('upgrade.title')}</h1>
+          <h1 className="text-2xl font-display font-bold text-foreground">{native ? t('upgrade.planTitle') : t('upgrade.title')}</h1>
           <p className="text-sm text-muted-foreground mt-1 mb-5">
-            {t('upgrade.subtitle')}
+            {native ? t('upgrade.planSubtitle') : t('upgrade.subtitle')}
           </p>
 
           {/* Trip Pass — one-time, great for a single trip */}

@@ -20,6 +20,7 @@ import {
   type Tier, type Badge,
 } from '@/lib/passport';
 import { getPassportProgress, type PassportProgress } from '@/lib/passportGame';
+import { isNative } from '@/lib/billing';
 
 const Passport = () => {
   const { t } = useTranslation();
@@ -475,8 +476,10 @@ const Passport = () => {
             </button>
           </section>
 
-          {/* Upgrade teaser — free tier only */}
-          {!loading && tier === 'free' && (
+          {/* Upgrade teaser — free tier only, and web only. This card quoted a
+              monthly price inside the app with no In-App Purchase behind it,
+              which is what App Review cited under guideline 3.1.1. */}
+          {!loading && tier === 'free' && !isNative() && (
             <section className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
               <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
                 <Sparkles className="w-3 h-3" /> {t('passport.upgradeEyebrow')}
