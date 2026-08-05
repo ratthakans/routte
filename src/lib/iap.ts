@@ -60,15 +60,23 @@ export async function initIap(userId: string): Promise<void> {
   configuredFor = userId;
 }
 
+// Match on the package identifier *and* the App Store product id. RevenueCat's
+// own package identifiers are often the built-in "$rc_monthly" / "$rc_annual",
+// which say nothing about which tier they sell — the product id is the part we
+// control end to end, so it is the reliable half.
+function idsOf(pkg: PurchasesPackage): string {
+  return `${pkg.identifier} ${pkg.product?.identifier ?? ''}`.toLowerCase();
+}
+
 function periodOf(pkg: PurchasesPackage): IapPlan['period'] {
-  const id = pkg.identifier.toLowerCase();
+  const id = idsOf(pkg);
   if (id.includes('annual') || id.includes('year')) return 'annual';
   if (id.includes('month')) return 'monthly';
   return 'once';
 }
 
 function tierOf(pkg: PurchasesPackage): IapPlan['tier'] | null {
-  const id = pkg.identifier.toLowerCase();
+  const id = idsOf(pkg);
   if (id.includes('trip')) return 'trip';
   if (id.includes('vip') || id.includes('vanguard')) return 'vip';
   if (id.includes('nomad') || id.includes('routter')) return 'nomad';
