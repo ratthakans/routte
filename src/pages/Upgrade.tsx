@@ -71,6 +71,9 @@ const Upgrade = () => {
   const planFor = (tier: PaidTier): IapPlan | undefined =>
     iapPlans?.find((p) => p.tier === tier && p.period === plan);
 
+  /** The Trip Pass package, when the App Store is offering one. */
+  const tripPlan = iapPlans?.find((p) => p.tier === 'trip');
+
   // Apple credits the purchase, then RevenueCat's webhook writes the tier. That
   // round trip is not instant, so re-read rather than trusting the client.
   const afterPurchase = async () => {
@@ -150,8 +153,11 @@ const Upgrade = () => {
             {native ? t('upgrade.planSubtitle') : t('upgrade.subtitle')}
           </p>
 
-          {/* Trip Pass — one-time, great for a single trip */}
-          {current === 'free' && showPrices && (
+          {/* Trip Pass — one-time, great for a single trip. On device it appears
+              only when the App Store is actually selling it: a card quoting ฿199
+              above a button that cannot fire is worse than no card, and it is
+              the kind of dead end App Review opens a rejection for. */}
+          {current === 'free' && showPrices && (!iapOn || !!tripPlan) && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               className="rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent p-5 mb-4">
               <div className="flex items-center justify-between">
@@ -165,12 +171,12 @@ const Upgrade = () => {
                   </div>
                 </div>
                 <p className="text-lg font-display font-bold text-foreground tabular-nums shrink-0">
-                  {iapOn ? (iapPlans?.find((p) => p.tier === 'trip')?.price ?? TRIP_PASS.price) : TRIP_PASS.price}
+                  {iapOn ? tripPlan!.price : TRIP_PASS.price}
                 </p>
               </div>
               <button
-                onClick={iapOn ? () => buyNative('trip', iapPlans?.find((p) => p.tier === 'trip')) : tripPass}
-                disabled={busy === 'trip' || (iapOn && !iapPlans?.some((p) => p.tier === 'trip'))}
+                onClick={iapOn ? () => buyNative('trip', tripPlan) : tripPass}
+                disabled={busy === 'trip'}
                 className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
                 {busy === 'trip' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Ticket className="w-4 h-4" /> Get a Trip Pass</>}
               </button>
