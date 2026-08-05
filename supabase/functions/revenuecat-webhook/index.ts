@@ -12,11 +12,19 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const VALID_TIERS = ['pro'];
 
-/** RevenueCat entitlement identifier → our tier. Must match the dashboard. */
+/**
+ * RevenueCat entitlement identifier → our tier.
+ *
+ * Loose on purpose, and kept in step with PRO_ENTITLEMENT in src/lib/iap.ts.
+ * The identifier is typed into a dashboard by hand; if this fails to match, the
+ * customer is charged and granted nothing, with no error anywhere to find.
+ */
+const PRO_ENTITLEMENT = /^(routte[\s_-]*)?pro$/i;
+
 function tierOf(entitlementIds: string[] | null | undefined): string | null {
-  const ids = (entitlementIds ?? []).map((s) => s.toLowerCase());
-  if (ids.includes('pro')) return 'pro';
-  return null;
+  return (entitlementIds ?? []).some((id) => PRO_ENTITLEMENT.test(String(id).trim()))
+    ? 'pro'
+    : null;
 }
 
 // Events that mean "this person is entitled right now".

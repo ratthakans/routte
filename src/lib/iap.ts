@@ -17,8 +17,19 @@ import type { PaidTier } from './billing';
 
 const IOS_KEY = import.meta.env.VITE_REVENUECAT_IOS_KEY as string | undefined;
 
-/** RevenueCat entitlement identifier — must match the dashboard exactly. */
-const ENTITLEMENT = 'pro';
+/**
+ * Which RevenueCat entitlement identifier means Pro.
+ *
+ * Deliberately loose. The identifier is typed into a dashboard by a human, and
+ * a mismatch here fails the worst way there is: the purchase succeeds, the
+ * money moves, and the app hands over nothing — silently, with no error to
+ * chase. Accepting "pro", "Pro", "ROUTTE Pro" and "routte_pro" costs nothing
+ * and removes a whole class of that.
+ */
+const PRO_ENTITLEMENT = /^(routte[\s_-]*)?pro$/i;
+
+/** Exported so a test can hold the real matcher, not a copy of it. */
+export const isProEntitlement = (id: string): boolean => PRO_ENTITLEMENT.test(id.trim());
 
 export interface IapPlan {
   /** RevenueCat package identifier, passed back to buy(). */
@@ -112,7 +123,10 @@ export interface IapResult {
 }
 
 function activeTier(entitlements: Record<string, { isActive: boolean }>): PaidTier | null {
-  return entitlements[ENTITLEMENT]?.isActive ? 'pro' : null;
+  for (const [key, ent] of Object.entries(entitlements)) {
+    if (ent?.isActive && PRO_ENTITLEMENT.test(key.trim())) return 'pro';
+  }
+  return null;
 }
 
 export async function buy(plan: IapPlan): Promise<IapResult> {
