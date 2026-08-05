@@ -50,6 +50,24 @@ export function iapAvailable(): boolean {
   return Capacitor.getPlatform() === 'ios' && !!IOS_KEY;
 }
 
+/**
+ * Reject if `p` has not settled within `ms`.
+ *
+ * StoreKit does not always fail — it can simply never answer, and a promise
+ * that never settles is worse than one that rejects: it produces a screen stuck
+ * on its loading state with nothing written to telemetry. This converts that
+ * silence into an error somebody can read.
+ */
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`timed out after ${ms}ms — the store never answered`)),
+      ms,
+    );
+    p.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 // The plugin is a native binary; importing it eagerly would break the web
 // build, so every entry point loads it on demand.
 async function sdk() {

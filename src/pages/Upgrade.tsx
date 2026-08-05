@@ -9,7 +9,7 @@ import { track, reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getTier, TIER_META, type Tier } from '@/lib/passport';
 import { createCheckout, buyTripPass, isNative, TIER_FEATURES, PLAN_PRICE, TRIP_PASS, type PaidTier, type BillingPlan } from '@/lib/billing';
-import { iapAvailable, initIap, getPlans, buy as buyIap, restore as restoreIap, type IapPlan } from '@/lib/iap';
+import { iapAvailable, initIap, getPlans, buy as buyIap, restore as restoreIap, withTimeout, type IapPlan } from '@/lib/iap';
 
 const ORDER: Tier[] = ['free', 'pro'];
 
@@ -36,27 +36,34 @@ const Upgrade = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/auth'); return; }
       try { setCurrent(await getTier(user.id)); } catch { /* pending */ }
-      // Tie the purchase to the account, not the handset, so it survives a new
-      // phone. Offerings failing is not fatal — showPrices just stays false.
-      if (iapAvailable()) {
-        try {
-          await initIap(user.id);
-          const plans = await getPlans();
-          setIapPlans(plans);
-          // A misconfigured storefront fails silently and looks exactly like
-          // the build App Review already rejected: no prices, no buttons. Say
-          // so out loud, or the next rejection arrives with no clue attached.
-          if (!plans.length) {
-            reportError('iap.no_offerings', 'RevenueCat returned no packages', {
-              hint: 'offering not marked current, products not Ready to Submit, or the entitlement id is not "pro"',
-            });
-          }
-        } catch (e) {
-          setIapPlans([]);
-          reportError('iap.init_failed', e);
-        }
-      }
+      // The screen is readable without the store, so let it render now. Awaiting
+      // StoreKit here once left the whole page on its loading skeletons forever,
+      // because a hung call neither resolves nor throws and the line that
+      // cleared `loading` sat behind it.
       setLoading(false);
+
+      if (!iapAvailable()) return;
+      // Tie the purchase to the account, not the handset, so it survives a new
+      // phone. Bounded, because StoreKit can hang rather than fail: a timeout
+      // turns silence into a reportable error instead of a permanent spinner.
+      try {
+        const plans = await withTimeout(
+          (async () => { await initIap(user.id); return getPlans(); })(),
+          15_000,
+        );
+        setIapPlans(plans);
+        // A misconfigured storefront fails silently and looks exactly like
+        // the build App Review already rejected: no prices, no buttons. Say
+        // so out loud, or the next rejection arrives with no clue attached.
+        if (!plans.length) {
+          reportError('iap.no_offerings', 'RevenueCat returned no packages', {
+            hint: 'offering not marked current, products not Ready to Submit, or the entitlement id is not "pro"',
+          });
+        }
+      } catch (e) {
+        setIapPlans([]);
+        reportError('iap.init_failed', e);
+      }
     })();
   }, [navigate]);
 
