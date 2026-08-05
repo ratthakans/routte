@@ -24,10 +24,14 @@ describe('estimateSaved', () => {
 });
 
 describe('TIER_META', () => {
-  it('has the three passport tiers with icons', () => {
-    expect(TIER_META.free.name).toBe('Visitor');
-    expect(TIER_META.nomad.name).toBe('Routter');
-    expect(TIER_META.vip.name).toBe('Vanguard');
-    expect(TIER_META.vip.price).toContain('฿');
+  it('offers exactly two tiers — free, and the one you pay for', () => {
+    expect(Object.keys(TIER_META).sort()).toEqual(['free', 'pro']);
+    expect(TIER_META.free.name).toBe('ROUTTE');
+    expect(TIER_META.pro.name).toBe('ROUTTE Pro');
+  });
+
+  it('prices the paid tier and leaves the free one priceless', () => {
+    expect(TIER_META.pro.price).toContain('฿');
+    expect(TIER_META.free.price).toBeUndefined();
   });
 });

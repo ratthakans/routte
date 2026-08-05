@@ -8,12 +8,11 @@ import { supabase } from '@/integrations/supabase/client';
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
 const from = supabase.from.bind(supabase) as typeof supabase.from;
 
-export type Tier = 'free' | 'nomad' | 'vip';
+export type Tier = 'free' | 'pro';
 
 export const TIER_META: Record<Tier, { name: string; icon: string; blurb: string; price?: string }> = {
-  free: { name: 'Visitor', icon: '🟢', blurb: 'Just visiting' },
-  nomad: { name: 'Routter', icon: '🟠', blurb: 'Living here', price: '฿249/mo' },
-  vip: { name: 'Vanguard', icon: '⚫', blurb: 'Belongs everywhere', price: '฿690/mo' },
+  free: { name: 'ROUTTE', icon: '🟢', blurb: 'Start here' },
+  pro: { name: 'ROUTTE Pro', icon: '🟠', blurb: 'Everything, uncounted', price: '฿249/mo' },
 };
 
 export interface Badge { id: string; name: string; icon: string; source: string; design?: Record<string, unknown> | null }
@@ -69,7 +68,7 @@ export async function getTierInfo(userId: string): Promise<TierInfo> {
     .select('tier,status,expires_at').eq('user_id', userId).maybeSingle();
   const expiresAt = data?.expires_at ? new Date(data.expires_at).getTime() : null;
   const live = !expiresAt || expiresAt > Date.now();
-  if (data?.status === 'active' && live && (data.tier === 'nomad' || data.tier === 'vip')) {
+  if (data?.status === 'active' && live && data.tier === 'pro') {
     return { tier: data.tier, expiresAt };
   }
   return { tier: 'free', expiresAt: null };

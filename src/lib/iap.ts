@@ -17,8 +17,8 @@ import type { PaidTier } from './billing';
 
 const IOS_KEY = import.meta.env.VITE_REVENUECAT_IOS_KEY as string | undefined;
 
-/** RevenueCat entitlement identifiers — must match the dashboard exactly. */
-const ENTITLEMENTS: Record<string, PaidTier> = { nomad: 'nomad', vip: 'vip' };
+/** RevenueCat entitlement identifier — must match the dashboard exactly. */
+const ENTITLEMENT = 'pro';
 
 export interface IapPlan {
   /** RevenueCat package identifier, passed back to buy(). */
@@ -77,9 +77,9 @@ function periodOf(pkg: PurchasesPackage): IapPlan['period'] {
 
 function tierOf(pkg: PurchasesPackage): IapPlan['tier'] | null {
   const id = idsOf(pkg);
+  // Trip Pass first: it grants Pro, so an id naming both must read as the pass.
   if (id.includes('trip')) return 'trip';
-  if (id.includes('vip') || id.includes('vanguard')) return 'vip';
-  if (id.includes('nomad') || id.includes('routter')) return 'nomad';
+  if (id.includes('pro')) return 'pro';
   return null;
 }
 
@@ -112,12 +112,7 @@ export interface IapResult {
 }
 
 function activeTier(entitlements: Record<string, { isActive: boolean }>): PaidTier | null {
-  // vip outranks nomad when both are somehow live.
-  if (entitlements['vip']?.isActive) return 'vip';
-  for (const [key, tier] of Object.entries(ENTITLEMENTS)) {
-    if (entitlements[key]?.isActive) return tier;
-  }
-  return null;
+  return entitlements[ENTITLEMENT]?.isActive ? 'pro' : null;
 }
 
 export async function buy(plan: IapPlan): Promise<IapResult> {

@@ -10,13 +10,12 @@
 // member who paid through the App Store are indistinguishable downstream.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const VALID_TIERS = ['nomad', 'vip'];
+const VALID_TIERS = ['pro'];
 
 /** RevenueCat entitlement identifier → our tier. Must match the dashboard. */
 function tierOf(entitlementIds: string[] | null | undefined): string | null {
   const ids = (entitlementIds ?? []).map((s) => s.toLowerCase());
-  if (ids.includes('vip')) return 'vip';
-  if (ids.includes('nomad')) return 'nomad';
+  if (ids.includes('pro')) return 'pro';
   return null;
 }
 

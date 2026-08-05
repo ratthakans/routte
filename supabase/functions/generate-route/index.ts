@@ -156,7 +156,7 @@ async function aiPick(opts: {
     peak_hours?: string[];
   } | null;
   trendingNames?: string[];
-  userTier?: string;              // caller's passport tier: free | nomad | vip
+  userTier?: string;              // caller's passport tier: free | pro
   communityFavorites?: string[];  // POIs this user's community peers love
   exemplars?: Array<{ name: string; stops?: Array<{ name?: string; chapterTitle?: string }> }>;
   lifestyle?: {
@@ -195,10 +195,8 @@ async function aiPick(opts: {
     closesInMin: p.closesInMin ?? null,
     hoursKnown: p.hoursUnknown === false,
   }));
-  const strategy = opts.userTier === 'vip'
+  const strategy = opts.userTier === 'pro'
     ? 'GENERATION STRATEGY — CURATED: favor premium, verified, and trending:true POIs; pick distinctive, insider-worthy stops over the obvious hits.'
-    : opts.userTier === 'nomad'
-    ? 'GENERATION STRATEGY — TRENDING: lean into trending:true POIs and what locals love right now; keep the day current and buzzy.'
     : 'GENERATION STRATEGY — DISCOVERY: maximize variety and delight; spread across categories and surface a couple of lesser-known gems, not just the top hits.';
   // System kept static (per-request strategy moved to the user message) so it
   // stays a stable prefix — smaller, consistent input for the model.
@@ -604,7 +602,7 @@ Deno.serve(async (req) => {
         const subData: any = (subRes as any)?.data;
         userTier = (subData && subData.status === 'active'
           && (!subData.expires_at || new Date(subData.expires_at) > new Date())
-          && (subData.tier === 'nomad' || subData.tier === 'vip')) ? subData.tier : 'free';
+          && subData.tier === 'pro') ? subData.tier : 'free';
         communityFavorites = (((commFavRes as any)?.data) || []).map((r: any) => r.name).filter(Boolean);
 
         // Free-tier metering — stops the unmetered-COGS abuse vector. A verified

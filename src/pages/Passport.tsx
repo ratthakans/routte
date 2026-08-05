@@ -486,7 +486,7 @@ const Passport = () => {
               </div>
               <h3 className="text-base font-display font-bold text-foreground mt-2">{t('passport.upgradeTitle')}</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                {t('passport.upgradeTeaserBody', { name: TIER_META.nomad.name, price: TIER_META.nomad.price })}
+                {t('passport.upgradeTeaserBody', { name: TIER_META.pro.name, price: TIER_META.pro.price })}
               </p>
               <button
                 onClick={() => { haptic('light'); navigate('/upgrade'); }}

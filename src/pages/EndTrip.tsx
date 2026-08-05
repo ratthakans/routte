@@ -230,7 +230,7 @@ const EndTrip = () => {
               </div>
               <p className="text-sm text-foreground mt-1.5">
                 <span className="font-display font-bold">Trip Pass ฿199</span>
-                <span className="text-muted-foreground"> — 14 days of unlimited {TIER_META.nomad.name} routes + every partner perk.</span>
+                <span className="text-muted-foreground"> — 14 days of unlimited {TIER_META.pro.name} routes + every partner perk.</span>
               </p>
             </button>
           )}

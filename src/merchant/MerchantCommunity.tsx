@@ -164,7 +164,7 @@ const MerchantCommunity = () => {
                 <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('merchant.community.corporateSeats')}</p>
                 <p className="text-sm font-display font-bold text-foreground mt-1">{t('merchant.community.seatsUsed', { used: corp.seats_used, total: corp.seats_total })}</p>
               </div>
-              <span className="text-[11px] text-muted-foreground">{t('merchant.community.grants')} <span className="text-accent font-bold">{corp.tier_granted === 'vip' ? 'Vanguard' : 'Routter'}</span></span>
+              <span className="text-[11px] text-muted-foreground">{t('merchant.community.grants')} <span className="text-accent font-bold">{'ROUTTE Pro'}</span></span>
             </div>
             <div className="mt-2 h-2 rounded-full bg-secondary overflow-hidden">
               <div className="h-full bg-gradient-accent" style={{ width: `${Math.min(100, (corp.seats_used / Math.max(1, corp.seats_total)) * 100)}%` }} />

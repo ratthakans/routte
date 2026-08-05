@@ -5,7 +5,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { Capacitor } from '@capacitor/core';
 
-export type PaidTier = 'nomad' | 'vip';
+export type PaidTier = 'pro';
 export type BillingPlan = 'monthly' | 'annual' | 'trip';
 
 export function isNative(): boolean {
@@ -44,35 +44,33 @@ export async function createCardSetupSession(): Promise<CheckoutResult> {
   return data as CheckoutResult;
 }
 
-// Trip Pass — one-time purchase granting Routter perks for a short window.
-export const TRIP_PASS = { days: 14, price: '฿199', tier: 'nomad' as PaidTier };
+// Trip Pass — one-time purchase granting Pro for a short window.
+export const TRIP_PASS = { days: 14, price: '฿199', tier: 'pro' as PaidTier };
 
 export async function buyTripPass(): Promise<CheckoutResult> {
-  return createCheckout('nomad', 'trip');
+  return createCheckout('pro', 'trip');
 }
 
+// Two tiers, and the line between them is a single question: is the app
+// rationing you? Free counts your routes and shows you perks you cannot take.
+// Pro stops counting and hands them over. Every line below is written to sit on
+// one side of that line, so nobody has to compare feature lists to decide.
 export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
   free: [
-    '3 AI story routes / month',
+    '3 AI story routes a month',
+    'See every partner perk — redeem one a month',
     'Passport that tracks what you save',
     'Join the community',
   ],
-  nomad: [
+  pro: [
     'Unlimited AI story routes',
-    'Every partner perk (scan to save)',
+    'Redeem every partner perk, as often as you like',
     'City guides + AI concierge',
-    'Community perks',
-  ],
-  vip: [
-    'Everything in Routter',
-    'Bigger, exclusive partner perks',
-    'Priority concierge + booking help',
-    'Founder badge · early access',
+    'Priority support and early access',
   ],
 };
 
-// Display prices per plan (THB). Annual = ~2 months free vs monthly.
+// Display prices (THB). Annual = 2 months free against monthly.
 export const PLAN_PRICE: Record<PaidTier, { monthly: string; annual: string; annualNote: string }> = {
-  nomad: { monthly: '฿249/mo', annual: '฿2,490/yr', annualNote: '2 months free' },
-  vip: { monthly: '฿690/mo', annual: '฿6,900/yr', annualNote: '2 months free' },
+  pro: { monthly: '฿249/mo', annual: '฿2,490/yr', annualNote: '2 months free' },
 };

@@ -14,10 +14,8 @@ const APP_URL = 'https://routte.to';
 const TRIP_PASS_DAYS = '14';
 // price id per (tier, plan)
 const PRICE: Record<string, string | undefined> = {
-  'nomad:monthly': Deno.env.get('STRIPE_PRICE_NOMAD'),
-  'vip:monthly': Deno.env.get('STRIPE_PRICE_VIP'),
-  'nomad:annual': Deno.env.get('STRIPE_PRICE_NOMAD_ANNUAL'),
-  'vip:annual': Deno.env.get('STRIPE_PRICE_VIP_ANNUAL'),
+  'pro:monthly': Deno.env.get('STRIPE_PRICE_PRO') ?? Deno.env.get('STRIPE_PRICE_NOMAD'),
+  'pro:annual': Deno.env.get('STRIPE_PRICE_PRO_ANNUAL') ?? Deno.env.get('STRIPE_PRICE_NOMAD_ANNUAL'),
   'trip': Deno.env.get('STRIPE_PRICE_TRIP'),
 };
 
@@ -39,11 +37,11 @@ Deno.serve(async (req) => {
 
     const { tier, plan = 'monthly' } = await req.json();
     const isTrip = plan === 'trip';
-    if (!isTrip && tier !== 'nomad' && tier !== 'vip') return json({ error: 'bad_tier' }, 400);
+    if (!isTrip && tier !== 'pro') return json({ error: 'bad_tier' }, 400);
     if (!['monthly', 'annual', 'trip'].includes(plan)) return json({ error: 'bad_plan' }, 400);
 
-    // Trip Pass is a one-time payment granting Routter (nomad) perks for a window.
-    const effTier = isTrip ? 'nomad' : tier;
+    // Trip Pass is a one-time payment granting Pro for a window.
+    const effTier = isTrip ? 'pro' : tier;
     const price = isTrip ? PRICE['trip'] : PRICE[`${tier}:${plan}`];
     if (!price) return json({ configured: false });
 

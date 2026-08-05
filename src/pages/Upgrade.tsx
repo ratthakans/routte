@@ -11,7 +11,7 @@ import { getTier, TIER_META, type Tier } from '@/lib/passport';
 import { createCheckout, buyTripPass, isNative, TIER_FEATURES, PLAN_PRICE, TRIP_PASS, type PaidTier, type BillingPlan } from '@/lib/billing';
 import { iapAvailable, initIap, getPlans, buy as buyIap, restore as restoreIap, type IapPlan } from '@/lib/iap';
 
-const ORDER: Tier[] = ['free', 'nomad', 'vip'];
+const ORDER: Tier[] = ['free', 'pro'];
 
 const Upgrade = () => {
   const { t } = useTranslation();
@@ -48,7 +48,7 @@ const Upgrade = () => {
           // so out loud, or the next rejection arrives with no clue attached.
           if (!plans.length) {
             reportError('iap.no_offerings', 'RevenueCat returned no packages', {
-              hint: 'offering not marked current, products not Ready to Submit, or entitlement ids are not nomad/vip',
+              hint: 'offering not marked current, products not Ready to Submit, or the entitlement id is not "pro"',
             });
           }
         } catch (e) {
@@ -189,7 +189,7 @@ const Upgrade = () => {
                 const meta = TIER_META[tier];
                 const isCurrent = current === tier;
                 const feats = TIER_FEATURES[tier];
-                const featured = tier === 'nomad';
+                const featured = tier === 'pro';
                 const paid = tier !== 'free';
                 const priceInfo = paid ? PLAN_PRICE[tier as PaidTier] : null;
                 const applePlan = paid && iapOn ? planFor(tier as PaidTier) : undefined;

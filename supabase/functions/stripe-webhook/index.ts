@@ -134,11 +134,11 @@ Deno.serve(async (req) => {
       return new Response('ok', { status: 200 });
     }
 
-    const VALID_TIERS = ['nomad', 'vip'];
+    const VALID_TIERS = ['pro'];
 
     // Trip Pass — one-time payment, time-limited grant.
     if (event.type === 'checkout.session.completed' && obj.mode === 'payment' && userId && passDays > 0) {
-      const passTier = VALID_TIERS.includes(tier) ? tier : 'nomad';
+      const passTier = VALID_TIERS.includes(tier) ? tier : 'pro';
       // Don't clobber an ongoing (no-expiry) subscription — a Trip Pass may only lift free users.
       const { data: existing } = await admin.from('user_subscriptions')
         .select('tier,status,expires_at').eq('user_id', userId).maybeSingle();
