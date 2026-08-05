@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Check, Loader2, Sparkles, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { track } from '@/lib/analytics';
+import { track, reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getTier, TIER_META, type Tier } from '@/lib/passport';
 import { createCheckout, buyTripPass, isNative, TIER_FEATURES, PLAN_PRICE, TRIP_PASS, type PaidTier, type BillingPlan } from '@/lib/billing';
@@ -39,8 +39,22 @@ const Upgrade = () => {
       // Tie the purchase to the account, not the handset, so it survives a new
       // phone. Offerings failing is not fatal — showPrices just stays false.
       if (iapAvailable()) {
-        try { await initIap(user.id); setIapPlans(await getPlans()); }
-        catch { setIapPlans([]); }
+        try {
+          await initIap(user.id);
+          const plans = await getPlans();
+          setIapPlans(plans);
+          // A misconfigured storefront fails silently and looks exactly like
+          // the build App Review already rejected: no prices, no buttons. Say
+          // so out loud, or the next rejection arrives with no clue attached.
+          if (!plans.length) {
+            reportError('iap.no_offerings', 'RevenueCat returned no packages', {
+              hint: 'offering not marked current, products not Ready to Submit, or entitlement ids are not nomad/vip',
+            });
+          }
+        } catch (e) {
+          setIapPlans([]);
+          reportError('iap.init_failed', e);
+        }
       }
       setLoading(false);
     })();
@@ -244,6 +258,13 @@ const Upgrade = () => {
               <button onClick={() => navigate('/terms')} className="underline underline-offset-2">{t('upgrade.termsLink')}</button>
               {' · '}
               <button onClick={() => navigate('/privacy')} className="underline underline-offset-2">{t('upgrade.privacyLink')}</button>
+            </p>
+          ) : iapOn && !loading ? (
+            // Reached only when the App Store returned nothing to sell. Silence
+            // here is what makes a storefront misconfiguration indistinguishable
+            // from working software, on the exact screen review looks at.
+            <p className="text-[11px] text-muted-foreground text-center mt-5">
+              {t('upgrade.plansUnavailable')}
             </p>
           ) : (
             <p className="text-[11px] text-muted-foreground text-center mt-5">
