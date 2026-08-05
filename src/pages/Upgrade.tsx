@@ -9,6 +9,7 @@ import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getTier, TIER_META, type Tier } from '@/lib/passport';
 import { createCheckout, buyTripPass, isNative, TIER_FEATURES, PLAN_PRICE, TRIP_PASS, type PaidTier, type BillingPlan } from '@/lib/billing';
+import { iapAvailable, initIap, getPlans, buy as buyIap, restore as restoreIap, type IapPlan } from '@/lib/iap';
 
 const ORDER: Tier[] = ['free', 'nomad', 'vip'];
 
@@ -19,20 +20,64 @@ const Upgrade = () => {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [plan, setPlan] = useState<Exclude<BillingPlan, 'trip'>>('monthly');
-  // On iOS this screen is informational only. Prices and buy actions are hidden:
-  // a wall of prices behind a button that does nothing reads as incomplete under
-  // guideline 2.1, and pointing people to buy on the web would breach 3.1.1. So
-  // native shows what each tier includes and says nothing about where to buy.
   const native = isNative();
+  // On device the tiers are sold through Apple. Guideline 3.1.1 leaves no other
+  // option: the app grants these tiers, so it has to sell them here too. Prices
+  // come from StoreKit rather than PLAN_PRICE — Apple owns the number, the
+  // currency and the formatting, and they differ per storefront.
+  const [iapPlans, setIapPlans] = useState<IapPlan[] | null>(null);
+  const iapOn = native && iapAvailable();
+  // Until the offerings load there is nothing truthful to show, so the buy UI
+  // stays hidden rather than flashing a price we cannot honour.
+  const showPrices = !native || (iapOn && !!iapPlans?.length);
 
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/auth'); return; }
       try { setCurrent(await getTier(user.id)); } catch { /* pending */ }
+      // Tie the purchase to the account, not the handset, so it survives a new
+      // phone. Offerings failing is not fatal — showPrices just stays false.
+      if (iapAvailable()) {
+        try { await initIap(user.id); setIapPlans(await getPlans()); }
+        catch { setIapPlans([]); }
+      }
       setLoading(false);
     })();
   }, [navigate]);
+
+  /** The Apple package for a tier at the selected billing period. */
+  const planFor = (tier: PaidTier): IapPlan | undefined =>
+    iapPlans?.find((p) => p.tier === tier && p.period === plan);
+
+  // Apple credits the purchase, then RevenueCat's webhook writes the tier. That
+  // round trip is not instant, so re-read rather than trusting the client.
+  const afterPurchase = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) { try { setCurrent(await getTier(user.id)); } catch { /* eventual */ } }
+  };
+
+  const buyNative = async (label: string, p: IapPlan | undefined) => {
+    if (!p) return;
+    haptic('medium');
+    setBusy(label);
+    const res = await buyIap(p);
+    setBusy(null);
+    if (res.cancelled) return;
+    if (!res.ok) { toast.error(res.error || 'Purchase failed.'); return; }
+    await afterPurchase();
+    toast.success(t('upgrade.purchaseDone'));
+  };
+
+  const restore = async () => {
+    haptic('light');
+    setBusy('restore');
+    const res = await restoreIap();
+    setBusy(null);
+    if (!res.ok) { toast(res.error || t('upgrade.restoreNone')); return; }
+    await afterPurchase();
+    toast.success(t('upgrade.restoreDone'));
+  };
 
   const go = async (label: string, run: () => Promise<{ url?: string; configured: boolean; error?: string }>) => {
     haptic('medium');
@@ -85,7 +130,7 @@ const Upgrade = () => {
           </p>
 
           {/* Trip Pass — one-time, great for a single trip */}
-          {current === 'free' && !native && (
+          {current === 'free' && showPrices && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               className="rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent p-5 mb-4">
               <div className="flex items-center justify-between">
@@ -98,17 +143,21 @@ const Upgrade = () => {
                     <p className="text-[11px] text-muted-foreground">{t('upgrade.tripPassDesc')}</p>
                   </div>
                 </div>
-                <p className="text-lg font-display font-bold text-foreground tabular-nums shrink-0">{TRIP_PASS.price}</p>
+                <p className="text-lg font-display font-bold text-foreground tabular-nums shrink-0">
+                  {iapOn ? (iapPlans?.find((p) => p.tier === 'trip')?.price ?? TRIP_PASS.price) : TRIP_PASS.price}
+                </p>
               </div>
-              <button onClick={tripPass} disabled={busy === 'trip'}
+              <button
+                onClick={iapOn ? () => buyNative('trip', iapPlans?.find((p) => p.tier === 'trip')) : tripPass}
+                disabled={busy === 'trip' || (iapOn && !iapPlans?.some((p) => p.tier === 'trip'))}
                 className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
                 {busy === 'trip' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Ticket className="w-4 h-4" /> Get a Trip Pass</>}
               </button>
             </motion.div>
           )}
 
-          {/* Monthly / Annual toggle — a billing control, so web only */}
-          <div className={`${native ? 'hidden' : 'flex'} items-center gap-1 p-1 rounded-full border border-border surface-2 w-fit mb-4`}>
+          {/* Monthly / Annual toggle — shown wherever a purchase can be made */}
+          <div className={`${showPrices ? 'flex' : 'hidden'} items-center gap-1 p-1 rounded-full border border-border surface-2 w-fit mb-4`}>
             {(['monthly', 'annual'] as const).map((p) => (
               <button key={p} onClick={() => { haptic('light'); setPlan(p); }}
                 className={`px-4 h-9 rounded-full text-[13px] font-bold transition-colors ${plan === p ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
@@ -129,7 +178,12 @@ const Upgrade = () => {
                 const featured = tier === 'nomad';
                 const paid = tier !== 'free';
                 const priceInfo = paid ? PLAN_PRICE[tier as PaidTier] : null;
-                const priceLabel = priceInfo ? (plan === 'annual' ? priceInfo.annual : priceInfo.monthly) : 'Free';
+                const applePlan = paid && iapOn ? planFor(tier as PaidTier) : undefined;
+                // Apple's storefront price wins on device — PLAN_PRICE is Thai
+                // baht and would be a lie to anyone buying from elsewhere.
+                const priceLabel = iapOn
+                  ? (applePlan?.price ?? '—')
+                  : priceInfo ? (plan === 'annual' ? priceInfo.annual : priceInfo.monthly) : 'Free';
                 const busyKey = `${tier}:${plan}`;
                 return (
                   <motion.div key={tier} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
@@ -143,7 +197,7 @@ const Upgrade = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        {!native && <p className="text-lg font-display font-bold text-foreground tabular-nums">{priceLabel}</p>}
+                        {showPrices && paid && <p className="text-lg font-display font-bold text-foreground tabular-nums">{priceLabel}</p>}
                         {isCurrent
                           ? <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{t('upgrade.current')}</span>
                           : (!native && priceInfo && plan === 'annual') && <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{priceInfo.annualNote}</span>}
@@ -158,8 +212,10 @@ const Upgrade = () => {
                       ))}
                     </ul>
 
-                    {paid && !isCurrent && !native && (
-                      <button onClick={() => upgrade(tier as PaidTier)} disabled={busy === busyKey}
+                    {paid && !isCurrent && showPrices && (
+                      <button
+                        onClick={iapOn ? () => buyNative(busyKey, applePlan) : () => upgrade(tier as PaidTier)}
+                        disabled={busy === busyKey || (iapOn && !applePlan)}
                         className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
                         {busy === busyKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Sparkles className="w-4 h-4" /> {t('upgrade.cta')}</>}
                       </button>
@@ -170,11 +226,32 @@ const Upgrade = () => {
             </div>
           )}
 
-          <p className="text-[11px] text-muted-foreground text-center mt-5">
-            {native
-              ? 'Your current plan is marked above.'
-              : 'Cancel anytime. Prices in THB. Secure checkout by Stripe.'}
-          </p>
+          {/* Apple requires a restore path on every app that sells a
+              subscription: a member signing in on a new phone must get back
+              what they already paid for without paying again. */}
+          {iapOn && (
+            <button onClick={restore} disabled={busy === 'restore'}
+              className="mt-5 w-full h-11 rounded-2xl border border-border text-foreground font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
+              {busy === 'restore' ? <Loader2 className="w-4 h-4 animate-spin" /> : t('upgrade.restore')}
+            </button>
+          )}
+
+          {/* Length, renewal behaviour and how to cancel, plus the two links —
+              Apple checks for all of it on the screen that takes the money. */}
+          {iapOn ? (
+            <p className="text-[11px] text-muted-foreground text-center mt-5 leading-relaxed">
+              {t('upgrade.iapTerms')}{' '}
+              <button onClick={() => navigate('/terms')} className="underline underline-offset-2">{t('upgrade.termsLink')}</button>
+              {' · '}
+              <button onClick={() => navigate('/privacy')} className="underline underline-offset-2">{t('upgrade.privacyLink')}</button>
+            </p>
+          ) : (
+            <p className="text-[11px] text-muted-foreground text-center mt-5">
+              {native
+                ? 'Your current plan is marked above.'
+                : 'Cancel anytime. Prices in THB. Secure checkout by Stripe.'}
+            </p>
+          )}
         </div>
       </div>
     </div>

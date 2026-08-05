@@ -376,7 +376,13 @@
     "restore": "Restore purchase",
     "planEyebrow": "Your plan",
     "planTitle": "What each plan includes",
-    "planSubtitle": "Your current plan is marked below."
+    "planSubtitle": "Your current plan is marked below.",
+    "purchaseDone": "You’re in. Your plan is active.",
+    "restoreDone": "Purchases restored.",
+    "restoreNone": "No previous purchase found on this Apple ID.",
+    "iapTerms": "Payment is charged to your Apple ID at confirmation. Subscriptions renew automatically unless turned off at least 24 hours before the period ends; manage or cancel in your Apple ID settings.",
+    "termsLink": "Terms of Use",
+    "privacyLink": "Privacy Policy"
   },
   "activeTrip": {
     "swap": {

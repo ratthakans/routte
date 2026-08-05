@@ -11,6 +11,11 @@ verify_jwt = false
 [functions.stripe-webhook]
 verify_jwt = false
 
+# RevenueCat calls this directly — verified via the shared secret it sends in
+# Authorization (REVENUECAT_WEBHOOK_SECRET).
+[functions.revenuecat-webhook]
+verify_jwt = false
+
 # Called by the DB trigger / admin (verified via x-push-secret header).
 [functions.send-push]
 verify_jwt = false

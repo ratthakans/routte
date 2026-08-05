@@ -1,0 +1,142 @@
+// In-App Purchase, iOS only.
+//
+// Apple rejected builds 6 and 7 under guideline 3.1.1: an app may let people
+// reach a subscription they bought on the web only if the same subscription is
+// also purchasable inside the app. Hiding the paywall was not enough — the app
+// grants Trip Pass / Routter / Vanguard, so it has to sell them too.
+//
+// RevenueCat owns the hard part: renewals, cancellations, refunds, billing
+// retry and grace periods. The entitlement it reports is advisory here — the
+// tier that actually gates features is written server-side by the
+// revenuecat-webhook function into user_subscriptions, the same table and
+// columns Stripe writes to. A client that lies about its entitlement therefore
+// unlocks nothing.
+import { Capacitor } from '@capacitor/core';
+import type { PurchasesPackage } from '@revenuecat/purchases-capacitor';
+import type { PaidTier } from './billing';
+
+const IOS_KEY = import.meta.env.VITE_REVENUECAT_IOS_KEY as string | undefined;
+
+/** RevenueCat entitlement identifiers — must match the dashboard exactly. */
+const ENTITLEMENTS: Record<string, PaidTier> = { nomad: 'nomad', vip: 'vip' };
+
+export interface IapPlan {
+  /** RevenueCat package identifier, passed back to buy(). */
+  id: string;
+  tier: PaidTier | 'trip';
+  /** Apple's localised price string — never build this yourself. */
+  price: string;
+  period: 'monthly' | 'annual' | 'once';
+  pkg: PurchasesPackage;
+}
+
+/**
+ * True when this build can actually transact. False on web, on Android, and on
+ * an iOS build with no key configured — callers must hide every buy affordance
+ * when this is false rather than show a button that cannot work.
+ */
+export function iapAvailable(): boolean {
+  return Capacitor.getPlatform() === 'ios' && !!IOS_KEY;
+}
+
+// The plugin is a native binary; importing it eagerly would break the web
+// build, so every entry point loads it on demand.
+async function sdk() {
+  const { Purchases } = await import('@revenuecat/purchases-capacitor');
+  return Purchases;
+}
+
+let configuredFor: string | null = null;
+
+/**
+ * Point RevenueCat at the signed-in Supabase user so a purchase follows the
+ * account rather than the device. Safe to call repeatedly.
+ */
+export async function initIap(userId: string): Promise<void> {
+  if (!iapAvailable() || configuredFor === userId) return;
+  const Purchases = await sdk();
+  if (!configuredFor) await Purchases.configure({ apiKey: IOS_KEY!, appUserID: userId });
+  else await Purchases.logIn({ appUserID: userId });
+  configuredFor = userId;
+}
+
+function periodOf(pkg: PurchasesPackage): IapPlan['period'] {
+  const id = pkg.identifier.toLowerCase();
+  if (id.includes('annual') || id.includes('year')) return 'annual';
+  if (id.includes('month')) return 'monthly';
+  return 'once';
+}
+
+function tierOf(pkg: PurchasesPackage): IapPlan['tier'] | null {
+  const id = pkg.identifier.toLowerCase();
+  if (id.includes('trip')) return 'trip';
+  if (id.includes('vip') || id.includes('vanguard')) return 'vip';
+  if (id.includes('nomad') || id.includes('routter')) return 'nomad';
+  return null;
+}
+
+/** What Apple will actually sell right now, with Apple's own prices. */
+export async function getPlans(): Promise<IapPlan[]> {
+  if (!iapAvailable()) return [];
+  const Purchases = await sdk();
+  const offerings = await Purchases.getOfferings();
+  const packages = offerings.current?.availablePackages ?? [];
+  const out: IapPlan[] = [];
+  for (const pkg of packages) {
+    const tier = tierOf(pkg);
+    if (!tier) continue;
+    out.push({
+      id: pkg.identifier,
+      tier,
+      price: pkg.product.priceString,
+      period: periodOf(pkg),
+      pkg,
+    });
+  }
+  return out;
+}
+
+export interface IapResult {
+  ok: boolean;
+  /** True when the user backed out — not an error, show nothing. */
+  cancelled?: boolean;
+  error?: string;
+}
+
+function activeTier(entitlements: Record<string, { isActive: boolean }>): PaidTier | null {
+  // vip outranks nomad when both are somehow live.
+  if (entitlements['vip']?.isActive) return 'vip';
+  for (const [key, tier] of Object.entries(ENTITLEMENTS)) {
+    if (entitlements[key]?.isActive) return tier;
+  }
+  return null;
+}
+
+export async function buy(plan: IapPlan): Promise<IapResult> {
+  if (!iapAvailable()) return { ok: false, error: 'Purchases are not available on this device.' };
+  try {
+    const Purchases = await sdk();
+    const res = await Purchases.purchasePackage({ aPackage: plan.pkg });
+    return { ok: !!activeTier(res.customerInfo.entitlements.active) };
+  } catch (e) {
+    // The plugin reports a user-initiated cancel as an error; it is not one.
+    const err = e as { userCancelled?: boolean; message?: string };
+    if (err?.userCancelled) return { ok: false, cancelled: true };
+    return { ok: false, error: err?.message || 'Purchase failed.' };
+  }
+}
+
+/**
+ * Required by Apple on every app that sells a subscription: a signed-in user
+ * on a new device must be able to get their purchase back without paying.
+ */
+export async function restore(): Promise<IapResult> {
+  if (!iapAvailable()) return { ok: false, error: 'Purchases are not available on this device.' };
+  try {
+    const Purchases = await sdk();
+    const res = await Purchases.restorePurchases();
+    return { ok: !!activeTier(res.customerInfo.entitlements.active) };
+  } catch (e) {
+    return { ok: false, error: (e as { message?: string })?.message || 'Could not restore purchases.' };
+  }
+}
