@@ -39,12 +39,29 @@ Create a `.env` (git-ignored) with the two build-time variables:
 ```sh
 VITE_SUPABASE_URL=https://<project>.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+
+# iOS builds only. Without it the app hides every purchase affordance rather
+# than showing a button that cannot transact.
+VITE_REVENUECAT_IOS_KEY=appl_<public sdk key>
 ```
 
-Both are public — Vite inlines them into every bundle that ships to the browser.
-Every other secret (Stripe, Anthropic, Google Maps, APNs, Resend, the service
-role key) belongs to the Supabase edge functions and is never read by this
-codebase directly.
+All three are public — Vite inlines them into every bundle that ships to the
+browser, and RevenueCat's *public* SDK key is designed for that. Every other
+secret (Stripe, Anthropic, Google Maps, APNs, Resend, the RevenueCat webhook
+secret, the service role key) belongs to the Supabase edge functions and is
+never read by this codebase directly.
+
+## Payments
+
+The web sells subscriptions through Stripe. iOS sells the same subscriptions
+through In-App Purchase, because guideline 3.1.1 requires it of any app that
+*grants* a paid tier — hiding the paywall is not an alternative, and two builds
+were rejected proving it.
+
+Both paths converge on one row in `user_subscriptions`, distinguished only by
+its `provider` column, so everything downstream is payment-agnostic. Only a
+webhook ever writes that row: `stripe-webhook` or `revenuecat-webhook`. What
+the client believes it owns grants nothing.
 
 ## Develop
 
