@@ -18,7 +18,6 @@ const Upgrade = () => {
   const navigate = useNavigate();
   const [current, setCurrent] = useState<Tier>('free');
   const [busy, setBusy] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [plan, setPlan] = useState<Exclude<BillingPlan, 'trip'>>('monthly');
   const native = isNative();
   // On device the tiers are sold through Apple. Guideline 3.1.1 leaves no other
@@ -35,12 +34,17 @@ const Upgrade = () => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/auth'); return; }
-      try { setCurrent(await getTier(user.id)); } catch { /* pending */ }
-      // The screen is readable without the store, so let it render now. Awaiting
-      // StoreKit here once left the whole page on its loading skeletons forever,
-      // because a hung call neither resolves nor throws and the line that
-      // cleared `loading` sat behind it.
-      setLoading(false);
+      // Which tier is marked "current" is the only thing on this screen that
+      // waits on the network, and it is decoration: every card's title, blurb
+      // and feature list is a constant. It used to gate the whole list behind a
+      // skeleton, so one slow query — a token refresh on a cold app, say — left
+      // members staring at three grey boxes on the screen that takes the money.
+      // Bounded and reported, because a hang here must not be invisible.
+      try {
+        setCurrent(await withTimeout(getTier(user.id), 10_000));
+      } catch (e) {
+        reportError('upgrade.tier_lookup_failed', e);
+      }
 
       if (!iapAvailable()) return;
       // Tie the purchase to the account, not the handset, so it survives a new
@@ -194,11 +198,10 @@ const Upgrade = () => {
             ))}
           </div>
 
-          {loading ? (
-            <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
-          ) : (
-            <div className="space-y-3">
-              {ORDER.map((tier) => {
+          {/* Rendered unconditionally: there is no state of the network in which
+              "what each plan includes" is unknown. */}
+          <div className="space-y-3">
+            {ORDER.map((tier) => {
                 const meta = TIER_META[tier];
                 const isCurrent = current === tier;
                 const feats = TIER_FEATURES[tier];
@@ -250,8 +253,7 @@ const Upgrade = () => {
                   </motion.div>
                 );
               })}
-            </div>
-          )}
+          </div>
 
           {/* Apple requires a restore path on every app that sells a
               subscription: a member signing in on a new phone must get back
@@ -265,19 +267,25 @@ const Upgrade = () => {
 
           {/* Length, renewal behaviour and how to cancel, plus the two links —
               Apple checks for all of it on the screen that takes the money. */}
-          {iapOn ? (
-            <p className="text-[11px] text-muted-foreground text-center mt-5 leading-relaxed">
-              {t('upgrade.iapTerms')}{' '}
-              <button onClick={() => navigate('/terms')} className="underline underline-offset-2">{t('upgrade.termsLink')}</button>
-              {' · '}
-              <button onClick={() => navigate('/privacy')} className="underline underline-offset-2">{t('upgrade.privacyLink')}</button>
-            </p>
-          ) : iapOn && !loading ? (
+          {/* The empty-storefront case has to be tested BEFORE the general
+              `iapOn` case: as the second arm of an `iapOn ?` chain it was
+              unreachable, so the one message written to expose a
+              misconfiguration could never appear. `iapPlans === null` still
+              means "asking the store", which is not the same as "nothing to
+              sell" and must not show this. */}
+          {iapOn && iapPlans !== null && !iapPlans.length ? (
             // Reached only when the App Store returned nothing to sell. Silence
             // here is what makes a storefront misconfiguration indistinguishable
             // from working software, on the exact screen review looks at.
             <p className="text-[11px] text-muted-foreground text-center mt-5">
               {t('upgrade.plansUnavailable')}
+            </p>
+          ) : iapOn ? (
+            <p className="text-[11px] text-muted-foreground text-center mt-5 leading-relaxed">
+              {t('upgrade.iapTerms')}{' '}
+              <button onClick={() => navigate('/terms')} className="underline underline-offset-2">{t('upgrade.termsLink')}</button>
+              {' · '}
+              <button onClick={() => navigate('/privacy')} className="underline underline-offset-2">{t('upgrade.privacyLink')}</button>
             </p>
           ) : (
             <p className="text-[11px] text-muted-foreground text-center mt-5">
