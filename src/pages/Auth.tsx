@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Loader2, Sparkles, Mail, Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,7 @@ import heroLogin from '@/assets/hero-login.webp';
 const Auth = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [showForm, setShowForm] = useState(false);
@@ -27,15 +28,29 @@ const Auth = () => {
   const [error, setError] = useState<string | null>(null);
   // Password-recovery mode: a reset link creates a session, so we must catch it
   // and show a set-new-password form instead of bouncing straight to /home.
-  const [recovery, setRecovery] = useState(false);
-  const recoveryRef = useRef(false);
+  //
+  // Two ways in, because the two platforms carry the intent differently:
+  //  - web: the hash/query the link lands on says `type=recovery`
+  //  - native: nothing does. The link is consumed by the deep-link handler,
+  //    which exchanges a PKCE code and emits SIGNED_IN — never
+  //    PASSWORD_RECOVERY — and the app's own URL stays capacitor://localhost.
+  //    So the intent rides in the path instead: routte://auth/recovery.
+  // Without the second, a reset link on device signed the member in and dropped
+  // them on /home with no way to set the password they came to set.
+  const isRecoveryUrl = location.pathname.endsWith('/recovery')
+    || /type=recovery/.test(window.location.href);
+  const [recovery, setRecovery] = useState(isRecoveryUrl);
+  const recoveryRef = useRef(isRecoveryUrl);
   const [newPassword, setNewPassword] = useState('');
+
+  // Read before the session-watching effect below, so a link that arrives while
+  // this screen is already mounted still suppresses the redirect to /home.
+  useEffect(() => {
+    if (isRecoveryUrl) { recoveryRef.current = true; setRecovery(true); }
+  }, [isRecoveryUrl]);
 
   useEffect(() => {
     captureRef(window.location.search);
-    // A recovery link marks the URL with type=recovery (web hash/query); flag it
-    // up-front so the session it establishes doesn't auto-redirect to /home.
-    if (/type=recovery/.test(window.location.href)) { recoveryRef.current = true; setRecovery(true); }
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') { recoveryRef.current = true; setRecovery(true); return; }
       if (session && !recoveryRef.current) navigate('/home', { replace: true });
@@ -118,7 +133,10 @@ const Auth = () => {
     setLoading(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: authRedirectUrl('/auth'),
+        // /auth/recovery, not /auth: on device this path is the only thing that
+        // survives the trip through Apple Mail and the PKCE exchange to tell
+        // the screen why the member is here.
+        redirectTo: authRedirectUrl('/auth/recovery'),
       });
       if (error) throw error;
       toast.success(t('auth.resetSent'));
