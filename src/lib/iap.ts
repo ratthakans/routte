@@ -13,6 +13,7 @@
 // unlocks nothing.
 import { Capacitor } from '@capacitor/core';
 import type { PurchasesPackage } from '@revenuecat/purchases-capacitor';
+import { reportError } from './analytics';
 import type { PaidTier } from './billing';
 
 const IOS_KEY = import.meta.env.VITE_REVENUECAT_IOS_KEY as string | undefined;
@@ -68,6 +69,24 @@ export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/**
+ * Run one step of the store handshake under its own clock, and name it if it
+ * fails.
+ *
+ * "timed out after 15000ms" told us the handshake hung and nothing else — six
+ * identical rows, no way to tell loading the plugin from configuring it from
+ * asking Apple for products. Those are three different bugs with three
+ * different fixes. Each step reports itself now.
+ */
+async function stage<T>(name: string, ms: number, run: () => Promise<T>): Promise<T> {
+  try {
+    return await withTimeout(run(), ms);
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : String(e);
+    throw new Error(`${name} — ${detail}`);
+  }
+}
+
 // The plugin is a native binary; importing it eagerly would break the web
 // build, so every entry point loads it on demand.
 async function sdk() {
@@ -83,9 +102,15 @@ let configuredFor: string | null = null;
  */
 export async function initIap(userId: string): Promise<void> {
   if (!iapAvailable() || configuredFor === userId) return;
-  const Purchases = await sdk();
-  if (!configuredFor) await Purchases.configure({ apiKey: IOS_KEY!, appUserID: userId });
-  else await Purchases.logIn({ appUserID: userId });
+  // configure() resolves the moment the native side hands the key to the SDK —
+  // it does no network work — so a slow clock here means the plugin bridge
+  // itself is not answering, not that the store is busy.
+  const Purchases = await stage('load-plugin', 8_000, () => sdk());
+  if (!configuredFor) {
+    await stage('configure', 8_000, () => Purchases.configure({ apiKey: IOS_KEY!, appUserID: userId }));
+  } else {
+    await stage('login', 8_000, () => Purchases.logIn({ appUserID: userId }));
+  }
   configuredFor = userId;
 }
 
@@ -115,9 +140,20 @@ function tierOf(pkg: PurchasesPackage): IapPlan['tier'] | null {
 /** What Apple will actually sell right now, with Apple's own prices. */
 export async function getPlans(): Promise<IapPlan[]> {
   if (!iapAvailable()) return [];
-  const Purchases = await sdk();
-  const offerings = await Purchases.getOfferings();
+  const Purchases = await stage('load-plugin', 8_000, () => sdk());
+  // The long one by design: this is RevenueCat's config fetch followed by
+  // StoreKit's product lookup, and StoreKit talks to Apple over the network.
+  const offerings = await stage('get-offerings', 25_000, () => Purchases.getOfferings());
   const packages = offerings.current?.availablePackages ?? [];
+  // Three different empties look identical from the paywall: no current
+  // offering set in the dashboard, a current offering with no packages, and
+  // packages whose products Apple declined to return. Say which.
+  if (!packages.length) {
+    reportError('iap.empty_offering', 'no purchasable packages', {
+      currentOffering: offerings.current?.identifier ?? null,
+      allOfferings: Object.keys(offerings.all ?? {}),
+    });
+  }
   const out: IapPlan[] = [];
   for (const pkg of packages) {
     const tier = tierOf(pkg);

@@ -64,9 +64,12 @@ const Upgrade = () => {
       // phone. Bounded, because StoreKit can hang rather than fail: a timeout
       // turns silence into a reportable error instead of a permanent spinner.
       try {
+        // Generous, because each step inside now carries its own clock: this is
+        // only the backstop for a hang no inner stage covers. A tight bound here
+        // fired first and reported nothing but "timed out", six times over.
         const plans = await withTimeout(
           (async () => { await initIap(user.id); return getPlans(); })(),
-          15_000,
+          45_000,
         );
         setIapPlans(plans);
         // A misconfigured storefront fails silently and looks exactly like
