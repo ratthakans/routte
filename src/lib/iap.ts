@@ -169,7 +169,10 @@ export async function restore(): Promise<IapResult> {
   if (!iapAvailable()) return { ok: false, error: 'Purchases are not available on this device.' };
   try {
     const Purchases = await sdk();
-    const res = await Purchases.restorePurchases();
+    // Bounded for the same reason getPlans() is: StoreKit can decline to answer
+    // at all, and an unbounded await leaves the button spinning with no error,
+    // no toast and nothing written down. 30s is generous for a restore.
+    const res = await withTimeout(Purchases.restorePurchases(), 30_000);
     return { ok: !!activeTier(res.customerInfo.entitlements.active) };
   } catch (e) {
     return { ok: false, error: (e as { message?: string })?.message || 'Could not restore purchases.' };
