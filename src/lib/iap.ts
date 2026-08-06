@@ -12,7 +12,15 @@
 // columns Stripe writes to. A client that lies about its entitlement therefore
 // unlocks nothing.
 import { Capacitor } from '@capacitor/core';
-import type { PurchasesPackage } from '@revenuecat/purchases-capacitor';
+// Imported statically, and it has to stay that way. Loading it on demand looked
+// tidier — keep a native plugin out of the web bundle — but `import()` becomes
+// Vite's preload helper, which waits on a <link rel=modulepreload> that this
+// webview never fired load or error for. The promise simply never settled: the
+// paywall hung 8s and gave up, every time, for a day. Nothing here touches
+// native code at import time; the module only calls registerPlugin, so the web
+// build is unaffected and the heavy web implementation stays lazy inside the
+// package itself.
+import { Purchases, type PurchasesPackage } from '@revenuecat/purchases-capacitor';
 import { reportError } from './analytics';
 import type { PaidTier } from './billing';
 
@@ -87,13 +95,6 @@ async function stage<T>(name: string, ms: number, run: () => Promise<T>): Promis
   }
 }
 
-// The plugin is a native binary; importing it eagerly would break the web
-// build, so every entry point loads it on demand.
-async function sdk() {
-  const { Purchases } = await import('@revenuecat/purchases-capacitor');
-  return Purchases;
-}
-
 let configuredFor: string | null = null;
 
 /**
@@ -105,7 +106,6 @@ export async function initIap(userId: string): Promise<void> {
   // configure() resolves the moment the native side hands the key to the SDK —
   // it does no network work — so a slow clock here means the plugin bridge
   // itself is not answering, not that the store is busy.
-  const Purchases = await stage('load-plugin', 8_000, () => sdk());
   if (!configuredFor) {
     await stage('configure', 8_000, () => Purchases.configure({ apiKey: IOS_KEY!, appUserID: userId }));
   } else {
@@ -140,7 +140,6 @@ function tierOf(pkg: PurchasesPackage): IapPlan['tier'] | null {
 /** What Apple will actually sell right now, with Apple's own prices. */
 export async function getPlans(): Promise<IapPlan[]> {
   if (!iapAvailable()) return [];
-  const Purchases = await stage('load-plugin', 8_000, () => sdk());
   // The long one by design: this is RevenueCat's config fetch followed by
   // StoreKit's product lookup, and StoreKit talks to Apple over the network.
   const offerings = await stage('get-offerings', 25_000, () => Purchases.getOfferings());
@@ -186,7 +185,6 @@ function activeTier(entitlements: Record<string, { isActive: boolean }>): PaidTi
 export async function buy(plan: IapPlan): Promise<IapResult> {
   if (!iapAvailable()) return { ok: false, error: 'Purchases are not available on this device.' };
   try {
-    const Purchases = await sdk();
     const res = await Purchases.purchasePackage({ aPackage: plan.pkg });
     return { ok: !!activeTier(res.customerInfo.entitlements.active) };
   } catch (e) {
@@ -204,7 +202,6 @@ export async function buy(plan: IapPlan): Promise<IapResult> {
 export async function restore(): Promise<IapResult> {
   if (!iapAvailable()) return { ok: false, error: 'Purchases are not available on this device.' };
   try {
-    const Purchases = await sdk();
     // Bounded for the same reason getPlans() is: StoreKit can decline to answer
     // at all, and an unbounded await leaves the button spinning with no error,
     // no toast and nothing written down. 30s is generous for a restore.
