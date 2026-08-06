@@ -31,11 +31,9 @@ that will be silently reverted by the next paste.
   would render an unstyled blue link on the one element that has to be clicked.
 - **`background-image` is a gradient over a flat `bgcolor`.** Clients that drop
   the gradient still get brand orange rather than a transparent button.
-- **The logo is `https://routte.to/icons/icon-192.png`,** served by the member
-  site. It is not the app's asset pipeline — moving or renaming that file breaks
-  the mark in every email already delivered, so treat the path as public API.
-- **Images are assumed blocked.** The mark is decorative; the wordmark under it
-  is live text, so a blocked-image inbox still reads as ROUTTE.
+- **No images at all.** The mark is live text. Inboxes block remote images by
+  default, so a logo served from routte.to is a logo most readers never see —
+  and it made the whole email open on an empty grey rectangle.
 - **A preheader block sits first in the body** — the grey line the inbox shows
   beside the subject. Without it the client grabs whatever text comes first,
   which is why the default read "We received a request to reset your password"
