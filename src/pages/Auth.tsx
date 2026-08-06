@@ -42,6 +42,10 @@ const Auth = () => {
   const [recovery, setRecovery] = useState(isRecoveryUrl);
   const recoveryRef = useRef(isRecoveryUrl);
   const [newPassword, setNewPassword] = useState('');
+  // Typed twice, for the same reason sign-up asks twice: a typo here locks you
+  // out of the account you came to recover, and the only way back is another
+  // reset email.
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   // Read before the session-watching effect below, so a link that arrives while
   // this screen is already mounted still suppresses the redirect to /home.
@@ -64,6 +68,7 @@ const Auth = () => {
   const handleSetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 6) { setError(t('auth.passwordTooShort')); return; }
+    if (newPassword !== confirmNewPassword) { setError(t('auth.passwordsDontMatch')); return; }
     setLoading(true);
     setError(null);
     try {
@@ -251,10 +256,23 @@ const Auth = () => {
               placeholder={t('auth.newPassword')}
               className="w-full h-12 rounded-2xl bg-secondary/60 border border-border px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
             />
+            <input
+              type="password"
+              value={confirmNewPassword}
+              onChange={(e) => { setConfirmNewPassword(e.target.value); setError(null); }}
+              placeholder={t('auth.confirmPassword')}
+              className="w-full h-12 rounded-2xl bg-secondary/60 border border-border px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+            {/* Called out as they type, not on submit: finding out the two
+                fields disagree only after tapping the button is the moment
+                people give up on a reset. */}
+            {confirmNewPassword.length > 0 && confirmNewPassword !== newPassword && (
+              <p className="text-sm text-destructive px-1">{t('auth.passwordsDontMatch')}</p>
+            )}
             {error && <p className="text-sm text-destructive px-1">{error}</p>}
             <button
               type="submit"
-              disabled={loading || newPassword.length < 6}
+              disabled={loading || newPassword.length < 6 || newPassword !== confirmNewPassword}
               className="w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('auth.updatePassword')}

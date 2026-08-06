@@ -383,6 +383,7 @@
     "iapTerms": "Payment is charged to your Apple ID at confirmation. Subscriptions renew automatically unless turned off at least 24 hours before the period ends; manage or cancel in your Apple ID settings.",
     "termsLink": "Terms of Use",
     "privacyLink": "Privacy Policy",
+    "plansLoading": "Checking the App Store…",
     "plansUnavailable": "Plans can’t be loaded right now. Please try again in a moment."
   },
   "activeTrip": {

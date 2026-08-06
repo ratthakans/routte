@@ -32,7 +32,20 @@ const Upgrade = () => {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      // The last unbounded await on this screen, and the one that hurt: it runs
+      // before anything else, so when it hung the effect stopped here — no
+      // prices, no error, no telemetry, and a footer that reads exactly like a
+      // working storefront with nothing on the shelves.
+      let user;
+      try {
+        user = (await withTimeout(supabase.auth.getUser(), 10_000)).data.user;
+      } catch (e) {
+        // Without a user id a purchase cannot be tied to the account, so there
+        // is nothing safe to sell. Land on the "unavailable" copy, not silence.
+        reportError('upgrade.get_user_failed', e);
+        setIapPlans([]);
+        return;
+      }
       if (!user) { navigate('/auth'); return; }
       // Which tier is marked "current" is the only thing on this screen that
       // waits on the network, and it is decoration: every card's title, blurb
@@ -273,7 +286,15 @@ const Upgrade = () => {
               misconfiguration could never appear. `iapPlans === null` still
               means "asking the store", which is not the same as "nothing to
               sell" and must not show this. */}
-          {iapOn && iapPlans !== null && !iapPlans.length ? (
+          {iapOn && iapPlans === null ? (
+            // "Asking the store" and "the store has nothing" produced the same
+            // screen before — no prices, no buttons, and boilerplate about
+            // Apple ID billing underneath. Name the wait so the difference is
+            // visible to a member, and to whoever they send the screenshot to.
+            <p className="text-[11px] text-muted-foreground text-center mt-5">
+              {t('upgrade.plansLoading')}
+            </p>
+          ) : iapOn && iapPlans !== null && !iapPlans.length ? (
             // Reached only when the App Store returned nothing to sell. Silence
             // here is what makes a storefront misconfiguration indistinguishable
             // from working software, on the exact screen review looks at.
