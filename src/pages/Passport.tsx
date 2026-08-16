@@ -476,17 +476,23 @@ const Passport = () => {
             </button>
           </section>
 
-          {/* Upgrade teaser — free tier only, and web only. This card quoted a
-              monthly price inside the app with no In-App Purchase behind it,
-              which is what App Review cited under guideline 3.1.1. */}
-          {!loading && tier === 'free' && !isNative() && (
+          {/* Upgrade teaser — free tier only. It used to be web-only: back when
+              the app could not sell on iOS, a card quoting a monthly price was
+              exactly what App Review cited under 3.1.1. Now that Pro is sold
+              through In-App Purchase, hiding it caused the opposite rejection —
+              2.1(b), "we cannot locate the In-App Purchases within the app".
+              On device the price is left out and StoreKit's own is shown on the
+              plan screen, because Apple's number differs per storefront. */}
+          {!loading && tier === 'free' && (
             <section className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
               <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
                 <Sparkles className="w-3 h-3" /> {t('passport.upgradeEyebrow')}
               </div>
               <h3 className="text-base font-display font-bold text-foreground mt-2">{t('passport.upgradeTitle')}</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                {t('passport.upgradeTeaserBody', { name: TIER_META.pro.name, price: TIER_META.pro.price })}
+                {isNative()
+                  ? t('passport.upgradeTeaserBodyNative')
+                  : t('passport.upgradeTeaserBody', { name: TIER_META.pro.name, price: TIER_META.pro.price })}
               </p>
               <button
                 onClick={() => { haptic('light'); navigate('/upgrade'); }}

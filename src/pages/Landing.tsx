@@ -81,17 +81,16 @@ const CHAPTERS = [
   { t: '16:30', c: 'Golden Hush', d: 'Rooftop as the light turns', hero: true },
 ];
 
-// Matches the in-app Routter tier crest exactly (see badges table: 🌏 gold enamel).
-const ROUTTER = { shape: 'heater' as const, color: '#f97316', finish: 'enamel' as const, rim: 'gold' as const, emblem: '🌏' };
+// Matches the in-app Pro tier crest exactly (see badges table: 🌏 gold enamel).
+const PRO_CREST = { shape: 'heater' as const, color: '#f97316', finish: 'enamel' as const, rim: 'gold' as const, emblem: '🌏' };
 
-// Mirrors src/lib/billing.ts TIER_FEATURES + live Stripe prices — keep in sync.
-// Three ways in — the marketing ladder: taste it free, unlock your trip, or live here.
+// Mirrors src/lib/billing.ts TIER_FEATURES and PLAN_PRICE — keep in sync. Two
+// tiers, not three: Trip Pass, Routter and Vanguard were retired, and a public
+// page still selling them is what App Review quotes back in a rejection.
 const PRICING = [
-  { name: 'Visitor', price: 'Free', cadence: '', pitch: 'Taste it', featured: false,
+  { name: 'ROUTTE', price: 'Free', cadence: '', pitch: 'Start here', featured: false,
     points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Join the community'] },
-  { name: 'Trip Pass', price: '฿199', cadence: 'once · 14 days', pitch: 'Here for a trip', featured: true,
-    points: ['Unlimited routes for 14 days', 'Every partner perk — scan to save', 'No subscription, no auto-renew'] },
-  { name: 'Routter', price: '฿249', cadence: '/month', pitch: 'Living here', featured: false,
+  { name: 'ROUTTE Pro', price: '฿249', cadence: '/month', pitch: 'Everything, uncounted', featured: true,
     points: ['Unlimited AI story routes', 'Every partner perk + scan-to-pay', 'City guides + AI concierge'] },
 ];
 
@@ -107,10 +106,10 @@ const PassportArtifact = () => (
           <span className="text-[10px] font-mono-data text-muted-foreground">LVL 7</span>
         </div>
         <div className="flex items-center gap-4 mt-4">
-          <div className="w-11 shrink-0"><Shield design={ROUTTER} name="Routter" /></div>
+          <div className="w-11 shrink-0"><Shield design={PRO_CREST} name="ROUTTE Pro" /></div>
           <div>
-            <p className="text-xl font-display font-bold text-foreground">Routter</p>
-            <p className="text-[12px] text-muted-foreground italic">“Living here”</p>
+            <p className="text-xl font-display font-bold text-foreground">ROUTTE Pro</p>
+            <p className="text-[12px] text-muted-foreground italic">“Everything, uncounted”</p>
           </div>
         </div>
         <div className="mt-5 rounded-2xl border border-accent/25 bg-accent/10 p-4 flex items-center justify-between">
@@ -120,7 +119,7 @@ const PassportArtifact = () => (
         <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mt-5 mb-2">Your badges</p>
         <div className="flex flex-wrap gap-2">
           {[
-            { emblem: '🌏', name: 'Routter', color: '#f97316' },
+            { emblem: '🌏', name: 'ROUTTE Pro', color: '#f97316' },
             { emblem: '☕', name: 'Coffee Club', color: '#a3e635' },
             { emblem: '🌙', name: 'Night Owl', color: '#818cf8' },
           ].map((b) => (

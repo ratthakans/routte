@@ -254,7 +254,10 @@
     "deleteAccount": "Delete account",
     "vibeInterests": "Your vibe & interests",
     "allPreferences": "All preferences",
-    "settings": "Settings"
+    "settings": "Settings",
+    "membership": "Membership",
+    "planRowSub": "Unlimited routes, every partner perk and the AI concierge",
+    "planRowCta": "See plans"
   },
   "concierge": {
     "title": "ORIONS VÆST",
@@ -311,7 +314,8 @@
     "savedToDevice": "Saved to device",
     "shareTitle": "My Routte Passport",
     "shareText": "Level {{level}} on Routte — travel with a story. https://routte.to",
-    "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited routes, city guides, and every partner perk. A limited Founding cohort keeps VIP perks for life."
+    "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited routes, city guides, and every partner perk. A limited Founding cohort keeps VIP perks for life.",
+    "upgradeTeaserBodyNative": "Unlimited routes, city guides and every partner perk. Subscribe monthly or yearly."
   },
   "journey": {
     "title": "Journey",

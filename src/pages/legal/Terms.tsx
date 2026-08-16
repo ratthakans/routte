@@ -71,7 +71,8 @@ const Terms = () => {
 
           <Section title="Payments & refunds">
             <ul className="list-disc pl-5 space-y-1">
-              <li>Paid plans (Trip Pass, Routter, Vanguard) are billed in Thai Baht via Stripe. Subscriptions renew automatically until cancelled; a Trip Pass is a one-time purchase for a fixed period. Purchases made on the web are managed on the web.</li>
+              <li>ROUTTE Pro is an auto-renewable subscription, offered monthly or yearly. It renews automatically until cancelled.</li>
+              <li>Bought in the iOS app, ROUTTE Pro is sold through Apple In-App Purchase: payment is charged to your Apple ID at confirmation, renewal is charged within 24 hours before the current period ends, and you manage or cancel it in your Apple ID account settings. Bought on the web, it is billed in Thai Baht via Stripe and managed on the web. Refunds for App Store purchases are handled by Apple.</li>
               <li>Scan-to-pay lets a partner venue bill your saved card only after you approve the exact amount on your device. The venue is the seller of the goods or services; ROUTTE processes the payment on the venue's behalf.</li>
               <li>Mistaken or disputed scan-to-pay charges can be refunded by the venue in full — contact the venue or us. Refunds return to the original card within a few business days.</li>
               <li>Except where required by law, subscription fees for periods already started are non-refundable; cancelling stops the next renewal.</li>

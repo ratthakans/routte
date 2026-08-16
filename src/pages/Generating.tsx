@@ -288,24 +288,22 @@ const Generating = () => {
             <Crown className="w-7 h-7" />
           </div>
           <h1 className="text-xl font-display font-bold text-foreground mb-1.5">You’ve used all your free routes this month 🎉</h1>
-          {/* On device the wall states the limit and nothing else. Pitching an
-              upgrade here is a call to action for digital content with no
-              In-App Purchase behind it (guideline 3.1.1) — the two buttons
-              below still leave somewhere to go. */}
+          {/* The wall used to state the limit and stop there on device: with no
+              In-App Purchase behind it, an upgrade pitch was a call to action
+              for digital content the app could not sell (3.1.1). Pro is sold
+              here now, so the way out belongs on the screen that blocks you —
+              and its absence is half of why review could not find the purchase
+              at all (2.1(b)). */}
           <p className="text-sm text-muted-foreground mb-7 max-w-xs">
-            {isNative()
-              ? 'Your free routes reset at the start of next month.'
-              : 'Upgrade to Routter for unlimited AI story routes, every partner perk, and your concierge.'}
+            Go ROUTTE Pro for unlimited AI story routes, every partner perk, and your concierge.
           </p>
           <div className="flex flex-col gap-2 w-full max-w-[240px]">
-            {!isNative() && (
-              <button
-                onClick={() => navigate('/upgrade?from=gen_limit')}
-                className="h-12 px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent"
-              >
-                <Sparkles className="w-4 h-4" /> Upgrade for unlimited
-              </button>
-            )}
+            <button
+              onClick={() => navigate('/upgrade?from=gen_limit')}
+              className="h-12 px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent"
+            >
+              <Sparkles className="w-4 h-4" /> Upgrade for unlimited
+            </button>
             <button
               onClick={() => navigate('/explore')}
               className="h-11 px-6 rounded-xl border border-border surface-2 text-foreground font-medium text-xs"

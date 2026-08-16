@@ -6,9 +6,10 @@ import { toast } from 'sonner';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
   Flame, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
-  Headset,
+  Headset, Sparkles,
 } from 'lucide-react';
 import SupportChat from '@/components/SupportChat';
+import { TIER_META } from '@/lib/passport';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -342,6 +343,28 @@ const Profile = () => {
               )}
             </div>
           )}
+        </section>
+
+        {/* Membership — the way to the plan screen, one tap from the tab bar.
+            It used to be reachable only through the Passport, behind a small
+            tier chip beside the member's name that gives no sign it is a
+            storefront. App Review looked for the In-App Purchases, did not find
+            them, and stopped there (2.1(b)); a customer looking to subscribe
+            would have done the same. */}
+        <section className="space-y-2">
+          <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.membership')}</h2>
+          <button
+            onClick={() => navigate('/upgrade')}
+            className="w-full p-3.5 rounded-xl border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+          >
+            <Sparkles className="w-4 h-4 text-accent shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-display font-bold text-foreground">{TIER_META.pro.name}</p>
+              <p className="text-[11px] text-muted-foreground leading-snug">{t('profile.planRowSub')}</p>
+            </div>
+            <span className="text-[11px] font-bold text-accent shrink-0">{t('profile.planRowCta')}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          </button>
         </section>
 
         {/* Payment — card on file for scan-to-pay at partner venues */}

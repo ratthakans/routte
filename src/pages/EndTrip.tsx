@@ -218,9 +218,12 @@ const EndTrip = () => {
             <p className="text-sm text-foreground leading-relaxed">"{route.momentOfDay}"</p>
           </div>
 
-          {/* Web only: this card names a price (Trip Pass ฿199) for digital
-              content, which needs In-App Purchase to appear on device. */}
-          {isFreeTier && !isNative() && (
+          {/* The best moment to offer more days like this one. Hidden on device
+              while the app had no In-App Purchase; it is back now, but pointing
+              at Pro rather than the Trip Pass — the pass is not in the App Store
+              offering, and a card naming a price for something Apple will not
+              sell is the dead end that gets an app rejected. */}
+          {isFreeTier && (
             <button
               onClick={() => { track('trip_pass_interest', { from: 'trip_end' }); navigate('/upgrade?from=trip_end'); }}
               className="w-full p-4 rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent text-left hover:border-accent/50 transition-colors"
@@ -229,8 +232,12 @@ const EndTrip = () => {
                 <Sparkles className="w-3 h-3" /> Days like this, unlimited
               </div>
               <p className="text-sm text-foreground mt-1.5">
-                <span className="font-display font-bold">Trip Pass ฿199</span>
-                <span className="text-muted-foreground"> — 14 days of unlimited {TIER_META.pro.name} routes + every partner perk.</span>
+                <span className="font-display font-bold">{TIER_META.pro.name}</span>
+                {isNative() ? (
+                  <span className="text-muted-foreground"> — unlimited routes and every partner perk.</span>
+                ) : (
+                  <span className="text-muted-foreground"> {TIER_META.pro.price} — unlimited routes and every partner perk.</span>
+                )}
               </p>
             </button>
           )}
