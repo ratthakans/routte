@@ -185,7 +185,11 @@ function activeTier(entitlements: Record<string, { isActive: boolean }>): PaidTi
 export async function buy(plan: IapPlan): Promise<IapResult> {
   if (!iapAvailable()) return { ok: false, error: 'Purchases are not available on this device.' };
   try {
-    const res = await Purchases.purchasePackage({ aPackage: plan.pkg });
+    // Three minutes, not the seconds used elsewhere: a real purchase includes a
+    // person reading Apple's sheet and authenticating. Long enough never to cut
+    // off someone who is buying, short enough that a sheet which never appeared
+    // becomes an error somebody can read instead of a button that spins on.
+    const res = await stage('purchase', 180_000, () => Purchases.purchasePackage({ aPackage: plan.pkg }));
     return { ok: !!activeTier(res.customerInfo.entitlements.active) };
   } catch (e) {
     // The plugin reports a user-initiated cancel as an error; it is not one.

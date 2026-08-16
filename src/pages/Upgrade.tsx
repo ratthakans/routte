@@ -107,8 +107,24 @@ const Upgrade = () => {
     setBusy(label);
     const res = await buyIap(p);
     setBusy(null);
-    if (res.cancelled) return;
-    if (!res.ok) { toast.error(res.error || 'Purchase failed.'); return; }
+    // A purchase that fails used to leave a toast and nothing else — no row
+    // anywhere, so "I tapped it and nothing happened" could not be told apart
+    // from a store that never answered. Both are recorded now, cancellation
+    // included: a cancel the member did not make is the signature of a payment
+    // sheet that never appeared.
+    if (res.cancelled) {
+      reportError('iap.purchase_cancelled', 'store reported user cancellation', {
+        product: p.pkg.product?.identifier ?? null, tier: p.tier, period: p.period,
+      });
+      return;
+    }
+    if (!res.ok) {
+      reportError('iap.purchase_failed', res.error ?? 'unknown', {
+        product: p.pkg.product?.identifier ?? null, tier: p.tier, period: p.period,
+      });
+      toast.error(res.error || 'Purchase failed.');
+      return;
+    }
     await afterPurchase();
     toast.success(t('upgrade.purchaseDone'));
   };
