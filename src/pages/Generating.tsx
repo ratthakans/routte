@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { isNative } from '@/lib/billing';
 import { AlertCircle, RotateCw, Sparkles, Crown, Check } from 'lucide-react';
 import topoPattern from '@/assets/topo-pattern.webp';
 import { useRouteStore } from '@/stores/useRouteStore';
