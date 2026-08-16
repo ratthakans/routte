@@ -297,6 +297,19 @@ const Upgrade = () => {
             </button>
           )}
 
+          {/* An App Store subscription can only be cancelled in Apple's own
+              settings — no app is allowed to do it, and a member who cannot
+              find the way out reasonably concludes there isn't one. The scheme
+              is handed to iOS by the webview, which opens Settings directly. */}
+          {iapOn && current === 'pro' && (
+            <button
+              onClick={() => { haptic('light'); window.location.href = 'itms-apps://apps.apple.com/account/subscriptions'; }}
+              className="mt-2.5 w-full h-11 rounded-2xl border border-border text-muted-foreground font-semibold text-sm flex items-center justify-center gap-2"
+            >
+              {t('upgrade.manage')}
+            </button>
+          )}
+
           {/* Length, renewal behaviour and how to cancel, plus the two links —
               Apple checks for all of it on the screen that takes the money. */}
           {/* The empty-storefront case has to be tested BEFORE the general

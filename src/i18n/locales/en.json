@@ -388,7 +388,8 @@
     "termsLink": "Terms of Use",
     "privacyLink": "Privacy Policy",
     "plansLoading": "Checking the App Store…",
-    "plansUnavailable": "Plans can’t be loaded right now. Please try again in a moment."
+    "plansUnavailable": "Plans can’t be loaded right now. Please try again in a moment.",
+    "manage": "Manage or cancel subscription"
   },
   "activeTrip": {
     "swap": {
