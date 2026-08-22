@@ -121,6 +121,16 @@ Supabase holds the database, auth, and ~30 edge functions under
 enrichment, Stripe checkout and Connect payouts, the POS charge lifecycle, push,
 and email. Schema changes live in `supabase/migrations/`.
 
+Every Claude call defaults to Haiku. Anything that names no model inherited an
+Opus-tier default until 2026-08, which billed roughly five times the rate on the
+two calls a member can trigger repeatedly. Two secrets override it, neither set
+by default:
+
+- `ANTHROPIC_CONCIERGE_MODEL` — the concierge alone. It is the only AI surface a
+  member talks to directly, so it is the one worth paying more for.
+- `ANTHROPIC_MODEL` — everything else, route generation included. Route
+  generation names Haiku explicitly per call, so raising this does not touch it.
+
 ## Stack
 
 Vite, React, TypeScript, Tailwind, shadcn/ui, framer-motion, TanStack Query,
