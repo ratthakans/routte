@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { setLanguage, setDefaultLanguage } from '@/i18n';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Sparkles, MapPin, ArrowRight, Apple, Play, ChevronRight, QrCode, TrendingUp, Check, Loader2, Store } from 'lucide-react';
 import { toast } from 'sonner';
@@ -23,62 +25,64 @@ import expBistro from '@/assets/stop-bistro.webp';
 
 /** Capture demand while the app is download-only — no more dead-end store chips. */
 const WaitlistForm = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
   const submit = async () => {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error('Enter a valid email.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error(t('landing.download.invalidEmail')); return; }
     setBusy(true);
     captureRef(window.location.search); // carry any ?ref= into the waitlist
     const platform = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios'
       : /Android/i.test(navigator.userAgent) ? 'android' : 'web';
     const { data, error } = await (supabase.rpc as any)('join_waitlist', { p_email: email, p_platform: platform, p_ref: getStoredRef() || null });
     setBusy(false);
-    if (error || !data?.ok) { toast.error('Could not sign up — try again.'); return; }
+    if (error || !data?.ok) { toast.error(t('landing.download.failed')); return; }
     setDone(true);
   };
 
   if (done) return (
     <div className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl border border-accent/40 bg-accent/10 text-accent font-semibold text-sm">
-      <Check className="w-4 h-4" /> You're on the list — we'll email you the day it drops.
+      <Check className="w-4 h-4" /> {t('landing.download.done')}
     </div>
   );
 
   return (
     <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 max-w-md mx-auto">
       <input
-        value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="you@email.com"
+        value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder={t('landing.download.email')}
         onKeyDown={(e) => e.key === 'Enter' && submit()}
         className="w-full sm:flex-1 h-12 px-4 rounded-2xl border border-border surface-2 text-sm text-foreground outline-none focus:border-accent"
       />
       <button onClick={submit} disabled={busy}
         className="w-full sm:w-auto h-12 px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} Notify me
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {t('landing.download.notify')}
       </button>
     </div>
   );
 };
 
 const BUSINESS = 'https://partner.routte.to';
+// ROUTTE shipped. The page used to collect a waitlist for an app anyone could
+// already download — the worst kind of stale copy, because it turns arriving
+// demand away. Android is still genuinely unreleased, so that half keeps the
+// waitlist and says so.
+const APP_STORE = 'https://apps.apple.com/th/app/routte-trips-with-a-story/id6792790230';
 
 // Real experiences the AI weaves into a day — each is a real photo, not an icon.
 const EXPERIENCES = [
-  { img: expTemple, label: 'Temples at first light', tag: 'Culture' },
-  { img: expFood, label: 'Street-food crawls', tag: 'Food' },
-  { img: expCooking, label: 'Cooking classes', tag: 'Do' },
-  { img: expKayak, label: 'Kayak the river', tag: 'Adventure' },
-  { img: expCoffee, label: 'Slow coffee corners', tag: 'Café' },
-  { img: expMarket, label: 'Night markets', tag: 'After dark' },
-  { img: expElephant, label: 'Elephant sanctuaries', tag: 'Nature' },
-  { img: expViewpoint, label: 'Golden-hour viewpoints', tag: 'Views' },
+  { img: expTemple, id: 'temple' }, { img: expFood, id: 'food' },
+  { img: expCooking, id: 'cooking' }, { img: expKayak, id: 'kayak' },
+  { img: expCoffee, id: 'coffee' }, { img: expMarket, id: 'market' },
+  { img: expElephant, id: 'elephant' }, { img: expViewpoint, id: 'viewpoint' },
 ];
 
 const CHAPTERS = [
-  { t: '08:00', c: 'First Light', d: 'Doi Suthep before the crowds', hero: false },
-  { t: '10:30', c: 'Slow Coffee', d: 'A Nimman roaster, corner table', hero: false },
-  { t: '13:00', c: 'Market Wander', d: 'Warorot, mango sticky rice', hero: false },
-  { t: '16:30', c: 'Golden Hush', d: 'Rooftop as the light turns', hero: true },
+  { t: '08:00', id: 'c1', hero: false },
+  { t: '10:30', id: 'c2', hero: false },
+  { t: '13:00', id: 'c3', hero: false },
+  { t: '16:30', id: 'c4', hero: true },
 ];
 
 // Matches the in-app Pro tier crest exactly (see badges table: 🌏 gold enamel).
@@ -88,35 +92,35 @@ const PRO_CREST = { shape: 'heater' as const, color: '#f97316', finish: 'enamel'
 // tiers, not three: Trip Pass, Routter and Vanguard were retired, and a public
 // page still selling them is what App Review quotes back in a rejection.
 const PRICING = [
-  { name: 'ROUTTE', price: 'Free', cadence: '', pitch: 'Start here', featured: false,
-    points: ['3 AI story routes / month', 'Passport that tracks your savings', 'Join the community'] },
-  { name: 'ROUTTE Pro', price: '฿249', cadence: '/month', pitch: 'Everything, uncounted', featured: true,
-    points: ['Unlimited AI story routes', 'Every partner perk + scan-to-pay', 'City guides + AI concierge'] },
+  { id: 'free', featured: false },
+  { id: 'pro', featured: true },
 ];
 
 /** The passport artifact — the same object the app renders, used as the hero visual. */
-const PassportArtifact = () => (
+const PassportArtifact = () => {
+  const { t } = useTranslation();
+  return (
   <div className="relative mx-auto w-full max-w-[380px]">
     <div className="relative z-10 rounded-3xl overflow-hidden border border-border shadow-elevated" style={{ transform: 'rotate(-2deg)' }}>
       <div className="absolute inset-0 bg-gradient-to-br from-accent/25 via-background to-background" />
       <div className="absolute inset-0 noise opacity-60" />
       <div className="relative p-6">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">Routte Passport</span>
+          <span className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent">{t('landing.passport.label')}</span>
           <span className="text-[10px] font-mono-data text-muted-foreground">LVL 7</span>
         </div>
         <div className="flex items-center gap-4 mt-4">
           <div className="w-11 shrink-0"><Shield design={PRO_CREST} name="ROUTTE Pro" /></div>
           <div>
             <p className="text-xl font-display font-bold text-foreground">ROUTTE Pro</p>
-            <p className="text-[12px] text-muted-foreground italic">“Everything, uncounted”</p>
+            <p className="text-[12px] text-muted-foreground italic">“{t('landing.passport.blurb')}”</p>
           </div>
         </div>
         <div className="mt-5 rounded-2xl border border-accent/25 bg-accent/10 p-4 flex items-center justify-between">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-accent" /> Saved so far</span>
+          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-accent" /> {t('landing.passport.saved')}</span>
           <span className="text-2xl font-display font-bold text-accent tabular-nums">฿12,480</span>
         </div>
-        <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mt-5 mb-2">Your badges</p>
+        <p className="text-[9px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mt-5 mb-2">{t('landing.passport.badges')}</p>
         <div className="flex flex-wrap gap-2">
           {[
             { emblem: '🌏', name: 'ROUTTE Pro', color: '#f97316' },
@@ -138,16 +142,19 @@ const PassportArtifact = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 /** The signature moment — the italic word breathes through the ways a day can be told. */
-const STORY_WORDS = ['a story.', 'a route.', 'a ritual.', 'a chapter.', 'a memory.'];
 const RotatingWord = () => {
+  const { t } = useTranslation();
+  const words = t('landing.hero.words', { returnObjects: true }) as string[];
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % STORY_WORDS.length), 3400);
-    return () => clearInterval(t);
-  }, []);
+    setI(0);
+    const timer = setInterval(() => setI((v) => (v + 1) % words.length), 3400);
+    return () => clearInterval(timer);
+  }, [words.length]);
   return (
     <span className="relative inline-flex align-baseline">
       <AnimatePresence mode="wait" initial={false}>
@@ -159,7 +166,7 @@ const RotatingWord = () => {
           transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
           className="font-serif-editorial italic font-normal inline-block"
         >
-          {STORY_WORDS[i]}
+          {words[i]}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -193,6 +200,12 @@ const TiltCard = ({ children }: { children: ReactNode }) => {
 
 const Landing = () => {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  // Thai first here, unlike the app. Everyone this page is written for is
+  // standing in Thailand, and setDefaultLanguage only fills in when the visitor
+  // has never chosen — an explicit choice still wins, and persists.
+  useEffect(() => { setDefaultLanguage('th'); }, []);
+  const lang = i18n.language === 'th' ? 'th' : 'en';
   // Routte is app-only — routte.to promotes the download, it doesn't open the web app.
   const getApp = () => document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' });
 
@@ -203,9 +216,17 @@ const Landing = () => {
         <div className="max-w-6xl mx-auto flex items-center justify-between px-5 h-14">
           <span className="font-logo text-lg">ROUTTE</span>
           <div className="flex items-center gap-2">
-            <a href={BUSINESS} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">For business</a>
+            <a href={BUSINESS} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.business')}</a>
+            <div className="flex items-center gap-0.5 p-0.5 rounded-full border border-border surface-2">
+              {(['th', 'en'] as const).map((lng) => (
+                <button key={lng} onClick={() => setLanguage(lng)}
+                  className={`px-2.5 h-7 rounded-full text-[11px] font-bold transition-colors ${lang === lng ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
+                  {t(`landing.lang.${lng}`)}
+                </button>
+              ))}
+            </div>
             <button onClick={getApp} className="px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[13px] font-bold flex items-center gap-1.5">
-              Get the app <ArrowRight className="w-3.5 h-3.5" />
+              {t('landing.nav.getApp')} <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -231,20 +252,20 @@ const Landing = () => {
         <div className="relative max-w-6xl mx-auto px-5 pt-16 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent border border-accent/30 bg-accent/10 rounded-full px-3 py-1">
-              <Sparkles className="w-3 h-3" /> AI travel · real places, not AI guesses
+              <Sparkles className="w-3 h-3" /> {t('landing.hero.eyebrow')}
             </div>
             <h1 className="mt-5 text-4xl md:text-6xl font-display font-bold leading-[1.05] tracking-tight text-balance">
-              Every day is<br /><RotatingWord />
+              {t('landing.hero.title')}<br /><RotatingWord />
             </h1>
             <p className="mt-4 text-base md:text-lg text-muted-foreground max-w-lg">
-              An AI day planner that sends you only to real, hand-picked places — verified open, worth the walk — with a member perk waiting at every stop. No AI slop, no dead ends.
+              {t('landing.hero.body')}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button onClick={getApp} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-                <Apple className="w-4 h-4" /> Get the app — free
-              </button>
+              <a href={APP_STORE} target="_blank" rel="noreferrer" className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+                <Apple className="w-4 h-4" /> {t('landing.hero.cta')}
+              </a>
               <span className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl border border-border surface-2 text-[12px] font-semibold text-muted-foreground">
-                iOS &amp; Android · coming soon
+                <Play className="w-3.5 h-3.5" /> {t('landing.hero.androidSoon')}
               </span>
             </div>
           </motion.div>
@@ -272,22 +293,22 @@ const Landing = () => {
       <section className="max-w-6xl mx-auto px-5 py-16 md:py-24">
         <div className="mb-8 md:flex md:items-end md:justify-between md:gap-8">
           <div>
-            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Real places, real days</div>
-            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold max-w-md text-balance">Your day, built around what's actually good.</h2>
+            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.exp.eyebrow')}</div>
+            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold max-w-md text-balance">{t('landing.exp.title')}</h2>
           </div>
-          <p className="mt-3 md:mt-0 text-sm text-muted-foreground max-w-xs">Temples, street food, cooking classes, riverside cafés — woven into one route by time, light, and your taste.</p>
+          <p className="mt-3 md:mt-0 text-sm text-muted-foreground max-w-xs">{t('landing.exp.body')}</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           {EXPERIENCES.map((e, i) => (
-            <motion.div key={e.label}
+            <motion.div key={e.id}
               initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 4) * 0.06 }}
               className="group relative rounded-2xl overflow-hidden aspect-[3/4] border border-border">
-              <img src={e.img} alt={e.label} loading="lazy" decoding="async"
+              <img src={e.img} alt={t(`landing.exp.${e.id}.label`)} loading="lazy" decoding="async"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-3">
-                <span className="text-[9px] font-mono-data uppercase tracking-[0.18em] text-accent">{e.tag}</span>
-                <p className="text-sm font-display font-bold text-foreground leading-tight">{e.label}</p>
+                <span className="text-[9px] font-mono-data uppercase tracking-[0.18em] text-accent">{t(`landing.exp.${e.id}.tag`)}</span>
+                <p className="text-sm font-display font-bold text-foreground leading-tight">{t(`landing.exp.${e.id}.label`)}</p>
               </div>
             </motion.div>
           ))}
@@ -297,24 +318,24 @@ const Landing = () => {
       {/* The story — a route rendered as chapters */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24 grid md:grid-cols-2 gap-10 items-center">
         <div>
-          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">The day, as a story</div>
-          <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">Six chapters, not fifteen pins.</h2>
+          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.story.eyebrow')}</div>
+          <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">{t('landing.story.title')}</h2>
           <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-            Every Routte reads like a short story with an arc — timed to the light, paced to your energy, with one signature moment. Open hours, travel legs and your taste are all handled for you.
+            {t('landing.story.body')}
           </p>
           <button onClick={getApp} className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform">
-            Get the app <ChevronRight className="w-4 h-4" />
+            {t('landing.story.cta')} <ChevronRight className="w-4 h-4" />
           </button>
         </div>
         <div className="rounded-3xl border border-border surface-2 p-4 sm:p-5">
           <div className="space-y-1.5">
             {CHAPTERS.map((s, i) => (
-              <div key={s.c} className={`flex items-center gap-3 rounded-2xl p-3 ${s.hero ? 'border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent' : 'bg-card'}`}>
+              <div key={s.id} className={`flex items-center gap-3 rounded-2xl p-3 ${s.hero ? 'border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent' : 'bg-card'}`}>
                 <span className="font-mono-data text-[11px] text-muted-foreground w-10 shrink-0">{s.t}</span>
                 <div className="w-8 h-8 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center text-[11px] font-bold shrink-0">{i + 1}</div>
                 <div className="min-w-0">
-                  <p className="text-sm font-display font-bold text-foreground truncate">{s.c} {s.hero && <span className="text-[9px] font-mono-data uppercase tracking-wider text-accent align-middle ml-1">hero</span>}</p>
-                  <p className="text-[11px] text-muted-foreground truncate">{s.d}</p>
+                  <p className="text-sm font-display font-bold text-foreground truncate">{t(`landing.story.${s.id}.c`)} {s.hero && <span className="text-[9px] font-mono-data uppercase tracking-wider text-accent align-middle ml-1">{t('landing.story.hero')}</span>}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{t(`landing.story.${s.id}.d`)}</p>
                 </div>
               </div>
             ))}
@@ -326,10 +347,10 @@ const Landing = () => {
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="rounded-3xl border border-border overflow-hidden bg-gradient-to-br from-accent/10 to-transparent p-8 md:p-12 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
           <div>
-            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Real savings, not points</div>
-            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">Show your passport. Scan. Save.</h2>
+            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.perks.eyebrow')}</div>
+            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">{t('landing.perks.title')}</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-              Partner venues appear inside your route. Flash your passport QR at the counter and the discount is applied on the spot — no coupons, no screenshots. Your passport keeps the running total.
+              {t('landing.perks.body')}
             </p>
           </div>
           <div className="relative rounded-2xl overflow-hidden aspect-[4/3] md:aspect-square border border-border">
@@ -340,7 +361,7 @@ const Landing = () => {
               <QrCode className="w-12 h-12 text-foreground" />
             </div>
             <div className="absolute left-4 bottom-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-accent text-accent-foreground text-[12px] font-bold">
-              <TrendingUp className="w-3.5 h-3.5" /> ฿30 saved
+              <TrendingUp className="w-3.5 h-3.5" /> {t('landing.perks.saved')}
             </div>
           </div>
         </div>
@@ -349,22 +370,22 @@ const Landing = () => {
       {/* Pricing — the same tiers the app sells, same numbers */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="flex items-end justify-between mb-6">
-          <h2 className="text-2xl md:text-3xl font-display font-bold">Three ways in</h2>
-          <span className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">Pricing</span>
+          <h2 className="text-2xl md:text-3xl font-display font-bold">{t('landing.pricing.title')}</h2>
+          <span className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('landing.pricing.eyebrow')}</span>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {PRICING.map((p) => (
-            <div key={p.name} className={`relative rounded-3xl border p-6 ${p.featured ? 'border-accent/50 bg-gradient-to-br from-accent/12 to-transparent' : 'border-border surface-2'}`}>
-              {p.featured && <span className="absolute top-5 right-5 text-[9px] font-mono-data uppercase tracking-wider text-accent bg-accent/12 border border-accent/25 rounded-full px-2 py-0.5">Most popular</span>}
-              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">{p.pitch}</p>
-              <h3 className="mt-2 text-lg font-display font-bold">{p.name}</h3>
+            <div key={p.id} className={`relative rounded-3xl border p-6 ${p.featured ? 'border-accent/50 bg-gradient-to-br from-accent/12 to-transparent' : 'border-border surface-2'}`}>
+              {p.featured && <span className="absolute top-5 right-5 text-[9px] font-mono-data uppercase tracking-wider text-accent bg-accent/12 border border-accent/25 rounded-full px-2 py-0.5">{t('landing.pricing.popular')}</span>}
+              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">{t(`landing.pricing.${p.id}.pitch`)}</p>
+              <h3 className="mt-2 text-lg font-display font-bold">{t(`landing.pricing.${p.id}.name`)}</h3>
               <p className="mt-1 text-3xl font-display font-bold tabular-nums">
-                {p.price}<span className="text-xs text-muted-foreground font-normal"> {p.cadence}</span>
+                {t(`landing.pricing.${p.id}.price`)}<span className="text-xs text-muted-foreground font-normal"> {t(`landing.pricing.${p.id}.cadence`)}</span>
               </p>
               <ul className="mt-5 space-y-2">
-                {p.points.map((pt) => (
+                {(['p1', 'p2', 'p3'] as const).map((pt) => (
                   <li key={pt} className="text-[13px] text-muted-foreground leading-relaxed flex gap-2">
-                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" />{pt}
+                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" />{t(`landing.pricing.${p.id}.${pt}`)}
                   </li>
                 ))}
               </ul>
@@ -376,21 +397,17 @@ const Landing = () => {
       {/* For business — cross-sell to partner.routte.to */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="rounded-3xl border border-border bg-card p-8 md:p-12">
-          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">Routte for business</div>
+          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.business.eyebrow')}</div>
           <div className="mt-3 grid md:grid-cols-[1.2fr_1fr] gap-8 items-center">
             <div>
-              <h2 className="text-2xl md:text-3xl font-display font-bold">Own a café, studio, or bar?</h2>
+              <h2 className="text-2xl md:text-3xl font-display font-bold">{t('landing.business.title')}</h2>
               <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-                Put your venue on every Routte — travelers discover you inside AI-planned days.
+                {t('landing.business.body')}
               </p>
               <ul className="mt-5 space-y-2">
-                {[
-                  'Free to list — claim your venue and offer a perk at no cost',
-                  'Scan-to-save perks — members redeem at your counter, verified in seconds',
-                  'Scan-to-pay — money lands in your Stripe balance instantly, paid out to your Thai bank automatically',
-                ].map((v) => (
+                {(['p1', 'p2', 'p3'] as const).map((v) => (
                   <li key={v} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
-                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {v}
+                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.business.${v}`)}
                   </li>
                 ))}
               </ul>
@@ -398,10 +415,10 @@ const Landing = () => {
             <div className="flex flex-col items-start md:items-center gap-3">
               <a href={`${BUSINESS}/#register`}
                 className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 active:scale-[0.98] transition-transform">
-                <Store className="w-4 h-4" /> List your business — free
+                <Store className="w-4 h-4" /> {t('landing.business.cta')}
               </a>
               <a href={BUSINESS} className="text-[13px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
-                See partner pricing <ChevronRight className="w-3.5 h-3.5" />
+                {t('landing.business.secondary')} <ChevronRight className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>
@@ -413,17 +430,19 @@ const Landing = () => {
         <div className="relative rounded-3xl overflow-hidden border border-accent/30 bg-gradient-to-br from-accent/15 to-transparent">
           <div className="absolute inset-0 noise opacity-40" />
           <div className="relative p-8 md:p-14 text-center">
-            <h2 className="text-2xl md:text-4xl font-display font-bold tracking-tight text-balance">Get Routte on your phone.</h2>
-            <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">Routte lives in the app — the iOS and Android apps are launching soon. Drop your email and we'll tell you the day they land.</p>
+            <h2 className="text-2xl md:text-4xl font-display font-bold tracking-tight text-balance">{t('landing.download.title')}</h2>
+            <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">{t('landing.download.body')}</p>
+            <a href={APP_STORE} target="_blank" rel="noreferrer"
+              className="mt-6 h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+              <Apple className="w-4 h-4" /> {t('landing.download.ios')}
+            </a>
+            {/* Android really is unreleased, so this half keeps the waitlist. */}
+            <p className="mt-6 text-[12px] font-semibold text-muted-foreground inline-flex items-center gap-1.5">
+              <Play className="w-3.5 h-3.5" /> {t('landing.download.androidSoon')}
+            </p>
             <WaitlistForm />
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[12px] text-muted-foreground/70">
-              <span className="inline-flex items-center gap-1.5"><Apple className="w-3.5 h-3.5" /> App Store</span>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1.5"><Play className="w-3.5 h-3.5" /> Google Play</span>
-              <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">soon</span>
-            </div>
-            <a href={BUSINESS} className="mt-5 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground">
-              <MapPin className="w-3.5 h-3.5" /> Own a venue? List your business →
+            <a href={BUSINESS} className="mt-6 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground">
+              <MapPin className="w-3.5 h-3.5" /> {t('landing.download.ownVenue')}
             </a>
           </div>
         </div>
@@ -434,12 +453,12 @@ const Landing = () => {
         <div className="max-w-6xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span className="font-logo text-sm">ROUTTE</span>
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground">
-            <a href={BUSINESS} className="hover:text-foreground">For business</a>
-            <button onClick={() => navigate('/data')} className="hover:text-foreground">Data</button>
-            <button onClick={() => navigate('/privacy')} className="hover:text-foreground">Privacy</button>
-            <button onClick={() => navigate('/terms')} className="hover:text-foreground">Terms</button>
+            <a href={BUSINESS} className="hover:text-foreground">{t('landing.nav.business')}</a>
+            <button onClick={() => navigate('/data')} className="hover:text-foreground">{t('landing.footer.data')}</button>
+            <button onClick={() => navigate('/privacy')} className="hover:text-foreground">{t('landing.footer.privacy')}</button>
+            <button onClick={() => navigate('/terms')} className="hover:text-foreground">{t('landing.footer.terms')}</button>
           </div>
-          <span className="text-[11px] text-muted-foreground">© 2026 Routte</span>
+          <span className="text-[11px] text-muted-foreground">{t('landing.footer.rights')}</span>
         </div>
       </footer>
     </div>

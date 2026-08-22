@@ -858,5 +858,152 @@
     "signInAgain": "Please sign in again.",
     "offline": "You're offline — your passport needs a connection. Ask staff for the wifi.",
     "failed": "Couldn't create your code. Tap retry."
+  },
+  "landing": {
+    "nav": {
+      "business": "For business",
+      "getApp": "Get the app"
+    },
+    "lang": {
+      "th": "ไทย",
+      "en": "EN"
+    },
+    "hero": {
+      "eyebrow": "AI travel · real places, not AI guesses",
+      "title": "Every day is",
+      "words": [
+        "a story.",
+        "a route.",
+        "a ritual.",
+        "a chapter.",
+        "a memory."
+      ],
+      "body": "An AI day planner that sends you only to real, hand-picked places — verified open, worth the walk — with a member perk waiting at every stop.",
+      "cta": "Download free",
+      "androidSoon": "Android coming soon"
+    },
+    "passport": {
+      "label": "Routte Passport",
+      "blurb": "Everything, uncounted",
+      "saved": "Saved so far",
+      "badges": "Your badges"
+    },
+    "exp": {
+      "eyebrow": "Real places, real days",
+      "title": "Your day, built around what's actually good.",
+      "body": "Temples, street food, cooking classes, riverside cafés — woven into one route by time, light and your taste.",
+      "temple": {
+        "label": "Temples at first light",
+        "tag": "Culture"
+      },
+      "food": {
+        "label": "Street-food crawls",
+        "tag": "Food"
+      },
+      "cooking": {
+        "label": "Cooking classes",
+        "tag": "Do"
+      },
+      "kayak": {
+        "label": "Kayak the river",
+        "tag": "Adventure"
+      },
+      "coffee": {
+        "label": "Slow coffee corners",
+        "tag": "Café"
+      },
+      "market": {
+        "label": "Night markets",
+        "tag": "After dark"
+      },
+      "elephant": {
+        "label": "Elephant sanctuaries",
+        "tag": "Nature"
+      },
+      "viewpoint": {
+        "label": "Golden-hour viewpoints",
+        "tag": "Views"
+      }
+    },
+    "story": {
+      "eyebrow": "The day, as a story",
+      "title": "Six chapters, not fifteen pins.",
+      "body": "Every Routte reads like a short story — timed to the light, paced to your energy, with one signature moment. Opening hours and travel time are handled for you.",
+      "cta": "Download the app",
+      "hero": "hero",
+      "c1": {
+        "c": "First Light",
+        "d": "Doi Suthep before the crowds"
+      },
+      "c2": {
+        "c": "Slow Coffee",
+        "d": "A Nimman roaster, corner table"
+      },
+      "c3": {
+        "c": "Market Wander",
+        "d": "Warorot, mango sticky rice"
+      },
+      "c4": {
+        "c": "Golden Hush",
+        "d": "Rooftop as the light turns"
+      }
+    },
+    "perks": {
+      "eyebrow": "Real savings, not points",
+      "title": "Show your passport. Scan. Save.",
+      "body": "Partner venues appear inside your route. Show your passport QR at the counter and the discount is applied on the spot — no coupons, no screenshots. Your passport keeps the running total.",
+      "saved": "฿30 saved"
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Two ways in",
+      "popular": "Most popular",
+      "free": {
+        "name": "ROUTTE",
+        "pitch": "Start here",
+        "price": "Free",
+        "cadence": "",
+        "p1": "3 AI story routes a month",
+        "p2": "Passport that tracks what you save",
+        "p3": "Join the community"
+      },
+      "pro": {
+        "name": "ROUTTE Pro",
+        "pitch": "Everything, uncounted",
+        "price": "฿249",
+        "cadence": "/month",
+        "p1": "Unlimited AI story routes",
+        "p2": "Every partner perk + scan-to-pay",
+        "p3": "City guides + AI concierge"
+      }
+    },
+    "business": {
+      "eyebrow": "Routte for business",
+      "title": "Own a café, studio or bar?",
+      "body": "Put your venue on every Routte — travellers discover you inside AI-planned days.",
+      "p1": "Free to list — claim your venue and offer a perk at no cost",
+      "p2": "Members redeem at your counter, verified in seconds",
+      "p3": "Money lands in your Stripe balance and pays out to your Thai bank automatically",
+      "cta": "List your business — free",
+      "secondary": "See partner pricing"
+    },
+    "download": {
+      "title": "Get Routte on your phone.",
+      "body": "ROUTTE is out now on the App Store. The Android app is on the way — leave your email and we'll tell you the day it lands.",
+      "ios": "Download on the App Store",
+      "androidSoon": "Android — coming soon",
+      "email": "you@email.com",
+      "notify": "Notify me",
+      "done": "You're on the list — we'll email you the day it lands.",
+      "invalidEmail": "Enter a valid email.",
+      "failed": "Could not sign up — try again.",
+      "ownVenue": "Own a venue? List your business →"
+    },
+    "footer": {
+      "data": "Data",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "rights": "© 2026 Routte"
+    }
   }
 }
