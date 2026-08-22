@@ -6,7 +6,9 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
-const MODEL = () => Deno.env.get('ANTHROPIC_MODEL') || 'claude-opus-4-8';
+// Kept in step with _shared/anthropic.ts — this function is deployed
+// standalone, so it cannot import that default and has to repeat it.
+const MODEL = () => Deno.env.get('ANTHROPIC_MODEL') || 'claude-haiku-4-5-20251001';
 
 async function aiChat(opts: { system: string; messages: Array<{ role: 'user' | 'assistant'; content: string }>; maxTokens?: number }): Promise<string> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');

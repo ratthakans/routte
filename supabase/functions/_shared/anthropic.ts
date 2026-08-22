@@ -11,8 +11,14 @@
 //    keeps these interactive endpoints fast.
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 
+// Haiku by default. Opus was the fallback here while nothing was pinned, which
+// meant every call that forgot to name a model quietly billed at roughly five
+// times the rate — and the two that did forget (concierge, suggest-vibes) are
+// the ones a member can trigger repeatedly. Route generation names Haiku
+// explicitly and is unaffected either way. The env var still wins, so a single
+// deployment setting can move everything back without a code change.
 function model(): string {
-  return Deno.env.get('ANTHROPIC_MODEL') || 'claude-opus-4-8';
+  return Deno.env.get('ANTHROPIC_MODEL') || 'claude-haiku-4-5-20251001';
 }
 
 /** Pull a JSON object/array out of a model response, tolerating ```json fences. */
