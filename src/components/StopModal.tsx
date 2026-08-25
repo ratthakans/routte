@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { X, Star, Clock, Users, RefreshCw, Check, Navigation, ExternalLink, Bookmark, Loader2, Ticket } from 'lucide-react';
 import type { RouteStop } from '@/data/mockData';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
+import { openPlace } from '@/lib/openMaps';
+import { openExternal } from '@/lib/openExternal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import ReviewsBlock from '@/components/ReviewsBlock';
@@ -51,7 +53,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
   const handleAffiliate = async () => {
     if (!affiliate) return;
     logPoiInteraction(stop, 'affiliate_click');
-    window.open(affiliate.url, '_blank', 'noopener,sponsored');
+    void openExternal(affiliate.url, 'noopener,sponsored');
   };
 
   const handleSave = () => {
@@ -116,12 +118,9 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
     setCandidates([]);
   }, [stop.id]);
 
+  // window.open did nothing on device — see src/lib/openMaps.ts for why.
   const handleNavigate = () => {
-    if (stop.placeId) {
-      window.open(`https://www.google.com/maps/place/?q=place_id:${stop.placeId}`, '_blank');
-    } else {
-      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name)}`, '_blank');
-    }
+    openPlace({ placeId: stop.placeId, name: stop.name, lat: stop.lat, lng: stop.lng });
   };
 
   const tt = stopTypeLabel(stop);

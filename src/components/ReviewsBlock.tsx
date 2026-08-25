@@ -1,3 +1,4 @@
+import { openExternal } from '@/lib/openExternal';
 import { useEffect, useState } from 'react';
 import { Star, Image as ImageIcon, Loader2, X, Flag, UserX } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -216,9 +217,9 @@ const ReviewsBlock = ({ poiKey, poiName, city }: Props) => {
               {r.photo_urls?.length > 0 && (
                 <div className="flex gap-2 mt-2 overflow-x-auto">
                   {r.photo_urls.map((u) => (
-                    <a key={u} href={u} target="_blank" rel="noreferrer" className="block w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
+                    <button key={u} type="button" onClick={() => void openExternal(u)} className="block w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
                       <img src={u} alt="" className="w-full h-full object-cover"  loading="lazy" decoding="async" />
-                    </a>
+                    </button>
                   ))}
                 </div>
               )}

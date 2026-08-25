@@ -8,6 +8,7 @@ import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, Calendar
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
+import { openExternal } from '@/lib/openExternal';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
@@ -393,14 +394,16 @@ const Passport = () => {
                   // Only render a tappable link when there's a real map destination;
                   // otherwise a plain row (no dead tap that looks clickable).
                   return maps ? (
-                    <a
+                    <button
                       key={p.dealId}
-                      href={maps}
-                      target="_blank" rel="noreferrer"
-                      className="flex items-center gap-3 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors"
+                      type="button"
+                      // An <a target="_blank"> is as dead as window.open in this
+                      // webview — same cause, see src/lib/openExternal.ts.
+                      onClick={() => void openExternal(maps)}
+                      className="w-full text-left flex items-center gap-3 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors"
                     >
                       {inner}
-                    </a>
+                    </button>
                   ) : (
                     <div
                       key={p.dealId}

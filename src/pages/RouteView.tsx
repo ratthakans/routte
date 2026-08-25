@@ -9,6 +9,7 @@ import { allRoutes } from '@/data/mockData';
 import type { RouteStop, GeneratedRoute } from '@/data/mockData';
 import StopModal from '@/components/StopModal';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
+import { openExternal } from '@/lib/openExternal';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
 import { invokeFn } from '@/lib/invokeFn';
@@ -552,7 +553,7 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
                       role="link"
                       onClick={(e) => {
                         e.stopPropagation();
-                        window.open(stop.affiliateUrl, '_blank', 'noopener,sponsored');
+                        void openExternal(stop.affiliateUrl, 'noopener,sponsored');
                       }}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-coral-light text-accent text-[10px] font-bold cursor-pointer hover:opacity-80"
                     >

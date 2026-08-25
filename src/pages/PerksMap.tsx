@@ -4,6 +4,7 @@ import { ChevronLeft, MapPin, Navigation } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getMemberPerks, type MemberPerk } from '@/lib/passport';
+import { openExternal } from '@/lib/openExternal';
 import { track } from '@/lib/analytics';
 
 // A real, zero-cost map of every perk the member can use — Leaflet + OSM tiles,
@@ -66,12 +67,22 @@ export default function PerksMap() {
         `<div style="font-family:system-ui;min-width:150px">
           <div style="font-weight:700;font-size:13px;margin-bottom:2px">${safe(p.poiName)}</div>
           <div style="font-size:11px;color:#666;margin-bottom:6px">${safe(p.valueDesc || p.title || 'Member perk')}</div>
-          <a href="${directions(p)}" target="_blank" rel="noopener"
-            style="display:inline-block;font-size:11px;font-weight:700;color:#f97316;text-decoration:none">Directions ↗</a>
+          <button type="button" data-directions="${directions(p)}"
+            style="display:inline-block;font-size:11px;font-weight:700;color:#f97316;background:none;border:0;padding:0;cursor:pointer">Directions ↗</button>
         </div>`,
         { closeButton: false },
       );
-      m.on('popupopen', () => track('perks_map_pin_tapped', { poi: p.poiName }));
+      m.on('popupopen', (e: any) => {
+        track('perks_map_pin_tapped', { poi: p.poiName });
+        // An <a target="_blank"> inside the popup is as dead as window.open in
+        // this webview (see src/lib/openExternal.ts), and the popup is built as
+        // an HTML string, so there is no React handler to hang this on.
+        const el = e?.popup?.getElement()?.querySelector('[data-directions]') as HTMLElement | null;
+        el?.addEventListener('click', () => {
+          const url = el.getAttribute('data-directions');
+          if (url) void openExternal(url);
+        }, { once: true });
+      });
       bounds.push([p.lat!, p.lng!]);
     });
 
