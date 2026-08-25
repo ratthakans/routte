@@ -6,7 +6,7 @@ import topoPattern from '@/assets/topo-pattern.webp';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { invokeFn, streamFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
-import { track } from '@/lib/analytics';
+import { track, reportError } from '@/lib/analytics';
 import type { GeneratedRoute } from '@/data/mockData';
 
 const phases = [
@@ -260,6 +260,20 @@ const Generating = () => {
       // invokeFn throws for the expected server states too, preserving `code`
       // (free_limit / no_pois) — surface the tailored screen, not a generic error.
       const code = (e as { code?: string })?.code;
+      // Recorded, not just shown. This is the app's core feature and it was the
+      // only path with no telemetry at all: a member hitting a failure here
+      // left nothing behind to read afterwards, so "it broke after generating"
+      // could not be told from a slow network or an empty city. free_limit and
+      // no_pois are expected outcomes, not faults — they stay out of the log.
+      if (code !== 'free_limit' && code !== 'no_pois') {
+        reportError('route.generate_failed', e, {
+          code: code ?? null,
+          city: state.location ?? null,
+          transport: state.transport ?? null,
+          days: Number(state.totalDays) || 1,
+          picks: state.picks?.length ?? 0,
+        });
+      }
       if (code) setErrCode(code);
       setError(e instanceof Error ? e.message : 'Something went wrong');
       haptic('heavy');
