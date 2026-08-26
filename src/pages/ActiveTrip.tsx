@@ -27,29 +27,45 @@ type StopEvent = {
 const ActiveTrip = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { currentRoute, voiceCues, replaceStop, removeStop } = useRouteStore();
+  const { currentRoute, voiceCues, replaceStop, removeStop, beginActiveTrip, saveActiveTrip } = useRouteStore();
 
   // No live route (refresh / OS memory-kill / deep link) → don't start a mock trip.
   useEffect(() => { if (!currentRoute) navigate('/home', { replace: true }); }, [currentRoute, navigate]);
 
   const route = currentRoute || allRoutes[0];
   const stops = route.stops;
-  
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [visited, setVisited] = useState<Set<number>>(new Set());
-  const [skipped, setSkipped] = useState<Set<number>>(new Set());
+
+  // Resume rather than restart. A trip is walked over hours with the app in the
+  // background half that time, and iOS reclaims backgrounded apps — before this,
+  // coming back after a spell in Google Maps put the user at stop 1 with every
+  // check-in erased. beginActiveTrip returns existing progress for this route
+  // (under a day old) or a fresh start; the lazy initialiser runs it once.
+  const [saved] = useState(() =>
+    // Without a live route we're one render from bouncing to /home — don't
+    // stamp progress for the mock fallback over a real trip that's paused.
+    currentRoute
+      ? beginActiveTrip(currentRoute.id)
+      : { routeId: '', currentIndex: 0, visited: [], skipped: [], stopEvents: [], startedAt: Date.now() },
+  );
+  // Stops can be removed between sessions, so a stored index can point past the
+  // end — that would render `current` as undefined and blank the screen.
+  const [currentIndex, setCurrentIndex] = useState(() => Math.min(saved.currentIndex, Math.max(0, stops.length - 1)));
+  const [visited, setVisited] = useState<Set<number>>(() => new Set(saved.visited));
+  const [skipped, setSkipped] = useState<Set<number>>(() => new Set(saved.skipped));
 
   const current = stops[currentIndex];
   const isLast = currentIndex >= stops.length - 1;
   const allDone = currentIndex >= stops.length;
 
   const [bouncing, setBouncing] = useState(false);
-  const [tripStart] = useState(() => Date.now());
+  // The trip's own clock, not this mount's — otherwise a relaunch would report
+  // the recap duration as "2m" for a day that took six hours.
+  const [tripStart] = useState(saved.startedAt);
 
   // Ask for notification permission once when the trip starts.
   useEffect(() => { ensureNotifPermission(); }, []);
   const [stopStart, setStopStart] = useState(() => Date.now());
-  const [stopEvents, setStopEvents] = useState<StopEvent[]>([]);
+  const [stopEvents, setStopEvents] = useState<StopEvent[]>(() => (saved.stopEvents as StopEvent[]) || []);
   const [arrivedLogged, setArrivedLogged] = useState<Set<number>>(new Set());
 
   // Live GPS
@@ -108,6 +124,23 @@ const ActiveTrip = () => {
   useEffect(() => {
     setStopStart(Date.now());
   }, [currentIndex]);
+
+  // Mirror progress into the persisted store after every change, so whatever
+  // the OS does next costs the user nothing.
+  useEffect(() => {
+    saveActiveTrip({
+      currentIndex,
+      visited: [...visited],
+      skipped: [...skipped],
+      stopEvents: stopEvents as unknown[],
+    });
+  }, [currentIndex, visited, skipped, stopEvents, saveActiveTrip]);
+
+  // Say so, once — silently landing someone on stop 4 reads as a bug.
+  useEffect(() => {
+    if (saved.currentIndex > 0) toast.message(t('activeTrip.resumed', { n: saved.currentIndex + 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const recordStop = (visitedFlag: boolean, reason?: string): StopEvent[] => {
     const dwellMin = Math.max(0, Math.round((Date.now() - stopStart) / 60000));

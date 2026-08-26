@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import BoostPoiSheet, { type BoostTier } from '@/components/BoostPoiSheet';
 import { createPoiCheckout } from '@/lib/merchant';
+import { openCheckout } from '@/lib/openExternal';
 
 interface Poi {
   id: string;
@@ -43,7 +44,8 @@ const ClaimPoi = () => {
   const promote = async (tier: BoostTier) => {
     if (tier === 'free' || !id) { setShowBoost(false); return; }
     const res = await createPoiCheckout(id, tier === 'featured' ? 'premium' : 'pro');
-    if (res.url) { window.location.href = res.url; return; }
+    // See Events.promote — on device this must not take the app's own webview.
+    if (res.url) { await openCheckout(res.url, () => setShowBoost(false)); return; }
     if (!res.configured) { toast('Payments are being set up — you’re on the list.'); setShowBoost(false); return; }
     toast.error(res.error || 'Could not start checkout.');
   };

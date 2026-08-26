@@ -33,6 +33,24 @@ export interface SavedRoute extends GeneratedRoute {
   savedAt: string;
 }
 
+/**
+ * Where someone is inside a trip they're actually walking.
+ *
+ * Persisted, because the failure it prevents is the worst one the app has: iOS
+ * reclaims a backgrounded app freely, and a day out means twenty minutes in
+ * Google Maps with Routte in the background. Without this, coming back means
+ * the route is gone, the visited stops are gone, and the day starts at stop 1.
+ */
+export interface ActiveTripState {
+  routeId: string;
+  currentIndex: number;
+  visited: number[];
+  skipped: number[];
+  stopEvents: unknown[];
+  /** Epoch ms — the trip's own clock, so the recap's duration survives too. */
+  startedAt: number;
+}
+
 export interface Notification {
   id: string;
   title: string;
@@ -51,6 +69,13 @@ interface RouteStore {
   currentRoute: GeneratedRoute | null;
   setCurrentRoute: (route: GeneratedRoute) => void;
   clearCurrentRoute: () => void;
+
+  /** Live trip progress — see ActiveTripState. Null when no trip is running. */
+  activeTrip: ActiveTripState | null;
+  /** Resume if this route already has progress, otherwise start it at stop 1. */
+  beginActiveTrip: (routeId: string) => ActiveTripState;
+  saveActiveTrip: (patch: Partial<ActiveTripState>) => void;
+  clearActiveTrip: () => void;
 
   /** Multi-day trip: days are generated lazily (Day 2 on demand, with Day 1's
    *  story as context). Persisted so tomorrow's "open Day 2" survives restarts. */
@@ -157,7 +182,22 @@ export const useRouteStore = create<RouteStore>()(
 
       currentRoute: null,
       setCurrentRoute: (route) => set({ currentRoute: route }),
-      clearCurrentRoute: () => set({ currentRoute: null }),
+      clearCurrentRoute: () => set({ currentRoute: null, activeTrip: null }),
+
+      activeTrip: null,
+      beginActiveTrip: (routeId) => {
+        const prev = get().activeTrip;
+        // A day is the unit here. Resuming into yesterday's half-finished walk
+        // would be stranger than starting over, so stale progress is dropped.
+        const fresh = prev && prev.routeId === routeId && Date.now() - prev.startedAt < 24 * 60 * 60 * 1000
+          ? prev
+          : { routeId, currentIndex: 0, visited: [], skipped: [], stopEvents: [], startedAt: Date.now() };
+        set({ activeTrip: fresh });
+        return fresh;
+      },
+      saveActiveTrip: (patch) =>
+        set((s) => (s.activeTrip ? { activeTrip: { ...s.activeTrip, ...patch } } : s)),
+      clearActiveTrip: () => set({ activeTrip: null }),
 
       trip: null,
       startTrip: (city, totalDays) => set({
@@ -362,6 +402,14 @@ export const useRouteStore = create<RouteStore>()(
         wishlist: s.wishlist,
         coRoutteCode: s.coRoutteCode,
         trip: s.trip,
+        // The day in progress. Excluding these was a silent data-loss bug: iOS
+        // killing a backgrounded app threw away the whole generated route, and
+        // both /route and /active-trip bounce to /home when it's missing.
+        // `_writing` is a live flag for the prose still streaming in. Persisting
+        // it true (app killed mid-generation) would shimmer forever on relaunch,
+        // waiting on a stream that ended with the process.
+        currentRoute: s.currentRoute ? { ...s.currentRoute, _writing: false } : null,
+        activeTrip: s.activeTrip,
       }) as any,
     },
   ),

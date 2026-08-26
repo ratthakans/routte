@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { openCheckout } from '@/lib/openExternal';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
   Flame, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
@@ -46,11 +47,15 @@ const Profile = () => {
 
   // The webhook saves the card asynchronously (server-side, regardless of where
   // the browser lands), so we just refetch the last4 after a short beat.
-  const refetchCard = async () => {
+  // Returns the last4 so the caller can tell "saved" from "backed out" — the
+  // sheet closing is not evidence a card was added.
+  const refetchCard = async (): Promise<string | null> => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) return null;
     const { data: p } = await supabase.from('profiles').select('stripe_card_last4').eq('user_id', user.id).maybeSingle();
-    setCardLast4((p as any)?.stripe_card_last4 ?? null);
+    const last4 = (p as any)?.stripe_card_last4 ?? null;
+    setCardLast4(last4);
+    return last4;
   };
 
   // Web: Stripe redirects back to /profile?card=ok in the same tab.
@@ -385,27 +390,16 @@ const Profile = () => {
             <button
               onClick={async () => {
                 setCardBusy(true);
-                const { createCardSetupSession, isNative } = await import('@/lib/billing');
+                const { createCardSetupSession } = await import('@/lib/billing');
                 const res = await createCardSetupSession();
                 setCardBusy(false);
                 if (!res.url) { toast.error(res.error || t('profile.couldNotOpenCard')); return; }
-                if (isNative()) {
-                  // Native: open Stripe in the in-app browser (not window.location,
-                  // which would navigate the whole app webview out to the website).
-                  // When the sheet closes, the card is already saved by the webhook
-                  // — refetch and confirm.
-                  const { Browser } = await import('@capacitor/browser');
-                  const sub = await Browser.addListener('browserFinished', async () => {
-                    sub.remove();
-                    setTimeout(async () => {
-                      await refetchCard();
-                      toast.success(t('profile.cardSaved'));
-                    }, 1500);
-                  });
-                  await Browser.open({ url: res.url, presentationStyle: 'popover' });
-                  return;
-                }
-                window.location.href = res.url;
+                // openCheckout keeps the app's own webview out of Stripe on
+                // device and calls back once the sheet closes; confirm only if
+                // the webhook actually left a card behind.
+                await openCheckout(res.url, async () => {
+                  if (await refetchCard()) toast.success(t('profile.cardSaved'));
+                });
               }}
               disabled={cardBusy}
               className="px-3 h-9 rounded-xl border border-accent/40 text-accent text-[12px] font-bold shrink-0"

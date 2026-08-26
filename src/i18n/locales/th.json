@@ -428,7 +428,8 @@
     "nextStopChanged": "เปลี่ยนจุดถัดไปเป็น {{name}}",
     "skippedNextStop": "ข้ามจุดถัดไปแล้ว",
     "skippedName": "ข้าม {{name}} แล้ว",
-    "stopFallback": "จุด"
+    "stopFallback": "จุด",
+    "resumed": "กลับมาต่อจากจุดที่ {{n}}"
   },
   "pay": {
     "eyebrow": "อนุมัติการชำระเงิน",

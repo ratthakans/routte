@@ -428,7 +428,8 @@
     "nextStopChanged": "Next stop changed to {{name}}",
     "skippedNextStop": "Skipped next stop",
     "skippedName": "Skipped {{name}}",
-    "stopFallback": "stop"
+    "stopFallback": "stop",
+    "resumed": "Picking up where you left off — stop {{n}}"
   },
   "pay": {
     "eyebrow": "Approve payment",

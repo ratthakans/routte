@@ -22,6 +22,7 @@ import {
 } from '@/lib/passport';
 import { getPassportProgress, type PassportProgress } from '@/lib/passportGame';
 import { isNative } from '@/lib/billing';
+import { shareImage } from '@/lib/shareImage';
 
 const Passport = () => {
   const { t } = useTranslation();
@@ -195,36 +196,29 @@ const Passport = () => {
     }
   };
 
+  // Same story as the trip recap — the old pair of buttons both dead-ended in
+  // WKWebView and said "saved" regardless. See src/lib/shareImage.ts.
+  const [sharing, setSharing] = useState(false);
   const sharePassport = async () => {
+    if (sharing) return;
     haptic('medium');
-    track('passport_shared', { tier, level: progress?.level });
-    const blob = await renderCard();
-    if (!blob) { toast.error(t('passport.couldNotRender')); return; }
-    const file = new File([blob], `routte-passport.png`, { type: 'image/png' });
-    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-    if (nav.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: t('passport.shareTitle'),
-          text: t('passport.shareText', { level: progress?.level ?? 1 }),
-        });
-        return;
-      } catch {/* user cancelled */}
+    setSharing(true);
+    try {
+      const blob = await renderCard();
+      if (!blob) { toast.error(t('passport.couldNotRender')); return; }
+      const res = await shareImage({
+        blob,
+        filename: 'routte-passport.png',
+        title: t('passport.shareTitle'),
+        text: t('passport.shareText', { level: progress?.level ?? 1 }),
+      });
+      if (res === 'failed') { toast.error(t('passport.couldNotRender')); return; }
+      if (res === 'cancelled') return;
+      track('passport_shared', { tier, level: progress?.level });
+      if (res === 'downloaded') toast.success(t('passport.savedToDevice'));
+    } finally {
+      setSharing(false);
     }
-    downloadCard(blob);
-  };
-
-  const downloadCard = async (precomputed?: Blob) => {
-    const blob = precomputed || (await renderCard());
-    if (!blob) { toast.error(t('passport.couldNotRender')); return; }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'routte-passport.png';
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(t('passport.savedToDevice'));
   };
 
   return (
@@ -527,11 +521,9 @@ const Passport = () => {
             <PassportShareCard ref={cardRef} name={hasCustomName ? name : ''} tier={tier} progress={progress} saved={saved} badges={badges} avatar={avatar} />
           </motion.div>
           <div className="mt-5 flex gap-2 w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
-            <button onClick={sharePassport} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent">
-              <Share2 className="w-4 h-4" /> {t('passport.share')}
-            </button>
-            <button onClick={() => downloadCard()} className="flex-1 h-12 rounded-2xl bg-background text-foreground font-bold text-sm flex items-center justify-center gap-2 border border-border">
-              <Download className="w-4 h-4" /> {t('common.save')}
+            <button onClick={sharePassport} disabled={sharing} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent disabled:opacity-60">
+              {isNative() ? <Share2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+              {sharing ? '…' : isNative() ? t('passport.share') : `${t('passport.share')} / ${t('common.save')}`}
             </button>
           </div>
         </motion.div>

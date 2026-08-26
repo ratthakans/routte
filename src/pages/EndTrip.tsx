@@ -15,6 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
 import { getTierInfo, TIER_META } from '@/lib/passport';
 import { isNative } from '@/lib/billing';
+import { shareImage } from '@/lib/shareImage';
 
 const formatDuration = (ms?: number) => {
   if (!ms || ms < 1000) return '—';
@@ -28,7 +29,7 @@ const formatDuration = (ms?: number) => {
 const EndTrip = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentRoute, clearCurrentRoute, addSavedRoute, addNotification, trip, setCurrentRoute, transport, interests, mood, energy } = useRouteStore();
+  const { currentRoute, clearCurrentRoute, clearActiveTrip, addSavedRoute, addNotification, trip, setCurrentRoute, transport, interests, mood, energy } = useRouteStore();
   const state = location.state as {
     visited?: number;
     skipped?: number;
@@ -73,6 +74,10 @@ const EndTrip = () => {
   useEffect(() => {
     if (!currentRoute && !state?.routeId) navigate('/home', { replace: true });
   }, [currentRoute, state?.routeId, navigate]);
+
+  // Reaching the recap ends the trip, however it ended. Leaving the progress
+  // behind would make the next "Start This ROUTTE" resume a finished day.
+  useEffect(() => { clearActiveTrip(); }, [clearActiveTrip]);
 
   useEffect(() => {
     if (currentRoute && completedRealTrip) {
@@ -133,35 +138,30 @@ const EndTrip = () => {
     }
   };
 
+  // One path for both buttons. The old one raced navigator.share against an
+  // expired user gesture and then "saved" the card with an <a download> that
+  // WKWebView ignores — announcing success either way. See src/lib/shareImage.ts.
+  const [sharing, setSharing] = useState(false);
   const handleShare = async () => {
-    const blob = await renderCard();
-    if (!blob) { toast.error('Could not render card'); return; }
-    const file = new File([blob], `routte-${route.id}.png`, { type: 'image/png' });
-    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-    if (nav.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: route.name,
-          text: `Just lived ${route.name} on ROUTTE — plan yours at https://routte.to`,
-        });
-        track('share_completed', { surface: 'recap', route_id: route.id });
-        return;
-      } catch {/* user cancelled */}
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const blob = await renderCard();
+      if (!blob) { toast.error('Could not render card'); return; }
+      const res = await shareImage({
+        blob,
+        filename: `routte-${route.id}.png`,
+        title: route.name,
+        text: `Just lived ${route.name} on ROUTTE — plan yours at https://routte.to`,
+      });
+      if (res === 'failed') { toast.error('Could not share the card'); return; }
+      if (res === 'cancelled') return;
+      track('share_completed', { surface: 'recap', route_id: route.id });
+      // The OS share sheet is its own confirmation; a silent download is not.
+      if (res === 'downloaded') toast.success('Saved to device');
+    } finally {
+      setSharing(false);
     }
-    handleDownload(blob);
-  };
-
-  const handleDownload = async (precomputed?: Blob) => {
-    const blob = precomputed || (await renderCard());
-    if (!blob) { toast.error('Could not render card'); return; }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `routte-${route.id}.png`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Saved to device');
   };
 
   // Header pads its own safe-area inset — see RouteView.
@@ -302,11 +302,9 @@ const EndTrip = () => {
             <TripRecapCard ref={cardRef} route={route} visitedCount={visitedCount} durationLabel={durationLabel} />
           </motion.div>
           <div className="mt-5 flex gap-2 w-full max-w-sm md:max-w-md" onClick={(e) => e.stopPropagation()}>
-            <button onClick={handleShare} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent">
-              <Share2 className="w-4 h-4" /> Share
-            </button>
-            <button onClick={() => handleDownload()} className="flex-1 h-12 rounded-2xl bg-background text-foreground font-bold text-sm flex items-center justify-center gap-2 border border-border">
-              <Download className="w-4 h-4" /> Save
+            <button onClick={handleShare} disabled={sharing} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent disabled:opacity-60">
+              {isNative() ? <Share2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+              {sharing ? '…' : isNative() ? 'Share' : 'Share / Save'}
             </button>
           </div>
         </motion.div>

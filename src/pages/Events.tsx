@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { track , reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getEvents, rsvpEvent, cancelRsvp, createEventCheckout, EVENT_REASON, type EventItem } from '@/lib/events';
+import { openCheckout } from '@/lib/openExternal';
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -44,7 +45,10 @@ const Events = () => {
     if (!res.ok && res.reason === 'payment_required') {
       const co = await createEventCheckout(e.id);
       setBusy(null);
-      if (co.url) { window.location.href = co.url; return; }
+      // Not window.location on device — that navigates the app itself out to
+      // Stripe with no way back. openCheckout reloads the list when the sheet
+      // closes, so a paid seat shows as taken without a manual refresh.
+      if (co.url) { await openCheckout(co.url, load); return; }
       toast(co.configured === false ? 'Payments are being set up — try again soon.' : (co.error || 'Could not start checkout.'));
       return;
     }

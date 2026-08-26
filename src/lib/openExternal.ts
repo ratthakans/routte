@@ -21,3 +21,27 @@ export async function openExternal(url: string, features = 'noopener,noreferrer'
   const { Browser } = await import('@capacitor/browser');
   await Browser.open({ url });
 }
+
+/**
+ * Send someone out to a Stripe Checkout page and bring them back.
+ *
+ * `window.location.href = url` is the web answer and it is a trap on device:
+ * it navigates the app's own webview out to Stripe, so there is no browser
+ * chrome, no back button and no way home short of force-quitting. Native gets
+ * the in-app browser instead, and `onReturn` fires when the sheet closes so the
+ * screen can pick up whatever the webhook wrote while it was open.
+ */
+export async function openCheckout(url: string, onReturn?: () => void | Promise<void>): Promise<void> {
+  if (!Capacitor.isNativePlatform()) {
+    window.location.href = url;
+    return;
+  }
+  const { Browser } = await import('@capacitor/browser');
+  const sub = await Browser.addListener('browserFinished', () => {
+    void sub.remove();
+    // Stripe redirects the moment it takes the card; the webhook that grants
+    // the thing lands a beat later. Refetching immediately reads the old row.
+    if (onReturn) setTimeout(() => { void onReturn(); }, 1500);
+  });
+  await Browser.open({ url, presentationStyle: 'popover' });
+}
