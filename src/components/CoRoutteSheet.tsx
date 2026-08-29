@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import { useRouteStore } from '@/stores/useRouteStore';
+import { normaliseCoRoutteCode } from '@/lib/coRoutteCode';
 import { supabase } from '@/integrations/supabase/client';
 import { shareContent } from '@/lib/share';
 import { track } from '@/lib/analytics';
@@ -128,8 +129,11 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
   };
 
   const handleJoin = () => {
-    const code = joinCode.trim().toUpperCase();
-    if (!code) return;
+    // Validated rather than passed straight through: any string at all used to
+    // become a channel name, and a mistyped code opens an empty room that is
+    // indistinguishable from one nobody has joined yet.
+    const code = normaliseCoRoutteCode(joinCode);
+    if (!code) { toast.error(t('coRoutte.badCode')); return; }
     setActiveCode(code);
     setJoinCode('');
     toast.success(t('coRoutte.joined', { code }));
@@ -201,7 +205,7 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
                 <input
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value)}
-                  placeholder="RTT-XXXX"
+                  placeholder="RTT-XXXXX"
                   className="flex-1 h-11 px-3 rounded-xl bg-background border border-border text-sm font-display font-bold tracking-wider uppercase focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
                 <button onClick={handleJoin} className="h-11 px-5 rounded-xl bg-foreground text-background text-sm font-bold">

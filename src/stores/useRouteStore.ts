@@ -8,6 +8,7 @@ import {
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { logPoiInteraction } from '@/lib/interactions';
+import { newCoRoutteCode } from '@/lib/coRoutteCode';
 
 export type TransportMode = 'walk' | 'motorbike' | 'car';
 export type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
@@ -282,8 +283,7 @@ export const useRouteStore = create<RouteStore>()(
       ensureCoRoutteCode: () =>
         set((s) => {
           if (s.coRoutteCode) return s;
-          const code = 'RTT-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-          return { coRoutteCode: code };
+          return { coRoutteCode: newCoRoutteCode() };
         }),
       resetCoRoutteCode: () => set({ coRoutteCode: null }),
 
