@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, lazy, Suspense } from 'react';
-import { MapPin, X, Search, ArrowRight, ChevronRight, Bell, Compass, Loader2, Crosshair, Play, Sparkles } from 'lucide-react';
+import { MapPin, X, Search, ArrowRight, ChevronRight, Compass, Loader2, Crosshair, Play, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -33,7 +33,7 @@ const Home = () => {
 
   const {
     lastLocation, setLastLocation, currentRoute, savedRoutes,
-    transport, interests, mood, energy, notifications, setCurrentRoute,
+    transport, interests, mood, energy, setCurrentRoute,
   } = useRouteStore();
   useAutoLocation();
   const routesToday = useRoutesTodayCount();
@@ -41,9 +41,8 @@ const Home = () => {
   useIdlePrefetch([
     () => import('@/pages/Generating'),
     () => import('@/pages/Preferences'),
-    () => import('@/pages/Notifications'),
+    () => import('@/pages/Upgrade'),
   ]);
-  const unread = notifications.filter((n) => !n.read).length;
   const [showLocationDialog, setShowLocationDialog] = useState(false);
   const [locationSearch, setLocationSearch] = useState('');
   const [locating, setLocating] = useState(false);
@@ -138,16 +137,6 @@ const Home = () => {
           >
             <Sparkles className="w-3.5 h-3.5" />
             {t('home.askConcierge')}
-          </button>
-          <button
-            onClick={() => navigate('/notifications')}
-            className="relative w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-            aria-label={t('nav.notifications')}
-          >
-            <Bell className="w-[18px] h-[18px]" />
-            {unread > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent ring-2 ring-background" />
-            )}
           </button>
         </div>
 

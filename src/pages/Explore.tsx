@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  MapPin, ChevronRight, X, Search, Star, Sparkles, Landmark, Utensils, Mountain, Plus, Check, Heart, Bell, SlidersHorizontal, WifiOff,
+  MapPin, ChevronRight, X, Search, Star, Sparkles, Landmark, Utensils, Mountain, Plus, Check, Heart, SlidersHorizontal, WifiOff,
 } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import TrustBadge from '@/components/TrustBadge';
@@ -255,13 +255,6 @@ const Explore = () => {
             <span>· {t('explore.nearby')}</span>
           </p>
         </div>
-        <button
-          onClick={() => navigate('/notifications')}
-          className="relative w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-          aria-label={t('nav.notifications')}
-        >
-          <Bell className="w-[18px] h-[18px]" />
-        </button>
 
       </header>
 

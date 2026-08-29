@@ -31,7 +31,7 @@ const EndTrip = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentRoute, clearCurrentRoute, clearActiveTrip, addSavedRoute, addNotification, trip, setCurrentRoute, transport, interests, mood, energy } = useRouteStore();
+  const { currentRoute, clearCurrentRoute, clearActiveTrip, addSavedRoute, trip, setCurrentRoute, transport, interests, mood, energy } = useRouteStore();
   const state = location.state as {
     visited?: number;
     skipped?: number;
@@ -91,10 +91,6 @@ const EndTrip = () => {
     if (!route) return;
     if (currentRoute && completedRealTrip) {
       addSavedRoute(currentRoute, true);
-      addNotification({
-        title: t('endTrip.tripSaved'),
-        body: t('endTrip.tripSavedBody', { name: currentRoute.name }),
-      });
     }
     // Persist per-stop feedback (implicit signals) silently
     (async () => {

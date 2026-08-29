@@ -44,7 +44,6 @@ const DeepLinkBridge = () => {
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Preferences = lazy(() => import("./pages/Preferences"));
 const Generating = lazy(() => import("./pages/Generating"));
-const Notifications = lazy(() => import("./pages/Notifications"));
 const Concierge = lazy(() => import("./pages/Concierge"));
 const Privacy = lazy(() => import("./pages/legal/Privacy"));
 const Support = lazy(() => import("./pages/legal/Support"));
@@ -59,14 +58,11 @@ const Passport = lazy(() => import("./pages/Passport"));
 const Communities = lazy(() => import("./pages/Communities"));
 const Events = lazy(() => import("./pages/Events"));
 const Upgrade = lazy(() => import("./pages/Upgrade"));
-const Journey = lazy(() => import("./pages/Journey"));
-const Cities = lazy(() => import("./pages/Cities"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
 const SharedRoute = lazy(() => import("./pages/SharedRoute"));
 const PerksMap = lazy(() => import("./pages/PerksMap"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const SystemStatus = lazy(() => import("./pages/SystemStatus"));
 // SEO landing pages — full-bleed, public, English-first
 const PersonalizedItinerary = lazy(() => import("./pages/seo/PersonalizedItinerary"));
 const AiTripPlannerThailand = lazy(() => import("./pages/seo/AiTripPlannerThailand"));
@@ -200,10 +196,7 @@ const ShellSwitch = () => {
           <Route path="/communities" element={guard(<Communities />)} />
           <Route path="/events" element={guard(<Events />)} />
           <Route path="/upgrade" element={guard(<Upgrade />)} />
-          <Route path="/journey" element={guard(<Journey />)} />
-          <Route path="/cities" element={guard(<Cities />)} />
           <Route path="/preferences" element={guard(<Preferences />)} />
-          <Route path="/notifications" element={guard(<Notifications />)} />
           <Route path="/concierge" element={guard(<Concierge />)} />
           <Route path="/history" element={<Navigate to="/profile" replace />} />
           <Route path="/saved" element={<Navigate to="/profile" replace />} />
@@ -214,7 +207,6 @@ const ShellSwitch = () => {
           <Route path="/route-map" element={guard(<RouteMap />)} />
           <Route path="/active-trip" element={guard(<ActiveTrip />)} />
           <Route path="/end-trip" element={guard(<EndTrip />)} />
-          <Route path="/system-status" element={<SystemStatus />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/support" element={<Support />} />
           <Route path="/terms" element={<Terms />} />

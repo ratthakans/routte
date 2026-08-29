@@ -23,7 +23,6 @@
     "routte": "Routte",
     "explore": "Explore",
     "you": "You",
-    "notifications": "Notifications",
     "settings": "Settings",
     "qr": "Perk"
   },
@@ -322,23 +321,6 @@
     "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited routes, city guides, and every partner perk. A limited Founding cohort keeps VIP perks for life.",
     "upgradeTeaserBodyNative": "Unlimited routes, city guides and every partner perk. Subscribe monthly or yearly."
   },
-  "journey": {
-    "title": "Journey",
-    "subtitle": "Every city your passport has touched",
-    "empty": "No stamps yet",
-    "emptyBody": "Finish a day or redeem a perk and your first city appears here.",
-    "trips": "trips",
-    "stamps": "stamps",
-    "firstVisit": "first visit",
-    "lastVisit": "latest",
-    "cities": "cities"
-  },
-  "cities": {
-    "whereNext": "Where next?",
-    "subtitle": "Cost, wifi, visa & best season — pick your next destination.",
-    "emptyTitle": "City guides are on the way",
-    "emptyBody": "We're adding cost, wifi, visa & season intel for more destinations. Check back soon."
-  },
   "communities": {
     "title": "Communities",
     "subtitle": "Earn the crest. Unlock the perks.",
@@ -365,11 +347,6 @@
     "paid": "Ticket {{price}}",
     "free": "Free",
     "ticketOk": "You're in — see you there 🎟️"
-  },
-  "notifications": {
-    "title": "Notifications",
-    "empty": "All quiet",
-    "emptyBody": "Route updates, perk wins and meetup invites arrive here."
   },
   "upgrade": {
     "title": "Choose your pace",

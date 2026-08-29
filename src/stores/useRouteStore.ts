@@ -51,14 +51,6 @@ export interface ActiveTripState {
   startedAt: number;
 }
 
-export interface Notification {
-  id: string;
-  title: string;
-  body: string;
-  read: boolean;
-  createdAt: string;
-}
-
 
 interface RouteStore {
   // DB sync identity
@@ -129,11 +121,6 @@ interface RouteStore {
   addSavedRoute: (r: GeneratedRoute, completed?: boolean) => void;
   removeSavedRoute: (id: string) => void;
 
-  notifications: Notification[];
-  addNotification: (n: Omit<Notification, 'id' | 'createdAt' | 'read'>) => void;
-  markAllNotificationsRead: () => void;
-  unreadCount: () => number;
-
   coRoutteCode: null | string;
   ensureCoRoutteCode: () => void;
   resetCoRoutteCode: () => void;
@@ -149,16 +136,6 @@ interface RouteStore {
 
   streakDays: () => number;
 }
-
-const seedNotifications = (): Notification[] => [
-  {
-    id: 'n_welcome',
-    title: 'Welcome to ROUTTE',
-    body: 'ORIONS VÆST is ready. Tap Create ROUTTE to plan your day.',
-    read: false,
-    createdAt: new Date().toISOString(),
-  },
-];
 
 // Merge DB-loaded items first, then any local items not present in DB (by id)
 const mergeUnique = <T extends { id: string }>(primary: T[], local: T[]): T[] => {
@@ -300,18 +277,6 @@ export const useRouteStore = create<RouteStore>()(
         if (uid) dbDeleteSavedRoute(id);
       },
 
-
-      notifications: seedNotifications(),
-      addNotification: (n) =>
-        set((s) => ({
-          notifications: [
-            { ...n, id: `n_${Date.now()}`, createdAt: new Date().toISOString(), read: false },
-            ...s.notifications,
-          ].slice(0, 30),
-        })),
-      markAllNotificationsRead: () =>
-        set((s) => ({ notifications: s.notifications.map((x) => ({ ...x, read: true })) })),
-      unreadCount: () => get().notifications.filter((n) => !n.read).length,
 
       coRoutteCode: null,
       ensureCoRoutteCode: () =>

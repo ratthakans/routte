@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { openCheckout } from '@/lib/openExternal';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
-  Flame, Heart, MapPin, Trash2, Bookmark, Star, Bell, QrCode,
+  Flame, Heart, MapPin, Trash2, Bookmark, Star, QrCode,
   Headset, Sparkles,
 } from 'lucide-react';
 import SupportChat from '@/components/SupportChat';
@@ -161,13 +161,6 @@ const Profile = () => {
             <span>· {userEmail ? userEmail.split('@')[0] : t('profile.explorer')}</span>
           </p>
         </div>
-        <button
-          onClick={() => navigate('/notifications')}
-          className="relative w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-          aria-label={t('nav.notifications')}
-        >
-          <Bell className="w-[18px] h-[18px]" />
-        </button>
 
       </header>
 
