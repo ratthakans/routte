@@ -3,6 +3,7 @@
 // funnels the visitor to "get the app / plan your own day".
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { MapPin, Clock, Sparkles, Loader2, ArrowRight } from 'lucide-react';
 import { fetchSharedRoute, type SharedRouteView } from '@/lib/shareRoute';
@@ -11,6 +12,7 @@ import { handleImgFallback } from '@/lib/imgFallback';
 import { track } from '@/lib/analytics';
 
 const SharedRoute = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [shared, setShared] = useState<SharedRouteView | null>(null);
@@ -41,9 +43,9 @@ const SharedRoute = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center px-8 text-center gap-4">
         <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-        <p className="text-sm text-muted-foreground">This route link has expired or doesn't exist.</p>
+        <p className="text-sm text-muted-foreground">{t('shared.expired')}</p>
         <button onClick={() => navigate('/')} className="px-5 h-11 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm">
-          Plan your own day
+          {t('shared.planOwn')}
         </button>
       </div>
     );
@@ -57,7 +59,7 @@ const SharedRoute = () => {
         {/* Brand header */}
         <header className="pt-5 flex items-center justify-between">
           <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-          <span className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent">Shared route</span>
+          <span className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent">{t('shared.label')}</span>
         </header>
 
         {/* Story hero */}
@@ -70,7 +72,7 @@ const SharedRoute = () => {
             <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{route.concept}</p>
           )}
           <p className="text-[11px] text-muted-foreground mt-2 font-mono-data">
-            {route.stops.length} stops · a day designed by ORIONS VÆST
+            {t('shared.byline', { count: route.stops.length })}
           </p>
         </motion.div>
 
@@ -84,7 +86,7 @@ const SharedRoute = () => {
             >
               {s.chapterTitle && (
                 <p className="px-4 pt-3 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
-                  Chapter {i + 1} · {s.chapterTitle}
+                  {t('shared.chapter', { n: i + 1 })} · {s.chapterTitle}
                 </p>
               )}
               <div className="flex gap-3 p-4 pt-2.5">
@@ -111,17 +113,17 @@ const SharedRoute = () => {
         {/* CTA */}
         <div className="mt-8 rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent p-5 text-center">
           <div className="inline-flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
-            <Sparkles className="w-3 h-3" /> Powered by ORIONS VÆST
+            <Sparkles className="w-3 h-3" /> {t('shared.poweredBy')}
           </div>
-          <h2 className="text-lg font-display font-bold text-foreground mt-2">Want a day like this — made for you?</h2>
+          <h2 className="text-lg font-display font-bold text-foreground mt-2">{t('shared.ctaTitle')}</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Routte turns your mood and your hours into a route worth living.
+            {t('shared.ctaBody')}
           </p>
           <button
             onClick={() => { track('shared_route_cta', { route: shared.name }); navigate('/'); }}
             className="mt-4 inline-flex items-center gap-2 px-6 h-12 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm active:scale-[0.98] transition-transform"
           >
-            Plan my own day <ArrowRight className="w-4 h-4" />
+            {t('shared.ctaButton')} <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>

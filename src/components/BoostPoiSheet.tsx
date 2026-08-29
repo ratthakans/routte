@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { X, Check, Sparkles, Crown } from 'lucide-react';
 import { haptic } from '@/lib/haptic';
 
@@ -11,27 +12,24 @@ interface Props {
 }
 
 const TIERS: Array<{
-  id: BoostTier; name: string; price: string; cadence: string;
+  id: BoostTier; price: string | null; cadence: string;
   highlight?: boolean; icon?: 'sparkle' | 'crown';
-  features: string[];
 }> = [
   {
-    id: 'free', name: 'Listed', price: 'Free', cadence: '',
-    features: ['Discovered tag', 'Standard placement', 'Basic profile'],
+    id: 'free', price: null, cadence: '',
   },
   {
-    id: 'verified', name: 'Verified', price: '฿290', cadence: '/mo',
+    id: 'verified', price: '฿290', cadence: '/mo',
     highlight: true, icon: 'sparkle',
-    features: ['Verified pill on every stop', 'Priority in route picks', 'Basic partner analytics'],
   },
   {
-    id: 'featured', name: 'Featured', price: '฿990', cadence: '/mo',
+    id: 'featured', price: '฿990', cadence: '/mo',
     icon: 'crown',
-    features: ['Top of Explore “Featured partners”', 'Sponsored placement to members', 'Full partner stats + benchmarks'],
   },
 ];
 
 const BoostPoiSheet = ({ open, onClose, onChoose }: Props) => {
+  const { t } = useTranslation();
   const handlePick = (tier: BoostTier) => {
     haptic('light');
     // Parent owns the flow (Stripe checkout for paid tiers, close for free).
@@ -56,63 +54,65 @@ const BoostPoiSheet = ({ open, onClose, onChoose }: Props) => {
 
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-accent">Boost</p>
-                <h2 className="text-xl font-display font-bold text-foreground mt-0.5">Get found by more travellers</h2>
-                <p className="text-xs text-muted-foreground mt-1">Verified places get up to 4× more picks in ORIONS VÆST routes.</p>
+                <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-accent">{t('boost.eyebrow')}</p>
+                <h2 className="text-xl font-display font-bold text-foreground mt-0.5">{t('boost.title')}</h2>
+                <p className="text-xs text-muted-foreground mt-1">{t('boost.sub')}</p>
               </div>
-              <button onClick={onClose} aria-label="Close" className="shrink-0">
+              <button onClick={onClose} aria-label={t('common.close')} className="shrink-0">
                 <X className="w-4 h-4 text-muted-foreground" />
               </button>
             </div>
 
             <div className="grid gap-3 md:grid-cols-3">
-              {TIERS.map((t) => (
+              {TIERS.map((tier) => (
                 <button
-                  key={t.id}
-                  onClick={() => handlePick(t.id)}
+                  key={tier.id}
+                  onClick={() => handlePick(tier.id)}
                   className={`relative text-left p-4 rounded-2xl border transition-colors ${
-                    t.highlight
+                    tier.highlight
                       ? 'border-accent/50 bg-coral-light shadow-elevated'
                       : 'border-border surface-2 hover:border-accent/40'
                   }`}
                 >
-                  {t.highlight && (
+                  {tier.highlight && (
                     <span className="absolute -top-2 left-4 px-2 py-0.5 rounded-full bg-gradient-accent text-accent-foreground text-[9px] font-bold uppercase tracking-wider">
-                      Most popular
+                      {t('landing.pricing.popular')}
                     </span>
                   )}
                   <div className="flex items-center gap-1.5 mb-2">
-                    {t.icon === 'sparkle' && <Sparkles className="w-3.5 h-3.5 text-accent" />}
-                    {t.icon === 'crown' && <Crown className="w-3.5 h-3.5 text-accent" />}
+                    {tier.icon === 'sparkle' && <Sparkles className="w-3.5 h-3.5 text-accent" />}
+                    {tier.icon === 'crown' && <Crown className="w-3.5 h-3.5 text-accent" />}
                     <span className="text-xs font-mono-data font-bold uppercase tracking-wider text-muted-foreground">
-                      {t.name}
+                      {t(`boost.${tier.id}.name`)}
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1 mb-3">
-                    <span className="text-2xl font-display font-bold text-foreground">{t.price}</span>
-                    <span className="text-xs text-muted-foreground">{t.cadence}</span>
+                    <span className="text-2xl font-display font-bold text-foreground">
+                      {tier.price ?? t('boost.free.price')}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{tier.cadence}</span>
                   </div>
                   <ul className="space-y-1.5">
-                    {t.features.map((f) => (
-                      <li key={f} className="flex items-start gap-1.5 text-[11px] text-foreground/90">
+                    {(['f1', 'f2', 'f3'] as const).map((k) => (
+                      <li key={k} className="flex items-start gap-1.5 text-[11px] text-foreground/90">
                         <Check className="w-3 h-3 text-accent mt-0.5 shrink-0" />
-                        <span>{f}</span>
+                        <span>{t(`boost.${tier.id}.${k}`)}</span>
                       </li>
                     ))}
                   </ul>
                   <div className={`mt-3 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold uppercase tracking-wider ${
-                    t.highlight
+                    tier.highlight
                       ? 'bg-gradient-accent text-accent-foreground'
                       : 'border border-border text-foreground'
                   }`}>
-                    {t.id === 'free' ? 'Stay listed' : 'Choose plan'}
+                    {tier.id === 'free' ? t('boost.stayListed') : t('boost.choosePlan')}
                   </div>
                 </button>
               ))}
             </div>
 
             <p className="text-[10px] text-muted-foreground text-center pt-1">
-              Cancel anytime. Prices in THB · secure checkout by Stripe.
+              {t('boost.footnote')}
             </p>
           </motion.div>
         </motion.div>

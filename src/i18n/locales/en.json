@@ -1189,5 +1189,88 @@
     "count": "{{count}} partner venues on your routes",
     "saved": "฿{{amount}} saved",
     "seeMap": "Map"
+  },
+  "shared": {
+    "label": "Shared route",
+    "expired": "This route link has expired or doesn’t exist.",
+    "planOwn": "Plan your own day",
+    "byline": "{{count}} stops · a day designed by ORIONS VÆST",
+    "chapter": "Chapter {{n}}",
+    "poweredBy": "Powered by ORIONS VÆST",
+    "ctaTitle": "Want a day like this — made for you?",
+    "ctaBody": "Routte turns your mood and your hours into a route worth living.",
+    "ctaButton": "Plan my own day"
+  },
+  "support": {
+    "title": "Routte support",
+    "replyTime": "We usually reply within a day.",
+    "emptyTitle": "How can we help?",
+    "emptyBody": "Ask about your trips, passport, perks, or your account. Send a message and our team will reply here.",
+    "team": "Routte team",
+    "placeholder": "Type a message…"
+  },
+  "boost": {
+    "eyebrow": "Boost",
+    "title": "Get found by more travellers",
+    "sub": "Verified places get up to 4× more picks in ORIONS VÆST routes.",
+    "stayListed": "Stay listed",
+    "choosePlan": "Choose plan",
+    "footnote": "Cancel anytime. Prices in THB · secure checkout by Stripe.",
+    "free": {
+      "name": "Listed",
+      "price": "Free",
+      "f1": "Discovered tag",
+      "f2": "Standard placement",
+      "f3": "Basic profile"
+    },
+    "verified": {
+      "name": "Verified",
+      "f1": "Verified pill on every stop",
+      "f2": "Priority in route picks",
+      "f3": "Basic partner analytics"
+    },
+    "featured": {
+      "name": "Featured",
+      "f1": "Top of Explore “Featured partners”",
+      "f2": "Sponsored placement to members",
+      "f3": "Full partner stats + benchmarks"
+    }
+  },
+  "claim": {
+    "loading": "Loading…",
+    "signInBody": "Sign in to claim a business listing.",
+    "signIn": "Go to sign in",
+    "notFound": "POI not found.",
+    "title": "Claim this listing",
+    "already": "This listing is already claimed.",
+    "alreadyBody": "If you believe this is an error, you can still submit a claim and our team will review it.",
+    "phone": "Contact phone",
+    "proofPlaceholder": "https://…",
+    "message": "Message to admin",
+    "messagePlaceholder": "Tell us why you can verify ownership…",
+    "warning": "Submitting a false claim may result in account suspension.",
+    "pending": "Claim pending review",
+    "submit": "Submit claim",
+    "required": "Business name and email are required",
+    "paymentsSoon": "Payments are being set up — you’re on the list.",
+    "checkoutFailed": "Could not start checkout."
+  },
+  "win": {
+    "eyebrow": "Perk redeemed",
+    "saved": "You saved ฿{{amount}}",
+    "applied": "Perk applied",
+    "at": "at {{venue}}",
+    "runningTotal": "That’s <1>฿{{total}}</1> saved with Routte so far.",
+    "share": "Share the win",
+    "later": "Maybe later",
+    "shareTitle": "My Routte win",
+    "shareSaved": "I just saved ฿{{amount}}{{where}} with Routte 🎉",
+    "shareUnlocked": "I just unlocked {{perk}}{{where}} with Routte 🎉",
+    "shareTail": " — it turns any city into a perfect day, with real perks along the way.",
+    "aPerk": "a perk"
+  },
+  "walls": {
+    "appOnly": "Routte lives in the app",
+    "updateTitle": "Update required"
   }
 }

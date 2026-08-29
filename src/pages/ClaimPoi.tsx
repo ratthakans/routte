@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import BoostPoiSheet, { type BoostTier } from '@/components/BoostPoiSheet';
 import { createPoiCheckout } from '@/lib/merchant';
 import { openCheckout } from '@/lib/openExternal';
@@ -30,6 +31,7 @@ interface Claim {
 }
 
 const ClaimPoi = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuthSession();
@@ -46,8 +48,8 @@ const ClaimPoi = () => {
     const res = await createPoiCheckout(id, tier === 'featured' ? 'premium' : 'pro');
     // See Events.promote — on device this must not take the app's own webview.
     if (res.url) { await openCheckout(res.url, () => setShowBoost(false)); return; }
-    if (!res.configured) { toast('Payments are being set up — you’re on the list.'); setShowBoost(false); return; }
-    toast.error(res.error || 'Could not start checkout.');
+    if (!res.configured) { toast(t('claim.paymentsSoon')); setShowBoost(false); return; }
+    toast.error(res.error || t('claim.checkoutFailed'));
   };
   const [form, setForm] = useState({
     business_name: '',
@@ -86,7 +88,7 @@ const ClaimPoi = () => {
   const submit = async () => {
     if (!session?.user || !id) return;
     if (!form.business_name || !form.contact_email) {
-      toast.error('Business name and email are required');
+      toast.error(t('claim.required'));
       return;
     }
     setSubmitting(true);
@@ -117,20 +119,20 @@ const ClaimPoi = () => {
     if (c) setExisting(c as Claim);
   };
 
-  if (loading || authLoading) return <div className="p-8 text-center text-muted-foreground">Loading…</div>;
+  if (loading || authLoading) return <div className="p-8 text-center text-muted-foreground">{t('claim.loading')}</div>;
   if (!session) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="text-center max-w-sm">
-          <p className="text-foreground mb-4">Sign in to claim a business listing.</p>
-          <Link to="/auth" className="text-accent underline">Go to sign in</Link>
+          <p className="text-foreground mb-4">{t('claim.signInBody')}</p>
+          <Link to="/auth" className="text-accent underline">{t('claim.signIn')}</Link>
         </div>
       </div>
     );
   }
   if (!poi) return (
     <div className="p-8 text-center">
-      <p className="text-destructive">POI not found.</p>
+      <p className="text-destructive">{t('claim.notFound')}</p>
       <button onClick={() => navigate(-1)} className="text-accent text-sm mt-3">Back</button>
     </div>
   );
@@ -148,7 +150,7 @@ const ClaimPoi = () => {
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-4 mb-6">
           {poi.photo_url && <img src={poi.photo_url} className="w-20 h-20 rounded-xl object-cover border hairline" alt="" />}
           <div className="flex-1">
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Claim this listing</p>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">{t('claim.title')}</p>
             <h1 className="font-display font-bold text-2xl text-foreground leading-tight">{poi.name}</h1>
             <p className="text-sm text-muted-foreground mt-1">{poi.city} · <span className="capitalize">{poi.type}</span></p>
           </div>
@@ -158,8 +160,8 @@ const ClaimPoi = () => {
           <div className="surface-2 border hairline rounded-xl p-4 mb-5 flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-500 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-foreground">This listing is already claimed.</p>
-              <p className="text-xs text-muted-foreground mt-1">If you believe this is an error, you can still submit a claim and our team will review it.</p>
+              <p className="text-sm font-medium text-foreground">{t('claim.already')}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('claim.alreadyBody')}</p>
             </div>
           </div>
         )}
@@ -185,26 +187,26 @@ const ClaimPoi = () => {
               <Input type="email" value={form.contact_email} onChange={(e) => setForm({ ...form, contact_email: e.target.value })} className="mt-1" />
             </div>
             <div>
-              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">Contact phone</label>
+              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('claim.phone')}</label>
               <Input value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} className="mt-1" />
             </div>
           </div>
           <div>
             <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">Proof URL (website, social, registration)</label>
-            <Input value={form.proof_url} onChange={(e) => setForm({ ...form, proof_url: e.target.value })} placeholder="https://…" className="mt-1" />
+            <Input value={form.proof_url} onChange={(e) => setForm({ ...form, proof_url: e.target.value })} placeholder={t('claim.proofPlaceholder')} className="mt-1" />
           </div>
           <div>
-            <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">Message to admin</label>
-            <Textarea rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Tell us why you can verify ownership…" className="mt-1" />
+            <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('claim.message')}</label>
+            <Textarea rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder={t('claim.messagePlaceholder')} className="mt-1" />
           </div>
 
           <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
             <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-            <span>Submitting a false claim may result in account suspension.</span>
+            <span>{t('claim.warning')}</span>
           </div>
 
           <Button onClick={submit} disabled={submitting || pending} className="w-full">
-            {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting…</> : pending ? 'Claim pending review' : 'Submit claim'}
+            {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting…</> : pending ? t('claim.pending') : t('claim.submit')}
           </Button>
         </div>
       </div>

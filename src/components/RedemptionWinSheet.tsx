@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Share2, Sparkles } from 'lucide-react';
+import { useTranslation, Trans } from 'react-i18next';
 import { shareContent } from '@/lib/share';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
@@ -15,15 +16,16 @@ export interface RedemptionWin {
  *  the member to share the win. One tap → OS share sheet with a link back to
  *  Routte. Auto-appears once per confirmation; entirely dismissible. */
 export default function RedemptionWinSheet({ win, onClose }: { win: RedemptionWin | null; onClose: () => void }) {
+  const { t } = useTranslation();
   const share = async () => {
     haptic('light');
-    const where = win?.poiName ? ` at ${win.poiName}` : '';
+    const where = win?.poiName ? ` ${t('win.at', { venue: win.poiName })}` : '';
     const headline = win && win.amount > 0
-      ? `I just saved ฿${win.amount.toLocaleString()}${where} with Routte 🎉`
-      : `I just unlocked ${win?.valueDesc || 'a perk'}${where} with Routte 🎉`;
+      ? t('win.shareSaved', { amount: win.amount.toLocaleString(), where })
+      : t('win.shareUnlocked', { perk: win?.valueDesc || t('win.aPerk'), where });
     const ok = await shareContent({
-      title: 'My Routte win',
-      text: `${headline} — it turns any city into a perfect day, with real perks along the way.`,
+      title: t('win.shareTitle'),
+      text: `${headline}${t('win.shareTail')}`,
       url: 'https://routte.to',
     });
     track('redemption_shared', { amount: win?.amount || 0, shared: ok });
@@ -44,7 +46,7 @@ export default function RedemptionWinSheet({ win, onClose }: { win: RedemptionWi
             className="relative w-full max-w-md rounded-t-3xl surface-1 border-t hairline px-6 pt-6"
             style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
           >
-            <button onClick={onClose} aria-label="Close" className="absolute top-4 right-4 w-9 h-9 rounded-full surface-2 flex items-center justify-center text-muted-foreground">
+            <button onClick={onClose} aria-label={t('common.close')} className="absolute top-4 right-4 w-9 h-9 rounded-full surface-2 flex items-center justify-center text-muted-foreground">
               <X className="w-4 h-4" />
             </button>
 
@@ -52,14 +54,15 @@ export default function RedemptionWinSheet({ win, onClose }: { win: RedemptionWi
               <Sparkles className="w-6 h-6 text-accent-foreground" />
             </div>
 
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent mb-1.5">Perk redeemed</p>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent mb-1.5">{t('win.eyebrow')}</p>
             <h2 className="font-display font-bold text-2xl text-foreground leading-tight">
-              {win.amount > 0 ? `You saved ฿${win.amount.toLocaleString()}` : (win.valueDesc || 'Perk applied')}
+              {win.amount > 0 ? t('win.saved', { amount: win.amount.toLocaleString() }) : (win.valueDesc || t('win.applied'))}
             </h2>
-            {win.poiName && <p className="text-sm text-muted-foreground mt-1">at {win.poiName}</p>}
+            {win.poiName && <p className="text-sm text-muted-foreground mt-1">{t('win.at', { venue: win.poiName })}</p>}
             {typeof win.totalSaved === 'number' && win.totalSaved > 0 && (
               <p className="text-xs text-muted-foreground mt-3">
-                That's <span className="font-bold text-foreground">฿{win.totalSaved.toLocaleString()}</span> saved with Routte so far.
+                <Trans i18nKey="win.runningTotal" values={{ total: win.totalSaved.toLocaleString() }}
+                  components={{ 1: <span className="font-bold text-foreground" /> }} />
               </p>
             )}
 
@@ -67,10 +70,10 @@ export default function RedemptionWinSheet({ win, onClose }: { win: RedemptionWi
               onClick={share}
               className="mt-6 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm flex items-center justify-center gap-2 uppercase tracking-wider glow-accent"
             >
-              <Share2 className="w-4 h-4" /> Share the win
+              <Share2 className="w-4 h-4" /> {t('win.share')}
             </button>
             <button onClick={onClose} className="mt-2 w-full h-11 text-xs text-muted-foreground">
-              Maybe later
+              {t('win.later')}
             </button>
           </motion.div>
         </motion.div>

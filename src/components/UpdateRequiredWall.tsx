@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowDownToLine } from 'lucide-react';
 
 interface Props {
@@ -13,13 +14,15 @@ interface Props {
  * way past it — the builds this gate exists to stop are ones that mislead staff
  * about whether a customer was charged.
  */
-const UpdateRequiredWall = ({ message, installedBuild, requiredBuild }: Props) => (
+const UpdateRequiredWall = ({ message, installedBuild, requiredBuild }: Props) => {
+  const { t } = useTranslation();
+  return (
   <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background px-8 text-center">
     <div className="w-16 h-16 rounded-2xl bg-accent/12 border border-accent/25 flex items-center justify-center mb-5">
       <ArrowDownToLine className="w-7 h-7 text-accent" />
     </div>
 
-    <h1 className="text-xl font-display font-bold text-foreground mb-2">Update required</h1>
+    <h1 className="text-xl font-display font-bold text-foreground mb-2">{t('walls.updateTitle')}</h1>
 
     <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mb-8">
       {message || 'This version is no longer supported. Please install the latest update to keep using Routte.'}
@@ -39,5 +42,6 @@ const UpdateRequiredWall = ({ message, installedBuild, requiredBuild }: Props) =
     )}
   </div>
 );
+};
 
 export default UpdateRequiredWall;
