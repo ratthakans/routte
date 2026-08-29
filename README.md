@@ -131,6 +131,17 @@ by default:
 - `ANTHROPIC_MODEL` — everything else, route generation included. Route
   generation names Haiku explicitly per call, so raising this does not touch it.
 
+### The free allowance
+
+`FREE_MONTHLY_ROUTES` caps AI route generation for members on the free tier. It
+defaults to **3**, which is the number the product promises in `lib/billing.ts`
+and on both pricing pages — those three strings and this default have to agree.
+
+It defaulted to 30 until 2026-08. An environment that never set the secret was
+therefore handing out ten times the advertised allowance: the paywall almost
+never fired, and each free member cost ten times as much in Claude and Places
+calls as the pricing assumed. If you raise it, raise the copy with it.
+
 ## Stack
 
 Vite, React, TypeScript, Tailwind, shadcn/ui, framer-motion, TanStack Query,

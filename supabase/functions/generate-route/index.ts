@@ -612,7 +612,14 @@ Deno.serve(async (req) => {
         // (Queries already ran in the batch above; just read the result here.)
         if (userTier === 'free') {
           if (userId) {
-            const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '30', 10);
+            // Defaults to 3 because that is the number the product promises:
+            // billing.ts and both pricing pages all say "3 AI story routes a
+            // month". The default here was 30, so an environment that never set
+            // the secret gave away ten times the advertised allowance — the
+            // paywall almost never fired, and every free user cost ten times as
+            // much in Claude and Places calls. The secret still wins; this only
+            // decides what happens when nobody set one.
+            const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '3', 10);
             overFreeLimit = (((meterRes as any)?.count) ?? 0) >= limit;
           } else {
             const rl = (meterRes as any)?.data;
