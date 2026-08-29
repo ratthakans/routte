@@ -217,6 +217,10 @@ const Landing = () => {
           <span className="font-logo text-lg">ROUTTE</span>
           <div className="flex items-center gap-2">
             <a href={BUSINESS} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.business')}</a>
+            {/* Routte Data is a priced product with its own buyers (tourism
+                boards, chains). Leaving it as a footer link hid an entire half
+                of the business from everyone who never scrolled to the end. */}
+            <button onClick={() => navigate('/data')} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.data')}</button>
             <div className="flex items-center gap-0.5 p-0.5 rounded-full border border-border surface-2">
               {(['th', 'en'] as const).map((lng) => (
                 <button key={lng} onClick={() => setLanguage(lng)}
@@ -289,8 +293,66 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Real experiences — actual Thailand photography, the "this is a travel app" moment */}
+      {/* Scan-to-save proof */}
       <section className="max-w-6xl mx-auto px-5 py-16 md:py-24">
+        <div className="rounded-3xl border border-border overflow-hidden bg-gradient-to-br from-accent/10 to-transparent p-8 md:p-12 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
+          <div>
+            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.perks.eyebrow')}</div>
+            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">{t('landing.perks.title')}</h2>
+            <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
+              {t('landing.perks.body')}
+            </p>
+          </div>
+          <div className="relative rounded-2xl overflow-hidden aspect-[4/3] md:aspect-square border border-border">
+            <img src={expBistro} alt="A partner café" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
+            {/* The passport QR, flashed at the counter */}
+            <div className="absolute top-4 right-4 w-20 h-20 rounded-2xl bg-background/95 backdrop-blur border border-border flex items-center justify-center shadow-elevated">
+              <QrCode className="w-12 h-12 text-foreground" />
+            </div>
+            <div className="absolute left-4 bottom-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-accent text-accent-foreground text-[12px] font-bold">
+              <TrendingUp className="w-3.5 h-3.5" /> {t('landing.perks.saved')}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* The venue network. High on the page on purpose: the AI planning at
+          the top is the part anyone can copy, and this is the part they
+          cannot — every venue here is a signed relationship with money
+          settling into a Thai bank account. */}
+      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
+        <div className="rounded-3xl border border-border bg-card p-8 md:p-12">
+          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.business.eyebrow')}</div>
+          <div className="mt-3 grid md:grid-cols-[1.2fr_1fr] gap-8 items-center">
+            <div>
+              <h2 className="text-2xl md:text-3xl font-display font-bold">{t('landing.business.title')}</h2>
+              <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
+                {t('landing.business.body')}
+              </p>
+              <ul className="mt-5 space-y-2">
+                {(['p1', 'p2', 'p3'] as const).map((v) => (
+                  <li key={v} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
+                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.business.${v}`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-col items-start md:items-center gap-3">
+              <a href={`${BUSINESS}/#register`}
+                className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 active:scale-[0.98] transition-transform">
+                <Store className="w-4 h-4" /> {t('landing.business.cta')}
+              </a>
+              <a href={BUSINESS} className="text-[13px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+                {t('landing.business.secondary')} <ChevronRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Real experiences — actual Thailand photography, the "this is a travel app" moment */}
+      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="mb-8 md:flex md:items-end md:justify-between md:gap-8">
           <div>
             <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.exp.eyebrow')}</div>
@@ -343,30 +405,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Scan-to-save proof */}
-      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <div className="rounded-3xl border border-border overflow-hidden bg-gradient-to-br from-accent/10 to-transparent p-8 md:p-12 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
-          <div>
-            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.perks.eyebrow')}</div>
-            <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">{t('landing.perks.title')}</h2>
-            <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-              {t('landing.perks.body')}
-            </p>
-          </div>
-          <div className="relative rounded-2xl overflow-hidden aspect-[4/3] md:aspect-square border border-border">
-            <img src={expBistro} alt="A partner café" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
-            {/* The passport QR, flashed at the counter */}
-            <div className="absolute top-4 right-4 w-20 h-20 rounded-2xl bg-background/95 backdrop-blur border border-border flex items-center justify-center shadow-elevated">
-              <QrCode className="w-12 h-12 text-foreground" />
-            </div>
-            <div className="absolute left-4 bottom-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-accent text-accent-foreground text-[12px] font-bold">
-              <TrendingUp className="w-3.5 h-3.5" /> {t('landing.perks.saved')}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Pricing — the same tiers the app sells, same numbers */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="flex items-end justify-between mb-6">
@@ -391,37 +429,6 @@ const Landing = () => {
               </ul>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* For business — cross-sell to partner.routte.to */}
-      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <div className="rounded-3xl border border-border bg-card p-8 md:p-12">
-          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.business.eyebrow')}</div>
-          <div className="mt-3 grid md:grid-cols-[1.2fr_1fr] gap-8 items-center">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-display font-bold">{t('landing.business.title')}</h2>
-              <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-                {t('landing.business.body')}
-              </p>
-              <ul className="mt-5 space-y-2">
-                {(['p1', 'p2', 'p3'] as const).map((v) => (
-                  <li key={v} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
-                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.business.${v}`)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="flex flex-col items-start md:items-center gap-3">
-              <a href={`${BUSINESS}/#register`}
-                className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 active:scale-[0.98] transition-transform">
-                <Store className="w-4 h-4" /> {t('landing.business.cta')}
-              </a>
-              <a href={BUSINESS} className="text-[13px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
-                {t('landing.business.secondary')} <ChevronRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </div>
         </div>
       </section>
 

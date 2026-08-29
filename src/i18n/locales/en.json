@@ -863,14 +863,15 @@
   "landing": {
     "nav": {
       "business": "For business",
-      "getApp": "Get the app"
+      "getApp": "Get the app",
+      "data": "Data"
     },
     "lang": {
       "th": "ไทย",
       "en": "EN"
     },
     "hero": {
-      "eyebrow": "AI travel · real places, not AI guesses",
+      "eyebrow": "Plan · walk · save at the counter",
       "title": "Every day is",
       "words": [
         "a story.",
@@ -879,7 +880,7 @@
         "a chapter.",
         "a memory."
       ],
-      "body": "An AI day planner that sends you only to real, hand-picked places — verified open, worth the walk — with a member perk waiting at every stop.",
+      "body": "AI plans the whole day — then your passport QR takes money off at the counter. Every partner on your route is one we signed ourselves, and verified open.",
       "cta": "Download free",
       "androidSoon": "Android coming soon"
     },
@@ -979,9 +980,9 @@
       }
     },
     "business": {
-      "eyebrow": "Routte for business",
-      "title": "Own a café, studio or bar?",
-      "body": "Put your venue on every Routte — travellers discover you inside AI-planned days.",
+      "eyebrow": "The Routte venue network",
+      "title": "Every venue on a route is one we signed",
+      "body": "Not a list scraped off a map — venues sign up, set their own perk, redeem it at their own counter, and get paid into their own Thai bank account.",
       "p1": "Free to list — claim your venue and offer a perk at no cost",
       "p2": "Members redeem at your counter, verified in seconds",
       "p3": "Money lands in your Stripe balance and pays out to your Thai bank automatically",
