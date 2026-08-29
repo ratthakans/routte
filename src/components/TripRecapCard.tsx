@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapPin, Sparkles } from 'lucide-react';
 import type { GeneratedRoute } from '@/data/mockData';
 import { stopImage } from '@/lib/stopVisual';
@@ -10,6 +11,7 @@ interface Props {
 }
 
 const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, durationLabel }, ref) => {
+  const { t } = useTranslation();
   // The story's hero moment leads the card — fall back to the first stop.
   const heroIndex = Math.max(0, route.stops.findIndex((s) => s.routeCategory === 'hero'));
   const hero = route.stops[heroIndex];
@@ -58,7 +60,7 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
 
       {/* Stop avatars + decorative polyline */}
       <div className="relative px-6 mt-6">
-        <p className="text-[9px] uppercase tracking-[0.2em] text-white/60 mb-2 font-mono">The Path</p>
+        <p className="text-[9px] uppercase tracking-[0.2em] text-white/60 mb-2 font-mono">{t('recap.path')}</p>
         <div className="relative h-20 rounded-2xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
           <svg width="300" height="80" className="absolute inset-0">
             <polyline
@@ -90,7 +92,7 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
       {route.momentOfDay && (
         <div className="relative px-6 mt-4">
           <div className="px-4 py-3 rounded-xl" style={{ background: 'linear-gradient(90deg, rgba(249,115,22,0.18), rgba(249,115,22,0.04))', border: '1px solid rgba(249,115,22,0.35)' }}>
-            <p className="text-[9px] uppercase tracking-[0.2em] font-mono" style={{ color: '#fdba74' }}>The Moment</p>
+            <p className="text-[9px] uppercase tracking-[0.2em] font-mono" style={{ color: '#fdba74' }}>{t('recap.moment')}</p>
             <p className="mt-1 text-[13px] leading-snug italic text-white/90" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
               “{route.momentOfDay}”
             </p>
@@ -100,9 +102,9 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
 
       {/* Stats grid */}
       <div className="absolute bottom-16 left-6 right-6 grid grid-cols-3 gap-2">
-        <Stat label="Stops" value={`${visitedCount}`} />
-        <Stat label="Distance" value={route.totalDistance.replace(/\s/g, '')} />
-        <Stat label="Time" value={durationLabel || '—'} />
+        <Stat label={t('recap.stops')} value={`${visitedCount}`} />
+        <Stat label={t('recap.distance')} value={route.totalDistance.replace(/\s/g, '')} />
+        <Stat label={t('recap.time')} value={durationLabel || '—'} />
       </div>
 
       {/* Footer */}

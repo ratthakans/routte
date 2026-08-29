@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, X } from 'lucide-react';
 import { useState } from 'react';
 import { useMapsStatus } from '@/hooks/useMapsStatus';
+import { useTranslation } from 'react-i18next';
 
 const DISMISS_KEY = 'routte-maps-banner-dismissed';
 
 export default function MapsStatusBanner() {
+  const { t } = useTranslation();
   const { status } = useMapsStatus(true);
   const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISS_KEY) === '1');
 
@@ -20,19 +22,19 @@ export default function MapsStatusBanner() {
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <div className="flex-1 truncate">
           {isBlocked
-            ? 'Google Maps key is blocked (403). Photos & location may use fallbacks.'
+            ? t('system.mapsBlocked')
             : status.message}
         </div>
         <Link
           to="/system-status"
           className="rounded-full bg-background/20 px-3 py-1 text-xs font-medium hover:bg-background/30"
         >
-          Details
+          {t('system.details')}
         </Link>
         <button
           onClick={() => { sessionStorage.setItem(DISMISS_KEY, '1'); setDismissed(true); }}
           className="rounded-full p-1 hover:bg-background/20"
-          aria-label="Dismiss"
+          aria-label={t('system.dismiss')}
         >
           <X className="h-4 w-4" />
         </button>

@@ -5,6 +5,7 @@ import type { RouteStop } from '@/data/mockData';
 import { stopImage } from '@/lib/stopVisual';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface AddStopSheetProps {
@@ -17,6 +18,7 @@ interface AddStopSheetProps {
 }
 
 const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, onPick }: AddStopSheetProps) => {
+  const { t } = useTranslation();
   useEscapeKey(true, onClose);
   const [type, setType] = useState<'public' | 'commercial'>('commercial');
   const [loading, setLoading] = useState(false);
@@ -24,7 +26,7 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
 
   const load = async () => {
     if (!anchor) {
-      toast.error('Cannot add — anchor stop is missing coordinates');
+      toast.error(t('addStop.noAnchor'));
       return;
     }
     setLoading(true);
@@ -58,7 +60,7 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
       }));
       setCandidates(cs);
     } catch {
-      toast.error('Could not load suggestions');
+      toast.error(t('addStop.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -87,10 +89,10 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
 
         <div className="px-5 pt-2 pb-3 flex items-center justify-between">
           <div>
-            <h3 className="font-display font-bold text-foreground text-lg">Add a stop</h3>
-            <p className="text-xs text-muted-foreground">Suggestions near your previous stop</p>
+            <h3 className="font-display font-bold text-foreground text-lg">{t('addStop.title')}</h3>
+            <p className="text-xs text-muted-foreground">{t('addStop.subtitle')}</p>
           </div>
-          <button onClick={onClose} aria-label="Close add stop" className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <button onClick={onClose} aria-label={t('addStop.close')} className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -98,8 +100,8 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
         {/* Type toggle */}
         <div className="px-5 pb-3 flex gap-2">
           {([
-            { key: 'commercial', label: 'Cafe / Food', icon: Coffee },
-            { key: 'public', label: 'Culture / View', icon: Landmark },
+            { key: 'commercial', label: t('addStop.food'), icon: Coffee },
+            { key: 'public', label: t('addStop.culture'), icon: Landmark },
           ] as const).map(({ key, label, icon: Icon }) => {
             const selected = type === key;
             return (
@@ -121,10 +123,10 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
         <div className="overflow-y-auto flex-1 px-5 pb-6">
           {loading ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground gap-2 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin" /> Loading suggestions…
+              <Loader2 className="w-4 h-4 animate-spin" /> {t('addStop.loading')}
             </div>
           ) : candidates.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-8 text-center">No suggestions found nearby.</p>
+            <p className="text-xs text-muted-foreground py-8 text-center">{t('addStop.empty')}</p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {candidates.map((c) => (

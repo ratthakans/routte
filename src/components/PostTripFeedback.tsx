@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, X, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
 
@@ -12,24 +13,16 @@ interface Props {
   onClose: () => void;
 }
 
+// Ids only — the labels these carry are stored on the row, so they must not
+// change with the reader's language. The wording lives in the locale files.
 const SENTIMENT_TAGS = [
-  { id: 'hidden_gem', label: '💎 Hidden gem' },
-  { id: 'authentic', label: '🌿 Authentic' },
-  { id: 'scenic', label: '📸 Scenic' },
-  { id: 'tasty', label: '🍜 Tasty' },
-  { id: 'crowded', label: '🚶 Crowded' },
-  { id: 'overrated', label: '😐 Overrated' },
-  { id: 'pricey', label: '💸 Pricey' },
-  { id: 'cozy', label: '🛋️ Cozy' },
-];
+  'hidden_gem', 'authentic', 'scenic', 'tasty', 'crowded', 'overrated', 'pricey', 'cozy',
+] as const;
 
-const PACE_OPTIONS: { id: 'too_slow' | 'just_right' | 'too_rushed'; label: string }[] = [
-  { id: 'too_slow', label: 'Too chill' },
-  { id: 'just_right', label: 'Just right' },
-  { id: 'too_rushed', label: 'Too rushed' },
-];
+const PACE_OPTIONS = ['too_slow', 'just_right', 'too_rushed'] as const;
 
 export default function PostTripFeedback({ routeId, city, persona, onClose }: Props) {
+  const { t } = useTranslation();
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
@@ -45,7 +38,7 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
 
   const submit = async () => {
     if (!rating) {
-      toast.error('Please rate your trip');
+      toast.error(t('feedback.rateFirst'));
       return;
     }
     setSubmitting(true);
@@ -64,11 +57,11 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
       });
       if (error) throw error;
       track('feedback_submitted', { route_id: routeId, rating, tags, pace });
-      toast.success('Thanks! Your feedback trains your AI.', { description: '+15 XP' });
+      toast.success(t('feedback.thanks'), { description: '+15 XP' });
       onClose();
     } catch (e) {
       console.error(e);
-      toast.error('Could not save feedback');
+      toast.error(t('feedback.saveFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -90,7 +83,7 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-accent" />
-            <h2 className="text-base font-display font-bold">How was your ROUTTE?</h2>
+            <h2 className="text-base font-display font-bold">{t('feedback.title')}</h2>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-full surface-2 flex items-center justify-center" aria-label="Close">
             <X className="w-4 h-4" />
@@ -120,19 +113,19 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
 
         {/* Sentiment tags */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Vibes</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('feedback.vibes')}</p>
           <div className="flex flex-wrap gap-1.5">
-            {SENTIMENT_TAGS.map((t) => (
+            {SENTIMENT_TAGS.map((id) => (
               <button
-                key={t.id}
-                onClick={() => toggleTag(t.id)}
+                key={id}
+                onClick={() => toggleTag(id)}
                 className={`px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                  tags.includes(t.id)
+                  tags.includes(id)
                     ? 'bg-gradient-accent text-accent-foreground border-transparent'
                     : 'border-border text-foreground hover:bg-secondary'
                 }`}
               >
-                {t.label}
+                {t(`feedback.tags.${id}`)}
               </button>
             ))}
           </div>
@@ -140,19 +133,19 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
 
         {/* Pace */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Pace</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('feedback.pace')}</p>
           <div className="flex gap-1.5">
-            {PACE_OPTIONS.map((p) => (
+            {PACE_OPTIONS.map((id) => (
               <button
-                key={p.id}
-                onClick={() => setPace(p.id)}
+                key={id}
+                onClick={() => setPace(id)}
                 className={`flex-1 h-10 rounded-xl text-xs font-medium border transition-all ${
-                  pace === p.id
+                  pace === id
                     ? 'bg-gradient-accent text-accent-foreground border-transparent'
                     : 'border-border text-foreground'
                 }`}
               >
-                {p.label}
+                {t(`feedback.paces.${id}`)}
               </button>
             ))}
           </div>
@@ -173,7 +166,7 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
           disabled={submitting || !rating}
           className="w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm uppercase tracking-wider disabled:opacity-50 glow-accent"
         >
-          {submitting ? 'Saving…' : 'Submit & earn 15 XP'}
+          {submitting ? t('feedback.saving') : t('feedback.submit')}
         </button>
         <button onClick={onClose} className="w-full text-xs text-muted-foreground hover:text-foreground">
           Skip

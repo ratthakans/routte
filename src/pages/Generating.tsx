@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, RotateCw, Sparkles, Crown, Check } from 'lucide-react';
 import topoPattern from '@/assets/topo-pattern.webp';
 import { useRouteStore } from '@/stores/useRouteStore';
@@ -9,28 +10,16 @@ import { haptic } from '@/lib/haptic';
 import { track, reportError } from '@/lib/analytics';
 import type { GeneratedRoute } from '@/data/mockData';
 
-const phases = [
-  'Locating you…',
-  'Discovering nearby places…',
-  'ORIONS VÆST is shaping your ROUTTE…',
-  'Optimizing distance & timing…',
-];
-
 // The shape of a day — generic time-of-day chapters that compose progressively
 // while the real route generates. Honest (the day genuinely arcs like this),
-// on-theme, and turns the wait into "your story being written."
-const CHAPTERS = [
-  'The opening',
-  'A slow moment',
-  'Midday wander',
-  'An afternoon find',
-  'The golden hour',
-  'The quiet close',
-];
+// on-theme, and turns the wait into "your story being written." The wording
+// lives in the locale files; only the count and the hero index are fixed here.
+const CHAPTER_COUNT = 6;
 const HERO_CHAPTER = 4;
 
 const Generating = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const location = useLocation();
   const state = (location.state || {}) as any;
   const { setCurrentRoute, clearPicks, pickedPOIs } = useRouteStore();
@@ -49,9 +38,10 @@ const Generating = () => {
   const cancelled = useRef(false);
 
   const picks: any[] = Array.isArray(state.picks) ? state.picks : [];
-  const activePhases = picks.length > 0
-    ? ['Reading your picks…', 'Sequencing the day…', 'Adding hidden gems…', 'Optimizing route…']
-    : phases;
+  const activePhases = t(picks.length > 0 ? 'generating.phasesPicks' : 'generating.phases', {
+    returnObjects: true,
+  }) as string[];
+  const chapters = t('generating.chapters', { returnObjects: true }) as string[];
 
   const run = useCallback(async () => {
     cancelled.current = false;
@@ -279,7 +269,7 @@ const Generating = () => {
         });
       }
       if (code) setErrCode(code);
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('generating.genericError'));
       haptic('heavy');
     } finally {
       clearInterval(phaseTimer);
@@ -309,7 +299,7 @@ const Generating = () => {
           <div className="w-16 h-16 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center mb-4">
             <Crown className="w-7 h-7" />
           </div>
-          <h1 className="text-xl font-display font-bold text-foreground mb-1.5">You’ve used all your free routes this month 🎉</h1>
+          <h1 className="text-xl font-display font-bold text-foreground mb-1.5">{t('generating.limitTitle')}</h1>
           {/* The wall used to state the limit and stop there on device: with no
               In-App Purchase behind it, an upgrade pitch was a call to action
               for digital content the app could not sell (3.1.1). Pro is sold
@@ -317,26 +307,26 @@ const Generating = () => {
               and its absence is half of why review could not find the purchase
               at all (2.1(b)). */}
           <p className="text-sm text-muted-foreground mb-7 max-w-xs">
-            Go ROUTTE Pro for unlimited AI story routes, every partner perk, and your concierge.
+            {t('generating.limitBody')}
           </p>
           <div className="flex flex-col gap-2 w-full max-w-[240px]">
             <button
               onClick={() => navigate('/upgrade?from=gen_limit')}
               className="h-12 px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent"
             >
-              <Sparkles className="w-4 h-4" /> Upgrade for unlimited
+              <Sparkles className="w-4 h-4" /> {t('generating.limitCta')}
             </button>
             <button
               onClick={() => navigate('/explore')}
               className="h-11 px-6 rounded-xl border border-border surface-2 text-foreground font-medium text-xs"
             >
-              Browse places instead
+              {t('generating.limitBrowse')}
             </button>
             <button
               onClick={() => navigate('/home', { replace: true })}
               className="h-9 text-[12px] text-muted-foreground hover:text-foreground"
             >
-              Back to Home
+              {t('generating.backHome')}
             </button>
           </div>
         </div>
@@ -349,22 +339,22 @@ const Generating = () => {
         <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
           <AlertCircle className="w-6 h-6 text-destructive" />
         </div>
-        <h1 className="text-lg font-display font-bold text-foreground mb-1">Couldn't create your ROUTTE</h1>
+        <h1 className="text-lg font-display font-bold text-foreground mb-1">{t('generating.failedTitle')}</h1>
         <p className="text-xs text-muted-foreground mb-6 max-w-xs">
-          {error}{noPois ? ' — try a bigger city nearby or a different transport mode.' : ''}
+          {error}{noPois ? t('generating.noPoisHint') : ''}
         </p>
         <div className="flex flex-col gap-2 w-full max-w-[200px]">
           <button
             onClick={() => (noPois ? navigate('/home', { replace: true }) : setAttempt((a) => a + 1))}
             className="h-11 px-6 rounded-xl bg-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2"
           >
-            {noPois ? 'Change city' : <><RotateCw className="w-4 h-4" /> Try again</>}
+            {noPois ? t('generating.changeCity') : <><RotateCw className="w-4 h-4" /> {t('generating.tryAgain')}</>}
           </button>
           <button
             onClick={() => navigate('/home', { replace: true })}
             className="h-11 px-6 rounded-xl border border-border surface-2 text-foreground font-medium text-xs"
           >
-            Back to Home
+            {t('generating.backHome')}
           </button>
         </div>
       </div>
@@ -372,7 +362,7 @@ const Generating = () => {
   }
 
   // How many chapters have "composed" so far, paced by the calibrated progress.
-  const chaptersDone = Math.max(0, Math.min(CHAPTERS.length, Math.floor(((progress - 5) / 90) * CHAPTERS.length)));
+  const chaptersDone = Math.max(0, Math.min(CHAPTER_COUNT, Math.floor(((progress - 5) / 90) * CHAPTER_COUNT)));
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background safe-area-top px-6">
@@ -386,13 +376,13 @@ const Generating = () => {
         </motion.div>
 
         <div className="text-center">
-          <div className="text-[10px] text-accent font-bold uppercase tracking-wider mb-1">ORIONS VÆST is writing</div>
-          <p className="font-serif-editorial italic text-2xl text-foreground leading-tight">your day, chapter by chapter</p>
+          <div className="text-[10px] text-accent font-bold uppercase tracking-wider mb-1">{t('generating.writingEyebrow')}</div>
+          <p className="font-serif-editorial italic text-2xl text-foreground leading-tight">{t('generating.writingTitle')}</p>
         </div>
 
         {/* Chapters composing one by one */}
         <div className="w-full space-y-2.5">
-          {CHAPTERS.map((label, i) => {
+          {chapters.map((label, i) => {
             const done = i < chaptersDone;
             const active = i === chaptersDone;
             const hero = i === HERO_CHAPTER;
@@ -427,19 +417,19 @@ const Generating = () => {
           </motion.p>
           {slowHint && (
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[11px] text-muted-foreground/70 text-center">
-              Taking a little longer than usual — crafting a good story…
+              {t('generating.slow')}
             </motion.p>
           )}
           <button
             onClick={() => { cancelled.current = true; navigate('/home', { replace: true }); }}
             className="mt-1 w-full text-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
         </div>
       </div>
       <p className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] text-[10px] font-mono-data uppercase tracking-[0.22em] text-muted-foreground/60">
-        Powered by <span className="text-accent/80 font-semibold">ORIONS VÆST</span>
+        {t('generating.poweredBy')} <span className="text-accent/80 font-semibold">ORIONS VÆST</span>
       </p>
     </div>
   );

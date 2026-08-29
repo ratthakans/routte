@@ -16,7 +16,8 @@
     "seeAll": "See all",
     "edit": "Edit",
     "readAll": "Read all",
-    "retry": "Retry"
+    "retry": "Retry",
+    "cancel": "Cancel"
   },
   "nav": {
     "routte": "Routte",
@@ -1016,5 +1017,188 @@
       "terms": "Terms",
       "rights": "© 2026 Routte"
     }
+  },
+  "generating": {
+    "phases": [
+      "Locating you…",
+      "Discovering nearby places…",
+      "ORIONS VÆST is shaping your ROUTTE…",
+      "Optimizing distance & timing…"
+    ],
+    "phasesPicks": [
+      "Reading your picks…",
+      "Sequencing the day…",
+      "Adding hidden gems…",
+      "Optimizing route…"
+    ],
+    "chapters": [
+      "The opening",
+      "A slow moment",
+      "Midday wander",
+      "An afternoon find",
+      "The golden hour",
+      "The quiet close"
+    ],
+    "writingEyebrow": "ORIONS VÆST is writing",
+    "writingTitle": "your day, chapter by chapter",
+    "slow": "Taking a little longer than usual — crafting a good story…",
+    "poweredBy": "Powered by",
+    "limitTitle": "You’ve used all your free routes this month 🎉",
+    "limitBody": "Go ROUTTE Pro for unlimited AI story routes, every partner perk, and your concierge.",
+    "limitCta": "Upgrade for unlimited",
+    "limitBrowse": "Browse places instead",
+    "failedTitle": "Couldn’t create your ROUTTE",
+    "noPoisHint": " — try a bigger city nearby or a different transport mode.",
+    "changeCity": "Change city",
+    "tryAgain": "Try again",
+    "backHome": "Back to Home",
+    "genericError": "Something went wrong"
+  },
+  "addStop": {
+    "title": "Add a stop",
+    "subtitle": "Suggestions near your previous stop",
+    "close": "Close add stop",
+    "food": "Cafe / Food",
+    "culture": "Culture / View",
+    "loading": "Loading suggestions…",
+    "empty": "No suggestions found nearby.",
+    "noAnchor": "Cannot add — anchor stop is missing coordinates",
+    "loadFailed": "Could not load suggestions"
+  },
+  "feedback": {
+    "title": "How was your ROUTTE?",
+    "vibes": "Vibes",
+    "pace": "Pace",
+    "rateFirst": "Please rate your trip",
+    "thanks": "Thanks! Your feedback trains your AI.",
+    "saveFailed": "Could not save feedback",
+    "saving": "Saving…",
+    "submit": "Submit & earn 15 XP",
+    "tags": {
+      "hidden_gem": "💎 Hidden gem",
+      "authentic": "🌿 Authentic",
+      "scenic": "📸 Scenic",
+      "tasty": "🍜 Tasty",
+      "crowded": "🚶 Crowded",
+      "overrated": "😐 Overrated",
+      "pricey": "💸 Pricey",
+      "cozy": "🛋️ Cozy"
+    },
+    "paces": {
+      "too_slow": "Too chill",
+      "just_right": "Just right",
+      "too_rushed": "Too rushed"
+    }
+  },
+  "stop": {
+    "close": "Close stop details",
+    "activity": "Suggested activity",
+    "reviews": "{{n}} reviews",
+    "dwell": "recommended stay",
+    "crowd": "right now",
+    "navigate": "Navigate",
+    "replace": "Replace",
+    "confirm": "Confirm",
+    "swapWith": "Swap with",
+    "noAlternatives": "No alternatives found nearby.",
+    "savedFavorite": "Saved to your favorites",
+    "noCoords": "Cannot swap — stop is missing coordinates",
+    "loadAltFailed": "Could not load alternatives",
+    "bookDefault": "Book / Order"
+  },
+  "endTrip": {
+    "title": "ROUTTE Complete!",
+    "tagline": "Planned in 30 seconds. Lived in {{duration}}.",
+    "stops": "Stops",
+    "distance": "Distance",
+    "time": "Time",
+    "moment": "Moment of the Day",
+    "backHome": "Back to home",
+    "tripSaved": "Trip saved",
+    "tripSavedBody": "{{name}} added to your history.",
+    "renderFailed": "Could not render card",
+    "shareFailed": "Could not share the card",
+    "savedToDevice": "Saved to device",
+    "share": "Share",
+    "shareOrSave": "Share / Save",
+    "shareCard": "Share Trip Card",
+    "history": "View trip history",
+    "proEyebrow": "Days like this, unlimited",
+    "proBody": "— unlimited routes and every partner perk.",
+    "openDay": "Open Day {{n}} →",
+    "planDay": "Plan Day {{n}} of {{total}} →",
+    "heroAlt": "Trip highlight"
+  },
+  "reviewsBlock": {
+    "reviews": "Reviews",
+    "beFirst": "Be the first to review this place.",
+    "addPhotos": "Add photos",
+    "photoCount": "{{n}} photo(s)",
+    "reportTitle": "Report this review",
+    "reportAria": "Report review",
+    "reportOne": "Report this review",
+    "signInReport": "Please sign in to report a review",
+    "reportFailed": "Could not send the report",
+    "signInBlock": "Please sign in to block a user",
+    "blockFailed": "Could not block this user",
+    "blocked": "Blocked. You will not see their reviews again.",
+    "signInWrite": "Please sign in to write a review",
+    "posted": "Review posted",
+    "postFailed": "Could not post review",
+    "reasons": {
+      "offensive": "Offensive or hateful",
+      "harassment": "Harassment of a person",
+      "spam": "Spam or advertising",
+      "inaccurate": "Inaccurate or misleading",
+      "other": "Something else"
+    },
+    "write": "Write review",
+    "stars": "{{n}} stars",
+    "placeholder": "Share your experience…",
+    "post": "Post",
+    "blockUser": "Block this user",
+    "reportHelp": "It's hidden from you straight away. Our team looks at every report within 24 hours."
+  },
+  "system": {
+    "offline": "Offline — some features are unavailable",
+    "mapsBlocked": "Google Maps key is blocked (403). Photos & location may use fallbacks.",
+    "details": "Details",
+    "dismiss": "Dismiss",
+    "loading": "Loading",
+    "chunkTitle": "Connection hiccup",
+    "chunkBody": "Could not load part of the app. Check your connection and try again.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "An unexpected error occurred.",
+    "reload": "Reload app",
+    "tryAgain": "Try again",
+    "backHome": "Back to Home",
+    "notFound": "Oops! Page not found",
+    "returnHome": "Return to Home"
+  },
+  "coRoutte": {
+    "title": "Co-Routte",
+    "aria": "Co-ROUTTE",
+    "close": "Close Co-Routte",
+    "live": "Live · {{n}} online",
+    "room": "Room",
+    "yourCode": "Your code",
+    "scanHint": "Scan or share to invite.",
+    "copy": "Copy",
+    "heart": "Heart",
+    "share": "Share",
+    "joinAnother": "Join another room",
+    "join": "Join",
+    "backToRoom": "← Back to your room",
+    "heartSent": "Heart sent 💖",
+    "codeCopied": "Code copied",
+    "inviteCopied": "Invite copied",
+    "joined": "Joined {{code}}"
+  },
+  "recap": {
+    "path": "The Path",
+    "moment": "The Moment",
+    "stops": "Stops",
+    "distance": "Distance",
+    "time": "Time"
   }
 }

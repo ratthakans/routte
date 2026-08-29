@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti';
 
 import * as htmlToImage from 'html-to-image';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { allRoutes } from '@/data/mockData';
 import { useRouteStore } from '@/stores/useRouteStore';
 import TripRecapCard from '@/components/TripRecapCard';
@@ -27,6 +28,7 @@ const formatDuration = (ms?: number) => {
 };
 
 const EndTrip = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { currentRoute, clearCurrentRoute, clearActiveTrip, addSavedRoute, addNotification, trip, setCurrentRoute, transport, interests, mood, energy } = useRouteStore();
@@ -90,8 +92,8 @@ const EndTrip = () => {
     if (currentRoute && completedRealTrip) {
       addSavedRoute(currentRoute, true);
       addNotification({
-        title: 'Trip saved',
-        body: `${currentRoute.name} added to your history.`,
+        title: t('endTrip.tripSaved'),
+        body: t('endTrip.tripSavedBody', { name: currentRoute.name }),
       });
     }
     // Persist per-stop feedback (implicit signals) silently
@@ -117,14 +119,14 @@ const EndTrip = () => {
       }
     })();
     // Open feedback sheet after a beat
-    const t = setTimeout(() => setFeedbackOpen(true), 1800);
+    const feedbackTimer = setTimeout(() => setFeedbackOpen(true), 1800);
     const colors = ['#f97316', '#fb923c', '#fdba74', '#ffffff'];
     const fire = (delay: number, opts: confetti.Options) =>
       setTimeout(() => confetti({ colors, ...opts }), delay);
     fire(300, { particleCount: 80, spread: 70, origin: { y: 0.4 } });
     fire(600, { particleCount: 50, angle: 60, spread: 55, origin: { x: 0, y: 0.6 } });
     fire(700, { particleCount: 50, angle: 120, spread: 55, origin: { x: 1, y: 0.6 } });
-    return () => clearTimeout(t);
+    return () => clearTimeout(feedbackTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -154,18 +156,18 @@ const EndTrip = () => {
     setSharing(true);
     try {
       const blob = await renderCard();
-      if (!blob) { toast.error('Could not render card'); return; }
+      if (!blob) { toast.error(t('endTrip.renderFailed')); return; }
       const res = await shareImage({
         blob,
         filename: `routte-${route.id}.png`,
         title: route.name,
         text: `Just lived ${route.name} on ROUTTE — plan yours at https://routte.to`,
       });
-      if (res === 'failed') { toast.error('Could not share the card'); return; }
+      if (res === 'failed') { toast.error(t('endTrip.shareFailed')); return; }
       if (res === 'cancelled') return;
       track('share_completed', { surface: 'recap', route_id: route.id });
       // The OS share sheet is its own confirmation; a silent download is not.
-      if (res === 'downloaded') toast.success('Saved to device');
+      if (res === 'downloaded') toast.success(t('endTrip.savedToDevice'));
     } finally {
       setSharing(false);
     }
@@ -183,7 +185,7 @@ const EndTrip = () => {
         <button
           onClick={handleNewRoute}
           className="w-9 h-9 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Back to home"
+          aria-label={t('endTrip.backHome')}
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -198,7 +200,7 @@ const EndTrip = () => {
             className="w-full h-44 rounded-2xl overflow-hidden relative mx-auto">
             {/* Same as RouteView: the recap's "highlight" should be the stop the
                 model marked as the signature moment, not whichever came first. */}
-            <img src={stopImage(heroStop)} alt={heroStop?.name || 'Trip highlight'} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
+            <img src={stopImage(heroStop)} alt={heroStop?.name || t('endTrip.heroAlt')} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
             {/* Symmetric radial vignette — keeps focal point dead-center on any aspect */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--background)/0.05)_0%,hsl(var(--background)/0.55)_75%,hsl(var(--background)/0.75)_100%)]" />
             <div className="absolute inset-0 flex items-center justify-center">
@@ -210,21 +212,21 @@ const EndTrip = () => {
           </motion.div>
 
           <div className="space-y-1.5">
-            <h1 className="text-2xl font-display font-bold tracking-tight text-foreground">ROUTTE Complete!</h1>
+            <h1 className="text-2xl font-display font-bold tracking-tight text-foreground">{t('endTrip.title')}</h1>
             <p className="text-muted-foreground text-sm">{route.name} — {route.city}</p>
-            <p className="text-[11px] text-accent font-medium">Planned in 30 seconds. Lived in {durationLabel}.</p>
+            <p className="text-[11px] text-accent font-medium">{t('endTrip.tagline', { duration: durationLabel })}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <Stat label="Stops" value={`${visitedCount}`} />
-            <Stat label="Distance" value={route.totalDistance?.replace(/\s/g, '') || '—'} />
-            <Stat label="Time" value={durationLabel} />
+            <Stat label={t('endTrip.stops')} value={`${visitedCount}`} />
+            <Stat label={t('endTrip.distance')} value={route.totalDistance?.replace(/\s/g, '') || '—'} />
+            <Stat label={t('endTrip.time')} value={durationLabel} />
           </div>
 
           <div className="p-4 rounded-2xl bg-coral-light border border-accent/10 text-left">
             <div className="flex items-center gap-2 mb-2">
               <Mountain className="w-4 h-4 text-accent" />
-              <span className="text-[10px] font-bold text-accent uppercase tracking-wider">Moment of the Day</span>
+              <span className="text-[10px] font-bold text-accent uppercase tracking-wider">{t('endTrip.moment')}</span>
             </div>
             <p className="text-sm text-foreground leading-relaxed">"{route.momentOfDay}"</p>
           </div>
@@ -240,14 +242,14 @@ const EndTrip = () => {
               className="w-full p-4 rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent text-left hover:border-accent/50 transition-colors"
             >
               <div className="flex items-center gap-1.5 text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">
-                <Sparkles className="w-3 h-3" /> Days like this, unlimited
+                <Sparkles className="w-3 h-3" /> {t('endTrip.proEyebrow')}
               </div>
               <p className="text-sm text-foreground mt-1.5">
                 <span className="font-display font-bold">{TIER_META.pro.name}</span>
                 {isNative() ? (
-                  <span className="text-muted-foreground"> — unlimited routes and every partner perk.</span>
+                  <span className="text-muted-foreground"> {t('endTrip.proBody')}</span>
                 ) : (
-                  <span className="text-muted-foreground"> {TIER_META.pro.price} — unlimited routes and every partner perk.</span>
+                  <span className="text-muted-foreground"> {TIER_META.pro.price} {t('endTrip.proBody')}</span>
                 )}
               </p>
             </button>
@@ -255,7 +257,7 @@ const EndTrip = () => {
 
           <button onClick={() => setShareOpen(true)}
             className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 uppercase tracking-wider glow-accent">
-            <Share2 className="w-4 h-4" /> Share Trip Card
+            <Share2 className="w-4 h-4" /> {t('endTrip.shareCard')}
           </button>
           {(() => {
             // Multi-day: after finishing a day, the next chapter is one tap away.
@@ -277,16 +279,16 @@ const EndTrip = () => {
                 }}
                 className="w-full h-12 rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent text-foreground font-bold text-sm flex items-center justify-center gap-2"
               >
-                {nextDay ? `Open Day ${nextIdx + 1} →` : `Plan Day ${nextIdx + 1} of ${trip.totalDays} →`}
+                {nextDay ? t('endTrip.openDay', { n: nextIdx + 1 }) : t('endTrip.planDay', { n: nextIdx + 1, total: trip.totalDays })}
               </button>
             );
           })()}
 
           <button onClick={handleNewRoute} className="w-full h-12 rounded-2xl border hairline surface-2 text-foreground font-bold text-sm flex items-center justify-center gap-2">
-            <HomeIcon className="w-4 h-4" /> Back to Home
+            <HomeIcon className="w-4 h-4" /> {t('endTrip.backHome')}
           </button>
           <button onClick={() => navigate('/history')} className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors">
-            View trip history
+            {t('endTrip.history')}
           </button>
         </motion.div>
       </div>
@@ -315,7 +317,7 @@ const EndTrip = () => {
           <div className="mt-5 flex gap-2 w-full max-w-sm md:max-w-md" onClick={(e) => e.stopPropagation()}>
             <button onClick={handleShare} disabled={sharing} className="flex-1 h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent disabled:opacity-60">
               {isNative() ? <Share2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-              {sharing ? '…' : isNative() ? 'Share' : 'Share / Save'}
+              {sharing ? '…' : isNative() ? t('endTrip.share') : t('endTrip.shareOrSave')}
             </button>
           </div>
         </motion.div>

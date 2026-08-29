@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X, Copy, Share2, Users, Heart, Wifi, MapPin } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { supabase } from '@/integrations/supabase/client';
@@ -45,6 +46,7 @@ const positionFor = (uid: string) => {
 };
 
 const CoRoutteSheet = ({ open, onClose }: Props) => {
+  const { t } = useTranslation();
   useEscapeKey(open, onClose);
   const { coRoutteCode, ensureCoRoutteCode } = useRouteStore();
   const [joinCode, setJoinCode] = useState('');
@@ -104,13 +106,13 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
     const id = crypto.randomUUID();
     setPings((arr) => [...arr, { id, uid: me.id }]);
     setTimeout(() => setPings((arr) => arr.filter((x) => x.id !== id)), 1600);
-    toast.success('Heart sent 💖');
+    toast.success(t('coRoutte.heartSent'));
   };
 
   const handleCopy = async () => {
     if (!activeCode) return;
     await navigator.clipboard.writeText(activeCode);
-    toast.success('Code copied');
+    toast.success(t('coRoutte.codeCopied'));
   };
 
   const handleShare = async () => {
@@ -121,7 +123,7 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
       track('share_completed', { surface: 'coroutte' });
     } else {
       await navigator.clipboard.writeText(text);
-      toast.success('Invite copied');
+      toast.success(t('coRoutte.inviteCopied'));
     }
   };
 
@@ -130,7 +132,7 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
     if (!code) return;
     setActiveCode(code);
     setJoinCode('');
-    toast.success(`Joined ${code}`);
+    toast.success(t('coRoutte.joined', { code }));
   };
 
   const qrValue = activeCode ? `routte://co/${activeCode}` : 'routte://';
@@ -150,21 +152,21 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Co-ROUTTE"
+            aria-label={t('coRoutte.aria')}
           >
             <div className="flex justify-center"><div className="w-10 h-1 rounded-full bg-border" /></div>
 
             <div className="flex items-start justify-between">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-coral-light text-accent text-[9px] font-bold uppercase tracking-wider mb-1.5">
-                  <Wifi className="w-2.5 h-2.5" /> Live · {presence.length} online
+                  <Wifi className="w-2.5 h-2.5" /> {t('coRoutte.live', { n: presence.length })}
                 </div>
-                <h2 className="text-lg font-display font-bold text-foreground">Co-Routte</h2>
+                <h2 className="text-lg font-display font-bold text-foreground">{t('coRoutte.title')}</h2>
                 <p className="text-xs text-muted-foreground">
-                  Room <span className="font-mono-data font-bold text-foreground">{activeCode || '—'}</span>
+                  {t('coRoutte.room')} <span className="font-mono-data font-bold text-foreground">{activeCode || '—'}</span>
                 </p>
               </div>
-              <button onClick={onClose} aria-label="Close Co-Routte" className="text-muted-foreground p-2 -m-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full"><X className="w-4 h-4" /></button>
+              <button onClick={onClose} aria-label={t('coRoutte.close')} className="text-muted-foreground p-2 -m-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full"><X className="w-4 h-4" /></button>
             </div>
 
             {/* QR + Code */}
@@ -173,28 +175,28 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
                 <QRCodeSVG value={qrValue} size={80} level="M" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Your code</p>
+                <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('coRoutte.yourCode')}</p>
                 <p className="text-2xl font-display font-bold text-foreground tracking-wider">{activeCode || '—'}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">Scan or share to invite.</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('coRoutte.scanHint')}</p>
               </div>
             </div>
 
             {/* 3 actions (6/3/1) */}
             <div className="grid grid-cols-3 gap-2">
               <button onClick={handleCopy} className="h-11 rounded-xl border hairline surface-2 flex items-center justify-center gap-1.5 text-xs font-medium text-foreground hover:border-accent/40 transition-colors">
-                <Copy className="w-3.5 h-3.5" /> Copy
+                <Copy className="w-3.5 h-3.5" /> {t('coRoutte.copy')}
               </button>
               <button onClick={sendHeart} className="h-11 rounded-xl border hairline surface-2 flex items-center justify-center gap-1.5 text-xs font-medium text-accent hover:border-accent/40 transition-colors">
-                <Heart className="w-3.5 h-3.5" /> Heart
+                <Heart className="w-3.5 h-3.5" /> {t('coRoutte.heart')}
               </button>
               <button onClick={handleShare} className="h-11 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center gap-1.5 text-xs font-bold glow-accent">
-                <Share2 className="w-3.5 h-3.5" /> Share
+                <Share2 className="w-3.5 h-3.5" /> {t('coRoutte.share')}
               </button>
             </div>
 
             {/* Join another room */}
             <div className="pt-2 border-t border-border/50">
-              <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground mb-2">Join another room</p>
+              <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground mb-2">{t('coRoutte.joinAnother')}</p>
               <div className="flex gap-2">
                 <input
                   value={joinCode}
@@ -203,12 +205,12 @@ const CoRoutteSheet = ({ open, onClose }: Props) => {
                   className="flex-1 h-11 px-3 rounded-xl bg-background border border-border text-sm font-display font-bold tracking-wider uppercase focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
                 <button onClick={handleJoin} className="h-11 px-5 rounded-xl bg-foreground text-background text-sm font-bold">
-                  <Users className="w-4 h-4 inline mr-1" /> Join
+                  <Users className="w-4 h-4 inline mr-1" /> {t('coRoutte.join')}
                 </button>
               </div>
               {activeCode && activeCode !== coRoutteCode && (
                 <button onClick={() => setActiveCode(coRoutteCode)} className="mt-2 text-[10px] text-muted-foreground hover:text-foreground">
-                  ← Back to your room
+                  {t('coRoutte.backToRoom')}
                 </button>
               )}
             </div>

@@ -7,6 +7,7 @@ import { openPlace } from '@/lib/openMaps';
 import { openExternal } from '@/lib/openExternal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import ReviewsBlock from '@/components/ReviewsBlock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { logPoiInteraction } from '@/lib/interactions';
@@ -20,6 +21,7 @@ interface StopModalProps {
 }
 
 const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: StopModalProps) => {
+  const { t } = useTranslation();
   useEscapeKey(true, onClose);
 
   // Popularity signal: opening a stop's details counts as a view.
@@ -43,7 +45,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
       if (alive && data?.affiliate_url) {
         setAffiliate({
           url: data.affiliate_url,
-          label: data.affiliate_label || 'Book / Order',
+          label: data.affiliate_label || t('stop.bookDefault'),
         });
       }
     })();
@@ -71,12 +73,12 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
       ? existing
       : [stop, ...existing].slice(0, 50);
     localStorage.setItem(key, JSON.stringify(next));
-    toast.success('Saved to your favorites');
+    toast.success(t('stop.savedFavorite'));
   };
 
   const loadCandidates = async () => {
     if (!stop.lat || !stop.lng || !stop.type) {
-      toast.error('Cannot swap — stop is missing coordinates');
+      toast.error(t('stop.noCoords'));
       return;
     }
     setShowSwap(true);
@@ -115,7 +117,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
       }));
       setCandidates(cs);
     } catch (e) {
-      toast.error('Could not load alternatives');
+      toast.error(t('stop.loadAltFailed'));
     } finally {
       setLoadingCandidates(false);
     }
@@ -160,7 +162,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
           <div className="w-full h-48 rounded-2xl overflow-hidden mb-4 relative">
             <img src={stopImage(stop)} alt={stop.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
             <div className="absolute inset-0 bg-gradient-to-t from-card/60 to-transparent" />
-            <button onClick={onClose} aria-label="Close stop details" className="absolute top-3 right-3 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <button onClick={onClose} aria-label={t('stop.close')} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <X className="w-4 h-4" />
             </button>
             <div className="absolute bottom-3 left-3 flex gap-2">
@@ -175,7 +177,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
 
             {stop.activity && (
               <div className="rounded-xl bg-secondary/60 border border-border/60 p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Suggested activity</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">{t('stop.activity')}</p>
                 <p className="text-sm italic font-serif-editorial text-foreground leading-snug">{stop.activity}</p>
               </div>
             )}
@@ -192,17 +194,17 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
               <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
                 <Star className="w-4 h-4 text-accent" />
                 <span className="text-sm font-bold text-foreground">{stop.rating}</span>
-                <span className="text-[10px] text-muted-foreground">{stop.reviews.toLocaleString()} reviews</span>
+                <span className="text-[10px] text-muted-foreground">{t('stop.reviews', { n: stop.reviews.toLocaleString() })}</span>
               </div>
               <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
                 <Clock className="w-4 h-4 text-muted-foreground" />
                 <span className="text-sm font-bold text-foreground">{stop.dwellMinutes ?? '—'}{stop.dwellMinutes ? ' min' : ''}</span>
-                <span className="text-[10px] text-muted-foreground">recommended stay</span>
+                <span className="text-[10px] text-muted-foreground">{t('stop.dwell')}</span>
               </div>
               <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
                 <Users className="w-4 h-4 text-muted-foreground" />
                 <span className={`text-xs font-bold ${crowdColor}`}>{stop.crowdLevel}</span>
-                <span className="text-[10px] text-muted-foreground">right now</span>
+                <span className="text-[10px] text-muted-foreground">{t('stop.crowd')}</span>
               </div>
             </div>
 
@@ -223,7 +225,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
               className="w-full h-11 rounded-xl bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2"
             >
               <Navigation className="w-4 h-4" />
-              Navigate
+              {t('stop.navigate')}
               <ExternalLink className="w-3 h-3" />
             </button>
 
@@ -231,21 +233,21 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
             <div className="grid grid-cols-3 gap-2.5">
               <button onClick={loadCandidates} className="h-11 rounded-xl border border-border text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-1.5">
                 <RefreshCw className="w-3.5 h-3.5" />
-                Replace
+                {t('stop.replace')}
               </button>
               <button onClick={handleSave} className="h-11 rounded-xl border border-border text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-1.5">
                 <Bookmark className="w-3.5 h-3.5" />
-                Save
+                {t('common.save')}
               </button>
               {onRemove ? (
                 <button onClick={() => { onRemove(); onClose(); }} className="h-11 rounded-xl border border-destructive/30 text-destructive text-sm font-medium hover:bg-destructive/10 transition-colors flex items-center justify-center gap-1.5">
                   <X className="w-3.5 h-3.5" />
-                  Remove
+                  {t('common.remove')}
                 </button>
               ) : (
                 <button onClick={onClose} className="h-11 rounded-xl bg-accent text-accent-foreground text-sm font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
                   <Check className="w-3.5 h-3.5" />
-                  Confirm
+                  {t('stop.confirm')}
                 </button>
               )}
             </div>
@@ -255,11 +257,11 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
           {showSwap && (
             <div className="mt-6">
               <h3 className="text-xs font-display font-bold text-foreground mb-3 uppercase tracking-wider flex items-center gap-2">
-                Swap with
+                {t('stop.swapWith')}
                 {loadingCandidates && <Loader2 className="w-3 h-3 animate-spin text-accent" />}
               </h3>
               {!loadingCandidates && candidates.length === 0 && (
-                <p className="text-xs text-muted-foreground">No alternatives found nearby.</p>
+                <p className="text-xs text-muted-foreground">{t('stop.noAlternatives')}</p>
               )}
               <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
                 {candidates.map((alt) => (

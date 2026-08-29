@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { Component, type ReactNode } from 'react';
 
 interface Props { children: ReactNode; fallback?: ReactNode; resetKey?: string }
@@ -89,23 +90,23 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 text-center">
           <div className="w-14 h-14 rounded-2xl bg-accent/15 flex items-center justify-center mb-4 text-2xl">⚠️</div>
           <h1 className="text-xl font-display font-bold text-foreground mb-1">
-            {isChunkErr ? 'Connection hiccup' : 'Something went wrong'}
+            {isChunkErr ? i18n.t('system.chunkTitle') : i18n.t('system.errorTitle')}
           </h1>
           <p className="text-sm text-muted-foreground mb-6 max-w-xs">
-            {isChunkErr ? 'Could not load part of the app. Check your connection and try again.' : (msg || 'An unexpected error occurred.')}
+            {isChunkErr ? i18n.t('system.chunkBody') : (msg || i18n.t('system.errorBody'))}
           </p>
           <div className="flex gap-2">
             {isChunkErr ? (
               <button onClick={hardReload} className="h-11 px-5 rounded-xl bg-gradient-accent text-accent-foreground text-sm font-bold glow-accent">
-                Reload app
+                {i18n.t('system.reload')}
               </button>
             ) : (
               <>
                 <button onClick={this.reset} className="h-11 px-5 rounded-xl bg-gradient-accent text-accent-foreground text-sm font-bold glow-accent">
-                  Try again
+                  {i18n.t('system.tryAgain')}
                 </button>
                 <button onClick={() => { window.location.href = '/home'; }} className="h-11 px-5 rounded-xl border border-border surface-2 text-foreground text-sm font-bold">
-                  Back to Home
+                  {i18n.t('system.backHome')}
                 </button>
               </>
             )}
