@@ -130,7 +130,7 @@
     "where": "Where shall",
     "weGo": "we go today?",
     "createRoutte": "Create ROUTTE",
-    "subtitle": "AI sequences your day — no setup needed.",
+    "subtitle": "Your whole day, sequenced — no setup needed.",
     "browseCity": "or browse {{city}}",
     "firstTime": "First time?",
     "trySampleRoute": "Tour a sample ROUTTE — no setup",
@@ -148,7 +148,10 @@
     "someone": "Someone",
     "trendingIn": "Trending in {{city}}",
     "trendingSub": "Hot spots locals & travelers are loving",
-    "livedToday": "lived today"
+    "livedToday": "lived today",
+    "askConcierge": "Ask",
+    "pickedForYou": "Picked for you",
+    "pickedLive": "Picked for you · live"
   },
   "explore": {
     "nearby": "nearby",
@@ -161,7 +164,7 @@
       "activities": "Activities"
     },
     "noMatches": "No matches in {{city}}.",
-    "letAiPlan": "Let AI plan a ROUTTE",
+    "letAiPlan": "Let us plan a ROUTTE",
     "picked": "{{n}} picked",
     "buildRoutte": "Build ROUTTE",
     "addToWishlist": "Add {{name}} to wishlist",
@@ -258,7 +261,7 @@
     "allPreferences": "All preferences",
     "settings": "Settings",
     "membership": "Membership",
-    "planRowSub": "Unlimited routes, every partner perk and the AI concierge",
+    "planRowSub": "Unlimited routes, every partner perk and your own concierge",
     "planRowCta": "See plans"
   },
   "concierge": {
@@ -295,7 +298,7 @@
     "groupWorkplace": "Workplace",
     "upgradeEyebrow": "Founding member",
     "upgradeTitle": "Unlock the full perk network",
-    "upgradeBody": "Unlimited AI routes, every partner perk, and member events.",
+    "upgradeBody": "Unlimited routes, every partner perk, and member events.",
     "upgradeCta": "See plans",
     "addName": "Add your name",
     "savedEmpty": "Redeem your first perk to start saving",
@@ -660,7 +663,7 @@
       "visited": "Visited",
       "pickRate": "{{pct}}% pick rate · {{skipped}} skipped",
       "noRouteAppearances": "No route appearances yet in this window.",
-      "linkVenue": "Link this venue to its Google place to unlock the discovery funnel — how often it appears in AI routes, gets chosen, and gets visited.",
+      "linkVenue": "Link this venue to its Google place to unlock the discovery funnel — how often it appears in routes, gets chosen, and turns into someone walking in.",
       "peakHours": "Peak hours",
       "notEnoughActivity": "Not enough activity yet.",
       "redemptionsOverTime": "Redemptions over time",
@@ -759,7 +762,7 @@
       "how": {
         "listed": {
           "title": "Get listed",
-          "body": "Claim your venue on Routte — free. Travelers discover you inside AI-planned days."
+          "body": "Claim your venue on Routte — free. Travellers find you already inside their planned day."
         },
         "scan": {
           "title": "Members scan",
@@ -788,7 +791,7 @@
           "feats": [
             "Everything in Listed",
             "Verified badge on your listing",
-            "Priority in AI route picks",
+            "Priority in route picks",
             "Deal builder + community events"
           ]
         },
@@ -892,7 +895,7 @@
         "a chapter.",
         "a memory."
       ],
-      "body": "AI plans the whole day — then your passport QR takes money off at the counter. Every partner on your route is one we signed ourselves, and verified open.",
+      "body": "ORIONS VÆST plans the whole day — then your passport QR takes money off at the counter. Every partner on your route is one we signed ourselves, and verified open.",
       "cta": "Download free",
       "androidSoon": "Android coming soon"
     },
@@ -977,7 +980,7 @@
         "pitch": "Start here",
         "price": "Free",
         "cadence": "",
-        "p1": "3 AI story routes a month",
+        "p1": "3 story routes a month",
         "p2": "Passport that tracks what you save",
         "p3": "Join the community"
       },
@@ -986,9 +989,9 @@
         "pitch": "Everything, uncounted",
         "price": "฿249",
         "cadence": "/month",
-        "p1": "Unlimited AI story routes",
+        "p1": "Unlimited story routes",
         "p2": "Every partner perk + scan-to-pay",
-        "p3": "City guides + AI concierge"
+        "p3": "City guides + your own concierge"
       }
     },
     "business": {
@@ -1046,7 +1049,7 @@
     "slow": "Taking a little longer than usual — crafting a good story…",
     "poweredBy": "Powered by",
     "limitTitle": "You’ve used all your free routes this month 🎉",
-    "limitBody": "Go ROUTTE Pro for unlimited AI story routes, every partner perk, and your concierge.",
+    "limitBody": "Go ROUTTE Pro for unlimited story routes, every partner perk, and your concierge.",
     "limitCta": "Upgrade for unlimited",
     "limitBrowse": "Browse places instead",
     "failedTitle": "Couldn’t create your ROUTTE",
@@ -1072,7 +1075,7 @@
     "vibes": "Vibes",
     "pace": "Pace",
     "rateFirst": "Please rate your trip",
-    "thanks": "Thanks! Your feedback trains your AI.",
+    "thanks": "Thanks — your notes sharpen the routes you get next.",
     "saveFailed": "Could not save feedback",
     "saving": "Saving…",
     "submit": "Submit & earn 15 XP",
@@ -1090,7 +1093,8 @@
       "too_slow": "Too chill",
       "just_right": "Just right",
       "too_rushed": "Too rushed"
-    }
+    },
+    "subtitle": "30 seconds — it sharpens the routes you get next."
   },
   "stop": {
     "close": "Close stop details",
@@ -1202,5 +1206,11 @@
     "stops": "Stops",
     "distance": "Distance",
     "time": "Time"
+  },
+  "perksRail": {
+    "eyebrow": "Perks near you",
+    "count": "{{count}} partner venues on your routes",
+    "saved": "฿{{amount}} saved",
+    "seeMap": "Map"
   }
 }

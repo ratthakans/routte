@@ -16,6 +16,7 @@ const SmartSuggestions = lazy(() => import('@/components/SmartSuggestions'));
 const TrendingRail = lazy(() => import('@/components/TrendingRail'));
 const CommunityRail = lazy(() => import('@/components/CommunityRail'));
 const OnboardingTour = lazy(() => import('@/components/OnboardingTour'));
+import PerksRail from '@/components/PerksRail';
 import { useAutoLocation } from '@/hooks/useAutoLocation';
 import { useRoutesTodayCount } from '@/hooks/useRoutesTodayCount';
 import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
@@ -136,7 +137,7 @@ const Home = () => {
             aria-label="Ask ORIONS VÆST"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            AI
+            {t('home.askConcierge')}
           </button>
           <button
             onClick={() => navigate('/notifications')}
@@ -277,6 +278,7 @@ const Home = () => {
             </div>
           </div>
         }>
+          <PerksRail city={lastLocation} />
           <section className="px-5 pt-5 pb-1">
             <SmartSuggestions />
           </section>

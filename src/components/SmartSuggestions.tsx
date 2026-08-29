@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Coffee, Utensils, Camera, Moon, Cloud, Sun, ArrowUpRight, Sparkles, Mountain, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useRouteStore, autoDaypart } from '@/stores/useRouteStore';
 import { useSuggestVibes, type Vibe } from '@/hooks/useSuggestVibes';
 import { useTasteProfile } from '@/hooks/useTasteProfile';
@@ -50,6 +51,7 @@ const hashStr = (s: string) => {
 };
 
 const SmartSuggestions = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { setInterests, setMood, lastLocation, transport, interests, mood } = useRouteStore();
   const currentDaypart = autoDaypart();
@@ -87,7 +89,7 @@ const SmartSuggestions = () => {
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">
-          AI picks · for you{data?.fallback === false ? ' · live' : ''}
+          {data?.fallback === false ? t('home.pickedLive') : t('home.pickedForYou')}
         </p>
         <div className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <Clock className="w-3 h-3 text-accent" />

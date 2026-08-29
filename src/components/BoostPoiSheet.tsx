@@ -22,7 +22,7 @@ const TIERS: Array<{
   {
     id: 'verified', name: 'Verified', price: '฿290', cadence: '/mo',
     highlight: true, icon: 'sparkle',
-    features: ['Verified pill on every stop', 'Priority in AI route picks', 'Basic partner analytics'],
+    features: ['Verified pill on every stop', 'Priority in route picks', 'Basic partner analytics'],
   },
   {
     id: 'featured', name: 'Featured', price: '฿990', cadence: '/mo',

@@ -89,7 +89,7 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
             <X className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-xs text-muted-foreground -mt-1">30 sec — feeds your AI for smarter routes next time.</p>
+        <p className="text-xs text-muted-foreground -mt-1">{t('feedback.subtitle')}</p>
 
         {/* Star rating */}
         <div className="flex items-center justify-center gap-1.5 py-2">
