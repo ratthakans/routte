@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Check, KeyRound, Users, Building2, BadgeCheck } from 'lucide-react';
@@ -8,10 +8,22 @@ import { supabase } from '@/integrations/supabase/client';
 import { track , reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { getCommunities, joinCommunity, leaveCommunity, REASON, type Community } from '@/lib/community';
+import EventsPanel from '@/components/EventsPanel';
 
+/**
+ * Two tabs, one screen. Communities and Events were separate routes asking the
+ * same question — what other people on Routte are up to — and neither carried
+ * enough alone to be worth its own place in the app.
+ */
 const Communities = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'events' ? 'events' : 'communities';
+  const setTab = (next: 'communities' | 'events') => {
+    // replace, so the tabs don't stack up in the back stack.
+    setParams(next === 'events' ? { tab: 'events' } : {}, { replace: true });
+  };
   const [items, setItems] = useState<Community[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -111,11 +123,34 @@ const Communities = () => {
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">{t('communities.title')}</span>
+              <span className="text-accent font-medium">{t('communities.tabs.people')}</span>
             </p>
           </div>
         </header>
 
+        {/* Tabs */}
+        <div className="px-5 pt-4">
+          <div className="flex gap-1 p-1 rounded-full surface-2 border border-border">
+            {(['communities', 'events'] as const).map((k) => (
+              <button
+                key={k}
+                onClick={() => setTab(k)}
+                aria-current={tab === k}
+                className={`flex-1 h-9 rounded-full text-[12px] font-bold transition-colors ${
+                  tab === k ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {t(`communities.tabs.${k}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {tab === 'events' ? (
+          <div className="px-5 pt-4">
+            <EventsPanel onNeedBadge={() => setTab('communities')} />
+          </div>
+        ) : (
         <div className="px-5 pt-4">
           <p className="text-sm text-muted-foreground mb-4">
             {t('communities.subtitle')}
@@ -142,6 +177,7 @@ const Communities = () => {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

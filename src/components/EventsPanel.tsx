@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Loader2, Calendar, MapPin, Users, Lock, Check, X } from 'lucide-react';
+import { Loader2, Calendar, MapPin, Users, Lock, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { track , reportError } from '@/lib/analytics';
@@ -13,9 +12,20 @@ import { openCheckout } from '@/lib/openExternal';
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-const Events = () => {
+/**
+ * The events list, without a screen around it.
+ *
+ * It used to be its own route. Communities and Events answer the same question
+ * — what other people on Routte are doing — and neither had enough on its own
+ * to justify a screen, so they are two tabs of one now. All of the RSVP and
+ * ticket-checkout logic is unchanged; only the chrome moved.
+ *
+ * `onNeedBadge` switches the host to the communities tab: an event you are not
+ * eligible for is gated behind joining the community that hosts it, which used
+ * to be a navigation and is now the tab next door.
+ */
+const EventsPanel = ({ onNeedBadge }: { onNeedBadge: () => void }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [items, setItems] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -23,7 +33,7 @@ const Events = () => {
 
   const load = async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { navigate('/auth'); return; }
+    if (!user) return;
     try { setItems(await getEvents(user.id)); } catch (e) { reportError('events_load', e); }
     setLoading(false);
   };
@@ -34,7 +44,7 @@ const Events = () => {
     if (new URLSearchParams(window.location.search).get('ticket') === 'ok') {
       haptic('success');
       toast.success(t('events.ticketOk'));
-      window.history.replaceState({}, '', '/events');
+      window.history.replaceState({}, '', '/communities?tab=events');
     }
   }, []);
 
@@ -62,22 +72,8 @@ const Events = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-28 md:pb-24">
-      <div className="w-full max-w-2xl mx-auto md:px-8">
-        <header className="flex items-center gap-3 px-5 pt-4">
-          <button onClick={() => navigate(-1)} className="w-9 h-9 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground" aria-label="Back">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <span className="text-lg font-logo text-foreground">ROUTTE</span>
-            <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-accent font-medium">{t('events.title')}</span>
-            </p>
-          </div>
-        </header>
-
-        <div className="px-5 pt-4">
+    <>
+      <div>
           {loading ? (
             <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-32 rounded-2xl bg-secondary/40 animate-pulse" />)}</div>
           ) : items.length === 0 ? (
@@ -119,7 +115,7 @@ const Events = () => {
                     </div>
                     <div className="mt-3 pt-3 border-t border-border/50">
                       {!e.eligible ? (
-                        <button onClick={() => navigate('/communities')}
+                        <button onClick={onNeedBadge}
                           className="w-full h-10 rounded-xl border border-border text-[12px] font-bold text-muted-foreground flex items-center justify-center gap-1.5">
                           <Lock className="w-3.5 h-3.5" /> Get the badge to join
                         </button>
@@ -140,7 +136,6 @@ const Events = () => {
               })}
             </div>
           )}
-        </div>
       </div>
 
       {/* Meetup detail */}
@@ -169,7 +164,7 @@ const Events = () => {
 
               <div className="mt-5">
                 {!selected.eligible ? (
-                  <button onClick={() => { setSelected(null); navigate('/communities'); }}
+                  <button onClick={() => { setSelected(null); onNeedBadge(); }}
                     className="w-full h-12 rounded-2xl border border-border text-sm font-bold text-muted-foreground flex items-center justify-center gap-1.5">
                     <Lock className="w-4 h-4" /> Join {selected.host} to unlock
                   </button>
@@ -187,8 +182,8 @@ const Events = () => {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };
 
-export default Events;
+export default EventsPanel;

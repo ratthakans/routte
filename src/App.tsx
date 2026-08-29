@@ -56,7 +56,6 @@ const GlobalPayApproval = lazy(() => import("./components/GlobalPayApproval"));
 const DataProduct = lazy(() => import("./pages/DataProduct"));
 const Passport = lazy(() => import("./pages/Passport"));
 const Communities = lazy(() => import("./pages/Communities"));
-const Events = lazy(() => import("./pages/Events"));
 const Upgrade = lazy(() => import("./pages/Upgrade"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
@@ -194,7 +193,10 @@ const ShellSwitch = () => {
           <Route path="/passport" element={guard(<Passport />)} />
           <Route path="/perks-map" element={guard(<PerksMap />)} />
           <Route path="/communities" element={guard(<Communities />)} />
-          <Route path="/events" element={guard(<Events />)} />
+          {/* Events became a tab on Communities. Kept as a redirect so shared
+              links, the Stripe ticket return URL and anything already out in
+              the world still land in the right place. */}
+          <Route path="/events" element={<Navigate to="/communities?tab=events" replace />} />
           <Route path="/upgrade" element={guard(<Upgrade />)} />
           <Route path="/preferences" element={guard(<Preferences />)} />
           <Route path="/concierge" element={guard(<Concierge />)} />

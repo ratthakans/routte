@@ -332,7 +332,12 @@
     "members_one": "{{count}} member",
     "members_other": "{{count}} members",
     "joinedToast": "Welcome to {{name}} — crest added to your passport",
-    "leftToast": "Left {{name}}"
+    "leftToast": "Left {{name}}",
+    "tabs": {
+      "people": "People",
+      "communities": "Communities",
+      "events": "Events"
+    }
   },
   "events": {
     "title": "Meetups",

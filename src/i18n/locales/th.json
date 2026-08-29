@@ -332,7 +332,12 @@
     "members_one": "สมาชิก {{count}} คน",
     "members_other": "สมาชิก {{count}} คน",
     "joinedToast": "ยินดีต้อนรับสู่ {{name}} — ตราถูกเพิ่มในพาสปอร์ตแล้ว",
-    "leftToast": "ออกจาก {{name}} แล้ว"
+    "leftToast": "ออกจาก {{name}} แล้ว",
+    "tabs": {
+      "people": "ผู้คน",
+      "communities": "ชุมชน",
+      "events": "อีเวนต์"
+    }
   },
   "events": {
     "title": "มีตอัพ",
