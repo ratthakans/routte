@@ -93,7 +93,7 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
         <div className="relative px-6 mt-4">
           <div className="px-4 py-3 rounded-xl" style={{ background: 'linear-gradient(90deg, rgba(249,115,22,0.18), rgba(249,115,22,0.04))', border: '1px solid rgba(249,115,22,0.35)' }}>
             <p className="text-[9px] uppercase tracking-[0.2em] font-mono" style={{ color: '#fdba74' }}>{t('recap.moment')}</p>
-            <p className="mt-1 text-[13px] leading-snug italic text-white/90" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+            <p className="mt-1 text-[13px] leading-snug italic font-serif-editorial text-white/90">
               “{route.momentOfDay}”
             </p>
           </div>

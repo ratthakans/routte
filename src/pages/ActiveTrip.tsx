@@ -338,13 +338,13 @@ const ActiveTrip = () => {
             {current.routeCategory === 'hero' && route.momentOfDay && (
               <div className="px-4 py-3 rounded-xl border border-accent/35 bg-gradient-to-r from-accent/15 to-accent/5">
                 <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-accent">{t('activeTrip.theMoment')}</p>
-                <p className="mt-1 text-sm leading-snug italic text-foreground/90" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                <p className="mt-1 text-sm leading-snug italic font-serif-editorial text-foreground/90">
                   “{route.momentOfDay}”
                 </p>
               </div>
             )}
             {current.narrativeBridge && current.routeCategory !== 'hero' && (
-              <p className="text-[13px] italic text-muted-foreground/90 leading-snug" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+              <p className="text-[13px] italic font-serif-editorial text-muted-foreground/90 leading-snug">
                 {current.narrativeBridge}
               </p>
             )}

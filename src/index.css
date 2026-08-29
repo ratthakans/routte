@@ -157,7 +157,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;
+    font-family: 'Inter Tight', 'Inter', 'Anuphan', system-ui, sans-serif;
     font-feature-settings: 'cv11', 'ss01', 'ss03';
     -webkit-font-smoothing: antialiased;
     width: 100%;
@@ -175,8 +175,15 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-family: 'Space Grotesk', 'Anuphan', system-ui, sans-serif;
     letter-spacing: -0.02em;
+  }
+
+  /* Latin tracking, applied to a Thai heading, closes the gaps the marks need.
+     Thai has no capitals and no word spaces, so negative tracking reads as
+     crowding rather than as tightness. */
+  :lang(th) h1, :lang(th) h2, :lang(th) h3, :lang(th) h4, :lang(th) h5, :lang(th) h6 {
+    letter-spacing: 0;
   }
 }
 
@@ -191,10 +198,37 @@
   .min-h-dvh { min-height: 100dvh; }
 
   .text-balance { text-wrap: balance; }
-  .font-display { font-family: 'Space Grotesk', system-ui, sans-serif; }
+  .font-display { font-family: 'Space Grotesk', 'Anuphan', system-ui, sans-serif; }
   .font-logo { font-family: 'Unbounded', system-ui, sans-serif; font-weight: 500; letter-spacing: 0.06em; }
-  .font-mono-data { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'zero', 'ss01'; }
+  .font-mono-data { font-family: 'JetBrains Mono', 'Anuphan', ui-monospace, monospace; font-feature-settings: 'zero', 'ss01'; }
+  /* Instrument Serif carries no Thai, and Thai has no italic to fall back on:
+     the browser synthesises one by shearing the glyphs, which bends the head
+     loops and tails out of shape. All nine uses of this class in the app are
+     AI-written prose — the opening line, the bridges between stops, the moment
+     of the day — so on a Thai route every one of them was a sheared face.
+
+     Thai keeps the same editorial job, done the way Thai typography actually
+     does it: upright, one weight lighter than the body, with a rule down the
+     side carrying the emphasis the slant used to. English is untouched. */
   .font-serif-editorial { font-family: 'Instrument Serif', 'Times New Roman', serif; }
+
+  :lang(th) .font-serif-editorial {
+    font-family: 'Anuphan', system-ui, sans-serif;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 0.005em;
+  }
+  /* `italic` is a utility on the same elements, so it has to be undone here
+     rather than removed from nine call sites that are still correct for EN. */
+  :lang(th) .font-serif-editorial.italic,
+  :lang(th) .italic.font-serif-editorial { font-style: normal; }
+
+  /* Paragraphs only, and not the centred closing line: a rule down the side of
+     a centred block or a display heading reads as a mistake, not as emphasis. */
+  :lang(th) p.font-serif-editorial:not(.text-center) {
+    border-left: 2px solid hsl(var(--accent) / 0.45);
+    padding-left: 0.75rem;
+  }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 

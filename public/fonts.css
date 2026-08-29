@@ -1,3 +1,23 @@
+/* Thai. Every face below this one is Latin-only — their unicode-ranges stop at
+   Latin Extended — so until this was added, every Thai glyph in the app fell
+   through to whatever the OS supplies (Thonburi on iOS), which is a different
+   typeface with a lower x-height and a lighter stroke than Inter Tight beside
+   it. The app defaults to Thai, so its primary language was the one rendering
+   in an unchosen fallback.
+
+   Anuphan (Cadson Demak) is loopless with a tall x-height and flat terminals,
+   which is what makes it sit as one family with Inter Tight and Space Grotesk
+   on a mixed line. It is appended to every stack rather than leading any of
+   them, so Latin still resolves to the Latin faces and only Thai reaches here.
+   One variable file covers 100-700 in 19KB. */
+@font-face {
+  font-family: 'Anuphan';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('/fonts/Anuphan-normal-thai.woff2') format('woff2');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
 @font-face {
   font-family: 'Instrument Serif';
   font-style: italic;

@@ -21,6 +21,21 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
+/**
+ * Keep <html lang> in step with i18next.
+ *
+ * index.html hardcodes lang="en" and nothing ever changed it, so every
+ * `:lang(th)` rule in the stylesheet was dead — including the one that stops
+ * the browser shearing Thai prose into a fake italic. It also tells Safari
+ * which language to hyphenate and which to read aloud.
+ */
+const syncDocumentLang = (lang: string) => {
+  try { document.documentElement.lang = lang; } catch { /* no document in tests */ }
+};
+
+i18n.on('languageChanged', syncDocumentLang);
+syncDocumentLang(i18n.language);
+
 export function setLanguage(lang: 'en' | 'th') {
   i18n.changeLanguage(lang);
   try { localStorage.setItem('routte-lang', lang); } catch { /* best-effort */ }

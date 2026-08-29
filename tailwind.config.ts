@@ -14,8 +14,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"Inter"', 'system-ui', 'sans-serif'],
-        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+        // Anuphan is appended, never first — Latin resolves to the Latin faces
+        // and only Thai codepoints reach it. See public/fonts.css.
+        sans: ['"Inter"', '"Anuphan"', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', '"Anuphan"', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
