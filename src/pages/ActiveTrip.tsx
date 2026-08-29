@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Check, SkipForward, MapPin, Clock, Star, ChevronRight, Flag, Navigation, ExternalLink, Repeat2 } from 'lucide-react';
+import { Check, SkipForward, MapPin, Clock, Star, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2 } from 'lucide-react';
 import { stopImage } from '@/lib/stopVisual';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { allRoutes, type RouteStop } from '@/data/mockData';
@@ -14,6 +14,7 @@ import { navigateTo } from '@/lib/openMaps';
 import { ensureNotifPermission, notifyNextStop } from '@/lib/tripNotify';
 import { logPoiInteraction } from '@/lib/interactions';
 import SwapStopSheet from '@/components/SwapStopSheet';
+import { usePassportQR } from '@/components/PassportQRProvider';
 
 type StopEvent = {
   stop_id: string;
@@ -28,6 +29,7 @@ const ActiveTrip = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { currentRoute, voiceCues, replaceStop, removeStop, beginActiveTrip, saveActiveTrip } = useRouteStore();
+  const { openQR } = usePassportQR();
 
   // No live route (refresh / OS memory-kill / deep link) → don't start a mock trip.
   useEffect(() => { if (!currentRoute) navigate('/home', { replace: true }); }, [currentRoute, navigate]);
@@ -261,6 +263,16 @@ const ActiveTrip = () => {
               );
             })()}
           </div>
+          {/* The trip screens carry no bottom nav, so without this the QR was
+              unreachable at exactly the moment it is needed: inside the partner
+              venue the app just walked you to. */}
+          <button
+            onClick={() => openQR('active_trip')}
+            aria-label={t('nav.qr')}
+            className="ml-auto mr-2 h-8 px-3 rounded-full bg-gradient-accent text-accent-foreground text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+          >
+            <QrCode className="w-3 h-3" /> {t('nav.qr')}
+          </button>
           <button onClick={handleEndTrip}
             className={`px-3 py-1.5 rounded-full border text-[10px] font-bold uppercase tracking-wider transition-colors ${
               confirmEnd

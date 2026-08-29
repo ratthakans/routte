@@ -24,7 +24,8 @@
     "explore": "Explore",
     "you": "You",
     "notifications": "Notifications",
-    "settings": "Settings"
+    "settings": "Settings",
+    "qr": "Perk"
   },
   "auth": {
     "tagline": "Trips with a story — designed around your lifestyle, told by ORIONS VÆST.",
@@ -868,7 +869,8 @@
     "rateLimited": "Too many refreshes — wait a moment and try again.",
     "signInAgain": "Please sign in again.",
     "offline": "You're offline — your passport needs a connection. Ask staff for the wifi.",
-    "failed": "Couldn't create your code. Tap retry."
+    "failed": "Couldn't create your code. Tap retry.",
+    "member": "Member"
   },
   "landing": {
     "nav": {

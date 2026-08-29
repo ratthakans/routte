@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, MapPin, Navigation } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { ChevronLeft, MapPin, Navigation, QrCode } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getMemberPerks, type MemberPerk } from '@/lib/passport';
 import { openExternal } from '@/lib/openExternal';
+import { usePassportQR } from '@/components/PassportQRProvider';
 import { track } from '@/lib/analytics';
 
 // A real, zero-cost map of every perk the member can use — Leaflet + OSM tiles,
@@ -28,6 +30,8 @@ const directions = (p: MemberPerk) =>
     : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
 
 export default function PerksMap() {
+  const { t } = useTranslation();
+  const { openQR } = usePassportQR();
   const navigate = useNavigate();
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -112,6 +116,15 @@ export default function PerksMap() {
         <button onClick={() => navigate(-1)} aria-label="Back"
           className="w-10 h-10 rounded-full surface-1 border hairline flex items-center justify-center text-foreground shadow-elevated">
           <ChevronLeft className="w-5 h-5" />
+        </button>
+        {/* The map of partner venues is the last screen you look at before you
+            walk into one, so the code belongs here more than anywhere. */}
+        <button
+          onClick={() => openQR('perks_map')}
+          aria-label={t('nav.qr')}
+          className="order-last ml-auto h-10 px-4 rounded-full bg-gradient-accent text-accent-foreground text-xs font-bold flex items-center gap-1.5 shadow-elevated"
+        >
+          <QrCode className="w-4 h-4" /> {t('nav.qr')}
         </button>
         <div className="px-3 h-10 rounded-full surface-1 border hairline flex items-center gap-2 shadow-elevated">
           <MapPin className="w-4 h-4 text-accent" />

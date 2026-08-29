@@ -25,6 +25,7 @@ import { useAuthSession } from "./hooks/useAuthSession";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import RouteFallback from "./components/RouteFallback";
 import OfflineBanner from "./components/OfflineBanner";
+import { PassportQRProvider } from "./components/PassportQRProvider";
 import MapsStatusBanner from "./components/MapsStatusBanner";
 import ScrollToTop from "./components/ScrollToTop";
 import { useDbSync } from "./hooks/useDbSync";
@@ -255,11 +256,16 @@ const App = () => (
           <StatusBarScrim />
           <OfflineBanner />
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <MapsStatusBanner />
-            <ScrollToTop />
-            <DbSyncBridge />
-            <DeepLinkBridge />
-            <ShellSwitch />
+            {/* Inside the router so triggers can live on any screen, and above
+                ShellSwitch so the full-bleed trip screens — which carry no
+                bottom nav — can raise the QR too. */}
+            <PassportQRProvider>
+              <MapsStatusBanner />
+              <ScrollToTop />
+              <DbSyncBridge />
+              <DeepLinkBridge />
+              <ShellSwitch />
+            </PassportQRProvider>
           </BrowserRouter>
         </TooltipProvider>
       </MotionConfig>

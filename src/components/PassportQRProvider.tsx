@@ -1,0 +1,72 @@
+// One passport QR for the whole app.
+//
+// The QR is the thing Routte actually does that nothing else does — the route
+// and the discount are the same object, and this is where that cashes out, at
+// a counter, in about five seconds, with someone waiting. It used to live three
+// taps deep inside /passport, and /passport is not in the bottom nav: you went
+// Profile → Passport → QR. Worse, the trip screens are full-bleed and carry no
+// nav at all, so during an active trip — standing in the partner café the app
+// just walked you to — there was no way to reach it without going home first.
+//
+// So it is mounted once, above the router, and any screen can raise it with a
+// single call. The member's name and tier load on first open (they only matter
+// as something staff can eyeball) and are cached for the session.
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import PassportQR from '@/components/PassportQR';
+import { supabase } from '@/integrations/supabase/client';
+import { getTier, TIER_META } from '@/lib/passport';
+import { haptic } from '@/lib/haptic';
+import { track } from '@/lib/analytics';
+
+interface Ctx { openQR: (surface?: string) => void }
+
+const PassportQRContext = createContext<Ctx>({ openQR: () => {} });
+
+/** Raise the passport QR from anywhere. `surface` is recorded, so we can see
+ *  where redemptions are actually started from. */
+export const usePassportQR = () => useContext(PassportQRContext);
+
+export const PassportQRProvider = ({ children }: { children: ReactNode }) => {
+  const [open, setOpen] = useState(false);
+  const [identity, setIdentity] = useState({ icon: TIER_META.free.icon, name: '' });
+  const loaded = useRef(false);
+
+  const openQR = useCallback((surface = 'unknown') => {
+    haptic('medium');
+    setOpen(true);
+    track('passport_qr_opened', { surface });
+    // Opening must not wait on the network — the code itself is minted by
+    // PassportQR, and the name beside it is decoration that can arrive late.
+    if (loaded.current) return;
+    loaded.current = true;
+    void (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const [tier, prof] = await Promise.all([
+          getTier(user.id),
+          supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
+        ]);
+        const dn = ((prof.data as { display_name?: string } | null)?.display_name ?? '').trim();
+        setIdentity({ icon: TIER_META[tier].icon, name: dn || (user.email ?? '').split('@')[0] });
+      } catch {
+        // Leave the defaults — a missing name never blocks a redemption.
+        loaded.current = false;
+      }
+    })();
+  }, []);
+
+  const value = useMemo(() => ({ openQR }), [openQR]);
+
+  return (
+    <PassportQRContext.Provider value={value}>
+      {children}
+      <PassportQR
+        open={open}
+        onClose={() => setOpen(false)}
+        tierIcon={identity.icon}
+        memberName={identity.name}
+      />
+    </PassportQRContext.Provider>
+  );
+};

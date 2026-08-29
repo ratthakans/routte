@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints, X as XIcon, GripVertical, Sparkles, Share2, RotateCw } from 'lucide-react';
+import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints, X as XIcon, GripVertical, QrCode, Sparkles, Share2, RotateCw } from 'lucide-react';
 import CoRoutteSheet from '@/components/CoRoutteSheet';
 import AddStopSheet from '@/components/AddStopSheet';
 import TrustBadge from '@/components/TrustBadge';
@@ -11,6 +11,7 @@ import StopModal from '@/components/StopModal';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
 import { openExternal } from '@/lib/openExternal';
 import { useRouteStore } from '@/stores/useRouteStore';
+import { usePassportQR } from '@/components/PassportQRProvider';
 import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
 import { invokeFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
@@ -27,6 +28,7 @@ const DAYPART_START: Record<string, string> = {
 const RouteView = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { openQR } = usePassportQR();
   const location = useLocation();
   const routeId = (location.state as any)?.routeId;
   const { currentRoute: storeRoute, setCurrentRoute, trip, transport, interests, mood, energy } = useRouteStore();
@@ -219,6 +221,13 @@ const RouteView = () => {
             aria-label="Share route"
           >
             <Share2 className="w-[18px] h-[18px]" />
+          </button>
+          <button
+            onClick={() => openQR('route')}
+            aria-label={t('nav.qr')}
+            className="w-9 h-9 flex items-center justify-center text-accent hover:opacity-80 transition-opacity"
+          >
+            <QrCode className="w-[18px] h-[18px]" />
           </button>
           <button onClick={() => navigate('/route-map')} className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Map">
             <Map className="w-[18px] h-[18px]" />

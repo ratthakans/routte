@@ -77,7 +77,7 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
   }, [open, expiresAt, mint]);
 
   const progress = Math.max(0, Math.min(1, remaining / WINDOW_SEC));
-  const R = 130;
+  const R = 136;
   const C = 2 * Math.PI * R;
 
   return (
@@ -104,15 +104,15 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
 
             <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent mb-1">{t('passportQr.title')}</p>
             <h2 className="text-lg font-display font-bold text-foreground mb-6 flex items-center gap-2">
-              <span>{tierIcon}</span> {memberName}
+              <span>{tierIcon}</span> {memberName || t('passportQr.member')}
             </h2>
 
             {/* QR + countdown ring */}
-            <div className="relative w-[300px] h-[300px] flex items-center justify-center">
-              <svg className="absolute inset-0 -rotate-90" width="300" height="300" viewBox="0 0 300 300">
-                <circle cx="150" cy="150" r={R} fill="none" stroke="hsl(var(--border))" strokeWidth="6" />
+            <div className="relative w-[304px] h-[304px] max-w-full flex items-center justify-center">
+              <svg className="absolute inset-0 -rotate-90" width="304" height="304" viewBox="0 0 304 304">
+                <circle cx="152" cy="152" r={R} fill="none" stroke="hsl(var(--border))" strokeWidth="6" />
                 <circle
-                  cx="150" cy="150" r={R} fill="none"
+                  cx="152" cy="152" r={R} fill="none"
                   stroke="hsl(var(--accent))" strokeWidth="6" strokeLinecap="round"
                   strokeDasharray={C}
                   strokeDashoffset={C * (1 - progress)}
@@ -120,9 +120,9 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
                 />
               </svg>
 
-              <div className="w-[210px] h-[210px] rounded-2xl bg-white flex items-center justify-center overflow-hidden">
+              <div className="w-[228px] h-[228px] rounded-2xl bg-white flex items-center justify-center overflow-hidden">
                 {token && !error ? (
-                  <QRCodeSVG value={`routte:redeem:${token}`} size={186} level="M" includeMargin={false} />
+                  <QRCodeSVG value={`routte:redeem:${token}`} size={204} level="M" includeMargin={false} />
                 ) : error ? (
                   <div className="text-center px-5">
                     <p className="text-xs text-neutral-600 mb-3">{error}</p>
@@ -130,7 +130,7 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
                       onClick={mint}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold"
                     >
-                      <RefreshCw className="w-3 h-3" /> Retry
+                      <RefreshCw className="w-3 h-3" /> {t('common.retry')}
                     </button>
                   </div>
                 ) : (
@@ -148,6 +148,24 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
               <p className="text-sm text-muted-foreground mt-2 max-w-[260px] mx-auto leading-relaxed">
                 {t('passportQr.instruction')}
               </p>
+
+              {/* Deliberately not translated, and deliberately Thai-first: this
+                  line is for the person behind the counter, not the member
+                  holding the phone. Every venue on Routte is in Thailand, so a
+                  visitor running the app in English still needs the staff line
+                  to be readable by Thai staff. The English under it is for the
+                  venues that have foreign staff. */}
+              <div className="mt-5 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 max-w-[300px] mx-auto">
+                <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1.5">
+                  สำหรับพนักงาน · FOR STAFF
+                </p>
+                <p className="text-[13px] font-semibold text-foreground leading-snug">
+                  สแกนรหัสนี้ในแอป ROUTTE Merchant เพื่อใช้สิทธิ์ลูกค้า
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-snug mt-1">
+                  Scan this in the ROUTTE Merchant app to apply the member’s perk.
+                </p>
+              </div>
             </div>
           </motion.div>
         </motion.div>

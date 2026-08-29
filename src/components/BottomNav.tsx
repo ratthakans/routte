@@ -1,8 +1,9 @@
-import { Home, Compass, User } from 'lucide-react';
+import { Home, Compass, QrCode, User } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePassportQR } from '@/components/PassportQRProvider';
 
 const itemDefs = [
   { to: '/home', icon: Home, key: 'routte' },
@@ -58,6 +59,7 @@ const useHideOnScroll = () => {
 const BottomNav = () => {
   const hidden = useHideOnScroll();
   const { t } = useTranslation();
+  const { openQR } = usePassportQR();
   return (
     // Safe-area lives ONLY on this outer wrapper — the inner pill previously
     // also applied .safe-area-bottom, doubling the home-indicator inset on
@@ -69,10 +71,22 @@ const BottomNav = () => {
         transition={{ type: 'spring', stiffness: 380, damping: 32 }}
       >
         <nav className="rounded-2xl glass-strong shadow-elevated">
-          <div className="grid grid-cols-3 items-center px-1.5 py-1.5">
+          <div className="grid grid-cols-4 items-center px-1.5 py-1.5">
             {itemDefs.map((it) => (
               <NavItem key={it.to} to={it.to} icon={it.icon} label={t(`nav.${it.key}`)} />
             ))}
+            {/* Not a destination — the one action worth a permanent slot. It
+                is styled loudest on purpose: this is the app's whole point,
+                and it is used standing at a till with someone waiting. */}
+            <button
+              onClick={() => openQR('bottom_nav')}
+              aria-label={t('nav.qr')}
+              className="relative flex flex-col items-center gap-0.5 px-2 py-2 rounded-xl text-[10px] font-bold text-accent hover:text-accent-foreground group"
+            >
+              <span className="absolute inset-0 rounded-xl bg-accent/12 group-hover:bg-gradient-accent transition-colors" />
+              <QrCode className="relative w-4 h-4" />
+              <span className="relative">{t('nav.qr')}</span>
+            </button>
           </div>
         </nav>
       </motion.div>

@@ -69,6 +69,7 @@ export type AnalyticsEvent =
   | 'passport_qr_shown'
   | 'passport_upgrade_interest'
   | 'passport_shared'
+  | 'passport_qr_opened'
   | 'upgrade_confirmed'
   | 'redemption_confirmed_realtime'
   | 'trip_pass_interest'
