@@ -849,7 +849,16 @@
   "route": {
     "stopRemoved": "ลบจุดแวะแล้ว",
     "needTwoStops": "เส้นทางต้องมีอย่างน้อย 2 จุด",
-    "writing": "ORIONS กำลังเขียนเรื่องของวันนี้…"
+    "writing": "ORIONS กำลังเขียนเรื่องของวันนี้…",
+    "recomputeFailed": "คำนวณระยะทางใหม่ไม่สำเร็จ",
+    "stopSwapped": "เปลี่ยนจุดแล้ว",
+    "orderUpdated": "เรียงลำดับใหม่แล้ว",
+    "stopAdded": "เพิ่มจุดแล้ว",
+    "linkCopied": "คัดลอกลิงก์แล้ว",
+    "thePath": "เส้นทาง",
+    "addStop": "เพิ่มจุดแวะ",
+    "startCta": "เริ่มเส้นทางนี้",
+    "shareFailed": "แชร์เส้นทางนี้ไม่สำเร็จ"
   },
   "passportQr": {
     "title": "พาสปอร์ต Routte",

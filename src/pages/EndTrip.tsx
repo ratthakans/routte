@@ -45,9 +45,15 @@ const EndTrip = () => {
     }>;
   } | null;
 
-  const route = currentRoute || allRoutes.find((r) => r.id === state?.routeId) || allRoutes[0];
-  const visitedCount = state?.visited ?? route.stops.length;
-  const heroStop = route.stops.find((s: any) => s.routeCategory === 'hero') || route.stops[0];
+  // No `|| allRoutes[0]`: a generated route id never matches the mock data, so
+  // the fallback turned "app was killed mid-trip" into a recap of a Lampang day
+  // the user never had — complete with confetti and a saved trip.
+  const route = currentRoute || allRoutes.find((r) => r.id === state?.routeId) || null;
+  // Optional-chained because this file compiles with strictNullChecks off — the
+  // compiler will not point at a null route, and the render below reads several
+  // of its fields before the redirect effect gets a turn.
+  const visitedCount = state?.visited ?? route?.stops.length ?? 0;
+  const heroStop = route?.stops.find((s: any) => s.routeCategory === 'hero') || route?.stops[0];
   const durationLabel = formatDuration(state?.durationMs);
   const completedRealTrip = visitedCount > 0; // don't record abandoned trips
 
@@ -70,16 +76,17 @@ const EndTrip = () => {
     })();
   }, []);
 
-  // Reached without a live route (refresh / deep link) → nothing to recap.
+  // Reached without a route we can actually name → nothing to recap.
   useEffect(() => {
-    if (!currentRoute && !state?.routeId) navigate('/home', { replace: true });
-  }, [currentRoute, state?.routeId, navigate]);
+    if (!route) navigate('/home', { replace: true });
+  }, [route, navigate]);
 
   // Reaching the recap ends the trip, however it ended. Leaving the progress
   // behind would make the next "Start This ROUTTE" resume a finished day.
   useEffect(() => { clearActiveTrip(); }, [clearActiveTrip]);
 
   useEffect(() => {
+    if (!route) return;
     if (currentRoute && completedRealTrip) {
       addSavedRoute(currentRoute, true);
       addNotification({
@@ -164,6 +171,10 @@ const EndTrip = () => {
     }
   };
 
+  // Nothing to recap — the effect above is already sending them home, and one
+  // painted frame of a fabricated trip is exactly what this screen must not do.
+  if (!route) return null;
+
   // Header pads its own safe-area inset — see RouteView.
   return (
     <div className="min-h-dvh bg-background flex flex-col">
@@ -206,7 +217,7 @@ const EndTrip = () => {
 
           <div className="grid grid-cols-3 gap-2">
             <Stat label="Stops" value={`${visitedCount}`} />
-            <Stat label="Distance" value={route.totalDistance.replace(/\s/g, '')} />
+            <Stat label="Distance" value={route.totalDistance?.replace(/\s/g, '') || '—'} />
             <Stat label="Time" value={durationLabel} />
           </div>
 

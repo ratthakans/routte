@@ -1,5 +1,5 @@
-import { motion, Reorder, useDragControls } from 'framer-motion';
-import { useState } from 'react';
+import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
+import { useRef, useState } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints, X as XIcon, GripVertical, Sparkles, Share2, RotateCw } from 'lucide-react';
 import CoRoutteSheet from '@/components/CoRoutteSheet';
@@ -36,17 +36,27 @@ const RouteView = () => {
   // `|| allRoutes[0]` — so a cold open of /route with an empty store (app killed
   // by iOS, deep link, refresh) flashed one full frame of a fabricated Lampang
   // route, hero image and all, before bouncing.
-  if (!storeRoute && !routeId) return <Navigate to="/home" replace />;
-
+  //
+  // The redirect itself happens at the bottom, after every hook has run. It used
+  // to sit here, above them, which meant the hook order changed with the store:
+  // a `clearCurrentRoute()` landing while this screen is mounted would have
+  // React throwing on the re-render rather than navigating.
+  const missing = !storeRoute && !routeId;
   const currentRoute: GeneratedRoute = storeRoute || allRoutes.find((r) => r.id === routeId) || allRoutes[0];
 
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [recomputing, setRecomputing] = useState(false);
+  // Every edit fires a recompute and the answers do not come back in order.
+  // Removing two stops quickly used to bring the second one back: the first
+  // request resolves last and writes its own stop list — the one still
+  // containing the stop just deleted — over the newer state. Only the newest
+  // request may touch the route.
+  const recomputeSeq = useRef(0);
   const [showCo, setShowCo] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [addAt, setAddAt] = useState<number>(0);
 
-  const { data: social } = useRouteSocialProof(currentRoute.name, currentRoute.city);
+  const { data: social } = useRouteSocialProof(missing ? undefined : currentRoute.name, currentRoute.city);
   // The route arrives on screen before its writing does. Rather than let six
   // chapter titles and five bridges shove the page around as they land — or
   // show the placeholder name and then swap it under the user's eyes — hold
@@ -55,6 +65,7 @@ const RouteView = () => {
 
   const recompute = async (stops: RouteStop[], optimistic: GeneratedRoute) => {
     if (!currentRoute.center) return;
+    const seq = ++recomputeSeq.current;
     setRecomputing(true);
     try {
       const data = await invokeFn<{ stops: any[]; totalDistance: string }>('recompute-route', {
@@ -67,6 +78,7 @@ const RouteView = () => {
         timeoutMs: 20_000,
         retries: 1,
       });
+      if (seq !== recomputeSeq.current) return; // a newer edit already won
       const updated: GeneratedRoute = {
         ...optimistic,
         stops: data.stops.map((s: any, i: number) => ({ ...stops[i], ...s })),
@@ -74,11 +86,13 @@ const RouteView = () => {
       };
       setCurrentRoute(updated);
     } catch {
-      toast.error('Could not recompute distances', {
-        action: { label: 'Retry', onClick: () => recompute(stops, optimistic) },
+      if (seq !== recomputeSeq.current) return; // stale failure, stale toast
+      toast.error(t('route.recomputeFailed'), {
+        action: { label: t('common.retry'), onClick: () => recompute(stops, optimistic) },
       });
     } finally {
-      setRecomputing(false);
+      // Leaving the spinner to whichever request is still outstanding.
+      if (seq === recomputeSeq.current) setRecomputing(false);
     }
   };
 
@@ -87,7 +101,7 @@ const RouteView = () => {
     const optimistic = { ...currentRoute, stops };
     setCurrentRoute(optimistic);
     setSelectedStop(null);
-    haptic('light'); toast.success('Stop swapped');
+    haptic('light'); toast.success(t('route.stopSwapped'));
     await recompute(stops, optimistic);
   };
 
@@ -120,7 +134,7 @@ const RouteView = () => {
 
   const commitReorder = async () => {
     await recompute(currentRoute.stops, currentRoute);
-    haptic('light'); toast.success('Order updated');
+    haptic('light'); toast.success(t('route.orderUpdated'));
   };
 
   const handleAddStop = async (newStop: RouteStop) => {
@@ -130,7 +144,7 @@ const RouteView = () => {
     const optimistic = { ...currentRoute, stops };
     setCurrentRoute(optimistic);
     setAddOpen(false);
-    haptic('light'); toast.success('Stop added');
+    haptic('light'); toast.success(t('route.stopAdded'));
     await recompute(stops, optimistic);
   };
 
@@ -152,6 +166,8 @@ const RouteView = () => {
   // usually breakfast, and a café interior is a poor face for the whole route.
   const heroStop = currentRoute.stops.find((s: any) => s.routeCategory === 'hero') || currentRoute.stops[0];
   const heroImg = stopImage(heroStop);
+
+  if (missing) return <Navigate to="/home" replace />;
 
   // No safe-area-top on the root — the header below already pads itself with
   // max(1rem, env(safe-area-inset-top)). Applying it in both places stacked two
@@ -197,7 +213,7 @@ const RouteView = () => {
               const url = (await createRouteShareLink(currentRoute)) || 'https://routte.to';
               const ok = await shareContent({ title: `ROUTTE · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
               if (ok) track('share_completed', { surface: 'route', route_id: currentRoute.id });
-              else { await navigator.clipboard.writeText(url); toast.success('Link copied'); }
+              else { await navigator.clipboard.writeText(url); toast.success(t('route.linkCopied')); }
             }}
             className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Share route"
@@ -261,7 +277,7 @@ const RouteView = () => {
 
           {/* 3 ambient stats inline */}
           <div className="mt-3 flex items-center gap-3 text-[11px] font-mono-data text-foreground/90">
-            <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-accent" /><span className="font-bold">{currentRoute.stops.length}</span> stops</span>
+            <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-accent" /><span className="font-bold">{currentRoute.stops.length}</span> {t('common.stops')}</span>
             <span className="opacity-40">·</span>
             <span className="flex items-center gap-1"><Footprints className="w-3 h-3 text-accent" /><span className="font-bold">{currentRoute.totalDistance}</span></span>
             <span className="opacity-40">·</span>
@@ -355,7 +371,7 @@ const RouteView = () => {
       {/* Section title */}
       <div className="px-5 pt-5 pb-2 flex items-center justify-between gap-2">
         <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">
-          The Path
+          {t('route.thePath')}
         </h2>
         {recomputing && (
           <span className="text-[11px] text-muted-foreground flex items-center gap-1">
@@ -393,7 +409,7 @@ const RouteView = () => {
           onClick={() => openAddAt(currentRoute.stops.length)}
           className="w-full mt-4 h-11 rounded-xl border border-border surface-2 hover:border-accent/40 hover:text-foreground text-xs font-bold text-muted-foreground transition-colors flex items-center justify-center gap-1.5 uppercase tracking-wider"
         >
-          <Plus className="w-3.5 h-3.5" /> Add a stop
+          <Plus className="w-3.5 h-3.5" /> {t('route.addStop')}
         </button>
 
         {/* Closing storytelling line */}
@@ -409,7 +425,7 @@ const RouteView = () => {
             onClick={() => { setCurrentRoute(currentRoute); navigate('/active-trip'); }}
             className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            Start This ROUTTE
+            {t('route.startCta')}
           </button>
         </div>
       </div>
@@ -424,14 +440,17 @@ const RouteView = () => {
             onClick={() => { setCurrentRoute(currentRoute); navigate('/active-trip'); }}
             className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25"
           >
-            Start This ROUTTE
+            {t('route.startCta')}
           </button>
         </div>
       </div>
 
       <CoRoutteSheet open={showCo} onClose={() => setShowCo(false)} />
 
-      {selectedStop && (
+      {/* Wrapped so the sheet's exit transition actually runs — unmounting it
+          outright made every close a hard cut, while opening was animated. */}
+      <AnimatePresence>
+        {selectedStop && (
         <StopModal
           stop={selectedStop}
           transport={currentRoute.transport}
@@ -439,7 +458,8 @@ const RouteView = () => {
           onReplace={(newStop) => handleReplaceStop(selectedStop.id, newStop)}
           onRemove={currentRoute.stops.length > 2 ? () => handleRemoveStop(selectedStop.id) : undefined}
         />
-      )}
+        )}
+      </AnimatePresence>
 
       {addOpen && (
         <AddStopSheet

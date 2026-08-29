@@ -141,7 +141,11 @@ const Generating = () => {
         track('route_generated', { city: state.location, stops: stops.length, picks: picks.length, transport: state.transport });
         clearPicks();
         haptic('success');
-        setTimeout(() => navigate('/route', { replace: true }), 300);
+        // Re-checked inside the timer: the 300ms beat that lets the bar finish
+        // at 100% is also 300ms in which Cancel can be tapped, and a cancelled
+        // generation that still yanks the user to /route is the exact thing
+        // `cancelled` exists to prevent.
+        setTimeout(() => { if (!cancelled.current) navigate('/route', { replace: true }); }, 300);
       };
 
       // The writing arrives after the user is already on the route screen, so
@@ -286,7 +290,12 @@ const Generating = () => {
   }, [navigate, setCurrentRoute, clearPicks, state.location, state.transport, state.interests, state.mood, state.daypart, state.picks]);
 
   useEffect(() => {
-    if (ran.current && attempt === 0) return;
+    // React 18 mounts effects twice in development. The guard below skips the
+    // second run(), but the first cleanup has already set cancelled — leaving
+    // the in-flight generation permanently disowned and the screen spinning
+    // forever. Only a cleanup that belongs to a run we actually started may
+    // cancel it.
+    if (ran.current && attempt === 0) return () => {};
     ran.current = true;
     run();
     return () => { cancelled.current = true; };

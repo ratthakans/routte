@@ -58,7 +58,15 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
 
   const handleSave = () => {
     const key = 'routte-saved-stops';
-    const existing: RouteStop[] = JSON.parse(localStorage.getItem(key) || '[]');
+    // Parsed defensively, the way lib/merchant.ts and Explore already do it: an
+    // entry truncated by a storage-quota failure threw here, and an uncaught
+    // throw in a click handler leaves the button permanently dead with no sign
+    // of why.
+    let existing: RouteStop[] = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || '[]');
+      if (Array.isArray(raw)) existing = raw;
+    } catch { /* unreadable — start the list over rather than lose the button */ }
     const next = existing.find((s) => s.placeId === stop.placeId)
       ? existing
       : [stop, ...existing].slice(0, 50);

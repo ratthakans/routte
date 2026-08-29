@@ -5,12 +5,16 @@ import { ChevronLeft, Clock, MapPin, Star, Footprints, Share2, Sun } from 'lucid
 import { allRoutes } from '@/data/mockData';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { createRouteShareLink } from '@/lib/shareRoute';
+import { shareContent } from '@/lib/share';
+import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
 import TrustBadge from '@/components/TrustBadge';
 import topoPattern from '@/assets/topo-pattern.webp';
 
 const RouteMap = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { currentRoute } = useRouteStore();
   useEffect(() => { if (!currentRoute) navigate('/home', { replace: true }); }, [currentRoute, navigate]);
   const route = currentRoute || allRoutes[0];
@@ -38,10 +42,17 @@ const RouteMap = () => {
     // Mint a real public link (/r/:id) — the old `/origin/route` needed a login
     // and had no route for the recipient, and was unopenable inside the app.
     const url = (await createRouteShareLink(route)) || 'https://routte.to';
+    // navigator.share direct is unreliable in the webview, and the old fallback
+    // copied to the clipboard without saying so — on device the button read as
+    // broken. shareContent is what the same action on /route already uses.
+    const ok = await shareContent({ title: `ROUTTE · ${route.name}`, text: `${route.name} — ${route.city}`, url });
+    if (ok) return;
     try {
-      if (navigator.share) await navigator.share({ title: route.name, text: `Check out ${route.name} on ROUTTE`, url });
-      else { await navigator.clipboard.writeText(url); }
-    } catch { /* user cancelled */ }
+      await navigator.clipboard.writeText(url);
+      toast.success(t('route.linkCopied'));
+    } catch {
+      toast.error(t('route.shareFailed'));
+    }
   };
 
   return (

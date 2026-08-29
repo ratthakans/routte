@@ -84,6 +84,16 @@ export const generateRouteIcs = (route: GeneratedRoute, startDate?: Date): strin
   return lines.join('\r\n');
 };
 
+/**
+ * Unwired — nothing in the app calls this yet.
+ *
+ * Before it is: the anchor-download below does nothing in WKWebView, which has
+ * no download handling for blob: URLs. On device this needs to go out through
+ * @capacitor/share the way src/lib/shareImage.ts does — write the .ics to the
+ * cache directory and hand iOS the file URI. Wiring it up as-is would ship a
+ * button that silently does nothing, which is the bug that cost this app three
+ * separate fixes already.
+ */
 export const downloadRouteIcs = (route: GeneratedRoute) => {
   const ics = generateRouteIcs(route);
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });

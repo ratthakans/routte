@@ -849,7 +849,16 @@
   "route": {
     "stopRemoved": "Stop removed",
     "needTwoStops": "A route needs at least 2 stops",
-    "writing": "ORIONS is writing your day…"
+    "writing": "ORIONS is writing your day…",
+    "recomputeFailed": "Could not recompute distances",
+    "stopSwapped": "Stop swapped",
+    "orderUpdated": "Order updated",
+    "stopAdded": "Stop added",
+    "linkCopied": "Link copied",
+    "thePath": "The Path",
+    "addStop": "Add a stop",
+    "startCta": "Start This ROUTTE",
+    "shareFailed": "Could not share this route"
   },
   "passportQr": {
     "title": "Routte Passport",

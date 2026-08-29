@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { haptic } from '@/lib/haptic';
+import i18n from '@/i18n';
 
 export type LatLng = { lat: number; lng: number };
 
@@ -102,9 +103,13 @@ export const useGps = (active: boolean = true): GpsState => {
         if (reconnectTimer.current) window.clearTimeout(reconnectTimer.current);
         setState((s) => ({ ...s, status: 'paused' }));
       } else {
-        // Re-acquire shortly after returning
+        // Re-acquire shortly after returning. Parked in the same ref the retry
+        // path uses, so unmounting inside this window cannot leave a watch
+        // running with nothing to clear it — GPS would stay on for the rest of
+        // the session, which on a phone in someone's pocket is a battery bug.
         setState((s) => ({ ...s, status: 'reconnecting' }));
-        window.setTimeout(startWatch, 200);
+        if (reconnectTimer.current) window.clearTimeout(reconnectTimer.current);
+        reconnectTimer.current = window.setTimeout(startWatch, 200);
       }
     };
 
@@ -130,12 +135,18 @@ export const vibrate = (pattern: number | number[]) => {
   }
 };
 
-/** Speak a short phrase via the Web Speech API; safe no-op when unsupported. */
-export const speak = (text: string, lang: string = 'en-US') => {
+/**
+ * Speak a short phrase via the Web Speech API; safe no-op when unsupported.
+ *
+ * The default follows the app's language rather than being fixed to en-US:
+ * callers pass an already-translated string, so a Thai arrival cue was being
+ * read aloud by an English voice — which is not accented Thai, it is noise.
+ */
+export const speak = (text: string, lang?: string) => {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang;
+    u.lang = lang || (i18n.language?.startsWith('th') ? 'th-TH' : 'en-US');
     u.rate = 1.0;
     u.volume = 1.0;
     window.speechSynthesis.cancel();
