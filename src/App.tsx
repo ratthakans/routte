@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -245,7 +244,9 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <TooltipProvider>
-          <Toaster />
+          {/* One toaster, not two. shadcn's <Toaster/> was mounted beside
+              Sonner with nothing in the app calling useToast() — a dead
+              fixed layer at z-100, the highest in the member app. */}
           <Sonner />
           <StatusBarScrim />
           <OfflineBanner />

@@ -64,7 +64,10 @@ const BottomNav = () => {
     // Safe-area lives ONLY on this outer wrapper — the inner pill previously
     // also applied .safe-area-bottom, doubling the home-indicator inset on
     // real iPhones and making the pill look bloated at the bottom.
-    <div className="sticky bottom-0 z-30 px-4 pointer-events-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    // No z-index here: AppShell already mounts this inside a fixed z-40
+    // wrapper, which is its own stacking context, so the old z-30 resolved
+    // against nothing and only made the layer map harder to read.
+    <div className="sticky bottom-0 px-4 pointer-events-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <motion.div
         className="pointer-events-auto mx-auto max-w-xs relative"
         animate={{ y: hidden ? 110 : 0, opacity: hidden ? 0 : 1 }}

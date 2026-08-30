@@ -16,7 +16,10 @@ const OfflineBanner = () => {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -40, opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed top-0 inset-x-0 z-[100] mx-auto max-w-md mt-2 px-3"
+          // top-0 with a flat 8px margin put this inside the notch on every phone
+          // with an inset — the one message that has to be readable was the one
+          // sitting under the clock.
+          className="fixed top-0 inset-x-0 z-[100] mx-auto max-w-md px-3 pt-[max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))]"
         >
           <div className="flex items-center gap-2 rounded-xl bg-destructive/95 backdrop-blur text-destructive-foreground px-3 py-2 shadow-lg">
             <WifiOff className="w-3.5 h-3.5 shrink-0" />
