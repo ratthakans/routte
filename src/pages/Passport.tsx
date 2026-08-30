@@ -12,7 +12,7 @@ import { openExternal } from '@/lib/openExternal';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
-import RedemptionWinSheet, { type RedemptionWin } from '@/components/RedemptionWinSheet';
+import { REDEMPTION_EVENT } from '@/components/GlobalRedemptionWin';
 import PayApprovalSheet, { type PendingCharge } from '@/components/PayApprovalSheet';
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
@@ -46,7 +46,6 @@ const Passport = () => {
   const [progress, setProgress] = useState<PassportProgress | null>(null);
   const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
-  const [win, setWin] = useState<RedemptionWin | null>(null);
   const [pendingCharge, setPendingCharge] = useState<PendingCharge | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [uid, setUid] = useState('');
@@ -70,44 +69,18 @@ const Passport = () => {
   // Realtime: the instant a merchant confirms, celebrate on the member's phone.
   useEffect(() => {
     if (!uid) return;
-    const celebrate = (row: any) => {
-      if (!row || row.status !== 'confirmed') return;
-      // The INSERT and UPDATE handlers can both fire for one redemption — count
-      // each row exactly once.
-      if (row.id) {
-        if (seenRedemptions.current.has(row.id)) return;
-        seenRedemptions.current.add(row.id);
-      }
-      // The headline is *savings*, not the bill — mirror the reload path
-      // (estimateSaved) so the number doesn't jump to the full amount and then
-      // shrink ~10× on refresh.
-      const savedAmt = estimateSaved(row.value_desc, Number(row.amount) || 0);
-      haptic('success');
-      confetti({ particleCount: 80, spread: 65, origin: { y: 0.4 }, colors: ['#f97316', '#fdba74', '#ffffff'] });
-      toast.success(savedAmt > 0 ? t('passport.youSaved', { amount: savedAmt.toLocaleString() }) : t('passport.perkApplied', { perk: row.value_desc || t('passport.perkFallback') }));
-      const nextTotal = savedRef.current + savedAmt;
-      savedRef.current = nextTotal;
-      if (savedAmt > 0) setSaved(nextTotal);
+    // The celebration itself — subscription, confetti and the share sheet —
+    // is <GlobalRedemptionWin/> now, because a merchant can confirm a perk
+    // while the member is anywhere. This screen only keeps its own numbers in
+    // step when that happens to fire while it is open.
+    const onConfirmed = (e: Event) => {
+      const { amount = 0, totalSaved } = (e as CustomEvent).detail ?? {};
+      if (typeof totalSaved === 'number') { savedRef.current = totalSaved; setSaved(totalSaved); }
+      else if (amount > 0) { savedRef.current += amount; setSaved(savedRef.current); }
       setCount((c) => c + 1);
-      setQrOpen(false);
-      track('redemption_confirmed_realtime', { amount: savedAmt });
-      // Ride the celebration into a share moment (the viral high point).
-      setWin({
-        amount: savedAmt,
-        valueDesc: row.value_desc || undefined,
-        poiName: row.poi_name || undefined,
-        totalSaved: nextTotal,
-      });
     };
-    // Scan-to-pay approval is handled app-wide by <GlobalPayApproval/> now, so
-    // Passport only listens for the redemption (perk) celebration.
-    const ch = supabase
-      .channel(`redemptions:${uid}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'redemptions', filter: `user_id=eq.${uid}` }, (p) => celebrate(p.new))
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    window.addEventListener(REDEMPTION_EVENT, onConfirmed);
+    return () => window.removeEventListener(REDEMPTION_EVENT, onConfirmed);
   }, [uid]);
 
   useEffect(() => {
@@ -504,7 +477,6 @@ const Passport = () => {
 
       <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={hasCustomName ? name : ''} />
 
-      <RedemptionWinSheet win={win} onClose={() => setWin(null)} />
 
 
       {/* Share sheet */}

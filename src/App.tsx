@@ -52,6 +52,7 @@ const Demo = lazy(() => import("./pages/Demo"));
 const Landing = lazy(() => import("./pages/Landing"));
 const PayReturn = lazy(() => import("./pages/PayReturn"));
 const GlobalPayApproval = lazy(() => import("./components/GlobalPayApproval"));
+const GlobalRedemptionWin = lazy(() => import("./components/GlobalRedemptionWin"));
 const DataProduct = lazy(() => import("./pages/DataProduct"));
 const Passport = lazy(() => import("./pages/Passport"));
 const Communities = lazy(() => import("./pages/Communities"));
@@ -163,6 +164,10 @@ const ShellSwitch = () => {
     {/* Scan-to-pay approval can arrive on any screen — mount the listener globally
         (not just on Passport) so a merchant charge always surfaces for approval. */}
     {session && <Suspense fallback={null}><GlobalPayApproval /></Suspense>}
+    {/* Same reason as the line above: a merchant can confirm a perk while the
+        member is on any screen at all, and since the QR became reachable from
+        every one of them, Passport is the least likely place they are. */}
+    {session && <Suspense fallback={null}><GlobalRedemptionWin /></Suspense>}
     <ErrorBoundary resetKey={pathname}>
       <Suspense fallback={<RouteFallback />}>
         <Routes>

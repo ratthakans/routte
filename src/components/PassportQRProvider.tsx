@@ -18,12 +18,15 @@ import { getTier, TIER_META } from '@/lib/passport';
 import { haptic } from '@/lib/haptic';
 import { track } from '@/lib/analytics';
 
-interface Ctx { openQR: (surface?: string) => void }
+interface Ctx { openQR: (surface?: string) => void; closeQR: () => void }
 
-const PassportQRContext = createContext<Ctx>({ openQR: () => {} });
+const PassportQRContext = createContext<Ctx>({ openQR: () => {}, closeQR: () => {} });
 
-/** Raise the passport QR from anywhere. `surface` is recorded, so we can see
- *  where redemptions are actually started from. */
+/**
+ * Raise the passport QR from anywhere — `surface` is recorded, so we can see
+ * where redemptions actually get started. closeQR exists for the one thing that
+ * should dismiss it on the member's behalf: the merchant confirming the perk.
+ */
 export const usePassportQR = () => useContext(PassportQRContext);
 
 export const PassportQRProvider = ({ children }: { children: ReactNode }) => {
@@ -56,7 +59,9 @@ export const PassportQRProvider = ({ children }: { children: ReactNode }) => {
     })();
   }, []);
 
-  const value = useMemo(() => ({ openQR }), [openQR]);
+  const closeQR = useCallback(() => setOpen(false), []);
+
+  const value = useMemo(() => ({ openQR, closeQR }), [openQR, closeQR]);
 
   return (
     <PassportQRContext.Provider value={value}>
