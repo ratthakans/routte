@@ -31,6 +31,7 @@ const GlobalRedemptionWin = () => {
 
   useEffect(() => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let removeAppListener: (() => void) | undefined;
     let alive = true;
 
     (async () => {
@@ -73,6 +74,36 @@ const GlobalRedemptionWin = () => {
         });
       };
 
+      // Catch a confirmation that landed while the socket was down. This is
+      // the case that actually happens at a counter: the member's phone is
+      // asleep or the app is backgrounded while staff scan and enter the bill,
+      // so realtime is not connected when the row flips to confirmed.
+      // GlobalPayApproval learned exactly this for charges; a perk that goes
+      // uncelebrated is quieter but just as wrong — nothing on the member's
+      // screen ever says the discount worked.
+      const sweep = async () => {
+        const fresh = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+        const { data, error } = await supabase
+          .from('redemptions')
+          .select('id, value_desc, amount, status, confirmed_at')
+          .eq('user_id', user.id)
+          .eq('status', 'confirmed')
+          .gt('confirmed_at', fresh)
+          .order('confirmed_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error || !data || !alive) return;
+        void celebrate(data as Record<string, unknown>);
+      };
+
+      await sweep();
+
+      try {
+        const { App } = await import('@capacitor/app');
+        const handle = await App.addListener('appStateChange', ({ isActive }) => { if (isActive) void sweep(); });
+        removeAppListener = () => handle.remove();
+      } catch { /* web build — a focused tab keeps its socket */ }
+
       channel = supabase
         .channel(`redemption-win:${user.id}`)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'redemptions', filter: `user_id=eq.${user.id}` }, (p) => void celebrate(p.new))
@@ -83,6 +114,7 @@ const GlobalRedemptionWin = () => {
     return () => {
       alive = false;
       if (channel) supabase.removeChannel(channel);
+      removeAppListener?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
