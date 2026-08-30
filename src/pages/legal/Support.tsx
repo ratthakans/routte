@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Mail, CreditCard, MapPin, UserX } from 'lucide-react';
 
 // Public support page — the App Store "Support URL" points here, so it must
@@ -14,6 +15,7 @@ const Row = ({ icon, title, body }: { icon: React.ReactNode; title: string; body
 );
 
 const Support = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-background text-foreground safe-area-top">
@@ -22,44 +24,44 @@ const Support = () => {
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-6"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back
+          <ArrowLeft className="w-3.5 h-3.5" /> {t('common.back')}
         </button>
 
-        <h1 className="text-2xl font-display font-bold mb-1">Support</h1>
+        <h1 className="text-2xl font-display font-bold mb-1">{t('legal.support.title')}</h1>
         <p className="text-sm text-muted-foreground mb-8">
-          We answer every message — usually within 24 hours.
+          {t('legal.support.intro')}
         </p>
 
         <a
           href="mailto:rakan.suwanphakdee@gmail.com?subject=ROUTTE%20support"
           className="flex items-center justify-center gap-2 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm mb-8"
         >
-          <Mail className="w-4 h-4" /> Email support
+          <Mail className="w-4 h-4" /> {t('legal.support.email')}
         </a>
 
         <div className="space-y-3">
           <Row
             icon={<CreditCard className="w-4 h-4" />}
-            title="Payments & refunds"
-            body={<>For a mistaken scan-to-pay charge, the venue can refund it on the spot from their Routte Merchant app — or email us with the date, venue, and amount and we'll make it right. Refunds return to your card within a few business days.</>}
+            title={t('legal.support.payTitle')}
+            body={t('legal.support.payBody')}
           />
           <Row
             icon={<MapPin className="w-4 h-4" />}
-            title="Wrong place details"
-            body={<>Spotted a closed venue or wrong hours in a route? Tell us which city and stop — verified, accurate places are the whole point, so these reports jump the queue.</>}
+            title={t('legal.support.placeTitle')}
+            body={t('legal.support.placeBody')}
           />
           <Row
             icon={<UserX className="w-4 h-4" />}
-            title="Account & data"
-            body={<>Delete your account anytime in <span className="text-foreground">Profile → Delete account</span> (immediate and permanent), or email us to request a copy or deletion of your data.</>}
+            title={t('legal.support.accountTitle')}
+            body={t('legal.support.accountBody')}
           />
         </div>
 
         <p className="text-xs text-muted-foreground mt-8">
-          See also our{' '}
-          <button onClick={() => navigate('/privacy')} className="text-accent underline underline-offset-2">Privacy Policy</button>{' '}
-          and{' '}
-          <button onClick={() => navigate('/terms')} className="text-accent underline underline-offset-2">Terms of Service</button>.
+          {t('legal.seeAlso')}{' '}
+          <button onClick={() => navigate('/privacy')} className="text-accent underline underline-offset-2">{t('legal.privacy.title')}</button>
+          {' · '}
+          <button onClick={() => navigate('/terms')} className="text-accent underline underline-offset-2">{t('legal.terms.title')}</button>
         </p>
       </div>
     </div>

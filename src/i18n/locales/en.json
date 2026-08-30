@@ -1278,5 +1278,149 @@
   "walls": {
     "appOnly": "Routte lives in the app",
     "updateTitle": "Update required"
+  },
+  "legal": {
+    "updated": "Last updated: 18 July 2026",
+    "translationNote": "This Thai text is a convenience translation. The English version is the operative one.",
+    "readEnglish": "Read in English",
+    "support": {
+      "title": "Support",
+      "intro": "We answer every message — usually within 24 hours.",
+      "email": "Email support",
+      "payTitle": "Payments & refunds",
+      "payBody": "For a mistaken scan-to-pay charge, the venue can refund it on the spot from their Routte Merchant app — or email us with the date, venue and amount and we’ll make it right. Refunds return to your card within a few business days.",
+      "placeTitle": "Wrong place details",
+      "placeBody": "Spotted a closed venue or wrong hours in a route? Tell us which city and stop — verified, accurate places are the whole point, so these reports jump the queue.",
+      "accountTitle": "Account & data",
+      "accountBody": "Delete your account anytime in Profile → Delete account (immediate and permanent), or email us to request a copy or deletion of your data.",
+      "seeAlso": "See also"
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "blocks": [
+        {
+          "title": "The service",
+          "p": [
+            "ROUTTE generates planned day routes and travel suggestions. By creating an account or using the app you agree to these terms. If you do not agree, please don’t use the service."
+          ]
+        },
+        {
+          "title": "Travel information is advisory",
+          "p": [
+            "Routes, opening hours, travel times and place details come from third-party data and may be inaccurate, outdated or incomplete. Always use your own judgment — check opening hours, local conditions and safety before and during a trip. You travel at your own risk; ROUTTE is not responsible for your experiences at, or the conduct of, any venue or third party."
+          ]
+        },
+        {
+          "title": "Your account",
+          "ul": [
+            "You must provide accurate information and keep your credentials secure.",
+            "You are responsible for activity under your account.",
+            "You may delete your account at any time in Profile → Delete account, or by contacting us."
+          ]
+        },
+        {
+          "title": "Acceptable use",
+          "p": [
+            "Don’t abuse the service: no scraping, automated bulk requests, attempts to circumvent rate limits, reverse engineering, or use of the writing features to generate unlawful or harmful content. Reviews and feedback you submit must be honest and must not infringe anyone’s rights. We may suspend accounts that violate these rules."
+          ]
+        },
+        {
+          "title": "Content",
+          "p": [
+            "You keep ownership of content you submit — reviews, photos, feedback — and grant us a licence to host and display it within the service. Place data and photos are provided by Google Maps Platform and belong to their respective owners. Generated route stories are provided for your personal use."
+          ]
+        },
+        {
+          "title": "Payments & refunds",
+          "ul": [
+            "ROUTTE Pro is an auto-renewable subscription, offered monthly or yearly. It renews automatically until cancelled.",
+            "Bought in the iOS app, ROUTTE Pro is sold through Apple In-App Purchase: payment is charged to your Apple ID at confirmation, renewal is charged within 24 hours before the current period ends, and you manage or cancel it in your Apple ID settings. Refunds for App Store purchases are handled by Apple.",
+            "Bought on the web, it is billed in Thai Baht via Stripe and managed on the web.",
+            "Scan-to-pay lets a partner venue bill your saved card only after you approve the exact amount on your device. The venue is the seller of the goods or services; ROUTTE processes the payment on the venue’s behalf.",
+            "Mistaken or disputed scan-to-pay charges can be refunded by the venue in full — contact the venue or us. Refunds return to the original card within a few business days.",
+            "Except where required by law, subscription fees for periods already started are non-refundable; cancelling stops the next renewal."
+          ]
+        },
+        {
+          "title": "Disclaimer & liability",
+          "p": [
+            "The service is provided “as is” without warranties of any kind. To the maximum extent permitted by law, our total liability for any claim related to the service is limited to the amount you paid us in the 12 months before the claim."
+          ]
+        },
+        {
+          "title": "Changes & contact",
+          "p": [
+            "We may update these terms; material changes will be noted in the app. Continued use after changes means acceptance. Contact: {{contact}}"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "blocks": [
+        {
+          "title": "Who we are",
+          "p": [
+            "ROUTTE (“we”, “us”) is a trip-planning app that builds story-driven day routes. This policy explains what we collect and how we use it. Questions: {{contact}}"
+          ]
+        },
+        {
+          "title": "What we collect",
+          "ul": [
+            "Account — your email address, and basic profile information if you sign in with Google or Apple.",
+            "Location — your device location, only while you use the app and only if you grant permission. Used to find nearby places and guide you during a trip. We do not track location in the background.",
+            "Trip data — routes you generate and save, places you pick or wishlist, ratings and feedback you submit, and messages you send to the concierge.",
+            "Usage analytics — in-app events and performance metrics, tied to a random session ID, used to improve the product.",
+            "Payments — if you save a card or buy a plan, payment is handled by Stripe. Your card number never touches our servers; we store only a payment reference, the card’s last four digits, and your purchase history.",
+            "Photos & camera — only when you choose to add a profile photo or attach photos to a review. We access the specific photos you pick; we never scan your library.",
+            "Push notifications — if you enable them, we store a device push token to deliver trip updates and payment confirmations. Disable anytime in device settings."
+          ]
+        },
+        {
+          "title": "How we use it",
+          "p": [
+            "To generate and personalise your routes, remember your saved places and preferences, power the concierge, and understand which features work. We do not sell your personal data, and we do not show third-party advertising."
+          ]
+        },
+        {
+          "title": "Aggregate insights",
+          "p": [
+            "We combine trip activity across all members into anonymised, aggregate market intelligence — such as which cities and categories are trending — that we may sell to tourism boards, businesses and researchers. This never includes your identity, exact location or messages: only counts and trends, and only above a minimum group size. You can exclude yourself anytime in Profile → Data & privacy."
+          ]
+        },
+        {
+          "title": "Service providers",
+          "p": [
+            "Your data is processed by the infrastructure we run on:"
+          ],
+          "ul": [
+            "Supabase — database, authentication and backend hosting.",
+            "Anthropic (Claude) — generates route stories and concierge replies. Prompts include your trip request and recent concierge messages, not your email or identity.",
+            "Google Maps Platform — place search, geocoding, photos and travel times.",
+            "Stripe — payment processing and card storage. Card details are collected and held by Stripe under their own privacy policy; we never see the full number."
+          ]
+        },
+        {
+          "title": "Retention & deletion",
+          "p": [
+            "Your data is kept while your account is active. You can delete your account and all associated data yourself at any time in Profile → Delete account — this is immediate and permanent. You can also request deletion by email and we will complete it within 30 days."
+          ]
+        },
+        {
+          "title": "Your choices",
+          "ul": [
+            "Location permission can be revoked anytime in your device settings; the app still works with a manually chosen city.",
+            "Notifications are optional and can be disabled in device settings.",
+            "You can request a copy or deletion of your data by email."
+          ]
+        },
+        {
+          "title": "Changes",
+          "p": [
+            "If this policy changes materially, we will update the date above and note it in the app."
+          ]
+        }
+      ]
+    }
   }
 }
