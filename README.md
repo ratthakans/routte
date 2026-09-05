@@ -131,6 +131,22 @@ by default:
 - `ANTHROPIC_MODEL` — everything else, route generation included. Route
   generation names Haiku explicitly per call, so raising this does not touch it.
 
+### Deploying the functions
+
+The CLI is not installed globally but `npx supabase` works, and this checkout
+is already linked to the project (`supabase/.temp/project-ref`). One browser
+login, once, then deploys are a single command:
+
+```bash
+npx supabase login                                    # opens a browser, one time
+npx supabase functions deploy generate-route concierge suggest-vibes --use-api
+```
+
+`--use-api` bundles server-side, so Docker is not needed. Name the functions
+explicitly — a bare `deploy` pushes all 32, and `--prune` deletes any function
+that exists on the project but not in this checkout. Neither is what you want
+for a routine change.
+
 ### The free allowance
 
 `FREE_MONTHLY_ROUTES` caps AI route generation for members on the free tier. It
