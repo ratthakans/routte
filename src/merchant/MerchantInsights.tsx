@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 // business landing uses it for the "activity" venue category.
 import { Loader2, TrendingUp, Users, Tag, Eye, MousePointerClick, Footprints, Store, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { getMyVenues, getVenueInsights, type Venue, type VenueInsights } from '@/lib/merchant';
+import { getMyVenues, getVenueInsights, getHomeStats, type Venue, type VenueInsights, type HomeStats } from '@/lib/merchant';
 import MerchantNav from './MerchantNav';
 
 const WINDOWS = [7, 30, 90] as const;
@@ -18,6 +18,7 @@ const MerchantInsights = () => {
   const [pickVenue, setPickVenue] = useState(false);
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<VenueInsights | null>(null);
+  const [home, setHome] = useState<HomeStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -34,7 +35,11 @@ const MerchantInsights = () => {
 
   const load = useCallback(async (v: Venue, d: number) => {
     setLoading(true); setErr(null);
-    try { setData(await getVenueInsights(v.id, d)); }
+    try {
+      const [ins, hs] = await Promise.all([getVenueInsights(v.id, d), getHomeStats(v.id, d).catch(() => null)]);
+      setData(ins);
+      setHome(hs);
+    }
     catch (e: any) { setErr(e?.message || t('merchant.insights.couldNotLoad')); }
     finally { setLoading(false); }
   }, []);
@@ -109,7 +114,18 @@ const MerchantInsights = () => {
             {/* Discovery funnel */}
             <section className="mt-4 rounded-2xl border border-border surface-2 p-4">
               <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.discoveryFunnel')}</h2>
-              {f?.matched ? (
+              {/* merchant_home_stats counts both keys a venue is logged under;
+                  the older funnel below only matched Google-sourced ones, so a
+                  catalog venue read zero. It stays as the fallback until the
+                  migration is applied. */}
+              {home ? (
+                <div className="space-y-2.5">
+                  <FunnelRow icon={<Eye className="w-3.5 h-3.5" />} label={t('merchant.dashboard.stat.discovered')} n={home.discovered} base={home.discovered} />
+                  <FunnelRow icon={<MousePointerClick className="w-3.5 h-3.5" />} label={t('merchant.dashboard.stat.added')} n={home.added} base={home.discovered} />
+                  <FunnelRow icon={<Footprints className="w-3.5 h-3.5" />} label={t('merchant.dashboard.stat.arrived')} n={home.arrived} base={home.discovered} />
+                  <p className="text-[10px] text-muted-foreground pt-1">{t('merchant.insights.savedCount', { n: home.saved })}</p>
+                </div>
+              ) : f?.matched ? (
                 <div className="space-y-2.5">
                   <FunnelRow icon={<Eye className="w-3.5 h-3.5" />} label={t('merchant.insights.appearedInRoutes')} n={f.appeared ?? 0} base={f.appeared ?? 0} />
                   <FunnelRow icon={<MousePointerClick className="w-3.5 h-3.5" />} label={t('merchant.insights.chosen')} n={f.picked ?? 0} base={f.appeared ?? 0} />
@@ -124,6 +140,22 @@ const MerchantInsights = () => {
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {t('merchant.insights.linkVenue')}
                 </p>
+              )}
+            </section>
+
+            {/* Who found you — personas, only in groups of 3+ */}
+            <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
+              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.whoFoundYou')}</h2>
+              {home && home.travellers.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {home.travellers.map((p) => (
+                    <span key={p.persona} className="h-8 px-3 rounded-full bg-coral-light text-accent text-[12px] font-semibold inline-flex items-center gap-1.5">
+                      {p.persona} <span className="font-mono-data text-foreground/70">{p.n}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t('merchant.insights.whoFoundYouEmpty')}</p>
               )}
             </section>
 

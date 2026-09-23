@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus, Loader2, Trash2, Send } from 'lucide-react';
+import { Plus, Loader2, Trash2, Send, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getMyDeals, submitDeal, deleteDeal, type MyDeal } from '@/lib/merchant';
@@ -51,7 +51,13 @@ const MerchantDeals = () => {
     <div className="min-h-screen bg-background safe-area-top pb-24">
       <div className="w-full max-w-[480px] mx-auto px-5">
         <header className="flex items-center justify-between pt-5">
-          <h1 className="font-display font-bold text-lg text-foreground">{t('merchant.deals.myPerks')}</h1>
+          {/* Perks now live under My Place, so this screen needs its own way back. */}
+          <div className="flex items-center gap-2">
+            <button onClick={() => navigate('/place')} aria-label={t('merchant.common.back')} className="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center hover:bg-secondary/60">
+              <ArrowLeft className="w-5 h-5 text-foreground" />
+            </button>
+            <h1 className="font-display font-bold text-lg text-foreground">{t('merchant.deals.myPerks')}</h1>
+          </div>
           <button onClick={() => navigate('/deals/new')} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm">
             <Plus className="w-4 h-4" /> {t('merchant.common.new')}
           </button>

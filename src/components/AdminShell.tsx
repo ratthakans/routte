@@ -2,22 +2,27 @@ import { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, BarChart3, TrendingUp, Inbox, Tag, Activity,
-  ExternalLink, Ticket, MessagesSquare, Banknote,
+  ExternalLink, Ticket, MessagesSquare, Banknote, BookOpen, Radio, Users,
 } from 'lucide-react';
 
 // Single source of truth for admin navigation. Every admin page renders inside
 // this shell, so the sidebar/header stay fixed and only the content swaps when
 // you switch menus — no more whole-page layout jumps.
 const NAV = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/admin/market', label: 'Market Intel', icon: TrendingUp },
+  // Daily curation first — the First 300 is the October job — then the
+  // network, then money, then the internal tools.
+  { to: '/admin', label: 'First 300 · POIs', icon: LayoutDashboard, end: true },
+  { to: '/admin/stories', label: 'Stories', icon: BookOpen },
   { to: '/admin/claims', label: 'Venue Claims', icon: Inbox },
+  { to: '/admin/live', label: 'Live now', icon: Radio },
+  { to: '/admin/routte-100', label: 'Routte 100', icon: Users },
   { to: '/admin/deals', label: 'Perks & Deals', icon: Tag },
   { to: '/admin/redemptions', label: 'Redemptions', icon: Ticket },
   { to: '/admin/payouts', label: 'Payouts', icon: Banknote },
   { to: '/admin/support', label: 'Support Chat', icon: MessagesSquare },
   { to: '/admin/inbox', label: 'Leads Inbox', icon: Inbox },
+  { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/admin/market', label: 'Market Intel', icon: TrendingUp },
   { to: '/admin/web-vitals', label: 'Web Vitals', icon: Activity },
 ] as const;
 

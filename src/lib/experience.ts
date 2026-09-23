@@ -1,0 +1,54 @@
+// The seven layers that turn a POI (a pin on a map) into an Experience Object
+// (a reason to go). Google knows where a place is; Routte has to know why to
+// go, when, with whom, what it feels like, who is behind it and where next.
+// The admin's "First 300" board is measured against these.
+
+export const LAYERS = ['place', 'story', 'people', 'moment', 'feeling', 'context', 'connection'] as const;
+export type Layer = typeof LAYERS[number];
+export const LAYER_COUNT = LAYERS.length;
+
+type PoiLike = {
+  name?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  opening_hours?: string | null;
+  story?: string | null;
+  host_name?: string | null;
+  best_time?: string[] | null;
+  moods?: string[] | null;
+  mood?: string | null;
+  suggested_for?: string[] | null;
+  pairs_with?: string[] | null;
+};
+
+const filled = (s?: string | null) => typeof s === 'string' && s.trim().length > 0;
+const some = (a?: unknown[] | null) => Array.isArray(a) && a.length > 0;
+
+export function layersOf(p: PoiLike): Record<Layer, boolean> {
+  return {
+    place: filled(p.name) && typeof p.lat === 'number' && typeof p.lng === 'number' && p.lat !== 0 && filled(p.opening_hours),
+    story: filled(p.story),
+    people: filled(p.host_name),
+    moment: some(p.best_time),
+    feeling: some(p.moods) || filled(p.mood),
+    context: some(p.suggested_for),
+    connection: some(p.pairs_with),
+  };
+}
+
+export const layerCount = (p: PoiLike) => Object.values(layersOf(p)).filter(Boolean).length;
+
+/** A POI is ready to route on once it knows where, why and when. */
+export const isRouteReady = (p: PoiLike) => {
+  const l = layersOf(p);
+  return l.place && l.story && l.moment;
+};
+
+/** Whether the rows came from a database that has the Experience Object columns yet. */
+export const hasExperienceColumns = (rows: object[]) => rows.some((r) => 'story' in r);
+
+// Shared vocabularies — the merchant app, the admin editor and the
+// structure-story function all speak these exact words.
+export const EXPERIENCE_MOODS = ['cozy', 'lively', 'quiet', 'romantic', 'nostalgic', 'creative', 'local', 'green', 'spiritual', 'late-night'] as const;
+export const BEST_TIMES = ['early morning', 'morning', 'lunch', 'afternoon', 'golden hour', 'evening', 'late night'] as const;
+export const SUGGESTED_FOR = ['solo', 'couple', 'friends', 'family'] as const;

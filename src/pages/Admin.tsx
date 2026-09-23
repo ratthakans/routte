@@ -22,8 +22,10 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { BulkUploadDialog } from '@/components/admin/BulkUploadDialog';
-import { SubscriptionPanel } from '@/components/admin/SubscriptionPanel';
-import { daysUntil, type Tier } from '@/lib/poiTiers';
+import {
+  layersOf, layerCount, isRouteReady, LAYERS, LAYER_COUNT, hasExperienceColumns,
+  EXPERIENCE_MOODS, BEST_TIMES, SUGGESTED_FOR,
+} from '@/lib/experience';
 
 type Section = 'overview' | 'pois' | 'users' | 'reviews';
 
@@ -65,12 +67,15 @@ interface POI {
   accessibility?: boolean | null;
   verified?: boolean | null;
   google_maps_url?: string | null;
-}
-
-interface SubRow {
-  poi_id: string;
-  tier: Tier;
-  expires_at: string;
+  claimed_by?: string | null;
+  // Experience Object layers (present once the experience-network migration is applied)
+  story?: string | null;
+  story_source?: string | null;
+  host_name?: string | null;
+  host_role?: string | null;
+  since_year?: number | null;
+  moods?: string[] | null;
+  pairs_with?: string[] | null;
 }
 
 interface ProfileRow {
@@ -120,7 +125,7 @@ const Admin = () => {
   const [loading, setLoading] = useState(true);
   const [reviewsHasMore, setReviewsHasMore] = useState(false);
   const [reviewsLoadingMore, setReviewsLoadingMore] = useState(false);
-  const [poiTierPreset, setPoiTierPreset] = useState<'expiring' | null>(null);
+  const [poiStoryPreset, setPoiStoryPreset] = useState<'missing' | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,14 +147,10 @@ const Admin = () => {
     return () => { cancelled = true; sub.subscription.unsubscribe(); };
   }, [navigate]);
 
-  const [subs, setSubs] = useState<SubRow[]>([]);
-
   const loadPois = async () => {
     const { data, error } = await supabase.from('pois').select('*').order('created_at', { ascending: false });
     if (error) toast.error(error.message);
     setPois((data as any) || []);
-    const { data: s } = await supabase.from('poi_subscriptions').select('poi_id, tier, expires_at');
-    setSubs((s as any) || []);
   };
   const loadUsers = async () => {
     const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, created_at');
@@ -226,12 +227,12 @@ const Admin = () => {
       </div>
 
       {section === 'overview' && (
-        <Overview pois={pois} users={users} reviews={reviews} subs={subs}
-          onJump={(s, preset) => { if (preset) setPoiTierPreset(preset); setSection(s); }} />
+        <Overview pois={pois} users={users} reviews={reviews}
+          onJump={(s, preset) => { if (preset) setPoiStoryPreset(preset); setSection(s); }} />
       )}
       {section === 'pois' && (
-        <POIsView pois={pois} subs={subs} reload={loadPois} loading={loading}
-          tierPreset={poiTierPreset} onTierPresetApplied={() => setPoiTierPreset(null)} />
+        <POIsView pois={pois} reload={loadPois} loading={loading}
+          storyPreset={poiStoryPreset} onStoryPresetApplied={() => setPoiStoryPreset(null)} />
       )}
       {section === 'reviews' && (
         <ReviewsView reviews={reviews} reload={loadReviews} loading={loading}
@@ -242,34 +243,87 @@ const Admin = () => {
   );
 };
 
-const Overview = ({ pois, users, reviews, subs, onJump }: { pois: POI[]; users: ProfileRow[]; reviews: ReviewRow[]; subs: SubRow[]; onJump: (s: Section, tierPreset?: 'expiring') => void }) => {
-  const activeSubs = subs.filter((s) => new Date(s.expires_at) > new Date());
-  const expiringSoon = activeSubs.filter((s) => daysUntil(s.expires_at) <= 7).length;
+// The launch city and the curation target the whole October runs against:
+// 300 places that know why, when and for whom — not 300 pins.
+const LAUNCH_CITY = 'Chiang Mai';
+const FIRST_300 = 300;
+const LAUNCH_DATE = new Date('2026-11-07T00:00:00+07:00');
+
+const Overview = ({ pois, users, reviews, onJump }: { pois: POI[]; users: ProfileRow[]; reviews: ReviewRow[]; onJump: (s: Section, preset?: 'missing') => void }) => {
+  const expCols = hasExperienceColumns(pois);
+  const city = pois.filter((p) => p.is_active && (p.city || '').toLowerCase().startsWith(LAUNCH_CITY.toLowerCase()));
+  const ready = city.filter(isRouteReady).length;
+  const remaining = Math.max(0, FIRST_300 - ready);
+  const daysLeft = Math.max(1, Math.ceil((LAUNCH_DATE.getTime() - Date.now()) / 86_400_000));
+  const perDay = Math.ceil(remaining / daysLeft);
+  const coverage = LAYERS.map((layer) => ({
+    layer,
+    n: city.filter((p) => layersOf(p)[layer]).length,
+  }));
+  const missingStory = city.filter((p) => !layersOf(p).story).length;
   const stats = [
-    { label: 'Total POIs', value: pois.length, hint: `${pois.filter((p) => p.is_active).length} active`, accent: true },
-    { label: 'Commercial', value: pois.filter((p) => p.type === 'commercial').length, hint: `${activeSubs.length} subscribed` },
-    { label: 'Expiring ≤7d', value: expiringSoon, hint: 'Renewal needed' },
-    { label: 'Users', value: users.length, hint: `${users.filter((u) => u.is_admin).length} admin` },
-    // "Load more" grows the list past the initial 200, so the hint reflects
-    // what's actually loaded instead of a stale fixed number.
-    { label: 'Reviews', value: reviews.length, hint: 'Loaded' },
+    { label: 'Active POIs (all cities)', value: pois.filter((p) => p.is_active).length, hint: `${pois.length} total`, jump: 'pois' as Section },
+    { label: `${LAUNCH_CITY} · no story yet`, value: missingStory, hint: 'Click to curate', jump: 'pois' as Section, preset: 'missing' as const },
+    { label: 'Users', value: users.length, hint: `${users.filter((u) => u.is_admin).length} admin`, jump: 'users' as Section },
+    { label: 'Reviews', value: reviews.length, hint: 'Loaded', jump: 'reviews' as Section },
   ];
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-display font-bold tracking-tight">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">Operational snapshot for the ROUTTE network.</p>
+        <h1 className="text-2xl font-display font-bold tracking-tight">The First 300</h1>
+        <p className="text-sm text-muted-foreground">
+          {LAUNCH_CITY} places that are ready to route on — they know where, why and when. Handpicked to teach Routte what the city really feels like.
+        </p>
       </div>
+
+      {!expCols && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          <strong>Story layers can't be saved yet.</strong> Apply <code>supabase/migrations/20260923120000_experience_network.sql</code> —
+          until then POIs have no story, host or mood columns, and nothing below can move.
+        </div>
+      )}
+
+      <div className="surface-1 border hairline rounded-xl p-5 shadow-card">
+        <div className="flex items-end justify-between gap-4 flex-wrap">
+          <div>
+            <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">Route-ready in {LAUNCH_CITY}</p>
+            <p className="text-4xl font-display font-bold mt-1"><span className="text-accent">{ready}</span><span className="text-muted-foreground text-2xl"> / {FIRST_300}</span></p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {remaining === 0
+              ? 'Target reached.'
+              : <>Curate <strong className="text-foreground">{perDay} a day</strong> to reach {FIRST_300} by 7 Nov ({daysLeft} days).</>}
+          </p>
+        </div>
+        <div className="mt-3 h-2.5 rounded-full bg-secondary overflow-hidden">
+          <div className="h-full bg-gradient-accent" style={{ width: `${Math.min(100, (ready / FIRST_300) * 100)}%` }} />
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 md:grid-cols-7 gap-3">
+          {coverage.map(({ layer, n }) => (
+            <div key={layer}>
+              <div className="flex items-baseline justify-between">
+                <span className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{layer}</span>
+                <span className="text-xs font-mono-data">{n}</span>
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-secondary overflow-hidden">
+                <div className="h-full bg-accent/70" style={{ width: `${city.length ? (n / city.length) * 100 : 0}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] text-muted-foreground">
+          Out of {city.length} active {LAUNCH_CITY} POIs. Route-ready = place + story + best time. {LAYER_COUNT} layers make a full Experience Object.
+        </p>
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map((s) => (
           <button key={s.label}
-            onClick={() => {
-              if (s.label === 'Expiring ≤7d') return onJump('pois', 'expiring');
-              onJump(s.label === 'Reviews' ? 'reviews' : s.label === 'Users' ? 'users' : 'pois');
-            }}
+            onClick={() => onJump(s.jump, s.preset)}
             className="text-left surface-1 border hairline rounded-xl p-4 shadow-card hover:border-accent/40">
             <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{s.label}</p>
-            <p className={`text-3xl font-display font-bold mt-1 ${s.accent ? 'text-accent' : ''}`}>{s.value}</p>
+            <p className="text-3xl font-display font-bold mt-1">{s.value}</p>
             <p className="text-xs text-muted-foreground mt-1">{s.hint}</p>
           </button>
         ))}
@@ -289,21 +343,22 @@ const EMPTY_FORM: Partial<POI> = {
   priority_score: 0, accessibility: false, verified: false, google_maps_url: '',
 };
 
-const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied }: {
-  pois: POI[]; subs: SubRow[]; reload: () => void; loading: boolean;
-  tierPreset: 'expiring' | null; onTierPresetApplied: () => void;
+const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: {
+  pois: POI[]; reload: () => void; loading: boolean;
+  storyPreset: 'missing' | null; onStoryPresetApplied: () => void;
 }) => {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'public' | 'commercial'>('all');
-  const [tierFilter, setTierFilter] = useState<'all' | 'subscribed' | 'expiring' | 'expired' | 'none'>('all');
+  const [storyFilter, setStoryFilter] = useState<'all' | 'missing' | 'has' | 'ready'>('all');
+  const expCols = hasExperienceColumns(pois);
 
   useEffect(() => {
-    if (tierPreset) {
-      setTierFilter(tierPreset);
-      onTierPresetApplied();
+    if (storyPreset) {
+      setStoryFilter(storyPreset);
+      onStoryPresetApplied();
     }
-  }, [tierPreset]);
+  }, [storyPreset]);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -314,28 +369,14 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const subByPoi = useMemo(() => {
-    const m = new Map<string, SubRow>();
-    subs.forEach((s) => {
-      const prev = m.get(s.poi_id);
-      if (!prev || new Date(s.expires_at) > new Date(prev.expires_at)) m.set(s.poi_id, s);
-    });
-    return m;
-  }, [subs]);
-
   const filtered = useMemo(() => pois.filter((p) => {
     if (typeFilter !== 'all' && p.type !== typeFilter) return false;
     if (q && !`${p.name} ${p.city} ${p.category}`.toLowerCase().includes(q.toLowerCase())) return false;
-    if (tierFilter !== 'all') {
-      const s = subByPoi.get(p.id);
-      const active = s && new Date(s.expires_at) > new Date();
-      if (tierFilter === 'none' && s) return false;
-      if (tierFilter === 'subscribed' && !active) return false;
-      if (tierFilter === 'expiring' && (!active || daysUntil(s!.expires_at) > 7)) return false;
-      if (tierFilter === 'expired' && (!s || active)) return false;
-    }
+    if (storyFilter === 'missing' && layersOf(p).story) return false;
+    if (storyFilter === 'has' && !layersOf(p).story) return false;
+    if (storyFilter === 'ready' && !isRouteReady(p)) return false;
     return true;
-  }), [pois, q, typeFilter, tierFilter, subByPoi]);
+  }), [pois, q, typeFilter, storyFilter]);
 
   const openCreate = () => {
     setEditingId(null);
@@ -385,6 +426,25 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
       verified: !!form.verified,
       google_maps_url: form.google_maps_url || null,
     };
+    // Only write the Experience Object columns when the database has them —
+    // naming a missing column fails the whole save.
+    if (expCols) {
+      const story = (form.story || '').trim();
+      const prev = editingId ? pois.find((p) => p.id === editingId) : undefined;
+      const storyChanged = story !== (prev?.story || '').trim();
+      Object.assign(payload, {
+        story: story || null,
+        // A curator's edit makes it the curator's story; an untouched venue
+        // story keeps its source.
+        story_source: story ? (storyChanged ? 'curator' : (prev?.story_source || 'curator')) : null,
+        host_name: form.host_name?.trim() || null,
+        host_role: form.host_role?.trim() || null,
+        since_year: form.since_year || null,
+        moods: form.moods || [],
+        pairs_with: form.pairs_with || [],
+        ...(storyChanged ? { story_updated_at: new Date().toISOString() } : {}),
+      });
+    }
     if (editingId) {
       const { error } = await supabase.from('pois').update(payload).eq('id', editingId);
       if (error) return toast.error(error.message);
@@ -478,14 +538,13 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
             <SelectItem value="commercial">Commercial</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={tierFilter} onValueChange={(v) => setTierFilter(v as any)}>
+        <Select value={storyFilter} onValueChange={(v) => setStoryFilter(v as any)}>
           <SelectTrigger className="w-44 h-9"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All subscriptions</SelectItem>
-            <SelectItem value="subscribed">Active subscription</SelectItem>
-            <SelectItem value="expiring">Expiring ≤7d</SelectItem>
-            <SelectItem value="expired">Expired</SelectItem>
-            <SelectItem value="none">No subscription</SelectItem>
+            <SelectItem value="all">All stories</SelectItem>
+            <SelectItem value="missing">No story yet</SelectItem>
+            <SelectItem value="has">Has a story</SelectItem>
+            <SelectItem value="ready">Route-ready</SelectItem>
           </SelectContent>
         </Select>
         <span className="text-xs text-muted-foreground font-mono-data ml-auto">{filtered.length} / {pois.length}</span>
@@ -498,8 +557,8 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
               <TableHead>Name</TableHead>
               <TableHead>City</TableHead>
               <TableHead>Type</TableHead>
-              <TableHead>Tier</TableHead>
-              <TableHead>Expires</TableHead>
+              <TableHead>Story</TableHead>
+              <TableHead>Layers</TableHead>
               <TableHead>Active</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -510,15 +569,11 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
               <TableRow><TableCell colSpan={7} className="text-center text-xs text-muted-foreground py-12">No POIs match. Click <strong>New POI</strong> or <strong>Bulk upload</strong>.</TableCell></TableRow>
             )}
             {filtered.map((p) => {
-              const s = subByPoi.get(p.id);
-              const subActive = s && new Date(s.expires_at) > new Date();
-              const days = s ? daysUntil(s.expires_at) : 0;
-              // Status precedence: inactive > expiring > expired > paid > active
-              let status: { label: string; cls: string } = { label: 'Active', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' };
-              if (!p.is_active) status = { label: 'Inactive', cls: 'bg-muted text-muted-foreground border-border' };
-              else if (subActive && days <= 7) status = { label: `Expiring ${days}d`, cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30' };
-              else if (s && !subActive) status = { label: 'Expired', cls: 'bg-destructive/15 text-destructive border-destructive/30' };
-              else if (subActive) status = { label: 'Paid', cls: 'bg-accent/20 text-accent border-accent/40' };
+              const status = p.is_active
+                ? { label: 'Active', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' }
+                : { label: 'Inactive', cls: 'bg-muted text-muted-foreground border-border' };
+              const layers = layerCount(p);
+              const ready = isRouteReady(p);
               return (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium flex items-center gap-2">
@@ -529,11 +584,11 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
                   <TableCell className="text-muted-foreground">{p.city}</TableCell>
                   <TableCell><Badge variant={p.type === 'commercial' ? 'default' : 'secondary'} className="text-[10px]">{p.type}</Badge></TableCell>
                   <TableCell>
-                    {s ? <Badge className="capitalize text-[10px]" variant={subActive ? 'default' : 'secondary'}>{s.tier}</Badge> : <span className="text-muted-foreground text-xs">—</span>}
+                    {p.story
+                      ? <Badge variant={ready ? 'default' : 'secondary'} className="text-[10px]">{ready ? 'Route-ready' : (p.story_source || 'story')}</Badge>
+                      : <span className="text-muted-foreground text-xs">—</span>}
                   </TableCell>
-                  <TableCell className={`text-xs ${s && subActive && days < 7 ? 'text-amber-500 font-medium' : 'text-muted-foreground'}`}>
-                    {s ? (subActive ? `${days}d` : 'Expired') : '—'}
-                  </TableCell>
+                  <TableCell className="text-xs font-mono-data text-muted-foreground">{layers}/{LAYER_COUNT}</TableCell>
                   <TableCell>
                     <button
                       onClick={() => toggleActive(p)}
@@ -563,7 +618,7 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
         <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
           <SheetHeader>
             <SheetTitle>{editingId ? 'Edit POI' : 'New POI'}</SheetTitle>
-            <SheetDescription>Curate the data the AI will use.</SheetDescription>
+            <SheetDescription>Curate what Routte knows about this place — where, why, when and for whom.</SheetDescription>
           </SheetHeader>
 
           <div className="space-y-4 py-4">
@@ -742,7 +797,7 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
             </div>
 
             {/* Tags */}
-            <Field label="Tags (used by AI mood matching)">
+            <Field label="Tags (used for mood matching)">
               <div className="flex gap-2">
                 <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
@@ -772,15 +827,57 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
               </Field>
             </div>
 
-            {/* Subscription panel (commercial + saved) */}
-            {form.type === 'commercial' && editingId && (
-              <SubscriptionPanel poiId={editingId} />
-            )}
-            {form.type === 'commercial' && !editingId && (
-              <p className="text-[11px] text-muted-foreground bg-secondary/50 rounded p-2">
-                Save the POI first, then you can activate a subscription package.
+            {/* Experience Object — the layers Routte routes on. No paid tier
+                lives here any more: nothing a venue can buy reaches the ranking. */}
+            <div className="pt-2 border-t hairline space-y-3">
+              <p className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">
+                Experience · {layerCount(form)}/{LAYER_COUNT} layers{isRouteReady(form) ? ' · route-ready' : ''}
               </p>
-            )}
+              {expCols ? (
+                <>
+                  <Field label="Story — why someone should experience this. True, specific, no marketing words.">
+                    <Textarea value={form.story || ''} onChange={(e) => setForm({ ...form, story: e.target.value })} rows={4} maxLength={1200}
+                      placeholder="Third-generation potter; the kiln behind the shop still fires every Thursday…" />
+                    {form.story_source && <p className="text-[10px] text-muted-foreground">Source: {form.story_source}</p>}
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Host name"><Input value={form.host_name || ''} onChange={(e) => setForm({ ...form, host_name: e.target.value })} placeholder="Pa Noi" /></Field>
+                    <Field label="Host role"><Input value={form.host_role || ''} onChange={(e) => setForm({ ...form, host_role: e.target.value })} placeholder="owner, chef…" /></Field>
+                  </div>
+                  <Field label="Since (year, CE)">
+                    <Input type="number" value={form.since_year ?? ''} onChange={(e) => setForm({ ...form, since_year: parseInt(e.target.value) || null })} placeholder="1967" />
+                  </Field>
+                  <Field label="Moods (up to 3)">
+                    <ChipPicker options={EXPERIENCE_MOODS} value={form.moods || []} max={3} onChange={(moods) => setForm({ ...form, moods })} />
+                  </Field>
+                  <Field label="Go next — places that pair with this one">
+                    <Select value="" onValueChange={(id) => setForm({ ...form, pairs_with: [...new Set([...(form.pairs_with || []), id])].slice(0, 4) })}>
+                      <SelectTrigger><SelectValue placeholder="Add a place in the same city…" /></SelectTrigger>
+                      <SelectContent>
+                        {pois.filter((p) => p.id !== editingId && p.is_active && (p.city || '').split(',')[0] === (form.city || '').split(',')[0])
+                          .slice(0, 200).map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {(form.pairs_with || []).map((id) => (
+                        <span key={id} className="px-2 py-0.5 rounded-full bg-secondary text-[10px] inline-flex items-center gap-1">
+                          {pois.find((p) => p.id === id)?.name || id.slice(0, 8)}
+                          <button onClick={() => setForm({ ...form, pairs_with: (form.pairs_with || []).filter((x) => x !== id) })} className="hover:text-destructive">×</button>
+                        </span>
+                      ))}
+                    </div>
+                  </Field>
+                </>
+              ) : (
+                <p className="text-[11px] bg-amber-500/10 rounded p-2">Apply the experience-network migration to edit the story, host, moods and pairings.</p>
+              )}
+              <Field label="Best time (up to 2)">
+                <ChipPicker options={BEST_TIMES} value={form.best_time || []} max={2} onChange={(best_time) => setForm({ ...form, best_time })} />
+              </Field>
+              <Field label="Good for">
+                <ChipPicker options={SUGGESTED_FOR} value={form.suggested_for || []} max={4} onChange={(suggested_for) => setForm({ ...form, suggested_for })} />
+              </Field>
+            </div>
           </div>
 
           <SheetFooter>
@@ -793,6 +890,23 @@ const POIsView = ({ pois, subs, reload, loading, tierPreset, onTierPresetApplied
     </div>
   );
 };
+
+const ChipPicker = ({ options, value, max, onChange }: {
+  options: readonly string[]; value: string[]; max: number; onChange: (v: string[]) => void;
+}) => (
+  <div className="flex flex-wrap gap-1.5">
+    {options.map((o) => {
+      const on = value.includes(o);
+      return (
+        <button key={o} type="button"
+          onClick={() => onChange(on ? value.filter((x) => x !== o) : value.length >= max ? value : [...value, o])}
+          className={`px-2.5 py-1 rounded-full text-[11px] border transition-colors ${on ? 'bg-accent text-accent-foreground border-transparent' : 'hairline text-muted-foreground hover:text-foreground'}`}>
+          {o}
+        </button>
+      );
+    })}
+  </div>
+);
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="space-y-1.5">

@@ -216,7 +216,19 @@
     },
     "yourInterests": "Your interests",
     "editAll": "Edit all",
-    "loadFailed": "Couldn't load places right now — check your connection."
+    "loadFailed": "Couldn't load places right now — check your connection.",
+    "aroundYouTitle": "What's around you",
+    "browseAll": "Browse everything",
+    "rails": {
+      "live": "Happening now",
+      "onlyIn": "Only in {{city}}",
+      "localFavourite": "Local favourites",
+      "withHost": "With {{name}}",
+      "quiet": "Quiet right now",
+      "sunset": "Good before sunset",
+      "detour": "Worth a detour",
+      "stopping": "People on Routte are stopping here"
+    }
   },
   "profile": {
     "explorer": "Explorer",
@@ -515,7 +527,17 @@
       "retry": "Retry",
       "payoutBlocked": "You can't be paid out yet",
       "payoutBlockedWithMoney": "฿{{amount}} waiting — set up payouts to receive it",
-      "payoutBlockedSub": "Connect your bank with Stripe · about 5 minutes"
+      "payoutBlockedSub": "Connect your bank with Stripe · about 5 minutes",
+      "routteForYou": "What Routte did for you",
+      "sevenDays": "7 days",
+      "stat": {
+        "discovered": "discovered you",
+        "added": "added you to a Routte",
+        "arrived": "arrived",
+        "saved": "saved you"
+      },
+      "whoFoundYou": "Who found you",
+      "nothingLive": "Nothing live right now — tell travellers what's on"
     },
     "deals": {
       "myPerks": "My perks",
@@ -562,7 +584,9 @@
       "home": "Home",
       "perks": "Perks",
       "insights": "Insights",
-      "more": "More"
+      "more": "More",
+      "place": "My Place",
+      "update": "Update"
     },
     "register": {
       "couldNotSend": "Could not send.",
@@ -642,7 +666,10 @@
       "notEnoughActivity": "Not enough activity yet.",
       "redemptionsOverTime": "Redemptions over time",
       "noRedemptionsWindow": "No redemptions in this window yet.",
-      "figuresNote": "Figures are for your venue only. Aggregate city trends are available to Routte data partners."
+      "figuresNote": "Figures are for your venue only. Aggregate city trends are available to Routte data partners.",
+      "savedCount": "{{n}} travellers saved you for later",
+      "whoFoundYou": "Who found you",
+      "whoFoundYouEmpty": "Shown once at least 3 travellers of a kind have found you — so nobody can be picked out."
     },
     "wall": {
       "eyebrow": "Routte Merchant",
@@ -789,6 +816,90 @@
           "t": "Billing",
           "d": "Paid packages are monthly in THB, cancel anytime; they activate after your venue is approved."
         }
+      }
+    },
+    "update": {
+      "intro": "One tap tells every traveller planning a Routte nearby. Each update ends on its own, so nothing stale is left behind.",
+      "soon": "Live updates switch on with the launch update. Your taps will work as soon as it's live.",
+      "failed": "Couldn't post that — try again",
+      "posted": "Live: {{what}}",
+      "liveUntil": "Live until {{time}}",
+      "end": "End",
+      "footnote": "Crowd updates last 2 hours; everything else lasts 8. Sold out takes you out of new Routtes until you end it.",
+      "postNow": "Post now",
+      "skipNote": "Post without a note",
+      "hint": {
+        "special": "A dish or offer today",
+        "live_music": "Music tonight",
+        "quiet": "Good time to come",
+        "busy": "Expect a wait",
+        "closing_early": "Closing before usual",
+        "sold_out": "Nothing left today"
+      },
+      "notePlaceholder": {
+        "special": "e.g. Khao soi with slow-braised beef, today only",
+        "live_music": "e.g. Acoustic set from 8pm",
+        "closing_early": "e.g. Closing at 6pm today"
+      }
+    },
+    "place": {
+      "loadFailed": "Couldn't load your place",
+      "soon": "This switches on with the launch update",
+      "saveFailed": "Couldn't save — try again",
+      "saved": "Saved",
+      "tooShort": "Tell us a little more first — a few sentences is plenty",
+      "structureFallback": "We kept your words as they are — edit and send when ready",
+      "sendFailed": "Couldn't send — try again",
+      "sent": "Sent. The Routte team reads every story before travellers see it.",
+      "storyTitle": "Tell us your story",
+      "storySub": "Why should someone experience this place? Who's behind it, what's it known for, when is it best? Routte matches travellers to places by this — not by ads.",
+      "liveStory": "What travellers see now",
+      "since": "since {{year}}",
+      "pending": "Your new story is with the Routte team for review.",
+      "rejected": "Your last story wasn't published — edit it and send again.",
+      "approved": "Approved — it will appear on your place shortly.",
+      "rawPlaceholder": "In your own words: how it started, who cooks or makes things here, what regulars come back for, the best time to come…",
+      "dictateHint": "Rather talk? Tap the mic on your keyboard and speak.",
+      "structuring": "Putting it together…",
+      "helpMeWrite": "Help me shape it",
+      "draftHint": "Check every word — only what's true goes to travellers. Nothing here was added that you didn't say.",
+      "hostName": "Who's behind it (name)",
+      "hostRole": "Their role (e.g. owner, chef)",
+      "sinceYear": "Open since (year, optional)",
+      "moods": "It feels… (up to 3)",
+      "bestTime": "Best time to come (up to 2)",
+      "back": "Back",
+      "sendForReview": "Send for review",
+      "offerTitle": "Offer for Routte guests",
+      "offerSub": "Optional perks members redeem with their Passport",
+      "factsTitle": "The facts",
+      "hours": "Opening hours",
+      "hoursPlaceholder": "e.g. Tue–Sun 09:00–17:00",
+      "phone": "Phone",
+      "price": "Price range",
+      "website": "Website",
+      "social": "Facebook / Instagram / LINE",
+      "saveFacts": "Save",
+      "mood": {
+        "cozy": "Cozy",
+        "lively": "Lively",
+        "quiet": "Quiet",
+        "romantic": "Romantic",
+        "nostalgic": "Nostalgic",
+        "creative": "Creative",
+        "local": "Local",
+        "green": "Green",
+        "spiritual": "Spiritual",
+        "late-night": "Late-night"
+      },
+      "time": {
+        "early morning": "Early morning",
+        "morning": "Morning",
+        "lunch": "Lunch",
+        "afternoon": "Afternoon",
+        "golden hour": "Golden hour",
+        "evening": "Evening",
+        "late night": "Late night"
       }
     }
   },
@@ -1394,5 +1505,24 @@
     "another": "Show me another hour",
     "backToTrip": "Back to my Routte",
     "start": "Walk this"
+  },
+  "tour": {
+    "aria": "Welcome tour",
+    "step": "Step {{n}} of {{total}}",
+    "skip": "Skip",
+    "next": "Next",
+    "go": "Let's go",
+    "welcome": {
+      "title": "Don't search the city. Experience it.",
+      "body": "Routte turns local stories — told by the people behind each place — into a route you can actually go and do."
+    },
+    "make": {
+      "title": "Three answers, one button",
+      "body": "How much time you have, how you feel, who you're with. Then Make my Routte — every stop tells you why it was picked."
+    },
+    "walk": {
+      "title": "Already out?",
+      "body": "Walk Mode shows the hour around where you're standing — a few minutes' walk between each stop."
+    }
   }
 }

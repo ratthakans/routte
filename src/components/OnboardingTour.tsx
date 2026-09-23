@@ -1,26 +1,19 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { Sparkles, Compass, MapPin, ArrowRight, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Sparkles, Compass, Navigation, ArrowRight, X } from 'lucide-react';
 
+// Three steps for the three ways in: what Routte is, the one button, and
+// Walk Mode. Wording lives in the locale files under `tour`.
 const STEPS = [
-  {
-    icon: Sparkles,
-    title: 'Welcome to ROUTTE',
-    body: 'Routte builds personal routes around your mood, energy and the city you\'re in.',
-  },
-  {
-    icon: Compass,
-    title: 'Tap the hero',
-    body: 'Hit the big card to generate a fresh route for today — paced for your current daypart.',
-  },
-  {
-    icon: MapPin,
-    title: 'Or curate your own',
-    body: 'Browse Explore, pick the spots you love, and let Routte stitch them into the perfect day.',
-  },
-];
+  { icon: Sparkles, key: 'welcome' },
+  { icon: Compass, key: 'make' },
+  { icon: Navigation, key: 'walk' },
+] as const;
 
-const KEY = 'routte_tour_v1_done';
+// v2: the home screen changed shape (the v1 tour pointed at a hero card that
+// no longer exists), so a first-timer who dismissed v1 sees the new one.
+const KEY = 'routte_tour_v2_done';
 
 interface Props {
   /** Only mount when the user is new — parent decides. */
@@ -28,6 +21,7 @@ interface Props {
 }
 
 const OnboardingTour = ({ active }: Props) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -62,7 +56,7 @@ const OnboardingTour = ({ active }: Props) => {
           onClick={dismiss}
           role="dialog"
           aria-modal="true"
-          aria-label="Onboarding tour"
+          aria-label={t('tour.aria')}
         >
           <motion.div
             initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
@@ -73,9 +67,9 @@ const OnboardingTour = ({ active }: Props) => {
             <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-gradient-accent opacity-20 blur-3xl pointer-events-none" />
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent font-bold">
-                Step {step + 1} of {STEPS.length}
+                {t('tour.step', { n: step + 1, total: STEPS.length })}
               </span>
-              <button onClick={dismiss} aria-label="Skip tour" className="w-8 h-8 rounded-full surface-2 flex items-center justify-center text-muted-foreground">
+              <button onClick={dismiss} aria-label={t('tour.skip')} className="w-8 h-8 rounded-full surface-2 flex items-center justify-center text-muted-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -85,8 +79,8 @@ const OnboardingTour = ({ active }: Props) => {
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-xl font-display font-bold text-foreground tracking-tight">{cur.title}</h2>
-              <p className="text-sm text-muted-foreground leading-relaxed">{cur.body}</p>
+              <h2 className="text-xl font-display font-bold text-foreground tracking-tight">{t(`tour.${cur.key}.title`)}</h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">{t(`tour.${cur.key}.body`)}</p>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -103,13 +97,13 @@ const OnboardingTour = ({ active }: Props) => {
                 onClick={dismiss}
                 className="flex-1 h-11 rounded-2xl border border-border text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
               >
-                Skip
+                {t('tour.skip')}
               </button>
               <button
                 onClick={next}
                 className="flex-1 h-11 rounded-2xl bg-gradient-accent text-accent-foreground text-sm font-bold flex items-center justify-center gap-1.5 glow-accent"
               >
-                {step < STEPS.length - 1 ? 'Next' : 'Let\'s go'}
+                {step < STEPS.length - 1 ? t('tour.next') : t('tour.go')}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

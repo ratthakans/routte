@@ -1,12 +1,13 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet } from 'lucide-react';
+import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet, Settings, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyVenues, getVenueDeals, getTodayRedemptions, getVenueStats, getPayState, flushQueue, queueSize,
-  type Venue, type DealRow, type TodayRow, type VenueStats, type PayState,
+  getMyVenues, getVenueDeals, getTodayRedemptions, getPayState, flushQueue, queueSize,
+  getHomeStats, getLiveUpdates,
+  type Venue, type DealRow, type TodayRow, type PayState, type HomeStats, type LiveUpdate,
 } from '@/lib/merchant';
 import MerchantScan from './MerchantScan';
 import ManualEntry from './ManualEntry';
@@ -19,7 +20,9 @@ const MerchantDashboard = () => {
   const [venue, setVenue] = useState<Venue | null>(null);
   const [deals, setDeals] = useState<DealRow[]>([]);
   const [today, setToday] = useState<TodayRow[]>([]);
-  const [stats, setStats] = useState<VenueStats | null>(null);
+  const [stats, setStats] = useState<HomeStats | null>(null);
+  const [statDays, setStatDays] = useState<1 | 7>(1);
+  const [live, setLive] = useState<LiveUpdate[]>([]);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [manual, setManual] = useState(false);
@@ -47,14 +50,15 @@ const MerchantDashboard = () => {
     })();
   }, [navigate, retryTick]);
 
-  const refresh = useCallback(async (v: Venue) => {
+  const refresh = useCallback(async (v: Venue, days: 1 | 7 = 1) => {
     // On a flaky network keep whatever is on screen instead of blanking it.
-    const [d, t, s, p] = await Promise.allSettled([
-      getVenueDeals(v.id), getTodayRedemptions(v.id), getVenueStats(v.id, 7), getPayState(v.id),
+    const [d, t, s, p, l] = await Promise.allSettled([
+      getVenueDeals(v.id), getTodayRedemptions(v.id), getHomeStats(v.id, days), getPayState(v.id), getLiveUpdates(v.id),
     ]);
     if (d.status === 'fulfilled') setDeals(d.value);
     if (t.status === 'fulfilled') setToday(t.value);
     if (s.status === 'fulfilled') setStats(s.value);
+    if (l.status === 'fulfilled') setLive(l.value || []);
     // Feeds the scanner's fee breakdown. Left null on failure so the scanner
     // hides the split rather than showing the platform default as if it were
     // this venue's rate.
@@ -62,14 +66,19 @@ const MerchantDashboard = () => {
     setPending(queueSize());
   }, []);
 
-  useEffect(() => { if (venue) refresh(venue); }, [venue, refresh]);
+  useEffect(() => { if (venue) refresh(venue, statDays); }, [venue, statDays, refresh]);
+
+  // The sync below outlives a toggle of the Today/7-day switch; read the
+  // current window from a ref so a late sync doesn't flip the numbers back.
+  const statDaysRef = useRef(statDays);
+  statDaysRef.current = statDays;
 
   // Sync any queued offline redemptions on load and when the network returns.
   useEffect(() => {
     if (!venue) return;
     const sync = async () => {
       const n = await flushQueue();
-      if (n > 0) { toast.success(t('merchant.dashboard.synced', { count: n })); refresh(venue); }
+      if (n > 0) { toast.success(t('merchant.dashboard.synced', { count: n })); refresh(venue, statDaysRef.current); }
       else setPending(queueSize());
     };
     sync();
@@ -101,10 +110,16 @@ const MerchantDashboard = () => {
   return (
     <div className="min-h-screen bg-background safe-area-top pb-24">
       <div className="w-full max-w-[480px] mx-auto px-5">
-        {/* Header — sign-out lives on the More tab */}
-        <header className="pt-5">
-          <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.common.merchant')}</p>
+        {/* Header — settings (payments, support, language, sign-out) behind the gear */}
+        <header className="pt-5 flex items-start justify-between">
+          <div>
+            <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.common.merchant')}</p>
+          </div>
+          <button onClick={() => navigate('/more')} aria-label={t('merchant.more.settings')}
+            className="w-10 h-10 rounded-full border border-border surface-2 flex items-center justify-center hover:border-accent/40">
+            <Settings className="w-5 h-5 text-muted-foreground" />
+          </button>
         </header>
 
         {/* Venue selector */}
@@ -180,16 +195,43 @@ const MerchantDashboard = () => {
           )}
         </div>
 
-        {/* This week — compact; full breakdown lives on the Insights tab */}
-        {stats && (
-          <button onClick={() => navigate('/insights')} className="mt-4 w-full rounded-2xl border border-border surface-2 p-4 flex items-center justify-between hover:border-accent/40 transition-colors">
-            <div className="flex gap-7 text-left">
-              <div><p className="text-xl font-display font-bold text-foreground tabular-nums">{stats.confirmed}</p><p className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('merchant.dashboard.perks7d')}</p></div>
-              <div><p className="text-xl font-display font-bold text-accent tabular-nums">฿{stats.saved.toLocaleString()}</p><p className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('merchant.dashboard.saved')}</p></div>
+        {/* What Routte did for this venue — discovered, added, arrived, saved */}
+        <section className="mt-4 rounded-2xl border border-border surface-2 p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('merchant.dashboard.routteForYou')}</h2>
+            <div className="flex items-center gap-1 p-0.5 rounded-full border border-border">
+              {([1, 7] as const).map((d) => (
+                <button key={d} onClick={() => setStatDays(d)}
+                  className={`px-2.5 h-7 rounded-full text-[11px] font-bold ${statDays === d ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
+                  {d === 1 ? t('merchant.common.today') : t('merchant.dashboard.sevenDays')}
+                </button>
+              ))}
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-accent">{t('merchant.common.insights')} <ChevronRight className="w-3.5 h-3.5" /></span>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {(['discovered', 'added', 'arrived', 'saved'] as const).map((k) => (
+              <div key={k} className="text-center">
+                <p className={`text-2xl font-display font-bold tabular-nums ${k === 'arrived' ? 'text-accent' : 'text-foreground'}`}>{stats ? stats[k].toLocaleString() : '—'}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t(`merchant.dashboard.stat.${k}`)}</p>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => navigate('/insights')} className="mt-3 w-full inline-flex items-center justify-center gap-1 text-[11px] font-bold text-accent">
+            {t('merchant.dashboard.whoFoundYou')} <ChevronRight className="w-3.5 h-3.5" />
           </button>
-        )}
+        </section>
+
+        {/* Live now — what travellers are being told about this venue */}
+        <button onClick={() => navigate('/update')}
+          className="mt-3 w-full rounded-2xl border border-border surface-2 p-3.5 flex items-center gap-3 text-left hover:border-accent/40 transition-colors">
+          <Radio className={`w-5 h-5 shrink-0 ${live.length ? 'text-accent' : 'text-muted-foreground'}`} />
+          <span className="flex-1 min-w-0 text-[13px] text-foreground truncate">
+            {live.length
+              ? live.map((u) => t(`live.${u.kind}`)).join(' · ')
+              : t('merchant.dashboard.nothingLive')}
+          </span>
+          <span className="text-[11px] font-bold text-accent shrink-0">{t('merchant.nav.update')}</span>
+        </button>
 
         {/* Today */}
         <section className="mt-6">
@@ -225,10 +267,10 @@ const MerchantDashboard = () => {
       </div>
 
       {scanning && (
-        <MerchantScan venue={venue} commissionPct={payState?.commissionPct} onClose={() => setScanning(false)} onRecorded={() => refresh(venue)} />
+        <MerchantScan venue={venue} commissionPct={payState?.commissionPct} onClose={() => setScanning(false)} onRecorded={() => refresh(venue, statDays)} />
       )}
       {manual && (
-        <ManualEntry venue={venue} deals={deals} onClose={() => setManual(false)} onRecorded={() => refresh(venue)} />
+        <ManualEntry venue={venue} deals={deals} onClose={() => setManual(false)} onRecorded={() => refresh(venue, statDays)} />
       )}
       <MerchantNav />
     </div>

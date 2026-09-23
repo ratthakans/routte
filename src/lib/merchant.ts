@@ -558,3 +558,172 @@ export async function refundPosCharge(chargeId: string): Promise<{ ok: boolean; 
   }
   return data as { ok: boolean; error?: string };
 }
+
+// ── Experience network (migration 20260923120000_experience_network.sql) ────
+// Everything below is optional until that migration is applied: reads return
+// `null` (not an error) when the RPC or table is missing, so the screens can
+// say "coming soon" instead of breaking the terminal a venue takes money on.
+
+const missing = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01' || e.code === '42883'
+    || /does not exist|could not find/i.test(e.message || ''));
+
+/** The four numbers on the merchant Home screen. */
+export interface HomeStats {
+  days: number;
+  discovered: number;
+  added: number;
+  arrived: number;
+  saved: number;
+  travellers: { persona: string; n: number }[];
+}
+
+export async function getHomeStats(poiId: string, days = 7): Promise<HomeStats | null> {
+  const { data, error } = await rpc('merchant_home_stats', { p_poi_id: poiId, p_days: days });
+  if (missing(error)) return null;
+  if (error) throw new Error(error.message);
+  const r = (data || {}) as any;
+  return {
+    days: Number(r.days ?? days),
+    discovered: Number(r.discovered ?? 0),
+    added: Number(r.added ?? 0),
+    arrived: Number(r.arrived ?? 0),
+    saved: Number(r.saved ?? 0),
+    travellers: Array.isArray(r.travellers) ? r.travellers.map((x: any) => ({ persona: String(x.persona), n: Number(x.n) })) : [],
+  };
+}
+
+/** A venue's own record, Experience Object layers included when present. */
+export interface MyPlace {
+  id: string;
+  name: string;
+  city: string | null;
+  category: string | null;
+  opening_hours: string | null;
+  phone: string | null;
+  price_range: string | null;
+  website: string | null;
+  social_url: string | null;
+  photo_url: string | null;
+  cover_photo_url: string | null;
+  story: string | null;
+  host_name: string | null;
+  host_role: string | null;
+  since_year: number | null;
+  moods: string[];
+  best_time: string[];
+}
+
+export async function getMyPlace(poiId: string): Promise<MyPlace> {
+  // '*' so the story columns come back when they exist and are simply absent
+  // before the migration, instead of failing the whole read.
+  const { data, error } = await from('pois').select('*').eq('id', poiId).maybeSingle();
+  if (error) throw new Error(error.message);
+  const r = (data || {}) as any;
+  return {
+    id: r.id, name: r.name, city: r.city ?? null, category: r.category ?? null,
+    opening_hours: r.opening_hours ?? null, phone: r.phone ?? null, price_range: r.price_range ?? null,
+    website: r.website ?? null, social_url: r.social_url ?? null,
+    photo_url: r.photo_url ?? null, cover_photo_url: r.cover_photo_url ?? null,
+    story: r.story ?? null, host_name: r.host_name ?? null, host_role: r.host_role ?? null,
+    since_year: typeof r.since_year === 'number' ? r.since_year : null,
+    moods: Array.isArray(r.moods) ? r.moods : [], best_time: Array.isArray(r.best_time) ? r.best_time : [],
+  };
+}
+
+export interface PlaceFacts {
+  opening_hours?: string; phone?: string; price_range?: string; website?: string; social_url?: string;
+}
+
+export async function updateMyPlace(poiId: string, f: PlaceFacts): Promise<{ ok: boolean; unavailable?: boolean; error?: string }> {
+  const { error } = await rpc('update_my_place', {
+    p_poi_id: poiId,
+    p_opening_hours: f.opening_hours ?? null,
+    p_phone: f.phone ?? null,
+    p_price_range: f.price_range ?? null,
+    p_website: f.website ?? null,
+    p_social_url: f.social_url ?? null,
+    p_cover_photo_url: null,
+  });
+  if (missing(error)) return { ok: false, unavailable: true };
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export interface StoryDraft {
+  story: string;
+  host_name?: string | null;
+  host_role?: string | null;
+  since_year?: number | null;
+  moods?: string[];
+  best_time?: string[];
+}
+
+/** Engine-assisted structuring of the owner's own words. Never invents facts. */
+export async function structureStory(poiId: string, text: string): Promise<StoryDraft & { error?: string }> {
+  const { data, error } = await supabase.functions.invoke('structure-story', { body: { poi_id: poiId, text } });
+  if (error) return { story: '', error: error.message };
+  if ((data as any)?.error) return { story: '', error: (data as any).error };
+  return data as StoryDraft;
+}
+
+export interface StorySubmission extends StoryDraft {
+  id: string;
+  status: 'pending' | 'approved' | 'rejected';
+  review_note: string | null;
+  created_at: string;
+}
+
+export async function getStorySubmissions(poiId: string): Promise<StorySubmission[] | null> {
+  const { data, error } = await (from as any)('poi_story_submissions')
+    .select('id,story,host_name,host_role,since_year,moods,best_time,status,review_note,created_at')
+    .eq('poi_id', poiId).order('created_at', { ascending: false }).limit(5);
+  if (missing(error)) return null;
+  if (error) throw new Error(error.message);
+  return (data || []) as StorySubmission[];
+}
+
+export async function submitStory(poiId: string, userId: string, d: StoryDraft): Promise<{ ok: boolean; unavailable?: boolean; error?: string }> {
+  const { error } = await (from as any)('poi_story_submissions').insert({
+    poi_id: poiId,
+    submitted_by: userId,
+    story: d.story.trim(),
+    host_name: d.host_name?.trim() || null,
+    host_role: d.host_role?.trim() || null,
+    since_year: d.since_year || null,
+    moods: d.moods || [],
+    best_time: d.best_time || [],
+  });
+  if (missing(error)) return { ok: false, unavailable: true };
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+/** One-tap live signals ("Sold out", "Live music tonight", …). */
+export type LiveKind = 'sold_out' | 'closing_early' | 'live_music' | 'special' | 'busy' | 'quiet';
+export interface LiveUpdate { id: string; kind: LiveKind; note: string | null; created_at: string; expires_at: string }
+
+export async function getLiveUpdates(poiId: string): Promise<LiveUpdate[] | null> {
+  const { data, error } = await (from as any)('poi_live_updates')
+    .select('id,kind,note,created_at,expires_at')
+    .eq('poi_id', poiId).gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false });
+  if (missing(error)) return null;
+  if (error) throw new Error(error.message);
+  return (data || []) as LiveUpdate[];
+}
+
+export async function postLiveUpdate(poiId: string, kind: LiveKind, hours?: number, note?: string): Promise<{ ok: boolean; unavailable?: boolean; error?: string }> {
+  const { error } = await rpc('post_live_update', {
+    p_poi_id: poiId, p_kind: kind, p_hours: hours ?? null, p_note: note?.trim() || null,
+  });
+  if (missing(error)) return { ok: false, unavailable: true };
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function clearLiveUpdate(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await rpc('clear_live_update', { p_id: id });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}

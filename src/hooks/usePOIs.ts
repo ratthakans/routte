@@ -25,6 +25,13 @@ interface POIRow {
   crowd_level: 'Quiet' | 'Moderate' | 'Busy' | null;
   place_id: string | null;
   verified: boolean | null;
+  best_time?: string[] | null;
+  // Experience Object layers — present once the migration is applied
+  story?: string | null;
+  host_name?: string | null;
+  host_role?: string | null;
+  since_year?: number | null;
+  moods?: string[] | null;
 }
 
 const rowToExplorePOI = (r: POIRow): ExplorePOI => {
@@ -51,6 +58,12 @@ const rowToExplorePOI = (r: POIRow): ExplorePOI => {
     exploreCategory: (r.explore_category || (r.type === 'commercial' ? 'food' : 'places')) as ExploreCategory,
     dwellMinutes: r.dwell_minutes || 50,
     verified: !!r.verified,
+    story: r.story?.trim() || undefined,
+    hostName: r.host_name || undefined,
+    hostRole: r.host_role || undefined,
+    sinceYear: typeof r.since_year === 'number' ? r.since_year : undefined,
+    bestTime: r.best_time || [],
+    moods: r.moods?.length ? r.moods : r.mood ? [r.mood] : [],
   };
   base.trustLevel = trustLevelFor(base);
   return base;
@@ -172,8 +185,6 @@ function dedupeMerge(db: ExplorePOI[], live: ExplorePOI[]): ExplorePOI[] {
   return out;
 }
 
-const TIER_RANK = { standard: 1, pro: 2, premium: 3 } as const;
-
 const EMPTY_GROUPS = { places: [], food: [], activities: [], total: 0, fromDb: false };
 
 export const usePOIs = (city: string, near?: { lat: number; lng: number } | null): GroupedPOIs => {
@@ -183,36 +194,14 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
     queryFn: async () => {
       const { data: rows, error: poisErr } = await supabase
         .from('pois')
-        .select('id,name,type,category,city,lat,lng,description,photo_url,explore_category,mood,rating,reviews,highlights,opening_hours,dwell_minutes,crowd_level,place_id,verified')
+        // '*' so the story columns arrive once they exist, without a missing
+        // column failing the whole read before the migration is applied.
+        .select('*')
         .eq('is_active', true)
         .ilike('city', `${city}%`)
         .limit(200);
 
       const dbItems: ExplorePOI[] = (rows as any as POIRow[] | null)?.map(rowToExplorePOI) || [];
-
-      if (dbItems.length > 0) {
-        const ids = dbItems.map((p) => p.id);
-        const { data: subs } = await supabase
-          .from('poi_subscriptions')
-          .select('poi_id,tier,expires_at')
-          .in('poi_id', ids)
-          .gt('expires_at', new Date().toISOString());
-        const bestTier = new Map<string, 'standard' | 'pro' | 'premium'>();
-        (subs || []).forEach((s: any) => {
-          const cur = bestTier.get(s.poi_id);
-          if (!cur || TIER_RANK[s.tier as keyof typeof TIER_RANK] > TIER_RANK[cur]) {
-            bestTier.set(s.poi_id, s.tier);
-          }
-        });
-        dbItems.forEach((p) => {
-          const tier = bestTier.get(p.id);
-          if (tier) {
-            p.subscriptionTier = tier;
-            // upgrade trust if subscription warrants it
-            p.trustLevel = trustLevelFor(p);
-          }
-        });
-      }
 
       const dbGroups = {
         places: dbItems.filter((p) => p.exploreCategory === 'places'),
@@ -226,13 +215,14 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
         fetchCityTrends(city),
       ]);
 
-      // Smart rank: trust > tier > trend > rating
+      // Smart rank: trust > local knowledge > trend > rating. A paid tier used
+      // to sit second in this list; nothing a venue can buy is in it now.
       const rank = (p: ExplorePOI) => {
         const trustKey = p.id?.startsWith('gp:') ? `gp:${p.placeId}` : `db:${p.id}`;
         p.trendScore = trends.get(trustKey) || trends.get(p.id) || 0;
         const t = trustWeight[p.trustLevel || 'discovered'];
-        const tier = TIER_RANK[p.subscriptionTier as keyof typeof TIER_RANK] || 0;
-        return t * 10000 + tier * 1000 + Math.min(p.trendScore, 99) * 10 + (p.rating || 0);
+        const knows = (p.story ? 1 : 0) + (p.hostName ? 1 : 0);
+        return t * 10000 + knows * 1000 + Math.min(p.trendScore, 99) * 10 + (p.rating || 0);
       };
       const sortSmart = (arr: ExplorePOI[]) => [...arr].sort((a, b) => rank(b) - rank(a));
 

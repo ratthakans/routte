@@ -11,6 +11,9 @@ import TrustBadge from '@/components/TrustBadge';
 
 import { type ExploreCategory, type ExplorePOI } from '@/data/exploreData';
 import { usePOIs } from '@/hooks/usePOIs';
+import { useLiveSignals } from '@/hooks/useLiveSignals';
+import AroundYou from '@/components/AroundYou';
+import PerksRail from '@/components/PerksRail';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
 import { formatTransportDistance, formatTransportFromMeters } from '@/lib/distanceFormat';
@@ -93,6 +96,8 @@ const Explore = () => {
   const cityName = lastLocation.split(',')[0];
   const gps = useGps(true);
   const groups = usePOIs(cityName, gps.position);
+  const live = useLiveSignals(cityName);
+  const allPois = useMemo(() => [...groups.places, ...groups.food, ...groups.activities], [groups.places, groups.food, groups.activities]);
   const items = groups[tab];
   const debouncedQuery = useDebounce(query, 200);
 
@@ -251,8 +256,7 @@ const Explore = () => {
           <span className="text-lg font-logo text-foreground">ROUTTE</span>
           <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
             <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-            <span className="text-accent font-medium">{t('nav.explore')}</span>
-            <span>· {t('explore.nearby')}</span>
+            <span className="text-accent font-medium">{t('explore.aroundYouTitle')}</span>
           </p>
         </div>
 
@@ -274,6 +278,17 @@ const Explore = () => {
 
       </div>
 
+
+      {/* What's around you — rails that each answer one question. Hidden
+          while searching: a query means the traveller already knows what
+          they want, and the grid below answers it. */}
+      {!query && (
+        <>
+          <AroundYou pois={allPois} live={live} here={gps.position} city={cityName} onOpen={(p) => setSelected(p)} />
+          <PerksRail city={lastLocation} />
+          <h2 className="px-5 pt-6 text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('explore.browseAll')}</h2>
+        </>
+      )}
 
       {/* Search + Tabs */}
       <div className="shrink-0 px-5 pt-3 space-y-2.5">

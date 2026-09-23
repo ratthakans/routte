@@ -2,13 +2,14 @@ import { allRoutes, type RouteStop } from '@/data/mockData';
 
 export type ExploreCategory = 'places' | 'food' | 'activities';
 
-export type SubscriptionTier = 'standard' | 'pro' | 'premium';
 
 export interface ExplorePOI extends RouteStop {
   city: string;
   exploreCategory: ExploreCategory;
   distanceMeters?: number;
-  subscriptionTier?: SubscriptionTier;
+  /** Experience Object — when to come and how it feels (catalog POIs only) */
+  bestTime?: string[];
+  moods?: string[];
   verified?: boolean;
   trustLevel?: 'verified' | 'registered' | 'discovered';
   trendScore?: number;

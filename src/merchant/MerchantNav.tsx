@@ -1,16 +1,19 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Home, Tag, TrendingUp, Menu } from 'lucide-react';
+import { Home, Store, Radio, TrendingUp } from 'lucide-react';
 
 const TABS = [
   // Home is a house, not a QR glyph: the dashboard's own primary button is a
   // QrCode, so using it here too put the same icon on screen twice meaning two
   // different things. Home also matches the member app's tab bar, which this
   // nav is deliberately styled after.
+  // The four things a venue does: see today, tell its story, say what's
+  // true right now, see who came. Perks live inside My Place and settings
+  // behind the gear on Home — neither is a daily job.
   { to: '/', icon: Home, labelKey: 'merchant.nav.home' },
-  { to: '/deals', icon: Tag, labelKey: 'merchant.nav.perks' },
+  { to: '/place', icon: Store, labelKey: 'merchant.nav.place' },
+  { to: '/update', icon: Radio, labelKey: 'merchant.nav.update' },
   { to: '/insights', icon: TrendingUp, labelKey: 'merchant.nav.insights' },
-  { to: '/more', icon: Menu, labelKey: 'merchant.nav.more' },
 ] as const;
 
 /**
