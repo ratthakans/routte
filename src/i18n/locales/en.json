@@ -370,7 +370,9 @@
       "pro2": "Deeper local picks — more stories, fewer famous stops",
       "pro3": "Redeem every local perk, as often as you like",
       "pro4": "Priority support and early access to new cities"
-    }
+    },
+    "r100Title": "Pro, with your Routte 100 invitation",
+    "r100Body": "Unlimited Routtes through {{date}} — nothing to pay and nothing to cancel. Thank you for helping us teach Routte the city."
   },
   "activeTrip": {
     "swap": {

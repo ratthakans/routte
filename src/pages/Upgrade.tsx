@@ -14,9 +14,11 @@ import { iapAvailable, initIap, getPlans, buy as buyIap, restore as restoreIap, 
 const ORDER: Tier[] = ['free', 'pro'];
 
 const Upgrade = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [current, setCurrent] = useState<Tier>('free');
+  // Pro given with a Routte 100 invitation (not bought): its end date, or null.
+  const [grantedUntil, setGrantedUntil] = useState<Date | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [plan, setPlan] = useState<Exclude<BillingPlan, 'trip'>>('monthly');
   const native = isNative();
@@ -58,6 +60,10 @@ const Upgrade = () => {
       } catch (e) {
         reportError('upgrade.tier_lookup_failed', e);
       }
+      (supabase as any).from('user_subscriptions').select('provider,expires_at').eq('user_id', user.id).maybeSingle()
+        .then(({ data }: { data: { provider: string | null; expires_at: string | null } | null }) => {
+          if (data?.provider === 'routte100' && data.expires_at && new Date(data.expires_at) > new Date()) setGrantedUntil(new Date(data.expires_at));
+        }, () => { /* decoration only */ });
 
       if (!iapAvailable()) return;
       // Tie the purchase to the account, not the handset, so it survives a new
@@ -230,6 +236,17 @@ const Upgrade = () => {
             ))}
           </div>
 
+          {/* A Routte 100 invitation carries Pro — say so, and when it ends, so
+              nobody goes looking for a subscription they never took out. */}
+          {grantedUntil && current === 'pro' && (
+            <div className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
+              <p className="text-sm font-bold text-foreground">{t('upgrade.r100Title')}</p>
+              <p className="text-[12px] text-muted-foreground mt-0.5">
+                {t('upgrade.r100Body', { date: new Date(grantedUntil.getTime() - 1).toLocaleDateString(i18n.language === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Bangkok' }) })}
+              </p>
+            </div>
+          )}
+
           {/* Rendered unconditionally: there is no state of the network in which
               "what each plan includes" is unknown. */}
           <div className="space-y-3">
@@ -301,7 +318,7 @@ const Upgrade = () => {
               settings — no app is allowed to do it, and a member who cannot
               find the way out reasonably concludes there isn't one. The scheme
               is handed to iOS by the webview, which opens Settings directly. */}
-          {iapOn && current === 'pro' && (
+          {iapOn && current === 'pro' && !grantedUntil && (
             <button
               onClick={() => { haptic('light'); window.location.href = 'itms-apps://apps.apple.com/account/subscriptions'; }}
               className="mt-2.5 w-full h-11 rounded-2xl border border-border text-muted-foreground font-semibold text-sm flex items-center justify-center gap-2"

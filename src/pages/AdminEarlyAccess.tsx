@@ -33,6 +33,15 @@ const AdminEarlyAccess = () => {
   const [fallback, setFallback] = useState<{ email: string; created_at: string }[]>([]);
   const [filter, setFilter] = useState<'all' | Signup['status']>('new');
   const [busy, setBusy] = useState<string | null>(null);
+  // Invited = Pro until 30 Nov, on the account with the same email. This is
+  // what tells the team whether that has actually landed.
+  const [accounts, setAccounts] = useState<Record<string, { has_account: boolean; pro_until: string | null; provider: string | null }>>({});
+  const loadAccounts = async () => {
+    const { data } = await (supabase.rpc as any)('admin_routte100_accounts');
+    const map: typeof accounts = {};
+    for (const a of (data || []) as any[]) map[String(a.email).toLowerCase()] = a;
+    setAccounts(map);
+  };
 
   const load = async () => {
     const { data, error } = await (supabase as any)
@@ -50,7 +59,7 @@ const AdminEarlyAccess = () => {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); loadAccounts(); }, []);
 
   const invited = rows.filter((r) => r.status === 'invited');
   const shown = useMemo(() => (filter === 'all' ? rows : rows.filter((r) => r.status === filter)), [rows, filter]);
@@ -61,6 +70,7 @@ const AdminEarlyAccess = () => {
     setBusy(null);
     if (error) { toast.error(error.message); return; }
     setRows((all) => all.map((x) => (x.id === r.id ? { ...x, status } : x)));
+    loadAccounts();
   };
 
   const copyInvited = async () => {
@@ -81,6 +91,10 @@ const AdminEarlyAccess = () => {
           <h1 className="font-display font-bold text-3xl text-foreground">Routte 100</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Founding explorers for the closed loop, 1 Oct – 9 Nov. They become the Routte Guides at the launch.
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Inviting someone gives Pro until 30 Nov to the account with the same email — now if they have one, or the moment they sign up.
+            Ask them to sign in with that email (Apple's “Hide my email” gives a different address).
           </p>
         </motion.div>
 
@@ -136,6 +150,12 @@ const AdminEarlyAccess = () => {
                       </p>
                       {r.why && <p className="text-xs text-muted-foreground mt-0.5">“{r.why}”</p>}
                       <p className="text-[10px] font-mono-data text-muted-foreground mt-0.5">{new Date(r.created_at).toLocaleDateString()}{r.source ? ` · ${r.source}` : ''}</p>
+                      {r.status === 'invited' && (() => {
+                        const acc = accounts[r.email.toLowerCase()];
+                        if (!acc?.has_account) return <p className="text-[11px] text-amber-500 mt-1">No account yet — Pro turns on when they sign up with this email</p>;
+                        if (acc.pro_until) return <p className="text-[11px] text-emerald-500 mt-1">Pro on{acc.provider === 'routte100' ? ` until ${new Date(acc.pro_until).toLocaleDateString()}` : ` (their own ${acc.provider} plan)`}</p>;
+                        return <p className="text-[11px] text-red-500 mt-1">Has an account but Pro is off</p>;
+                      })()}
                     </div>
                     <Badge variant={r.status === 'invited' ? 'default' : 'secondary'} className="text-[9px] uppercase shrink-0">{r.status}</Badge>
                     <div className="flex gap-1 shrink-0">
