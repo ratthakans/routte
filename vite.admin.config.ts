@@ -6,7 +6,22 @@ import path from "path";
 // mobile/web app. Entry is admin.html; the build:admin script renames the
 // output to index.html so static hosts (Vercel) serve it at the root.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Dev only: the entry is admin.html, so http://localhost:<port>/ would
+    // otherwise serve index.html — the member app. Routes themselves live in
+    // the hash (HashRouter), e.g. /#/place.
+    {
+      name: "spa-fallback",
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const url = req.url || "";
+          if (req.method === "GET" && !url.includes(".") && !url.startsWith("/@") && !url.startsWith("/src")) req.url = "/admin.html";
+          next();
+        });
+      },
+    },
+  ],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },
