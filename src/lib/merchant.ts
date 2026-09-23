@@ -657,6 +657,12 @@ export interface StoryDraft {
   since_year?: number | null;
   moods?: string[];
   best_time?: string[];
+  // Experience v2 — the things a regular would tell you
+  best_moment?: string | null;
+  good_for?: string[];
+  order_this?: string | null;
+  insider_tip?: string | null;
+  avoid_when?: string | null;
 }
 
 /** Engine-assisted structuring of the owner's own words. Never invents facts. */
@@ -693,6 +699,11 @@ export async function submitStory(poiId: string, userId: string, d: StoryDraft):
     since_year: d.since_year || null,
     moods: d.moods || [],
     best_time: d.best_time || [],
+    best_moment: d.best_moment?.trim() || null,
+    good_for: d.good_for || [],
+    order_this: d.order_this?.trim() || null,
+    insider_tip: d.insider_tip?.trim() || null,
+    avoid_when: d.avoid_when?.trim() || null,
   });
   if (missing(error)) return { ok: false, unavailable: true };
   if (error) return { ok: false, error: error.message };

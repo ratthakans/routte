@@ -15,6 +15,7 @@ const json = (body: unknown, status = 200) =>
 
 const MOODS = ['cozy', 'lively', 'quiet', 'romantic', 'nostalgic', 'creative', 'local', 'green', 'spiritual', 'late-night'];
 const TIMES = ['early morning', 'morning', 'lunch', 'afternoon', 'golden hour', 'evening', 'late night'];
+const GOOD_FOR = ['first-date', 'working', 'reading', 'rainy-day', 'with-kids', 'solo', 'group', 'sunset', 'late-night', 'slow-morning'];
 
 const SYSTEM = `You help a local business owner in Thailand describe their place for Routte, an app that sends travellers to places because of their story, not their advertising.
 
@@ -25,7 +26,13 @@ You are given the owner's own words. Turn them into structured fields. Rules:
 - since_year: a 4-digit year only if the owner stated one (convert a Buddhist-era year by subtracting 543).
 - moods: up to 3 from this list only: ${MOODS.join(', ')}.
 - best_time: up to 2 from this list only: ${TIMES.join(', ')} — only if the owner's words support it.
-Output strict JSON: {"story": "...", "host_name": null, "host_role": null, "since_year": null, "moods": [], "best_time": []}`;
+- best_moment: the exact best moment in a short phrase if they described one ("before 11, when the light hits the back room"), else null.
+- good_for: up to 4 from this list only: ${GOOD_FOR.join(', ')} — only if their words support it.
+- order_this: what they say to order or do, in a short phrase, else null.
+- insider_tip: something only a regular would know, if they said one, else null.
+- avoid_when: when they say it's too busy or not at its best, else null.
+These short fields follow the same rules: their words only, same language, no marketing.
+Output strict JSON: {"story": "...", "host_name": null, "host_role": null, "since_year": null, "moods": [], "best_time": [], "best_moment": null, "good_for": [], "order_this": null, "insider_tip": null, "avoid_when": null}`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -54,7 +61,7 @@ Deno.serve(async (req) => {
     const out = await aiJson({
       system: SYSTEM,
       user: `Place: ${poi.name} (${poi.category || 'venue'}, ${poi.city || 'Thailand'})\n\nThe owner wrote:\n"""${raw}"""`,
-      maxTokens: 600,
+      maxTokens: 800,
       model: 'claude-haiku-4-5-20251001',
     });
 
@@ -67,6 +74,11 @@ Deno.serve(async (req) => {
       since_year: Number.isInteger(year) && year >= 1800 && year <= new Date().getFullYear() ? year : null,
       moods: (Array.isArray(out?.moods) ? out.moods : []).filter((m: unknown) => MOODS.includes(String(m))).slice(0, 3),
       best_time: (Array.isArray(out?.best_time) ? out.best_time : []).filter((m: unknown) => TIMES.includes(String(m))).slice(0, 2),
+      best_moment: clean(out?.best_moment, 200),
+      good_for: (Array.isArray(out?.good_for) ? out.good_for : []).filter((m: unknown) => GOOD_FOR.includes(String(m))).slice(0, 4),
+      order_this: clean(out?.order_this, 200),
+      insider_tip: clean(out?.insider_tip, 280),
+      avoid_when: clean(out?.avoid_when, 200),
     });
   } catch (e) {
     console.error('[structure-story] failed:', String(e).slice(0, 300));

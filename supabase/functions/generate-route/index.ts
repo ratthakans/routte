@@ -79,6 +79,15 @@ interface PlaceLite {
   sinceYear?: number;
   moods?: string[];
   live?: Array<{ kind: string; note?: string | null }>;
+  // Experience v2 — what a curator brought back
+  bestMoment?: string;
+  goodFor?: string[];
+  orderThis?: string;
+  insiderTip?: string;
+  avoidWhen?: string;
+  noise?: string;
+  pricePerPerson?: number;
+  confirmedBy?: number;
   openingHours?: string | null;
   openNow?: boolean;
   closesInMin?: number | null;
@@ -207,6 +216,9 @@ async function aiPick(opts: {
     story: !!p.story,
     host: p.hostName ? `${p.hostName}${p.hostRole ? `, ${p.hostRole}` : ''}${p.sinceYear ? ` (since ${p.sinceYear})` : ''}` : null,
     moods: p.moods?.length ? p.moods : undefined,
+    goodFor: p.goodFor?.length ? p.goodFor : undefined,
+    noise: p.noise || undefined,
+    price: p.pricePerPerson || undefined,
     live: p.live?.length ? p.live.map((l) => l.kind) : undefined,
     trending: (opts.trendingNames || []).includes(p.name),
     pinned: opts.mustIncludeIds?.includes(p.placeId) || false,
@@ -236,6 +248,7 @@ QUALITY GATE: avoid POIs with quality<30 unless claimed:true or pinned:true; pre
 PRIORITIZE POIs with trust:"verified" then "registered" over "discovered" when quality is comparable.
 PREFER trending:true POIs when they fit the user's taste — they reflect what locals love now.
 LOCAL KNOWLEDGE: when two POIs fit equally, prefer story:true (a reviewed local story) and one with a host. Popularity alone never beats a better fit.
+OCCASION: goodFor, noise and price were written by a curator who went there. Match them to who they're with and what they asked for — e.g. goodFor "reading" or noise "quiet" for someone who wants to read; "with-kids" for a family; "first-date" for a couple.
 LIVE SIGNALS (posted by the venue within the last hours): never pick live:"sold_out". live:"closing_early" → only early in the day, never last. live:"special" or "live_music" → a strong reason to include it when the daypart fits. live:"busy" → avoid when the mood is slow/quiet. live:"quiet" → prefer when the mood is slow/quiet.
 COMPANY: shape the day for who they are with — couple: one lingering stop and a good last light; friends: something shared and lively; family: short walks, easy food, nothing late; solo: places that are good alone.
 TAILOR stop selection to the user's persona, top interests, and recent moods; avoid their disliked categories unless pinned.
@@ -326,6 +339,7 @@ async function aiProse(opts: {
     story?: string;
     host?: string | null;
     live?: string[];
+    facts?: string[];
   }>;
   companions?: string | null;
   brief?: string | null;
@@ -388,7 +402,7 @@ Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
 
 The day, in order:
-${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}${!st.story && !st.host && !st.live?.length ? '\n   (No local story yet — its "why" must describe nothing about the place: no scenery, features, quality, crowd or history, not even details you happen to know. Only the person and the moment.)' : ''}`).join('\n')}
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}${st.facts?.length ? `\n   From a local: ${st.facts.join(' · ')}` : ''}${!st.story && !st.host && !st.live?.length && !st.facts?.length ? '\n   (No local story yet — its "why" must describe nothing about the place: no scenery, features, quality, crowd or history, not even details you happen to know. Only the person and the moment.)' : ''}`).join('\n')}
 
 Respond JSON:
 {
@@ -797,6 +811,13 @@ Deno.serve(async (req) => {
             sinceYear: typeof r.since_year === 'number' ? r.since_year : undefined,
             moods: Array.isArray(r.moods) && r.moods.length ? r.moods : (r.mood ? [r.mood] : undefined),
             live: live.length ? live : undefined,
+            bestMoment: r.best_moment || undefined,
+            goodFor: Array.isArray(r.good_for) && r.good_for.length ? r.good_for : undefined,
+            orderThis: r.order_this || undefined,
+            insiderTip: r.insider_tip || undefined,
+            avoidWhen: r.avoid_when || undefined,
+            noise: r.noise || undefined,
+            pricePerPerson: typeof r.price_per_person === 'number' ? r.price_per_person : undefined,
             openingHours: r.opening_hours || null,
             openNow: hrs.openNow,
             closesInMin: hrs.closesInMin,
@@ -807,6 +828,16 @@ Deno.serve(async (req) => {
           if (r.type === 'commercial') commercialPois.push(lite);
           else publicPois.push(lite);
         }
+
+        // "Confirmed by N people who went" — counts only, for the badge.
+        try {
+          const keys = [...publicPois, ...commercialPois].map((p) => p.placeId).filter((k) => k.startsWith('db:'));
+          if (keys.length) {
+            const { data: conf } = await admin.rpc('poi_confirmations', { p_poi_keys: keys });
+            const yes = new Map(((conf || []) as any[]).map((c) => [c.poi_key, Number(c.yes) || 0]));
+            for (const p of [...publicPois, ...commercialPois]) { const n = yes.get(p.placeId); if (n) p.confirmedBy = n; }
+          }
+        } catch { /* badge only — never block a route on it */ }
 
         // Rank DB POIs: local knowledge → claimed/verified → quality → trend → rating
         const knows = (p: PlaceLite) => (p.story ? 1 : 0) + (p.hostName ? 1 : 0);
@@ -997,6 +1028,14 @@ Deno.serve(async (req) => {
         hostRole: p.hostRole,
         sinceYear: p.sinceYear,
         live: p.live,
+        bestMoment: p.bestMoment,
+        goodFor: p.goodFor,
+        orderThis: p.orderThis,
+        insiderTip: p.insiderTip,
+        avoidWhen: p.avoidWhen,
+        noise: p.noise,
+        pricePerPerson: p.pricePerPerson,
+        confirmedBy: p.confirmedBy,
         why: '',
       };
     }
@@ -1094,6 +1133,11 @@ Deno.serve(async (req) => {
       story: st.story,
       host: st.hostName ? `${st.hostName}${st.hostRole ? `, ${st.hostRole}` : ''}${st.sinceYear ? ` (since ${st.sinceYear})` : ''}` : null,
       live: (st.live || []).map((l) => (l.note ? `${l.kind}: ${l.note}` : l.kind)),
+      facts: [
+        st.bestMoment && `Best: ${st.bestMoment}`,
+        st.orderThis && `Order/do: ${st.orderThis}`,
+        st.insiderTip && `Insider tip: ${st.insiderTip}`,
+      ].filter(Boolean) as string[],
     }));
     const mid = Math.ceil(proseStops.length / 2);
     // Three ways, not two. Bolting the route-level fields onto the first half

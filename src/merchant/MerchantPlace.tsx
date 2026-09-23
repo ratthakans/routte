@@ -11,7 +11,7 @@ import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import MerchantNav from './MerchantNav';
 import { useMyVenue } from './useMyVenue';
-import { EXPERIENCE_MOODS, BEST_TIMES } from '@/lib/experience';
+import { EXPERIENCE_MOODS, BEST_TIMES, GOOD_FOR } from '@/lib/experience';
 
 const MOODS: readonly string[] = EXPERIENCE_MOODS;
 const TIMES: readonly string[] = BEST_TIMES;
@@ -207,6 +207,35 @@ const MerchantPlace = () => {
                 onChange={(e) => { const n = parseInt(e.target.value, 10); setDraft({ ...draft, since_year: Number.isFinite(n) ? n : null }); }}
                 placeholder={t('merchant.place.sinceYear')}
                 className="w-full h-11 px-3 rounded-xl border border-border bg-background text-sm" />
+              {/* The things a regular would tell you — each optional, each reviewed. */}
+              {([
+                ['order_this', 200],
+                ['insider_tip', 280],
+                ['best_moment', 200],
+                ['avoid_when', 200],
+              ] as const).map(([k, max]) => (
+                <label key={k} className="block">
+                  <span className="text-[11px] font-semibold text-muted-foreground">{t(`merchant.place.v2.${k}`)}</span>
+                  <input value={(draft[k] as string | null | undefined) || ''} maxLength={max}
+                    onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                    placeholder={t(`merchant.place.v2.${k}Placeholder`)}
+                    className="mt-1 w-full h-11 px-3 rounded-xl border border-border bg-background text-sm" />
+                </label>
+              ))}
+              <div>
+                <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">{t('merchant.place.v2.good_for')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {GOOD_FOR.map((m) => {
+                    const on = draft.good_for?.includes(m);
+                    return (
+                      <button key={m} type="button" onClick={() => setDraft({ ...draft, good_for: toggle(draft.good_for, m, 4) })}
+                        className={`h-8 px-3 rounded-full text-[12px] font-semibold border ${on ? 'bg-gradient-accent text-accent-foreground border-transparent' : 'border-border text-foreground/80'}`}>
+                        {t(`merchant.place.goodFor.${m}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div>
                 <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">{t('merchant.place.moods')}</p>
                 <div className="flex flex-wrap gap-1.5">

@@ -18,6 +18,11 @@ interface Submission {
   since_year: number | null;
   moods: string[];
   best_time: string[];
+  best_moment?: string | null;
+  good_for?: string[];
+  order_this?: string | null;
+  insider_tip?: string | null;
+  avoid_when?: string | null;
   status: 'pending' | 'approved' | 'rejected';
   review_note: string | null;
   created_at: string;
@@ -226,6 +231,11 @@ const AdminStories = () => {
                         {s.since_year && <span>Since: <span className="text-foreground">{s.since_year}</span></span>}
                         {s.moods?.length > 0 && <span>Moods: <span className="text-foreground">{s.moods.join(', ')}</span></span>}
                         {s.best_time?.length > 0 && <span>Best: <span className="text-foreground">{s.best_time.join(', ')}</span></span>}
+                        {s.best_moment && <span>Moment: <span className="text-foreground">{s.best_moment}</span></span>}
+                        {!!s.good_for?.length && <span>Good for: <span className="text-foreground">{s.good_for.join(', ')}</span></span>}
+                        {s.order_this && <span>Order: <span className="text-foreground">{s.order_this}</span></span>}
+                        {s.insider_tip && <span>Tip: <span className="text-foreground">{s.insider_tip}</span></span>}
+                        {s.avoid_when && <span>Avoid: <span className="text-foreground">{s.avoid_when}</span></span>}
                       </div>
                       {s.poi?.story && s.status === 'pending' && (
                         <p className="mt-3 text-xs text-muted-foreground border-l-2 hairline pl-3">Current: {s.poi.story}</p>

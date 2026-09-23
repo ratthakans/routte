@@ -867,6 +867,29 @@
         "golden hour": "แสงเย็น",
         "evening": "ช่วงค่ำ",
         "late night": "ดึก"
+      },
+      "v2": {
+        "order_this": "ลูกค้าควรสั่งหรือลองอะไร?",
+        "order_thisPlaceholder": "เช่น ข้าวซอยไก่ ไม่ใช่เนื้อ",
+        "insider_tip": "เคล็ดลับที่มีแต่ลูกค้าประจำรู้",
+        "insider_tipPlaceholder": "เช่น นั่งโต๊ะหลังร้าน ติดคลอง",
+        "best_moment": "ช่วงเวลาที่ดีที่สุดที่ควรมา",
+        "best_momentPlaceholder": "เช่น ก่อน 11 โมง แสงเข้าห้องด้านหลัง",
+        "avoid_when": "ช่วงไหนไม่ควรมา?",
+        "avoid_whenPlaceholder": "เช่น บ่ายวันเสาร์ คนแน่นมาก",
+        "good_for": "เหมาะกับ… (เลือกได้ 4)"
+      },
+      "goodFor": {
+        "first-date": "เดตแรก",
+        "working": "นั่งทำงาน",
+        "reading": "อ่านหนังสือ",
+        "rainy-day": "วันฝนตก",
+        "with-kids": "พาเด็กมา",
+        "solo": "มาคนเดียว",
+        "group": "มากันเป็นกลุ่ม",
+        "sunset": "ดูพระอาทิตย์ตก",
+        "late-night": "ดึก ๆ",
+        "slow-morning": "เช้าช้า ๆ"
       }
     }
   },
@@ -1211,7 +1234,13 @@
     "truthNotePlaceholder": "ต่างจากที่เจอยังไง? (ไม่บังคับ)",
     "truthThanksYes": "ขอบคุณ — ช่วยให้ Routte มั่นใจในที่นี้มากขึ้น",
     "truthThanksNo": "ขอบคุณ — ทีม Routte จะเข้าไปดู",
-    "crowdFromVenue": "ร้านบอก"
+    "crowdFromVenue": "ร้านบอก",
+    "bestMoment": "ช่วงที่ดีที่สุด",
+    "orderThis": "ควรสั่ง / ควรลอง",
+    "insiderTip": "เคล็ดลับวงใน",
+    "avoidWhen": "เลี่ยงช่วง",
+    "confirmedBy_one": "ยืนยันโดยคนที่ไปมาแล้ว {{count}} คน",
+    "confirmedBy_other": "ยืนยันโดยคนที่ไปมาแล้ว {{count}} คน"
   },
   "endTrip": {
     "title": "จบเส้นทางแล้ว!",

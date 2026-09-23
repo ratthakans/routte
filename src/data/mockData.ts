@@ -49,6 +49,16 @@ export interface RouteStop {
   live?: Array<{ kind: LiveKind; note?: string | null }>;
   /** "Why Routte picked this" — one line, written from the story and the moment */
   why?: string;
+  // Experience v2 — what a curator brought back from standing there
+  bestMoment?: string;
+  goodFor?: string[];
+  orderThis?: string;
+  insiderTip?: string;
+  avoidWhen?: string;
+  noise?: string;
+  pricePerPerson?: number;
+  /** people who answered "yes, it matched" */
+  confirmedBy?: number;
 }
 
 export type LiveKind = 'sold_out' | 'closing_early' | 'live_music' | 'special' | 'busy' | 'quiet';

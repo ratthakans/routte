@@ -867,6 +867,29 @@
         "golden hour": "Golden hour",
         "evening": "Evening",
         "late night": "Late night"
+      },
+      "v2": {
+        "order_this": "What should people order or try?",
+        "order_thisPlaceholder": "e.g. the chicken khao soi, not the beef",
+        "insider_tip": "A tip only regulars know",
+        "insider_tipPlaceholder": "e.g. sit at the back table by the canal",
+        "best_moment": "The best moment to come",
+        "best_momentPlaceholder": "e.g. before 11, when the light hits the back room",
+        "avoid_when": "When is it not at its best?",
+        "avoid_whenPlaceholder": "e.g. Saturday afternoons, it gets packed",
+        "good_for": "Good for… (up to 4)"
+      },
+      "goodFor": {
+        "first-date": "First date",
+        "working": "Working",
+        "reading": "Reading",
+        "rainy-day": "Rainy day",
+        "with-kids": "With kids",
+        "solo": "Solo",
+        "group": "Groups",
+        "sunset": "Sunset",
+        "late-night": "Late night",
+        "slow-morning": "Slow morning"
       }
     }
   },
@@ -1211,7 +1234,13 @@
     "truthNotePlaceholder": "What was different? (optional)",
     "truthThanksYes": "Thanks — that helps Routte trust this place.",
     "truthThanksNo": "Thanks — the Routte team will look at it.",
-    "crowdFromVenue": "the venue says"
+    "crowdFromVenue": "the venue says",
+    "bestMoment": "Best moment",
+    "orderThis": "Order / do this",
+    "insiderTip": "Insider tip",
+    "avoidWhen": "Stay away when",
+    "confirmedBy_one": "Confirmed by {{count}} person who went",
+    "confirmedBy_other": "Confirmed by {{count}} people who went"
   },
   "endTrip": {
     "title": "ROUTTE Complete!",
