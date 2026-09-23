@@ -301,6 +301,11 @@ const Landing = () => {
         </div>
         <div className="relative max-w-6xl mx-auto px-5 pt-14 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            {/* The invitation, one tap from the top of the site. */}
+            <a href="/launch" className="mb-4 flex w-fit items-center gap-2 rounded-full border border-border surface-2 pl-2 pr-3 h-8 text-[12px] font-semibold text-foreground hover:border-accent/40 transition-colors">
+              <span className="inline-flex items-center justify-center h-5 px-2 rounded-full bg-gradient-accent text-accent-foreground text-[10px] font-bold">7.11</span>
+              {t('landing.launchLink')} <ArrowRight className="w-3.5 h-3.5 text-accent" />
+            </a>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent border border-accent/30 bg-accent/10 rounded-full px-3 py-1">
               <MapPin className="w-3 h-3" /> {t('landing.hero.eyebrow')}
             </div>
@@ -555,6 +560,7 @@ const Landing = () => {
           </div>
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground flex-wrap justify-center">
             <a href={BUSINESS} className="hover:text-foreground">{t('landing.nav.business')}</a>
+            <a href="/launch" className="hover:text-foreground">{t('launch.eyebrow')}</a>
             <button onClick={() => navigate('/data')} className="hover:text-foreground">{t('landing.footer.data')}</button>
             <button onClick={() => navigate('/privacy')} className="hover:text-foreground">{t('landing.footer.privacy')}</button>
             <button onClick={() => navigate('/terms')} className="hover:text-foreground">{t('landing.footer.terms')}</button>

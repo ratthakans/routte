@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, BarChart3, TrendingUp, Inbox, Tag, Activity,
-  ExternalLink, Ticket, MessagesSquare, Banknote, BookOpen, Radio, Users, ClipboardList,
+  ExternalLink, Ticket, MessagesSquare, Banknote, BookOpen, Radio, Users, ClipboardList, PartyPopper,
 } from 'lucide-react';
 
 // Single source of truth for admin navigation. Every admin page renders inside
@@ -17,6 +17,7 @@ const NAV = [
   { to: '/admin/claims', label: 'Venue Claims', icon: Inbox },
   { to: '/admin/live', label: 'Live now', icon: Radio },
   { to: '/admin/routte-100', label: 'Routte 100', icon: Users },
+  { to: '/admin/launch', label: 'Launch night', icon: PartyPopper },
   { to: '/admin/deals', label: 'Perks & Deals', icon: Tag },
   { to: '/admin/redemptions', label: 'Redemptions', icon: Ticket },
   { to: '/admin/payouts', label: 'Payouts', icon: Banknote },

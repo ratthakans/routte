@@ -54,7 +54,7 @@ const PayReturn = lazy(() => import("./pages/PayReturn"));
 const GlobalPayApproval = lazy(() => import("./components/GlobalPayApproval"));
 const GlobalRedemptionWin = lazy(() => import("./components/GlobalRedemptionWin"));
 const DataProduct = lazy(() => import("./pages/DataProduct"));
-const ChiangMaiLive = lazy(() => import("./pages/ChiangMaiLive"));
+const Launch = lazy(() => import("./pages/Launch"));
 const Passport = lazy(() => import("./pages/Passport"));
 const Upgrade = lazy(() => import("./pages/Upgrade"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
@@ -92,14 +92,14 @@ const queryClient = new QueryClient({
 // shell's own min-h-dvh + the page's min-h-dvh stack into something taller than
 // the viewport (making a "loading" screen scrollable) and the BottomNav renders
 // over a step the user can't navigate away from anyway.
-const FULL_BLEED = new Set(['/', '/auth', '/auth/recovery', '/welcome', '/end-trip', '/onboarding', '/generating', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/walk', '/chiang-mai-live', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+const FULL_BLEED = new Set(['/', '/auth', '/auth/recovery', '/welcome', '/end-trip', '/onboarding', '/generating', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/walk', '/launch', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 // /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
 const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname);
 
 // Routte is app-only: on a web browser (not the native app) only the public
 // marketing/legal pages are reachable — every in-app screen shows the download wall.
-const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', '/pay-return', '/chiang-mai-live', ...SEO_PATHS]);
+const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/support', '/demo', '/data', '/data-terms', '/pay-return', '/launch', '/chiang-mai-live', ...SEO_PATHS]);
 const isWebOkPath = (pathname: string) => WEB_OK.has(pathname) || isSharedRoutePath(pathname);
 
 // Tester escape hatch: opening any link with `?preview` unlocks the full web app
@@ -221,7 +221,9 @@ const ShellSwitch = () => {
           <Route path="/demo" element={<Demo />} />
           <Route path="/r/:id" element={<SharedRoute />} />
           <Route path="/data" element={<DataProduct />} />
-          <Route path="/chiang-mai-live" element={<ChiangMaiLive />} />
+          <Route path="/launch" element={<Launch />} />
+          {/* The earlier launch-night draft; invitations go to /launch now. */}
+          <Route path="/chiang-mai-live" element={<Navigate to="/launch" replace />} />
           <Route path="/data-terms" element={<DataTerms />} />
           <Route path="/personalized-travel-itinerary" element={<PersonalizedItinerary />} />
           <Route path="/ai-trip-planner-thailand" element={<AiTripPlannerThailand />} />

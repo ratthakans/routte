@@ -1143,7 +1143,8 @@
       "done": "You're on the list.",
       "already": "You're already on the list.",
       "doneSub": "We'll email you before 1 October with your invitation."
-    }
+    },
+    "launchLink": "Launch night · 7 Nov · Register"
   },
   "generating": {
     "phases": [
@@ -1508,60 +1509,7 @@
     "quiet": "Quiet now",
     "busy": "Busy now",
     "closing_early": "Closing early",
-    "sold_out": "Sold out",
-    "page": {
-      "when": "Fri 7 Nov 2026 · from 18:00",
-      "where": "One Nimman, Chiang Mai",
-      "title": "Chiang Mai, Live.",
-      "sub": "The night Chiang Mai meets Routte — the city's own knowledge, turned into routes you can go and do. Three days later, the whole city can use it.",
-      "invite": "Invitation only · 60 guests",
-      "public": "Open to everyone 10 Nov",
-      "programme": "The evening",
-      "subjectToChange": "Programme subject to change.",
-      "items": {
-        "t1800": {
-          "title": "Local sound",
-          "body": "Chiang Mai artists, and the ten local businesses of the first Routte network, as part of the evening."
-        },
-        "t1900": {
-          "title": "Keynote",
-          "body": "Why discovery became a media race — and what a city could tell you instead. With a live demo."
-        },
-        "t1945": {
-          "title": "Routte IRL",
-          "body": "Try it for yourself with the Routte Guides — the people who've used it for a month."
-        },
-        "t2000": {
-          "title": "Routte Network Room",
-          "body": "Tourism, community, hospitality, transport and tech — and the people who back them."
-        },
-        "t2015": {
-          "title": "Local impact",
-          "body": "Where attention goes is where the money goes. Spreading it past the famous fifty."
-        },
-        "t2030": {
-          "title": "Panel: when a city starts talking back",
-          "body": "Travel × tech × local knowledge."
-        },
-        "t2100": {
-          "title": "Why I chose to live here",
-          "body": "Chiang Mai through the eyes of people who moved here on purpose."
-        },
-        "t2130": {
-          "title": "Music and conversation",
-          "body": "The rest of the night."
-        }
-      },
-      "r10": {
-        "title": "Routte 10",
-        "body": "Ten local businesses representing the first Routte network — their stories are what the city will be routed on."
-      },
-      "guides": {
-        "title": "Routte Guides",
-        "body": "The Routte 100 who used it for real through October. Ask them — not a salesperson."
-      },
-      "partners": "Partners & investors"
-    }
+    "sold_out": "Sold out"
   },
   "startMode": {
     "eyebrow": "Start Routte",
@@ -1624,5 +1572,79 @@
     "soon": "Soon",
     "notOpenYet": "Routte hasn't opened in {{city}} yet — this Routte comes from general place data, without stories from the people there.",
     "pickOpen": "Choose an open city"
+  },
+  "launch": {
+    "metaTitle": "You're invited · Routte Launch Night, Chiang Mai",
+    "metaDesc": "7 November at One Nimman, Chiang Mai — the night Routte opens its first city. Register for your ticket.",
+    "eyebrow": "Invitation · Launch Night",
+    "body": "You're invited to the launch of Routte — the local experience network that turns what the people behind each place know into a route you can actually go and do. One city at a time, and Chiang Mai is first.",
+    "when": "When",
+    "where": "Where",
+    "city": "Nimmanhaemin, Chiang Mai",
+    "countdown": "Countdown",
+    "daysLeft": "{{n}} days",
+    "tonight": "Tonight",
+    "timeSoon": "Time announced soon",
+    "cta": "Register for a ticket",
+    "seeTicket": "See my ticket",
+    "limited": "Seats are limited",
+    "regEyebrow": "Ticket",
+    "regTitle": "Register for your ticket",
+    "regBody": "It takes a minute. Registering requests a seat — because seats are limited, we confirm each guest by email before the night.",
+    "steps": {
+      "s1": "Register here and get your ticket number straight away.",
+      "s2": "We confirm your seat by email, with the time and programme.",
+      "s3": "On the night, show your ticket at the door."
+    },
+    "roles": {
+      "local": "I live in Chiang Mai",
+      "guest": "Visiting / curious",
+      "venue": "Venue owner",
+      "creator": "Creator",
+      "press": "Press",
+      "partner": "Partner / investor"
+    },
+    "form": {
+      "name": "Full name",
+      "namePh": "As it should appear on your ticket",
+      "email": "Email",
+      "phone": "Phone",
+      "optional": "optional",
+      "role": "You are",
+      "company": "Venue / organisation",
+      "submit": "Get my ticket",
+      "consent": "We use these details only to confirm your seat and send you the event details. Never sold, never shared.",
+      "nameErr": "Please add your name.",
+      "emailErr": "That email doesn't look right.",
+      "failed": "Couldn't register just now — please try again.",
+      "already": "This email is already registered — here's your ticket."
+    },
+    "ticket": {
+      "kind": "Launch Night · Chiang Mai",
+      "guest": "Guest",
+      "status": "Requested · we'll confirm your seat by email",
+      "save": "Save ticket",
+      "invite": "Invite a friend",
+      "another": "Register someone else",
+      "saved": "Ticket saved",
+      "saveFailed": "Couldn't save the ticket — take a screenshot instead.",
+      "linkCopied": "Invitation link copied"
+    },
+    "shareText": "Routte Launch Night — 7 Nov, One Nimman, Chiang Mai. Register for a ticket:",
+    "detailsEyebrow": "The night",
+    "detailsTitle": "Event details",
+    "comingSoon": "Coming soon",
+    "details": {
+      "time": "Time",
+      "programme": "Programme",
+      "dress": "Dress code",
+      "travel": "Getting there & parking"
+    },
+    "detailsNote": "Registered guests get the full details by email first.",
+    "afterTitle": "Everyone in Chiang Mai can use Routte from 10 November.",
+    "afterBody": "Want in before the night? The Routte 100 use it for real through October.",
+    "afterCta": "Join the Routte 100",
+    "title1": "Chiang Mai,",
+    "title2": "the night the city starts talking."
   }
 }
