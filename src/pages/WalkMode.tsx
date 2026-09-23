@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { ArrowLeft, Navigation, Footprints, RotateCw, MapPinOff, Crown, Play } from 'lucide-react';
 import { useRouteStore, autoDaypart } from '@/stores/useRouteStore';
 import { streamFn } from '@/lib/invokeFn';
@@ -14,6 +13,7 @@ import { track, reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import LiveChips from '@/components/LiveChips';
 import WhyLine from '@/components/WhyLine';
+import RadarScan from '@/components/RadarScan';
 import type { GeneratedRoute, RouteStop } from '@/data/mockData';
 
 type Here = { lat: number; lng: number };
@@ -46,6 +46,14 @@ const WalkMode = () => {
   const [phase, setPhase] = useState<Phase>(here ? 'loading' : 'locating');
   const [route, setRoute] = useState<(GeneratedRoute & { _writing?: boolean }) | null>(null);
   const runId = useRef(0);
+  // What the engine is actually doing, stepped while it works — each line is
+  // a real stage of a Walk Mode request, not a loading joke.
+  const [scanStep, setScanStep] = useState(0);
+  useEffect(() => {
+    if (phase !== 'loading') { setScanStep(0); return; }
+    const id = setInterval(() => setScanStep((n) => Math.min(n + 1, 3)), 2600);
+    return () => clearInterval(id);
+  }, [phase]);
 
   // Where am I? A trip hands its position over; otherwise ask the device.
   useEffect(() => {
@@ -173,15 +181,10 @@ const WalkMode = () => {
         </header>
 
         {(phase === 'locating' || phase === 'loading') && (
-          <div className="mt-16 flex flex-col items-center text-center">
-            <motion.div
-              className="w-16 h-16 rounded-full border-2 border-accent/40 flex items-center justify-center"
-              animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 1.8 }}
-            >
-              <Footprints className="w-7 h-7 text-accent" />
-            </motion.div>
-            <p className="mt-4 text-sm text-foreground font-semibold">
-              {phase === 'locating' ? t('walk.locating') : t('walk.looking')}
+          <div className="mt-8 flex flex-col items-center text-center">
+            <RadarScan here={here} stops={[]} scanning />
+            <p className="mt-6 text-sm text-foreground font-semibold min-h-[1.25rem]" aria-live="polite">
+              {phase === 'locating' ? t('walk.locating') : t(`walk.scanStep.${scanStep}`)}
             </p>
             <p className="mt-1 text-[12px] text-muted-foreground max-w-xs">{t('walk.lookingSub')}</p>
           </div>
@@ -223,7 +226,15 @@ const WalkMode = () => {
 
         {phase === 'ready' && route && (
           <>
-            <p className="mt-2 text-[12px] text-muted-foreground">
+            <div className="mt-4">
+              <RadarScan
+                here={here}
+                stops={route.stops}
+                scanning={false}
+                onPick={(i) => document.getElementById(`walk-stop-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              />
+            </div>
+            <p className="mt-3 text-center text-[12px] text-muted-foreground">
               {t('walk.summary', { count: route.stops.length, min: Math.max(totalMin, 30) })}
             </p>
 
@@ -231,7 +242,7 @@ const WalkMode = () => {
               {route.stops.map((s, i) => {
                 const mins = walkMins(s, i);
                 return (
-                  <li key={s.id || i}>
+                  <li key={s.id || i} id={`walk-stop-${i}`}>
                     <div className="flex items-center gap-2 pl-3 py-2 text-[11px] font-mono-data text-muted-foreground">
                       <span className="w-px h-5 bg-border" />
                       <Footprints className="w-3.5 h-3.5 text-accent" />

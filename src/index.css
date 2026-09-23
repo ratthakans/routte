@@ -362,3 +362,21 @@
     100% { background-position: -200% 0; }
   }
 }
+
+/* Walk Mode radar (src/components/RadarScan.tsx). Under reduced motion the
+   global rule above stops the sweep after one pass, which still reads. */
+@layer utilities {
+  .radar-sweep {
+    background: conic-gradient(from 0deg, hsl(var(--accent) / 0.45), hsl(var(--accent) / 0.08) 18%, transparent 30%);
+    animation: radar-turn 2.4s linear infinite;
+    -webkit-mask: radial-gradient(circle, #000 99%, transparent 100%);
+            mask: radial-gradient(circle, #000 99%, transparent 100%);
+  }
+  .radar-ping { transform-origin: center; transform-box: fill-box; animation: radar-ping 1.8s ease-out infinite; }
+  .radar-blip { animation: radar-blip 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .radar-path { stroke-dashoffset: 400; animation: radar-draw 1.2s ease-out 350ms forwards; }
+  @keyframes radar-turn { to { transform: rotate(360deg); } }
+  @keyframes radar-ping { from { transform: scale(1); opacity: 0.8; } to { transform: scale(3.2); opacity: 0; } }
+  @keyframes radar-blip { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.25); } to { transform: scale(1); opacity: 1; } }
+  @keyframes radar-draw { to { stroke-dashoffset: 0; } }
+}

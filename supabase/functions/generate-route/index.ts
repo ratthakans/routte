@@ -946,9 +946,12 @@ Deno.serve(async (req) => {
 
     type Hydrated = ReturnType<typeof hydrateOne>;
     function hydrateOne(p: PlaceLite, s: any, i: number) {
-      const dwell = typeof s?.dwellMinutes === 'number'
+      const picked = typeof s?.dwellMinutes === 'number'
         ? Math.max(15, Math.min(90, Math.round(s.dwellMinutes)))
         : dwellFor(p.primaryType);
+      // Walk Mode is "60 minutes around you": four stops at up to 15 minutes
+      // plus a few minutes' walk between them. Uncapped it came to ~105.
+      const dwell = walkMode ? Math.min(picked, 15) : picked;
       const routeCategory: 'culture' | 'commercial' | 'hero' =
         s?.routeCategory === 'hero' || s?.routeCategory === 'culture' || s?.routeCategory === 'commercial'
           ? s.routeCategory

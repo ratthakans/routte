@@ -1555,7 +1555,6 @@
     "title": "Walk Mode",
     "heading": "60 minutes around you",
     "locating": "Finding where you are…",
-    "looking": "Looking around the corner…",
     "lookingSub": "Places a few minutes' walk away, picked from what locals know and what's happening right now.",
     "noLocation": "Routte can't see where you are",
     "noLocationSub": "Walk Mode needs your location to find what's around you. Turn on location for Routte in Settings, then try again.",
@@ -1571,7 +1570,15 @@
     "stay": "Stay about {{min}} min",
     "another": "Show me another hour",
     "backToTrip": "Back to my Routte",
-    "start": "Walk this"
+    "start": "Walk this",
+    "scanStep": {
+      "0": "Scanning 800 m around you…",
+      "1": "Checking what's open right now…",
+      "2": "Listening for what venues say today…",
+      "3": "Turning it into one easy loop…"
+    },
+    "radarScanning": "Scanning around you",
+    "radarFound": "{{count}} places around you, in walking order"
   },
   "tour": {
     "aria": "Welcome tour",
