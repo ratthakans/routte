@@ -12,16 +12,23 @@ const TEMPLATE_COLS = [
   'name', 'type', 'category', 'explore_category', 'city', 'district', 'province',
   'address', 'lat', 'lng', 'phone', 'website', 'google_maps_url', 'price_range', 'description',
   'mood', 'opening_hours', 'dwell_minutes', 'crowd_level', 'tags', 'highlights',
-  'best_time', 'suggested_for', 'photo_url', 'subscription_tier',
+  'best_time', 'suggested_for', 'photo_url',
+  // Experience Object — the First 300 are written here, then imported.
+  'story', 'host_name', 'host_role', 'since_year', 'moods',
 ];
 
 const SAMPLE_ROW = [
   'Wat Pho', 'public', 'Temple', 'places', 'Bangkok', 'Phra Nakhon', 'Bangkok',
   '2 Sanam Chai Rd', '13.7465', '100.4927', '+6622268628', 'https://watpho.com',
-  'https://maps.google.com/?q=13.7465,100.4927',
+  // Quoted — the URL has a comma in it, and unquoted it split into two
+  // columns, so the template never imported back cleanly.
+  '"https://maps.google.com/?q=13.7465,100.4927"',
   '$', 'Reclining Buddha temple', 'Serene', '08:00 – 18:30', '60', 'Busy',
   'unesco|heritage', 'reclining buddha|massage school', 'morning|sunset',
-  'culture|photographer', '', '',
+  'culture|photographer', '',
+  // Quoted: a story is prose and will contain commas.
+  '"Monks still teach traditional Thai massage in the east courtyard; the reclining Buddha is quietest in the first hour."',
+  '', '', '', 'spiritual|quiet',
 ].join(',');
 
 const downloadTemplate = () => {
@@ -176,8 +183,9 @@ export const BulkUploadDialog = ({ open, onOpenChange, onDone }: {
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Tip: include <code className="text-foreground">subscription_tier</code> (Standard / Pro / Premium / VIP)
-                to start a paid POI subscription on import.
+                Tip: fill <code className="text-foreground">story</code>, <code className="text-foreground">host_name</code> and
+                <code className="text-foreground">best_time</code> to make a place route-ready on import. Blank story cells never
+                erase an existing story. Paid tiers no longer exist — a <code className="text-foreground">subscription_tier</code> column is ignored.
               </p>
             </>
           )}

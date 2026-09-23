@@ -13,8 +13,6 @@ const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 type RawRow = Record<string, string>;
-type Tier = 'standard' | 'pro' | 'premium';
-
 const PUBLIC_HINTS = ['temple', 'palace', 'shrine', 'park', 'museum', 'landmark', 'historical', 'gallery', 'monument'];
 const COMMERCIAL_HINTS = ['shopping', 'mall', 'restaurant', 'cafe', 'coffee', 'bar', 'nightlife', 'food', 'market'];
 
@@ -26,29 +24,18 @@ const inferType = (raw: string): 'public' | 'commercial' => {
   return 'public';
 };
 
-const normTier = (raw: string): Tier | null => {
-  const t = (raw || '').trim().toLowerCase();
-  if (!t) return null;
-  if (t === 'standard' || t === 'pro' || t === 'premium') return t;
-  if (t === 'vip') return 'premium';
-  if (t === 'basic') return 'standard';
-  return null;
-};
-
-const computeExpiry = (tier: Tier): string => {
-  const d = new Date();
-  const days = tier === 'premium' ? 365 : tier === 'pro' ? 180 : 90;
-  d.setDate(d.getDate() + days);
-  return d.toISOString();
-};
-
+// A CSV can no longer start a paid POI subscription: nothing a venue pays for
+// reaches the ranking any more, so the old subscription_tier column is ignored.
+// The Experience Object columns (story, host, moods) are what a curator
+// imports instead — the First 300 are written in a spreadsheet, then loaded.
 const arr = (v: string) => (v ? v.split('|').map((s) => s.trim()).filter(Boolean) : []);
 
 interface NormRow {
   rowNum: number;
   payload: Record<string, unknown>;
-  tier: Tier | null;
   needsGeocode: boolean;
+  /** Experience Object fields, written per row after the batch — see below. */
+  exp: Record<string, unknown> | null;
   errors: string[];
 }
 
@@ -68,12 +55,21 @@ const normalize = (r: RawRow, i: number): NormRow => {
   const hasCoords = !isNaN(latNum) && !isNaN(lngNum);
 
   const rawType = n.type?.trim() || '';
-  const tier = normTier(n.subscription_tier || n.tier || '');
+  const story = n.story?.trim() || '';
+  const since = parseInt(n.since_year, 10);
 
   return {
     rowNum: i + 2,
     errors,
-    tier,
+    exp: (() => {
+      const e: Record<string, unknown> = {};
+      if (story) Object.assign(e, { story, story_source: 'curator', story_updated_at: new Date().toISOString() });
+      if (n.host_name?.trim()) e.host_name = n.host_name.trim();
+      if (n.host_role?.trim()) e.host_role = n.host_role.trim();
+      if (since >= 1800 && since <= 2100) e.since_year = since;
+      if (n.moods?.trim()) e.moods = arr(n.moods).slice(0, 3);
+      return Object.keys(e).length ? e : null;
+    })(),
     needsGeocode: !hasCoords && !!name && !!city,
     payload: {
       name, city,
@@ -212,6 +208,18 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Story, host and moods go on per row, only where the CSV has them. In a
+    // bulk upsert every row carries the union of the batch's columns, so a row
+    // without a story would write NULL over a story a venue or curator already
+    // wrote — re-importing a sheet must never erase one.
+    const writeExperience = async (items: Array<{ id?: string; exp: Record<string, unknown> | null }>) => {
+      for (const it of items) {
+        if (!it.id || !it.exp) continue;
+        const { error } = await admin.from('pois').update(it.exp as any).eq('id', it.id);
+        if (error) errs.push({ row: 0, msg: `story for ${it.id}: ${error.message}` });
+      }
+    };
+
     // Upsert in batches of 100
     const CHUNK = 100;
     let inserted = 0;
@@ -240,19 +248,8 @@ Deno.serve(async (req) => {
         const rowsRet = (data || []) as Array<{ id: string; place_id: string }>;
         inserted += rowsRet.filter((row) => !existSet.has(row.place_id)).length;
         updated += rowsRet.filter((row) => existSet.has(row.place_id)).length;
-        // Subscriptions apply here too — geocoded rows land in this branch.
-        const byPlace = new Map(rowsRet.map((row) => [row.place_id, row.id]));
-        const subs = slice
-          .filter((r) => r.tier && byPlace.has((r.payload as any).place_id))
-          .map((r) => ({
-            poi_id: byPlace.get((r.payload as any).place_id),
-            tier: r.tier,
-            expires_at: computeExpiry(r.tier),
-            created_by: user.id,
-          }));
-        if (subs.length > 0) {
-          await admin.from('poi_subscriptions').insert(subs as any);
-        }
+        const idByPlace = new Map(rowsRet.map((row) => [row.place_id, row.id]));
+        await writeExperience(slice.map((r) => ({ id: idByPlace.get((r.payload as any).place_id), exp: r.exp })));
       }
       await admin.from('poi_imports').update({
         processed: i + batch.length,
@@ -288,20 +285,7 @@ Deno.serve(async (req) => {
           errs.push({ row: 0, msg: `insert batch failed: ${error.message}` });
         } else {
           inserted += data?.length || 0;
-          // Attach subscriptions for any rows that had a tier
-          const subs = (data || []).map((row: any, idx: number) => {
-            const r = fresh[i + idx];
-            if (!r?.tier) return null;
-            return {
-              poi_id: row.id,
-              tier: r.tier,
-              expires_at: computeExpiry(r.tier),
-              created_by: user.id,
-            };
-          }).filter(Boolean);
-          if (subs.length > 0) {
-            await admin.from('poi_subscriptions').insert(subs as any);
-          }
+          await writeExperience((data || []).map((row: any, idx: number) => ({ id: row.id, exp: fresh[i + idx]?.exp ?? null })));
         }
       }
     }
