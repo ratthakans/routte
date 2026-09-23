@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Loader2, Star, MapPin, SkipForward, Heart } from 'lucide-react';
+import { X, Loader2, MapPin, SkipForward, Heart } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
@@ -185,11 +185,6 @@ const SwapStopSheet = ({ open, onClose, currentStop, onReplace, onSkip, transpor
                         <p className="text-sm font-bold text-foreground truncate">{c.name}</p>
                         <p className="text-[11px] text-muted-foreground truncate">{c.category}</p>
                         <div className="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground">
-                          <span className="flex items-center gap-0.5">
-                            <Star className="w-2.5 h-2.5 fill-accent text-accent" />
-                            {c.rating?.toFixed(1) ?? '—'}
-                          </span>
-                          <span>· {c.reviews?.toLocaleString() ?? 0} reviews</span>
                         </div>
                       </div>
                     </button>

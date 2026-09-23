@@ -39,6 +39,67 @@ const MARKETING = /\b(best|must[- ]?(try|see|visit)|amazing|hidden gem|number on
  * traveller is told. Approving copies the (optionally edited) story onto the
  * POI; the route engine reads it from there.
  */
+interface Report { poi_key: string; poi_id: string | null; matched: boolean; note: string | null; why_text: string | null; story_text: string | null; updated_at: string }
+
+/**
+ * What travellers said when asked "did this match what you found?" — the
+ * other half of review. A place with "not quite" answers is where a story
+ * (or the engine's reason) needs a curator's eye first.
+ */
+const TravellerReports = () => {
+  const navigate = useNavigate();
+  const [groups, setGroups] = useState<Array<{ key: string; poiId: string | null; name: string; yes: number; no: Report[] }> | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await (supabase as any).from('story_feedback')
+        .select('poi_key,poi_id,matched,note,why_text,story_text,updated_at')
+        .order('updated_at', { ascending: false }).limit(1000);
+      if (error) { setGroups([]); return; }
+      const rows = (data || []) as Report[];
+      const ids = [...new Set(rows.map((r) => r.poi_id).filter(Boolean))] as string[];
+      const names = new Map<string, string>();
+      if (ids.length) {
+        const { data: pois } = await supabase.from('pois').select('id,name').in('id', ids);
+        (pois || []).forEach((p: any) => names.set(p.id, p.name));
+      }
+      const by = new Map<string, { key: string; poiId: string | null; name: string; yes: number; no: Report[] }>();
+      for (const r of rows) {
+        const g = by.get(r.poi_key) || { key: r.poi_key, poiId: r.poi_id, name: (r.poi_id && names.get(r.poi_id)) || r.poi_key, yes: 0, no: [] };
+        if (r.matched) g.yes++; else g.no.push(r);
+        by.set(r.poi_key, g);
+      }
+      setGroups([...by.values()].filter((g) => g.no.length > 0).sort((a, b) => b.no.length - a.no.length));
+    })();
+  }, []);
+
+  if (!groups || groups.length === 0) return null;
+  return (
+    <section className="mb-8">
+      <h2 className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-destructive mb-2">Travellers said “not quite” · {groups.length} places</h2>
+      <div className="space-y-2">
+        {groups.map((g) => (
+          <div key={g.key} className="surface-1 border hairline rounded-xl p-4">
+            <div className="flex items-center justify-between gap-3">
+              <button disabled={!g.poiId} onClick={() => g.poiId && navigate(`/admin/poi/${g.poiId}`)} className="font-display font-bold text-foreground hover:text-accent truncate text-left">{g.name}</button>
+              <span className="text-xs font-mono-data shrink-0"><span className="text-destructive">{g.no.length} no</span> · <span className="text-muted-foreground">{g.yes} yes</span></span>
+            </div>
+            <ul className="mt-2 space-y-1.5">
+              {g.no.slice(0, 5).map((r, i) => (
+                <li key={i} className="text-xs text-muted-foreground">
+                  {r.note ? <span className="text-foreground">“{r.note}”</span> : <span className="italic">no note</span>}
+                  {r.story_text ? <span> — on the story</span> : r.why_text ? <span> — on “{r.why_text.slice(0, 90)}”</span> : null}
+                </li>
+              ))}
+            </ul>
+            {!g.poiId && <p className="mt-2 text-[11px] text-muted-foreground">A Google place, not in the catalog yet — worth adding to the First 300 with a real story, or leaving out.</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
 const AdminStories = () => {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Submission['status']>('pending');
@@ -108,6 +169,8 @@ const AdminStories = () => {
             What venues tell Routte about themselves. Keep it true and specific; cut anything that sells.
           </p>
         </motion.div>
+
+        <TravellerReports />
 
         {missingTable ? (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">

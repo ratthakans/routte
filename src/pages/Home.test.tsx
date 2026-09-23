@@ -71,3 +71,18 @@ describe('Home — three questions, one button', () => {
     expect(useRouteStore.getState().feeling).toBeNull();
   });
 });
+
+describe('Home — in your own words', () => {
+  it('makes a Routte from what they typed, keeping the three answers', async () => {
+    useRouteStore.setState({
+      lastLocation: 'Chiang Mai, Thailand', timeBudget: 'short', feeling: null, socialMode: 'friends',
+      interests: [], currentRoute: null, savedRoutes: [],
+    });
+    renderHome();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: /in your own words/i }), 'somewhere quiet to read, then noodles');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('generating');
+    expect(sent).toMatchObject({ brief: 'somewhere quiet to read, then noodles', stops: 3, companions: 'friends' });
+  });
+});

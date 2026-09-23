@@ -20,7 +20,7 @@ const HERO_CHAPTER = 4;
 
 const Generating = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const state = (location.state || {}) as any;
   const { setCurrentRoute, clearPicks, pickedPOIs } = useRouteStore();
@@ -166,6 +166,9 @@ const Generating = () => {
         // full six-stop day, exactly as before.
         ...(typeof state.stops === 'number' ? { stops: state.stops } : {}),
         ...(state.companions ? { companions: state.companions } : {}),
+        ...(typeof state.brief === 'string' && state.brief ? { brief: state.brief } : {}),
+        // The writing (chapter titles, the why line) is in the app's language.
+        lang: i18n.language === 'th' ? 'th' : 'en',
         lifestyle: {
           pace: storeState.pace,
           time_of_day: storeState.timeOfDay,

@@ -41,6 +41,8 @@ export interface RouteStop {
   affiliateLabel?: string;
   // Experience Object layers (catalog POIs with a reviewed story)
   story?: string;
+  /** who told it: 'merchant' (the owner), 'curator' (Routte), 'community' */
+  storySource?: string;
   hostName?: string;
   hostRole?: string;
   sinceYear?: number;

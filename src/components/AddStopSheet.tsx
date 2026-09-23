@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { X, Loader2, Star, Landmark, Coffee } from 'lucide-react';
+import { X, Loader2, Landmark, Coffee } from 'lucide-react';
 import type { RouteStop } from '@/data/mockData';
 import { stopImage } from '@/lib/stopVisual';
 import { supabase } from '@/integrations/supabase/client';
@@ -141,7 +141,6 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
                   <div className="p-2.5">
                     <h4 className="text-xs font-display font-semibold text-foreground truncate">{c.name}</h4>
                     <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
-                      <span className="flex items-center gap-0.5"><Star className="w-2.5 h-2.5 fill-accent text-accent" />{c.rating}</span>
                       <span className="truncate capitalize">{c.category}</span>
                     </div>
                   </div>

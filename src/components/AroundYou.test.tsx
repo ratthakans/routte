@@ -40,9 +40,12 @@ describe('AroundYou', () => {
     expect(screen.getByText('Slow-braised beef, today only')).toBeInTheDocument();
   });
 
-  it('a busy signal keeps a normally quiet place out of "Quiet right now"', () => {
-    const live: LiveByPoi = new Map([['a', [{ kind: 'busy', note: null }]]]);
-    render(<AroundYou pois={[poi('a', { crowdLevel: 'Quiet' })]} live={live} here={null} city="Chiang Mai" onOpen={vi.fn()} />);
+  it('"Quiet right now" needs the venue to say so — a catalog crowd level is not a report', () => {
+    render(<AroundYou pois={[poi('a', { crowdLevel: 'Quiet' })]} live={new Map()} here={null} city="Chiang Mai" onOpen={vi.fn()} />);
     expect(titles()).not.toContain('Quiet right now');
+    cleanup();
+    const live: LiveByPoi = new Map([['a', [{ kind: 'quiet', note: null }]]]);
+    render(<AroundYou pois={[poi('a')]} live={live} here={null} city="Chiang Mai" onOpen={vi.fn()} />);
+    expect(titles()).toContain('Quiet right now');
   });
 });

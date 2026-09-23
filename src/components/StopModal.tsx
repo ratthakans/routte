@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { X, Star, Clock, Users, RefreshCw, Check, Navigation, ExternalLink, Bookmark, Loader2, Ticket } from 'lucide-react';
+import { X, Clock, Users, RefreshCw, Check, Navigation, ExternalLink, Bookmark, Loader2, Ticket } from 'lucide-react';
 import type { RouteStop } from '@/data/mockData';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
 import { openPlace } from '@/lib/openMaps';
@@ -8,7 +8,10 @@ import { openExternal } from '@/lib/openExternal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import ReviewsBlock from '@/components/ReviewsBlock';
+import StoryCard from '@/components/StoryCard';
+import TruthCheck from '@/components/TruthCheck';
+import WhyLine from '@/components/WhyLine';
+import LiveChips from '@/components/LiveChips';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { logPoiInteraction } from '@/lib/interactions';
 
@@ -26,7 +29,10 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
 
   // Popularity signal: opening a stop's details counts as a view.
   useEffect(() => { logPoiInteraction(stop, 'viewed'); }, [stop.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const crowdColor = stop.crowdLevel === 'Quiet' ? 'crowd-quiet' : stop.crowdLevel === 'Moderate' ? 'crowd-moderate' : 'crowd-busy';
+  // Crowd is shown only when the venue itself said so (a live busy/quiet
+  // signal). The engine fills crowdLevel with a constant "Moderate" for every
+  // stop, and a tile labelled "now" over a constant is a claim nobody made.
+  const crowdNow = (stop.live || []).find((l) => l.kind === 'busy' || l.kind === 'quiet')?.kind;
   const [candidates, setCandidates] = useState<RouteStop[]>([]);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [showSwap, setShowSwap] = useState(false);
@@ -173,6 +179,10 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
 
           <div className="space-y-3">
             <h2 className="text-xl font-display font-bold text-foreground">{stop.name}</h2>
+            <LiveChips live={stop.live} withNote />
+            <WhyLine why={stop.why} />
+            {/* The place's own story comes before anything the engine wrote about it. */}
+            <StoryCard stop={stop} />
             {stop.description && <p className="text-sm text-muted-foreground leading-relaxed">{stop.description}</p>}
 
             {stop.activity && (
@@ -190,22 +200,21 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-2.5 pt-2">
-              <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
-                <Star className="w-4 h-4 text-accent" />
-                <span className="text-sm font-bold text-foreground">{stop.rating}</span>
-                <span className="text-[10px] text-muted-foreground">{t('stop.reviews', { n: stop.reviews.toLocaleString() })}</span>
-              </div>
+            {/* No star rating here: Routte doesn't pick by stars, and showing them
+                would teach people to choose that way. */}
+            <div className={`grid ${crowdNow ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5 pt-2`}>
               <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
                 <Clock className="w-4 h-4 text-muted-foreground" />
                 <span className="text-sm font-bold text-foreground">{stop.dwellMinutes ?? '—'}{stop.dwellMinutes ? ' min' : ''}</span>
                 <span className="text-[10px] text-muted-foreground">{t('stop.dwell')}</span>
               </div>
-              <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
-                <Users className="w-4 h-4 text-muted-foreground" />
-                <span className={`text-xs font-bold ${crowdColor}`}>{stop.crowdLevel}</span>
-                <span className="text-[10px] text-muted-foreground">{t('stop.crowd')}</span>
-              </div>
+              {crowdNow && (
+                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
+                  <Users className="w-4 h-4 text-muted-foreground" />
+                  <span className={`text-xs font-bold ${crowdNow === 'quiet' ? 'crowd-quiet' : 'crowd-busy'}`}>{t(`live.${crowdNow}`)}</span>
+                  <span className="text-[10px] text-muted-foreground">{t('stop.crowdFromVenue')}</span>
+                </div>
+              )}
             </div>
 
             {affiliate && (
@@ -276,7 +285,6 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
                     <div className="p-2.5">
                       <h4 className="text-xs font-display font-semibold text-foreground truncate">{alt.name}</h4>
                       <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
-                        <Star className="w-2.5 h-2.5 fill-accent text-accent" />{alt.rating}
                         <span className="truncate">{alt.category}</span>
                       </div>
                     </div>
@@ -286,10 +294,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
             </div>
           )}
 
-          <ReviewsBlock
-            poiKey={stop.placeId || stop.id}
-            poiName={stop.name}
-          />
+          <div className="mt-5"><TruthCheck stop={stop} /></div>
         </div>
       </motion.div>
     </motion.div>

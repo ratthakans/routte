@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, lazy, Suspense } from 'react';
 import {
-  MapPin, X, Search, ArrowRight, ChevronRight, Loader2, Crosshair, Play, Navigation, Send,
+  MapPin, X, ArrowRight, ChevronRight, Loader2, Crosshair, Play, Navigation, Send,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -18,13 +18,9 @@ import { haptic } from '@/lib/haptic';
 
 const OnboardingTour = lazy(() => import('@/components/OnboardingTour'));
 import { useAutoLocation } from '@/hooks/useAutoLocation';
+import CityPicker from '@/components/CityPicker';
+import { isLiveCity } from '@/lib/cities';
 import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
-
-const popularLocations = [
-  'Chiang Mai, Thailand', 'Bangkok, Thailand', 'Lampang, Thailand',
-  'Phuket, Thailand', 'Krabi, Thailand', 'Pai, Thailand', 'Ayutthaya, Thailand',
-  'Udon Thani, Thailand',
-];
 
 const TIMES: TimeBudget[] = ['short', 'half', 'full'];
 const FEELINGS: Feeling[] = ['local', 'slow', 'food', 'nature', 'night', 'surprise'];
@@ -51,7 +47,6 @@ const Home = () => {
     () => import('@/pages/Explore'),
   ]);
   const [showLocationDialog, setShowLocationDialog] = useState(false);
-  const [locationSearch, setLocationSearch] = useState('');
   const [locating, setLocating] = useState(false);
   const [ask, setAsk] = useState('');
 
@@ -95,16 +90,12 @@ const Home = () => {
     );
   };
 
-  const filteredLocations = popularLocations.filter((l) =>
-    l.toLowerCase().includes(locationSearch.toLowerCase()),
-  );
-
-  const makeMyRoutte = () => {
+  const makeMyRoutte = (ownWords?: string) => {
     haptic('medium');
     // A feeling is a one-off brief for this Routte; with none chosen the
     // traveller's saved taste speaks for itself, exactly as before.
     const brief = feeling ? FEELING_BRIEF[feeling] : null;
-    track('home_chip_selected', { time: timeBudget, feeling: feeling ?? 'none', with: socialMode ?? 'none' });
+    track('home_chip_selected', { time: timeBudget, feeling: feeling ?? 'none', with: socialMode ?? 'none', own_words: !!ownWords });
     navigate('/generating', {
       state: {
         location: lastLocation,
@@ -116,14 +107,18 @@ const Home = () => {
         discovery: brief?.discovery,
         stops,
         companions: socialMode,
+        ...(ownWords ? { brief: ownWords } : {}),
       },
     });
   };
 
+  // Their own words make a Routte, the same as the button does — the three
+  // answers above still apply. (This used to open a chat screen: an assistant
+  // to talk to is exactly the "AI as the product" the direction moved away from.)
   const sendAsk = () => {
     const q = ask.trim();
     if (!q) return;
-    navigate('/concierge', { state: { ask: q } });
+    makeMyRoutte(q.slice(0, 300));
   };
 
   const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
@@ -154,7 +149,7 @@ const Home = () => {
         <header className="flex items-center justify-between pt-4 shrink-0">
           <span className="text-lg font-logo text-foreground">ROUTTE</span>
           <button
-            onClick={() => { setShowLocationDialog(true); setLocationSearch(''); }}
+            onClick={() => setShowLocationDialog(true)}
             aria-label={t('home.changeLocation', { loc: lastLocation })}
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full surface-2 border border-border text-foreground text-[12px] font-semibold"
           >
@@ -175,6 +170,15 @@ const Home = () => {
             <span className="text-xs font-medium text-foreground truncate flex-1">{currentRoute.name}</span>
             <ArrowRight className="w-3.5 h-3.5 text-accent" />
           </motion.button>
+        )}
+
+        {/* Outside an open city Routte still plans a day, but it has no local
+            stories there yet — say so rather than make the same promise. */}
+        {!isLiveCity(lastLocation) && (
+          <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[12px] text-foreground">
+            {t('cities.notOpenYet', { city: cityShort })}{' '}
+            <button onClick={() => setShowLocationDialog(true)} className="font-bold text-accent underline underline-offset-2">{t('cities.pickOpen')}</button>
+          </div>
         )}
 
         {/* The question */}
@@ -207,7 +211,7 @@ const Home = () => {
 
         {/* The one button */}
         <button
-          onClick={makeMyRoutte}
+          onClick={() => makeMyRoutte()}
           className="mt-6 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-[15px] glow-accent active:scale-[0.99] transition-transform flex items-center justify-center gap-2"
         >
           {t('home.makeMyRoutte')} <ArrowRight className="w-4 h-4" />
@@ -300,37 +304,7 @@ const Home = () => {
                 {locating ? t('home.detecting') : t('home.useMyLocation')}
               </button>
 
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
-                  autoFocus
-                  value={locationSearch}
-                  onChange={(e) => setLocationSearch(e.target.value)}
-                  placeholder={t('home.searchCity')}
-                  className="w-full h-11 pl-10 pr-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
-                />
-              </div>
-              <div className="space-y-1">
-                {filteredLocations.map((loc) => (
-                  <button
-                    key={loc}
-                    onClick={() => { setLastLocation(loc); setShowLocationDialog(false); }}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors text-left"
-                  >
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm text-foreground">{loc}</span>
-                  </button>
-                ))}
-                {locationSearch && !filteredLocations.includes(locationSearch) && (
-                  <button
-                    onClick={() => { setLastLocation(locationSearch); setShowLocationDialog(false); }}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors text-left"
-                  >
-                    <Search className="w-4 h-4 text-accent" />
-                    <span className="text-sm text-accent font-medium">{t('home.useQuoted', { q: locationSearch })}</span>
-                  </button>
-                )}
-              </div>
+              <CityPicker onPick={(loc) => { setLastLocation(loc); setShowLocationDialog(false); }} />
             </motion.div>
           </motion.div>
         )}

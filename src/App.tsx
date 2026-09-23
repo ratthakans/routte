@@ -43,7 +43,6 @@ const DeepLinkBridge = () => {
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Preferences = lazy(() => import("./pages/Preferences"));
 const Generating = lazy(() => import("./pages/Generating"));
-const Concierge = lazy(() => import("./pages/Concierge"));
 const WalkMode = lazy(() => import("./pages/WalkMode"));
 const Privacy = lazy(() => import("./pages/legal/Privacy"));
 const Support = lazy(() => import("./pages/legal/Support"));
@@ -204,7 +203,8 @@ const ShellSwitch = () => {
           <Route path="/events" element={<Navigate to="/home" replace />} />
           <Route path="/upgrade" element={guard(<Upgrade />)} />
           <Route path="/preferences" element={guard(<Preferences />)} />
-          <Route path="/concierge" element={guard(<Concierge />)} />
+          {/* The chat was folded into Home's "in your own words", which makes a Routte. */}
+          <Route path="/concierge" element={<Navigate to="/home" replace />} />
           <Route path="/walk" element={guard(<WalkMode />)} />
           <Route path="/history" element={<Navigate to="/profile" replace />} />
           <Route path="/saved" element={<Navigate to="/profile" replace />} />

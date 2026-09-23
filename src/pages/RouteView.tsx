@@ -563,7 +563,6 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
                 ) : null}
                 <h3 className="font-display font-semibold text-foreground text-[15px] leading-tight truncate">{stop.name}</h3>
                 <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
-                  <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-foreground/60 text-foreground/60" />{stop.rating}</span>
                   {stop.dwellMinutes ? <span>⏱ ~{stop.dwellMinutes} min</span> : <span>{stop.category}</span>}
                   {stop.affiliateUrl && (
                     <span

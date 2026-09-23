@@ -132,8 +132,6 @@
     "chooseLocation": "Choose Location",
     "useMyLocation": "Use my location",
     "detecting": "Detecting…",
-    "searchCity": "Or search a city…",
-    "useQuoted": "Use \"{{q}}\"",
     "gpsNotSupported": "GPS not supported on this device",
     "couldNotDetect": "Could not detect city",
     "permissionDenied": "Location permission denied",
@@ -201,18 +199,15 @@
     "filters": {
       "title": "Filters",
       "interests": "Interests",
-      "rating": "Min rating",
       "price": "Price",
       "openNow": "Open now",
       "sort": "Sort",
-      "sortTrending": "Trending",
+      "sortTrending": "Local first",
       "sortNearest": "Nearest",
-      "sortRating": "Top rated",
       "clearAll": "Clear all",
       "apply": "Apply",
       "active": "{{n}} active",
-      "useMyInterests": "Use my interests",
-      "anyRating": "Any"
+      "useMyInterests": "Use my interests"
     },
     "yourInterests": "Your interests",
     "editAll": "Edit all",
@@ -293,20 +288,6 @@
     "membership": "Membership",
     "planRowSub": "Unlimited routes, every partner perk and your own concierge",
     "planRowCta": "See plans"
-  },
-  "concierge": {
-    "title": "Ask Routte",
-    "subtitle": "A local read on your day",
-    "emptyTitle": "Where are you, and what kind of day?",
-    "emptySub": "Tell me the hour and the mood. I’ll shape the rest.",
-    "placeholder": "Ask me anything…",
-    "errorReply": "Lost the thread for a second. Ask again?",
-    "errorConnect": "Signal dropped. One more time?",
-    "s1": "Coffee worth the walk?",
-    "s2": "Where’s good tonight?",
-    "s3": "What do I eat here?",
-    "s4": "Shape an art-lover’s day",
-    "planCta": "Shape today’s ROUTTE →"
   },
   "passport": {
     "showMy": "Show my passport",
@@ -1217,7 +1198,20 @@
     "savedFavorite": "Saved to your favorites",
     "noCoords": "Cannot swap — stop is missing coordinates",
     "loadAltFailed": "Could not load alternatives",
-    "bookDefault": "Book / Order"
+    "bookDefault": "Book / Order",
+    "storyTitle": "The story here",
+    "noStoryYet": "No story from the people here yet — Routte picked it for your moment, not for anything it claims about the place.",
+    "toldByOwner": "told by the owner",
+    "toldByRoutte": "from the Routte team",
+    "toldByCommunity": "from people who went",
+    "truthQuestion": "Did this match what you found?",
+    "truthSub": "Routte only works if its reasons are true. Tell us when they aren't.",
+    "truthYes": "Yes, it matched",
+    "truthNo": "Not quite",
+    "truthNotePlaceholder": "What was different? (optional)",
+    "truthThanksYes": "Thanks — that helps Routte trust this place.",
+    "truthThanksNo": "Thanks — the Routte team will look at it.",
+    "crowdFromVenue": "the venue says"
   },
   "endTrip": {
     "title": "ROUTTE Complete!",
@@ -1239,36 +1233,6 @@
     "proEyebrow": "Days like this, unlimited",
     "proBody": "— unlimited routes and every partner perk.",
     "heroAlt": "Trip highlight"
-  },
-  "reviewsBlock": {
-    "reviews": "Reviews",
-    "beFirst": "Be the first to review this place.",
-    "addPhotos": "Add photos",
-    "photoCount": "{{n}} photo(s)",
-    "reportTitle": "Report this review",
-    "reportAria": "Report review",
-    "reportOne": "Report this review",
-    "signInReport": "Please sign in to report a review",
-    "reportFailed": "Could not send the report",
-    "signInBlock": "Please sign in to block a user",
-    "blockFailed": "Could not block this user",
-    "blocked": "Blocked. You will not see their reviews again.",
-    "signInWrite": "Please sign in to write a review",
-    "posted": "Review posted",
-    "postFailed": "Could not post review",
-    "reasons": {
-      "offensive": "Offensive or hateful",
-      "harassment": "Harassment of a person",
-      "spam": "Spam or advertising",
-      "inaccurate": "Inaccurate or misleading",
-      "other": "Something else"
-    },
-    "write": "Write review",
-    "stars": "{{n}} stars",
-    "placeholder": "Share your experience…",
-    "post": "Post",
-    "blockUser": "Block this user",
-    "reportHelp": "It's hidden from you straight away. Our team looks at every report within 24 hours."
   },
   "system": {
     "offline": "Offline — some features are unavailable",
@@ -1627,5 +1591,12 @@
       "title": "Already out?",
       "body": "Walk Mode shows the hour around where you're standing — a few minutes' walk between each stop."
     }
+  },
+  "cities": {
+    "live": "Open",
+    "comingTitle": "Coming next",
+    "soon": "Soon",
+    "notOpenYet": "Routte hasn't opened in {{city}} yet — this Routte comes from general place data, without stories from the people there.",
+    "pickOpen": "Choose an open city"
   }
 }

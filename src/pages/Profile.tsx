@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { openCheckout } from '@/lib/openExternal';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
-  Flame, Heart, MapPin, Trash2, Bookmark, Star, QrCode,
+  Flame, Heart, MapPin, Trash2, Bookmark, QrCode,
   Headset, Sparkles,
 } from 'lucide-react';
 import SupportChat from '@/components/SupportChat';
@@ -333,7 +333,7 @@ const Profile = () => {
                     <div className="p-2">
                       <p className="text-[11px] font-display font-semibold text-foreground line-clamp-1">{p.name}</p>
                       <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
-                        <Star className="w-2.5 h-2.5 fill-accent text-accent" />{p.rating}
+                        {p.category}
                       </div>
                     </div>
                   </div>

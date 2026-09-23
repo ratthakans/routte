@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  MapPin, ChevronRight, X, Search, Star, Sparkles, Landmark, Utensils, Mountain, Plus, Check, Heart, SlidersHorizontal, WifiOff,
+  MapPin, ChevronRight, X, Search, Sparkles, Landmark, Utensils, Mountain, Plus, Check, Heart, SlidersHorizontal, WifiOff,
 } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import TrustBadge from '@/components/TrustBadge';
@@ -14,6 +14,7 @@ import { usePOIs } from '@/hooks/usePOIs';
 import { useLiveSignals } from '@/hooks/useLiveSignals';
 import AroundYou from '@/components/AroundYou';
 import PerksRail from '@/components/PerksRail';
+import CityPicker from '@/components/CityPicker';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
 import { formatTransportDistance, formatTransportFromMeters } from '@/lib/distanceFormat';
@@ -25,10 +26,6 @@ import { ALL_INTERESTS } from '@/components/InterestsSheet';
 import { poiMatchesInterests, poiMatchesPrice, poiIsOpenNow } from '@/lib/interestMatch';
 import { toast } from 'sonner';
 
-const popularLocations = [
-  'Chiang Mai, Thailand', 'Bangkok, Thailand', 'Lampang, Thailand',
-  'Phuket, Thailand', 'Krabi, Thailand', 'Pai, Thailand', 'Ayutthaya, Thailand',
-];
 
 const tabDefs: { id: ExploreCategory; icon: any }[] = [
   { id: 'places', icon: Landmark },
@@ -46,15 +43,14 @@ const Explore = () => {
   const [query, setQuery] = useState('');
   const pickedIds = new Set(pickedPOIs.map((p) => p.id));
   const [showLocation, setShowLocation] = useState(false);
-  const [locSearch, setLocSearch] = useState('');
   const [selected, setSelected] = useState<ExplorePOI | null>(null);
   const [visibleCount, setVisibleCount] = useState(12);
 
   // ----- Filters (persisted) -----
   const FILTERS_KEY = 'routte-explore-filters';
-  type SortKey = 'trending' | 'nearest' | 'rating';
+  // No "by rating": Routte doesn't pick by stars, so Explore doesn't teach it.
+  type SortKey = 'trending' | 'nearest';
   const [interestFilter, setInterestFilter] = useState<string[]>([]);
-  const [minRating, setMinRating] = useState<0 | 4 | 4.5>(0);
   const [priceFilter, setPriceFilter] = useState<string[]>([]);
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>('trending');
@@ -66,28 +62,26 @@ const Explore = () => {
       if (raw) {
         const v = JSON.parse(raw);
         if (Array.isArray(v.interestFilter)) setInterestFilter(v.interestFilter);
-        if ([0, 4, 4.5].includes(v.minRating)) setMinRating(v.minRating);
         if (Array.isArray(v.priceFilter)) setPriceFilter(v.priceFilter);
         if (typeof v.openNowOnly === 'boolean') setOpenNowOnly(v.openNowOnly);
-        if (['trending', 'nearest', 'rating'].includes(v.sortBy)) setSortBy(v.sortBy);
+        if (['trending', 'nearest'].includes(v.sortBy)) setSortBy(v.sortBy);
       }
     } catch {}
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(FILTERS_KEY, JSON.stringify({ interestFilter, minRating, priceFilter, openNowOnly, sortBy }));
+      localStorage.setItem(FILTERS_KEY, JSON.stringify({ interestFilter, priceFilter, openNowOnly, sortBy }));
     } catch {}
-  }, [interestFilter, minRating, priceFilter, openNowOnly, sortBy]);
+  }, [interestFilter, priceFilter, openNowOnly, sortBy]);
 
   const activeFilterCount =
     (interestFilter.length > 0 ? 1 : 0) +
-    (minRating > 0 ? 1 : 0) +
     (priceFilter.length > 0 ? 1 : 0) +
     (openNowOnly ? 1 : 0) +
     (sortBy !== 'trending' ? 1 : 0);
 
   const clearAllFilters = () => {
-    setInterestFilter([]); setMinRating(0); setPriceFilter([]); setOpenNowOnly(false); setSortBy('trending');
+    setInterestFilter([]); setPriceFilter([]); setOpenNowOnly(false); setSortBy('trending');
   };
 
   // Warm up next likely screen (Generating is lazy; Route/RouteMap are static).
@@ -122,7 +116,6 @@ const Explore = () => {
       : items;
     const filtered = searchFiltered
       .filter((p) => poiMatchesInterests(p, interestFilter))
-      .filter((p) => (minRating === 0 ? true : (Number(p.rating) || 0) >= minRating))
       .filter((p) => poiMatchesPrice(p, priceFilter))
       .filter((p) => (openNowOnly ? poiIsOpenNow(p) !== false : true)); // keep unknown-hours
 
@@ -130,9 +123,11 @@ const Explore = () => {
       (gps.position && typeof p.lat === 'number' && typeof p.lng === 'number')
         ? haversineMeters(gps.position, { lat: p.lat, lng: p.lng }) : Number.POSITIVE_INFINITY;
     const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
       if (sortBy === 'nearest') return dist(a) - dist(b);
-      const score = (p: any) => (Number(p.rating) || 0) * Math.log10(Math.max(10, Number(p.reviews) || 10));
+      // Default order: places that carry local knowledge first, then what people
+      // on Routte are actually visiting. It used to be stars × review count —
+      // popularity, the thing Routte says it routes around.
+      const score = (p: ExplorePOI) => (p.story ? 1000 : 0) + (p.hostName ? 500 : 0) + (p.trustLevel === 'verified' ? 100 : 0) + Math.min(p.trendScore || 0, 99);
       return score(b) - score(a);
     });
 
@@ -141,13 +136,13 @@ const Explore = () => {
     const gridPool = featuredIds.size ? sorted.filter((p) => !featuredIds.has(p.id)) : sorted;
     return { sorted, featured, gridPool };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, debouncedQuery, interestFilter, minRating, priceFilter, openNowOnly, sortBy, gps.position]);
+  }, [items, debouncedQuery, interestFilter, priceFilter, openNowOnly, sortBy, gps.position]);
 
   const visible = gridPool.slice(0, visibleCount);
   const hasMore = gridPool.length > visibleCount;
 
   // Reset pagination when tab / search / filters change
-  useEffect(() => { setVisibleCount(12); }, [tab, debouncedQuery, interestFilter, minRating, priceFilter, openNowOnly, sortBy]);
+  useEffect(() => { setVisibleCount(12); }, [tab, debouncedQuery, interestFilter, priceFilter, openNowOnly, sortBy]);
 
   // Infinite scroll — a sentinel below the grid grows the page automatically,
   // no "Load more" tap needed. IntersectionObserver + a passive scroll/resize
@@ -245,7 +240,6 @@ const Explore = () => {
     setShowLocation(false);
   };
 
-  const filteredLocs = popularLocations.filter((l) => l.toLowerCase().includes(locSearch.toLowerCase()));
 
   return (
     <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
@@ -265,7 +259,7 @@ const Explore = () => {
       {/* Location + spots chips row (replaces hero image) */}
       <div className="px-5 pt-3 flex items-center justify-between gap-2 shrink-0">
         <button
-          onClick={() => { setShowLocation(true); setLocSearch(''); }}
+          onClick={() => setShowLocation(true)}
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full surface-2 border border-border text-foreground text-[11px] font-semibold"
         >
           <MapPin className="w-3 h-3 text-accent" />
@@ -381,23 +375,6 @@ const Explore = () => {
             )}
           </button>
 
-          {/* Quick: rating */}
-          {([4, 4.5] as const).map((r) => {
-            const sel = minRating === r;
-            return (
-              <button
-                key={r}
-                onClick={() => setMinRating(sel ? 0 : r)}
-                className={`shrink-0 inline-flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold transition-colors ${
-                  sel ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground hover:border-accent/40'
-                }`}
-              >
-                <Star className={`w-3 h-3 ${sel ? 'fill-accent text-accent' : 'text-muted-foreground'}`} />
-                {r}+
-              </button>
-            );
-          })}
-
           {/* Quick: use my interests */}
           {userInterests.length > 0 && (
             <button
@@ -412,7 +389,7 @@ const Explore = () => {
           )}
 
           {/* Quick: sort */}
-          {(['nearest', 'rating'] as const).map((s) => {
+          {(['nearest'] as const).map((s) => {
             const sel = sortBy === s;
             return (
               <button
@@ -422,7 +399,7 @@ const Explore = () => {
                   sel ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-foreground hover:border-accent/40'
                 }`}
               >
-                {t(`explore.filters.sort${s === 'nearest' ? 'Nearest' : 'Rating'}`)}
+                {t('explore.filters.sortNearest')}
               </button>
             );
           })}
@@ -530,9 +507,7 @@ const Explore = () => {
                   <div className="p-2.5 pr-9">
                     <p className="text-sm font-display font-semibold text-foreground line-clamp-1">{p.name}</p>
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                      <span className="flex items-center gap-0.5">
-                        <Star className="w-2.5 h-2.5 fill-accent text-accent" />{p.rating}
-                      </span>
+                      <span className="truncate">{p.category}</span>
                       <span>·</span>
                       <span className="truncate">{distanceLabel(p)}</span>
                     </div>
@@ -617,8 +592,7 @@ const Explore = () => {
                 <div>
                   <h3 className="text-xl font-display font-bold text-foreground">{selected.name}</h3>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                    <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-accent text-accent" />{selected.rating}</span>
-                    <span>{t('explore.reviews', { n: selected.reviews })}</span>
+                    <span>{selected.category}</span>
                     <span>·</span>
                     <span>{distanceLabel(selected)}</span>
                   </div>
@@ -670,25 +644,7 @@ const Explore = () => {
                 <button onClick={() => setShowLocation(false)} aria-label={t('common.close')}><X className="w-4 h-4 text-muted-foreground" /></button>
 
               </div>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
-                  autoFocus
-                  value={locSearch}
-                  onChange={(e) => setLocSearch(e.target.value)}
-                  placeholder="Search city…"
-                  className="w-full h-11 pl-10 pr-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
-                />
-              </div>
-              <div className="space-y-1">
-                {filteredLocs.map((loc) => (
-                  <button key={loc} onClick={() => handleSelectLocation(loc)}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors text-left">
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm text-foreground">{loc}</span>
-                  </button>
-                ))}
-              </div>
+              <CityPicker onPick={handleSelectLocation} />
             </motion.div>
           </motion.div>
         )}
@@ -750,26 +706,6 @@ const Explore = () => {
                   </div>
                 </div>
 
-                {/* Rating */}
-                <div className="space-y-2">
-                  <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground">{t('explore.filters.rating')}</span>
-                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-2">
-                    {([0, 4, 4.5] as const).map((r) => {
-                      const sel = minRating === r;
-                      return (
-                        <button
-                          key={r}
-                          onClick={() => setMinRating(r)}
-                          className={`relative h-10 rounded-xl flex items-center justify-center gap-1 text-[11px] font-bold transition-colors ${sel ? 'text-accent-foreground' : 'text-muted-foreground'}`}
-                        >
-                          {sel && <motion.span layoutId="filter-rating" className="absolute inset-0 rounded-xl bg-gradient-accent" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                          <span className="relative">{r === 0 ? t('explore.filters.anyRating') : `${r}+`}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 {/* Price */}
                 <div className="space-y-2">
                   <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground">{t('explore.filters.price')}</span>
@@ -806,7 +742,7 @@ const Explore = () => {
                 <div className="space-y-2">
                   <span className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground">{t('explore.filters.sort')}</span>
                   <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-2">
-                    {(['trending', 'nearest', 'rating'] as const).map((s) => {
+                    {(['trending', 'nearest'] as const).map((s) => {
                       const sel = sortBy === s;
                       return (
                         <button

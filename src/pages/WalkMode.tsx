@@ -34,7 +34,7 @@ const nowHHMM = () => {
  * Only "Walk this" makes it the current Routte, and only when asked.
  */
 const WalkMode = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state || {}) as { lat?: number; lng?: number; fromTrip?: boolean };
@@ -82,6 +82,7 @@ const WalkMode = () => {
           mood,
           energy,
           companions: socialMode,
+          lang: i18n.language === 'th' ? 'th' : 'en',
           lifestyle: { pace, time_of_day: timeOfDay, social_mode: socialMode, food_role: foodRole, discovery },
         },
         onChunk: (c) => {
@@ -117,7 +118,7 @@ const WalkMode = () => {
       reportError('walk.generate_failed', e, { code: code ?? null });
       setPhase('error');
     }
-  }, [lastLocation, interests, mood, energy, socialMode, pace, timeOfDay, foodRole, discovery]);
+  }, [lastLocation, interests, mood, energy, socialMode, pace, timeOfDay, foodRole, discovery, i18n.language]);
 
   useEffect(() => { if (here) generate(here); }, [here, generate]);
 

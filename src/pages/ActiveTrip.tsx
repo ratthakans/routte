@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Check, SkipForward, MapPin, Clock, Star, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2, Footprints } from 'lucide-react';
+import { Check, SkipForward, MapPin, Clock, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2, Footprints } from 'lucide-react';
 import { stopImage } from '@/lib/stopVisual';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { allRoutes, type RouteStop } from '@/data/mockData';
@@ -332,8 +332,7 @@ const ActiveTrip = () => {
               <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>
               <WhyLine why={current.why} className="pt-1" />
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-accent text-accent" />{current.rating}</span>
-                <span>{t('explore.reviews', { n: (current.reviews ?? 0).toLocaleString() })}</span>
+                <span>{current.category}</span>
                 <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{current.distance}</span>
               </div>
             </div>

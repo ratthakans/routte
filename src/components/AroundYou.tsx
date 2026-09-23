@@ -38,7 +38,9 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
     const liveNow = withLive.filter((p) => liveKinds(p).some((k) => k === 'special' || k === 'live_music'));
     const onlyHere = withLive.filter((p) => !!p.story);
     const localFav = withLive.filter((p) => !!p.hostName || (p.trustLevel === 'verified' && (p.rating || 0) >= 4.5)).sort(byRating);
-    const quiet = withLive.filter((p) => liveKinds(p).includes('quiet') || (p.crowdLevel === 'Quiet' && !liveKinds(p).includes('busy')));
+    // "Right now" means someone at the venue said so. A catalog crowd_level is
+    // a standing guess, not a report — it doesn't qualify.
+    const quiet = withLive.filter((p) => liveKinds(p).includes('quiet'));
     const sunset = hour >= 14 && hour < 19
       ? withLive.filter((p) => (p.bestTime || []).some((b) => b === 'golden hour' || b === 'afternoon')
           || /viewpoint|sunset|nature|park/i.test(p.category || ''))

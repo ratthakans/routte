@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useRef, useEffect } from 'react';
-import { ChevronLeft, Clock, MapPin, Star, Footprints, Share2, Sun } from 'lucide-react';
+import { ChevronLeft, Clock, MapPin, Footprints, Share2, Sun } from 'lucide-react';
 import { allRoutes } from '@/data/mockData';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { createRouteShareLink } from '@/lib/shareRoute';
@@ -208,8 +208,6 @@ const RouteMap = () => {
                           </div>
                           <h4 className="text-sm font-display font-semibold text-foreground truncate leading-snug">{stop.name}</h4>
                           <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
-                            <span className="flex items-center gap-0.5"><Star className="w-2.5 h-2.5 fill-accent text-accent" />{stop.rating}</span>
-                            <span className="opacity-50">·</span>
                             <span className="truncate">{stop.category}</span>
                           </div>
                         </div>
