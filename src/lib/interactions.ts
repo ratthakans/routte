@@ -4,7 +4,9 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export type PoiInteraction =
-  | 'viewed' | 'picked' | 'wishlisted' | 'visited' | 'skipped' | 'affiliate_click';
+  | 'viewed' | 'picked' | 'wishlisted' | 'visited' | 'skipped' | 'affiliate_click'
+  // shown: the stop appeared in a generated Routte · routed: someone set off on it
+  | 'shown' | 'routed';
 
 type PoiLike = { id?: string; dbId?: string; placeId?: string };
 
@@ -16,6 +18,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const interactionPoiId = (p: PoiLike): string | null => {
   if (p.dbId) return `db:${p.dbId}`;
   if (p.id && UUID_RE.test(p.id)) return `db:${p.id}`;
+  // Stops from generate-route already carry the prefixed key ('db:<uuid>')
+  // as their placeId. Prefixing it again wrote 'gp:db:<uuid>', a key nothing
+  // matches — so every visit to a catalog venue was lost to its stats.
+  if (p.placeId?.startsWith('db:') || p.placeId?.startsWith('gp:')) return p.placeId;
   if (p.placeId) return `gp:${p.placeId}`;
   return null;
 };

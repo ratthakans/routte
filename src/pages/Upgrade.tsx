@@ -269,7 +269,7 @@ const Upgrade = () => {
                     <ul className="mt-4 space-y-1.5">
                       {feats.map((f, i) => (
                         <li key={i} className="flex items-start gap-2 text-[13px] text-foreground">
-                          <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {f}
+                          <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(f)}
                         </li>
                       ))}
                     </ul>

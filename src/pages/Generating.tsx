@@ -8,6 +8,7 @@ import { useRouteStore } from '@/stores/useRouteStore';
 import { invokeFn, streamFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
 import { track, reportError } from '@/lib/analytics';
+import { logPoiInteraction } from '@/lib/interactions';
 import type { GeneratedRoute } from '@/data/mockData';
 
 // The shape of a day — generic time-of-day chapters that compose progressively
@@ -63,7 +64,7 @@ const Generating = () => {
       const el = Date.now() - startedAt;
       setProgress(Math.min(95, 5 + 90 * (1 - Math.exp(-el / TAU))));
       // Phase label tracks what the backend is actually doing at that moment:
-      // geocode → discover places → ORIONS curates (the long leg) → optimize.
+      // geocode → discover places → Routte curates (the long leg) → optimize.
       const ph = el < 1500 ? 0 : el < 5000 ? 1 : el < 11000 ? 2 : 3;
       setPhase(Math.min(ph, activePhases.length - 1));
     }, 120);
@@ -129,6 +130,10 @@ const Generating = () => {
           (await import('@/stores/useRouteStore')).useRouteStore.getState().setTripDay(dayIndex, finalRoute);
         }
         track('route_generated', { city: state.location, stops: stops.length, picks: picks.length, transport: state.transport });
+        // "Discovered" on each venue's Home screen: this Routte put it in front
+        // of someone. Logged here rather than on the server so cached routes —
+        // most of them — count too.
+        stops.forEach((s: any) => { void logPoiInteraction(s, 'shown', finalRoute.city); });
         clearPicks();
         haptic('success');
         // Re-checked inside the timer: the 300ms beat that lets the bar finish
@@ -177,12 +182,16 @@ const Generating = () => {
         daypart: state.daypart || 'morning',
         energy: typeof state.energy === 'number' ? state.energy : 3,
         pickedPoiIds,
+        // Home's "I have" and "I'm with". Absent (older entry points) means a
+        // full six-stop day, exactly as before.
+        ...(typeof state.stops === 'number' ? { stops: state.stops } : {}),
+        ...(state.companions ? { companions: state.companions } : {}),
         lifestyle: {
           pace: storeState.pace,
           time_of_day: storeState.timeOfDay,
-          social_mode: storeState.socialMode,
+          social_mode: state.companions || storeState.socialMode,
           food_role: storeState.foodRole,
-          discovery: storeState.discovery,
+          discovery: state.discovery || storeState.discovery,
         },
       };
 
@@ -362,14 +371,17 @@ const Generating = () => {
   }
 
   // How many chapters have "composed" so far, paced by the calibrated progress.
-  const chaptersDone = Math.max(0, Math.min(CHAPTER_COUNT, Math.floor(((progress - 5) / 90) * CHAPTER_COUNT)));
+  // A two-hour Routte is three chapters, not six — show the day being asked for.
+  const chapterCount = Math.min(CHAPTER_COUNT, Number(state.stops) || CHAPTER_COUNT);
+  const heroChapter = chapterCount === CHAPTER_COUNT ? HERO_CHAPTER : chapterCount - 2;
+  const chaptersDone = Math.max(0, Math.min(chapterCount, Math.floor(((progress - 5) / 90) * chapterCount)));
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background safe-area-top px-6">
       <div className="flex flex-col items-center gap-6 w-full max-w-xs">
-        {/* ORIONS seal — a composing mark, no longer the whole screen */}
+        {/* Routte seal — a composing mark, no longer the whole screen */}
         <motion.div className="relative w-20 h-20 rounded-2xl overflow-hidden shrink-0" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.5 }}>
-          <img src={topoPattern} alt="ORIONS VÆST" className="w-full h-full object-cover" loading="eager" decoding="async" />
+          <img src={topoPattern} alt="" className="w-full h-full object-cover" loading="eager" decoding="async" />
           <div className="absolute inset-0 bg-background/20" />
           <motion.div className="absolute inset-0 border-2 border-accent/40 rounded-2xl" animate={{ opacity: [0.3, 0.8, 0.3] }} transition={{ repeat: Infinity, duration: 2 }} />
           <motion.div className="absolute left-0 right-0 h-0.5 bg-accent/60" animate={{ top: ['0%', '100%', '0%'] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }} />
@@ -382,10 +394,10 @@ const Generating = () => {
 
         {/* Chapters composing one by one */}
         <div className="w-full space-y-2.5">
-          {chapters.map((label, i) => {
+          {chapters.slice(0, chapterCount).map((label, i) => {
             const done = i < chaptersDone;
             const active = i === chaptersDone;
-            const hero = i === HERO_CHAPTER;
+            const hero = i === heroChapter;
             return (
               <motion.div key={i}
                 initial={{ opacity: 0, x: -6 }}
@@ -429,7 +441,7 @@ const Generating = () => {
         </div>
       </div>
       <p className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] text-[10px] font-mono-data uppercase tracking-[0.22em] text-muted-foreground/60">
-        {t('generating.poweredBy')} <span className="text-accent/80 font-semibold">ORIONS VÆST</span>
+        {t('common.tagline')}
       </p>
     </div>
   );

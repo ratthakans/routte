@@ -4,13 +4,13 @@ const PersonalizedItinerary = () => (
   <SeoLandingShell
     path="/personalized-travel-itinerary"
     title="Personalized Travel Itinerary — AI Day Plans That Fit Your Lifestyle | ROUTTE"
-    description="Generate a personalized travel itinerary in seconds. ROUTTE's ORIONS VÆST tailors every trip to your pace, interests, and the kind of story you want to live."
+    description="Generate a personalized travel itinerary in seconds. Routte tailors every trip to your pace, interests, and the kind of story you want to live."
     h1="Personalized travel itineraries, written for the way you actually travel."
     intro={
       <>
         <p>
           Most trip planners hand you a list of pins. ROUTTE writes you a <strong>story</strong>. Tell us how you like to
-          move — chill morning, packed afternoon, night owl wandering — and ORIONS VÆST sequences your day around your
+          move — chill morning, packed afternoon, night owl wandering — and Routte sequences your day around your
           lifestyle, not someone else's top-10.
         </p>
         <p>
@@ -40,7 +40,7 @@ const PersonalizedItinerary = () => (
     faqs={[
       { q: 'Is ROUTTE free?', a: 'Yes. Generating itineraries, saving them, and using GPS during your trip is completely free.' },
       { q: 'How is this different from ChatGPT?', a: "ROUTTE is built for trips — it knows real, verified places, opens on your phone with GPS, and writes a story-shaped day instead of a flat list." },
-      { q: 'Can I edit the itinerary?', a: 'Yes — swap any stop, drag to reorder, or ask ORIONS VÆST to regenerate with a different vibe.' },
+      { q: 'Can I edit the itinerary?', a: 'Yes — swap any stop, drag to reorder, or ask Routte to regenerate with a different vibe.' },
       { q: 'Does it work outside Thailand?', a: 'Yes for the generator. The deepest local data right now is Thailand — Chiang Mai, Bangkok, Lampang and growing.' },
     ]}
   />

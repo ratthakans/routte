@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Send, Sparkles, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -17,6 +17,11 @@ const Concierge = () => {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  // A question typed on Home ("Or tell Routte in your own words") arrives in
+  // router state and is sent once — state, not the URL, so it is not replayed
+  // by a reload or left in history.
+  const routerLocation = useLocation();
+  const handoff = useRef<string | null>(((routerLocation.state as any)?.ask as string) || null);
 
   // Load past conversation (own rows; silently empty if none / not permitted).
   useEffect(() => {
@@ -53,6 +58,15 @@ const Concierge = () => {
       setSending(false);
     }
   };
+
+  useEffect(() => {
+    const q = handoff.current;
+    if (!q) return;
+    handoff.current = null;
+    navigate('.', { replace: true, state: null });
+    void send(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="flex flex-col h-dvh bg-background text-foreground">

@@ -10,7 +10,7 @@ const LampangThingsToDo = () => (
       <>
         <p>
           Lampang is Thailand's quiet cinematic city — horse carts, riverside cafés, the most photogenic temple in the
-          North. ROUTTE's ORIONS VÆST sequences it all into a single calm day that feels like a movie.
+          North. Routte sequences it all into a single calm day that feels like a movie.
         </p>
         <p>
           We blend the icons (Wat Phra That Lampang Luang) with the under-the-radar finds (ceramic studios, wooden

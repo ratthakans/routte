@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapPin, Sparkles } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import type { GeneratedRoute } from '@/data/mockData';
 import { stopImage } from '@/lib/stopVisual';
 
@@ -41,9 +41,6 @@ const TripRecapCard = forwardRef<HTMLDivElement, Props>(({ route, visitedCount, 
       {/* Brand */}
       <div className="relative flex items-center justify-between px-6 pt-6">
         <span className="text-lg font-bold tracking-tight" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>ROUTTE</span>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider" style={{ background: 'rgba(249,115,22,0.2)', color: '#fdba74' }}>
-          <Sparkles className="w-2.5 h-2.5" /> ORIONS VÆST
-        </span>
       </div>
 
       {/* Title block */}

@@ -15,7 +15,7 @@ interface Props {
   onReplace: (newStop: RouteStop) => void;
   /** Skip the next stop entirely */
   onSkip: () => void;
-  transport?: 'walk' | 'motorbike' | 'car';
+  transport?: 'walk' | 'bike' | 'motorbike' | 'car';
 }
 
 type Candidate = {

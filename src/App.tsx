@@ -44,6 +44,7 @@ const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Preferences = lazy(() => import("./pages/Preferences"));
 const Generating = lazy(() => import("./pages/Generating"));
 const Concierge = lazy(() => import("./pages/Concierge"));
+const WalkMode = lazy(() => import("./pages/WalkMode"));
 const Privacy = lazy(() => import("./pages/legal/Privacy"));
 const Support = lazy(() => import("./pages/legal/Support"));
 const Terms = lazy(() => import("./pages/legal/Terms"));
@@ -55,7 +56,6 @@ const GlobalPayApproval = lazy(() => import("./components/GlobalPayApproval"));
 const GlobalRedemptionWin = lazy(() => import("./components/GlobalRedemptionWin"));
 const DataProduct = lazy(() => import("./pages/DataProduct"));
 const Passport = lazy(() => import("./pages/Passport"));
-const Communities = lazy(() => import("./pages/Communities"));
 const Upgrade = lazy(() => import("./pages/Upgrade"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
@@ -196,14 +196,15 @@ const ShellSwitch = () => {
           <Route path="/profile" element={guard(<Profile />)} />
           <Route path="/passport" element={guard(<Passport />)} />
           <Route path="/perks-map" element={guard(<PerksMap />)} />
-          <Route path="/communities" element={guard(<Communities />)} />
-          {/* Events became a tab on Communities. Kept as a redirect so shared
-              links, the Stripe ticket return URL and anything already out in
-              the world still land in the right place. */}
-          <Route path="/events" element={<Navigate to="/communities?tab=events" replace />} />
+          {/* Communities and Events were removed to keep the app to one job.
+              The paths stay as redirects so old push notifications, shared
+              links and the Stripe ticket return URL don't hit a 404. */}
+          <Route path="/communities" element={<Navigate to="/home" replace />} />
+          <Route path="/events" element={<Navigate to="/home" replace />} />
           <Route path="/upgrade" element={guard(<Upgrade />)} />
           <Route path="/preferences" element={guard(<Preferences />)} />
           <Route path="/concierge" element={guard(<Concierge />)} />
+          <Route path="/walk" element={guard(<WalkMode />)} />
           <Route path="/history" element={<Navigate to="/profile" replace />} />
           <Route path="/saved" element={<Navigate to="/profile" replace />} />
           <Route path="/explore" element={guard(<Explore />)} />

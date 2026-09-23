@@ -3,18 +3,15 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import i18n, { setLanguage } from '@/i18n';
 import { Capacitor } from '@capacitor/core';
-import { TrendingUp, Users, LogOut, ChevronRight, Loader2, Store, Headset, Wallet , Languages } from 'lucide-react';
+import { LogOut, ChevronRight, Store, Headset, Wallet, Languages, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyVenues, createPoiCheckout, getPayState, startConnectOnboarding, syncConnectStatus,
+  getMyVenues, getPayState, startConnectOnboarding, syncConnectStatus,
   getRecentCharges, refundPosCharge,
   type Venue, type PayState, type PosChargeRow,
 } from '@/lib/merchant';
-import { getMyAdminCommunities } from '@/lib/communityAdmin';
-import BoostPoiSheet, { type BoostTier } from '@/components/BoostPoiSheet';
 import SupportChat from '@/components/SupportChat';
-import MerchantNav from './MerchantNav';
 
 const MerchantMore = () => {
   const navigate = useNavigate();
@@ -22,9 +19,6 @@ const MerchantMore = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [email, setEmail] = useState('');
-  const [isCommAdmin, setIsCommAdmin] = useState(false);
-  const [boostOpen, setBoostOpen] = useState(false);
-  const [boosting, setBoosting] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [pay, setPay] = useState<PayState | null>(null);
   const [payBusy, setPayBusy] = useState(false);
@@ -42,7 +36,6 @@ const MerchantMore = () => {
       if (!vs.length) { navigate('/register', { replace: true }); return; }
       const v = vs[0] ?? null;
       setVenue(v);
-      getMyAdminCommunities(user.id).then((c) => setIsCommAdmin(c.length > 0)).catch(() => {});
       if (v) {
         // Returning from Stripe onboarding → re-sync enabled flags first.
         if (searchParams.get('connect') === 'ok') {
@@ -114,27 +107,6 @@ const MerchantMore = () => {
     await Browser.open({ url: res.url });
   };
 
-  const promote = async (tier: BoostTier) => {
-    if (tier === 'free' || !venue) { setBoostOpen(false); return; }
-    setBoosting(true);
-    const res = await createPoiCheckout(venue.id, tier === 'featured' ? 'premium' : 'pro');
-    setBoosting(false);
-    if (res.url) {
-      // Same reason as setupPayments: a same-webview navigation strands the
-      // venue on a web page with no way back into the app.
-      if (Capacitor.isNativePlatform()) {
-        const { Browser } = await import('@capacitor/browser');
-        await Browser.open({ url: res.url });
-      } else {
-        window.location.href = res.url;
-      }
-      setBoostOpen(false);
-      return;
-    }
-    if (!res.configured) { toast(t('merchant.more.paymentsBeingSetUp')); setBoostOpen(false); return; }
-    toast.error(res.error || t('merchant.more.couldNotStartCheckout'));
-  };
-
   const logout = async () => { await supabase.auth.signOut(); navigate('/login', { replace: true }); };
 
   const Row = ({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) => (
@@ -149,11 +121,18 @@ const MerchantMore = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background safe-area-top pb-24">
+    <div className="min-h-screen bg-background safe-area-top pb-12">
       <div className="w-full max-w-[480px] mx-auto px-5">
-        <header className="pt-5 mb-5">
-          <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.common.more')}</p>
+        {/* Settings is no longer a tab: it opens from the gear on Home, so the
+            tab bar holds only the four things a venue does every day. */}
+        <header className="pt-5 mb-5 flex items-center gap-3">
+          <button onClick={() => navigate('/')} aria-label={t('common.back')} className="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center hover:bg-secondary/60">
+            <ArrowLeft className="w-5 h-5 text-foreground" />
+          </button>
+          <div>
+            <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.more.settings')}</p>
+          </div>
         </header>
 
         {venue && (
@@ -225,10 +204,6 @@ const MerchantMore = () => {
         </div>
 
         <div className="space-y-2.5">
-          <Row icon={<TrendingUp className="w-5 h-5" />} title={t('merchant.more.getDiscovered')} sub={t('merchant.more.getDiscoveredSub')} onClick={() => setBoostOpen(true)} />
-          {isCommAdmin && (
-            <Row icon={<Users className="w-5 h-5" />} title={t('merchant.more.manageCommunity')} sub={t('merchant.more.manageCommunitySub')} onClick={() => navigate('/community')} />
-          )}
           <Row icon={<Headset className="w-5 h-5" />} title={t('merchant.more.contactSupport')} sub={t('merchant.more.contactSupportSub')} onClick={() => setSupportOpen(true)} />
         </div>
 
@@ -262,10 +237,7 @@ const MerchantMore = () => {
         </div>
       </div>
 
-      <BoostPoiSheet open={boostOpen} onClose={() => setBoostOpen(false)} onChoose={promote} />
       <SupportChat open={supportOpen} onClose={() => setSupportOpen(false)} app="merchant" />
-      {boosting && <div className="fixed inset-0 z-[70] bg-foreground/40 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-accent-foreground" /></div>}
-      <MerchantNav />
     </div>
   );
 };

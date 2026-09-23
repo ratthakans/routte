@@ -5,12 +5,16 @@ import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints
 import CoRoutteSheet from '@/components/CoRoutteSheet';
 import AddStopSheet from '@/components/AddStopSheet';
 import TrustBadge from '@/components/TrustBadge';
+import LiveChips from '@/components/LiveChips';
+import WhyLine from '@/components/WhyLine';
+import StartModeSheet from '@/components/StartModeSheet';
 import { allRoutes } from '@/data/mockData';
 import type { RouteStop, GeneratedRoute } from '@/data/mockData';
 import StopModal from '@/components/StopModal';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
 import { openExternal } from '@/lib/openExternal';
-import { useRouteStore } from '@/stores/useRouteStore';
+import { useRouteStore, type TransportMode } from '@/stores/useRouteStore';
+import { logPoiInteraction } from '@/lib/interactions';
 import { usePassportQR } from '@/components/PassportQRProvider';
 import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
 import { invokeFn } from '@/lib/invokeFn';
@@ -55,6 +59,7 @@ const RouteView = () => {
   // request may touch the route.
   const recomputeSeq = useRef(0);
   const [showCo, setShowCo] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [addAt, setAddAt] = useState<number>(0);
 
@@ -170,6 +175,18 @@ const RouteView = () => {
   const heroImg = stopImage(heroStop);
 
   if (missing) return <Navigate to="/home" replace />;
+
+  // Routte Mode: go with this route by the chosen means.
+  const startRoutte = (mode: TransportMode) => {
+    const route = { ...currentRoute, transport: mode };
+    setCurrentRoute(route);
+    // "Added to a Routte" on the venue's Home screen counts people who set
+    // off, not everyone a route was merely shown to.
+    route.stops.forEach((s) => { void logPoiInteraction(s, 'routed', route.city); });
+    track('trip_started', { mode, stops: route.stops.length, from: 'start_sheet' });
+    setStartOpen(false);
+    navigate('/active-trip');
+  };
 
   // No safe-area-top on the root — the header below already pads itself with
   // max(1rem, env(safe-area-inset-top)). Applying it in both places stacked two
@@ -431,7 +448,7 @@ const RouteView = () => {
         {/* Inline CTA on lg+ — replaces fixed bar */}
         <div className="hidden lg:block pt-6 pb-4">
           <button
-            onClick={() => { setCurrentRoute(currentRoute); navigate('/active-trip'); }}
+            onClick={() => setStartOpen(true)}
             className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {t('route.startCta')}
@@ -449,7 +466,7 @@ const RouteView = () => {
           className="lg:hidden fixed bottom-0 inset-x-0 z-20 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:pb-8 bg-gradient-to-t from-background via-background/95 to-transparent">
         <div className="max-w-3xl md:max-w-4xl mx-auto">
           <button
-            onClick={() => { setCurrentRoute(currentRoute); navigate('/active-trip'); }}
+            onClick={() => setStartOpen(true)}
             className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25"
           >
             {t('route.startCta')}
@@ -458,6 +475,13 @@ const RouteView = () => {
       </div>
 
       <CoRoutteSheet open={showCo} onClose={() => setShowCo(false)} />
+      <StartModeSheet
+        open={startOpen}
+        current={currentRoute.transport}
+        onClose={() => setStartOpen(false)}
+        onStart={startRoutte}
+        onWalkMode={() => { setStartOpen(false); navigate('/walk'); }}
+      />
 
       {/* Wrapped so the sheet's exit transition actually runs — unmounting it
           outright made every close a hard cut, while opening was animated. */}
@@ -501,6 +525,7 @@ interface RSProps {
 }
 
 const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDragEnd }: RSProps) => {
+  const { t } = useTranslation();
   const controls = useDragControls();
   const tt = stopTypeLabel(stop);
   const isHero = stop.routeCategory === 'hero';
@@ -545,7 +570,7 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
               <div className="w-24 h-24 flex-shrink-0 relative">
                 <img src={stopImage(stop)} alt={stop.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
                 {isHero && (
-                  <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[9px] font-bold uppercase tracking-wider">Signature</span>
+                  <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[9px] font-bold uppercase tracking-wider">{t('route.signature')}</span>
                 )}
                 {/* Source badge moved here — never collides with title row */}
                 {stop.trustLevel && (
@@ -560,14 +585,15 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
                   <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${tt.classes}`}>{tt.label}</span>
                   {typeof stop.closesInMin === 'number' && stop.closesInMin > 0 && stop.closesInMin < 60 && (
                     <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/40">
-                      Closes in {stop.closesInMin}m
+                      {t('route.closesIn', { min: stop.closesInMin })}
                     </span>
                   )}
                   {stop.openNow === false && (
                     <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-destructive/15 text-destructive border border-destructive/40">
-                      Closed
+                      {t('route.closed')}
                     </span>
                   )}
+                  <LiveChips live={stop.live} />
                 </div>
                 {stop.chapterTitle ? (
                   <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.18em] text-accent/90 truncate">
@@ -613,6 +639,7 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
 
         </div>
       </div>
+      <WhyLine why={stop.why} writing={writing} className="ml-9 mt-2" />
       {index < total - 1 && (stop.narrativeBridge ? (
         <p className="ml-9 mt-2 text-[11px] italic font-serif-editorial text-muted-foreground/80 leading-snug">
           ↓ {stop.narrativeBridge}

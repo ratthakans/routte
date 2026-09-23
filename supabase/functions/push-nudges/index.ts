@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     const users = [...new Set((data || []).map((r: any) => r.user_id as string))];
     for (const uid of users) {
       await push(secret, uid, 'Saturday looks good ☀️',
-        'Let ORIONS VÆST turn today into a story — one tap, one perfect day.');
+        'Let Routte turn today into a story — one tap, one perfect day.');
       sent++;
     }
   } else if (mode === 'stale_route') {

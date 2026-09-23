@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft, Footprints, Bike, Car,
+  ArrowLeft, Footprints, Bike, Motorbike, Car,
   Flame, Sun, BookOpen, Heart, Check, Volume2,
 } from 'lucide-react';
 import {
@@ -24,7 +24,8 @@ const moodDefs = [
 
 const transportDefs: { id: TransportMode; icon: any }[] = [
   { id: 'walk', icon: Footprints },
-  { id: 'motorbike', icon: Bike },
+  { id: 'bike', icon: Bike },
+  { id: 'motorbike', icon: Motorbike },
   { id: 'car', icon: Car },
 ];
 
@@ -121,7 +122,7 @@ const Preferences = () => {
           {/* Transport */}
           <section>
             <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('profile.transport')}</h2>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-4 gap-2">
               {transportDefs.map((tp) => {
                 const Icon = tp.icon;
                 const sel = transport === tp.id;
@@ -146,7 +147,7 @@ const Preferences = () => {
             <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-1">
               Lifestyle
             </h2>
-            <p className="text-[11px] text-muted-foreground mb-3">ORIONS VÆST uses these to write trips that fit you.</p>
+            <p className="text-[11px] text-muted-foreground mb-3">Routte uses these to write trips that fit you.</p>
             <div className="space-y-4">
               {([
                 { key: 'pace', label: 'Pace', value: pace, set: setPace, opts: [

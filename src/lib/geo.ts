@@ -21,8 +21,8 @@ export const formatDistance = (m: number): string =>
   m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
 
 /** ETA in minutes given mode */
-export const etaMinutes = (meters: number, mode: 'walk' | 'motorbike' | 'car'): number => {
-  const speedKmh = mode === 'walk' ? 4.5 : mode === 'motorbike' ? 25 : 35;
+export const etaMinutes = (meters: number, mode: 'walk' | 'bike' | 'motorbike' | 'car'): number => {
+  const speedKmh = mode === 'walk' ? 4.5 : mode === 'bike' ? 14 : mode === 'motorbike' ? 25 : 35;
   return Math.max(1, Math.round((meters / 1000) / speedKmh * 60));
 };
 

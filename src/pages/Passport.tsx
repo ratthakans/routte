@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check, Users } from 'lucide-react';
+import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
@@ -153,7 +153,7 @@ const Passport = () => {
     if (!file || !uid) return;
     setUploadingAvatar(true);
     try { setAvatar(await uploadAvatar(uid, file)); haptic('light'); toast.success(t('passport.photoUpdated')); }
-    catch { toast.error(t('merchant.community.uploadFailed')); }
+    catch { toast.error(t('passport.photoUploadFailed')); }
     finally { setUploadingAvatar(false); }
   };
 
@@ -435,15 +435,6 @@ const Passport = () => {
                 })}
               </div>
             )}
-          </section>
-
-          {/* Community — meetups/events removed; community is where badges are earned */}
-          <section>
-            <button onClick={() => navigate('/communities')} className="w-full flex items-center gap-2 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors">
-              <Users className="w-4 h-4 text-accent shrink-0" />
-              <span className="text-[13px] font-semibold text-foreground flex-1 text-left truncate">{t('communities.title')}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            </button>
           </section>
 
           {/* Upgrade teaser — free tier only. It used to be web-only: back when

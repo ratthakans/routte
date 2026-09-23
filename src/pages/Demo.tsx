@@ -125,7 +125,7 @@ const Demo = () => {
         <section className="rounded-3xl border border-accent/30 bg-gradient-to-b from-accent/10 to-transparent p-6 text-center">
           <h3 className="text-xl font-display font-bold">Now make one that's yours.</h3>
           <p className="mt-2 text-sm text-muted-foreground max-w-xs mx-auto">
-            Tell Routte your city, your vibe, your pace — ORIONS VÆST writes a day-story built around you, in about 30 seconds.
+            Tell Routte your city, your vibe, your pace — Routte writes a day-story built around you, in about 30 seconds.
           </p>
           <button onClick={() => goSignup('body')} className="mt-5 w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-accent/25">
             Plan my own ROUTTE <ArrowRight className="w-4 h-4" />

@@ -17,7 +17,9 @@
     "edit": "Edit",
     "readAll": "Read all",
     "retry": "Retry",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "tagline": "Don't search the city. Experience it.",
+    "send": "Send"
   },
   "nav": {
     "routte": "Routte",
@@ -27,7 +29,7 @@
     "qr": "Perk"
   },
   "auth": {
-    "tagline": "Trips with a story — designed around your lifestyle, told by ORIONS VÆST.",
+    "tagline": "Don't search the city. Experience it.",
     "headline1": "Every day is",
     "headline2": "a story",
     "email": "Email",
@@ -69,7 +71,7 @@
   },
   "onboarding": {
     "step1Title": "What do you love?",
-    "step1Desc": "Pick a few — ORIONS VÆST uses these to curate your day.",
+    "step1Desc": "Pick a few — Routte uses these to shape your day.",
     "enter": "Enter ROUTTE",
     "interests": {
       "art": "Art",
@@ -86,7 +88,7 @@
       "romantic": "Romantic"
     },
     "step3Title": "Your lifestyle",
-    "step3Desc": "Help ORIONS VÆST shape trips around how you actually travel. All optional.",
+    "step3Desc": "Help Routte shape trips around how you actually travel. All optional.",
     "skipExplore": "Skip — explore {{city}}",
     "lifestyle": {
       "pace": "Pace",
@@ -123,16 +125,9 @@
     }
   },
   "home": {
-    "spatialAi": "ORIONS VÆST",
-    "ready": "ready",
     "resume": "Resume",
-    "where": "Where shall",
-    "weGo": "we go today?",
-    "createRoutte": "Create ROUTTE",
-    "subtitle": "Your whole day, sequenced — no setup needed.",
-    "browseCity": "or browse {{city}}",
     "firstTime": "First time?",
-    "trySampleRoute": "Tour a sample ROUTTE — no setup",
+    "trySampleRoute": "See a sample Routte — no setup",
     "changeLocation": "Change location, currently {{loc}}",
     "chooseLocation": "Choose Location",
     "useMyLocation": "Use my location",
@@ -143,14 +138,37 @@
     "couldNotDetect": "Could not detect city",
     "permissionDenied": "Location permission denied",
     "gpsFailed": "GPS failed",
-    "communityRail": "Today's ROUTTEs",
-    "someone": "Someone",
     "trendingIn": "Trending in {{city}}",
     "trendingSub": "Hot spots locals & travelers are loving",
-    "livedToday": "lived today",
-    "askConcierge": "Ask",
     "pickedForYou": "Picked for you",
-    "pickedLive": "Picked for you · live"
+    "pickedLive": "Picked for you · live",
+    "question": "How do you want to spend your time?",
+    "iHave": "I have",
+    "imFeeling": "I'm feeling",
+    "imWith": "I'm with",
+    "time": {
+      "short": "2 hours",
+      "half": "Half a day",
+      "full": "A full day"
+    },
+    "feeling": {
+      "local": "Local",
+      "slow": "Slow",
+      "food": "Food",
+      "nature": "Nature",
+      "night": "Night",
+      "surprise": "Surprise me"
+    },
+    "with": {
+      "solo": "Solo",
+      "couple": "Date",
+      "friends": "Friends",
+      "family": "Family"
+    },
+    "makeMyRoutte": "Make my Routte",
+    "makeSub": "{{count}} stops around {{city}} · picked from local stories",
+    "walkSub": "Already out? Take the hour around where you're standing.",
+    "askPlaceholder": "Or tell Routte in your own words…"
   },
   "explore": {
     "nearby": "nearby",
@@ -223,13 +241,14 @@
     "account": "Account",
     "adminBackoffice": "Admin Backoffice",
     "signOut": "Sign out",
-    "footer": "Trips with a story · told by ORIONS VÆST",
+    "footer": "Don't search the city. Experience it.",
     "pickMood": "Pick your mood",
     "language": "Language",
     "transports": {
       "walk": "Walk",
-      "motorbike": "Bike",
-      "car": "Car"
+      "motorbike": "Motorbike",
+      "car": "Car",
+      "bike": "Bicycle"
     },
     "voiceCues": "Voice cues",
     "voiceCuesTitle": "Spoken arrival cues",
@@ -264,7 +283,7 @@
     "planRowCta": "See plans"
   },
   "concierge": {
-    "title": "ORIONS VÆST",
+    "title": "Ask Routte",
     "subtitle": "A local read on your day",
     "emptyTitle": "Where are you, and what kind of day?",
     "emptySub": "Tell me the hour and the mood. I’ll shape the rest.",
@@ -319,39 +338,8 @@
     "shareTitle": "My Routte Passport",
     "shareText": "Level {{level}} on Routte — travel with a story. https://routte.to",
     "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited routes, city guides, and every partner perk. A limited Founding cohort keeps VIP perks for life.",
-    "upgradeTeaserBodyNative": "Unlimited routes, city guides and every partner perk. Subscribe monthly or yearly."
-  },
-  "communities": {
-    "title": "Communities",
-    "subtitle": "Earn the crest. Unlock the perks.",
-    "join": "Join",
-    "joined": "Joined",
-    "leave": "Leave",
-    "empty": "No communities yet",
-    "emptyBody": "Communities open here as cities come online.",
-    "members_one": "{{count}} member",
-    "members_other": "{{count}} members",
-    "joinedToast": "Welcome to {{name}} — crest added to your passport",
-    "leftToast": "Left {{name}}",
-    "tabs": {
-      "people": "People",
-      "communities": "Communities",
-      "events": "Events"
-    }
-  },
-  "events": {
-    "title": "Meetups",
-    "subtitle": "Rooms full of people who travel like you",
-    "rsvp": "I'm going",
-    "going": "Going",
-    "cancel": "Can't make it",
-    "empty": "No meetups scheduled",
-    "emptyBody": "New events land here — join a community to get invited first.",
-    "spots_one": "{{count}} spot left",
-    "spots_other": "{{count}} spots left",
-    "paid": "Ticket {{price}}",
-    "free": "Free",
-    "ticketOk": "You're in — see you there 🎟️"
+    "upgradeTeaserBodyNative": "Unlimited routes, city guides and every partner perk. Subscribe monthly or yearly.",
+    "photoUploadFailed": "Upload failed"
   },
   "upgrade": {
     "title": "Choose your pace",
@@ -376,7 +364,16 @@
     "privacyLink": "Privacy Policy",
     "plansLoading": "Checking the App Store…",
     "plansUnavailable": "Plans can’t be loaded right now. Please try again in a moment.",
-    "manage": "Manage or cancel subscription"
+    "manage": "Manage or cancel subscription",
+    "features": {
+      "free1": "3 Routtes a month",
+      "free2": "See every local perk — redeem one a month",
+      "free3": "A Passport of every place you've been",
+      "pro1": "Unlimited Routtes and Walk Mode",
+      "pro2": "Deeper local picks — more stories, fewer famous stops",
+      "pro3": "Redeem every local perk, as often as you like",
+      "pro4": "Priority support and early access to new cities"
+    }
   },
   "activeTrip": {
     "swap": {
@@ -416,7 +413,8 @@
     "skippedNextStop": "Skipped next stop",
     "skippedName": "Skipped {{name}}",
     "stopFallback": "stop",
-    "resumed": "Picking up where you left off — stop {{n}}"
+    "resumed": "Picking up where you left off — stop {{n}}",
+    "walkAround": "Walk Mode — an hour around here"
   },
   "pay": {
     "eyebrow": "Approve payment",
@@ -504,7 +502,6 @@
       "cameraBlocked": "Can't use the camera. Enable it in Settings → Routte Merchant → Camera, then try again."
     },
     "dashboard": {
-      "packageActive": "Package active — your venue is now promoted 🎉",
       "synced_one": "Synced {{count}} offline redemption",
       "synced_other": "Synced {{count}} offline redemptions",
       "scanPassport": "Scan member passport",
@@ -610,8 +607,6 @@
       "refunded": "Refunded — the member has been notified.",
       "refundFailed": "Refund failed.",
       "couldNotStartOnboarding": "Could not start Stripe onboarding.",
-      "paymentsBeingSetUp": "Payments are being set up — you're on the list.",
-      "couldNotStartCheckout": "Could not start checkout.",
       "paymentsEnabled": "Payments enabled — takings settle to your account each night 🎉",
       "onboardingReceived": "Onboarding received — Stripe is reviewing your details.",
       "getPaidWithRoutte": "Get paid with Routte",
@@ -623,14 +618,11 @@
       "setUp": "Set up",
       "netToYou": "Net to you",
       "refund": "Refund",
-      "getDiscovered": "Get discovered",
-      "getDiscoveredSub": "Promote your venue in Explore & every route",
-      "manageCommunity": "Manage community",
-      "manageCommunitySub": "Create events & see your members",
       "contactSupport": "Contact support",
       "contactSupportSub": "Questions about your venue, perks or payouts",
       "payUnavailable": "Can't load your payout details right now — check your connection.",
-      "language": "Language"
+      "language": "Language",
+      "settings": "Settings"
     },
     "insights": {
       "couldNotLoad": "Could not load insights.",
@@ -651,39 +643,6 @@
       "redemptionsOverTime": "Redemptions over time",
       "noRedemptionsWindow": "No redemptions in this window yet.",
       "figuresNote": "Figures are for your venue only. Aggregate city trends are available to Routte data partners."
-    },
-    "community": {
-      "uploadFailed": "Upload failed",
-      "crestSaved": "Crest saved",
-      "addTitleDate": "Add a title and date.",
-      "couldNotCreate": "Could not create.",
-      "eventPublished": "Event published",
-      "eventCancelled": "Event cancelled",
-      "noCommunity": "You don't manage any community yet.",
-      "title": "Community",
-      "members_one": "{{count}} member",
-      "members_other": "{{count}} members",
-      "membersCrest": "Members' crest",
-      "crestDesc": "The shield every member earns on their passport.",
-      "design": "Design",
-      "corporateSeats": "Corporate seats",
-      "seatsUsed": "{{used}} / {{total}} used",
-      "grants": "grants",
-      "employeesAutoUpgraded": "Employees who verify their work email are auto-upgraded, up to your seat cap.",
-      "events": "Events",
-      "noEvents": "No events yet.",
-      "membersTag": "members",
-      "cancelEvent": "Cancel event",
-      "newEventTitle": "New event · {{name}}",
-      "addCoverImage": "Add cover image · 16:9",
-      "eventTitlePlaceholder": "Event title",
-      "locationPlaceholder": "Location (optional)",
-      "capacityPlaceholder": "Capacity (optional)",
-      "membersOnly": "Members only",
-      "openToEveryone": "Open to everyone",
-      "publishEvent": "Publish event",
-      "designCrestTitle": "Design your crest · {{name}}",
-      "saveCrest": "Save crest"
     },
     "wall": {
       "eyebrow": "Routte Merchant",
@@ -836,7 +795,7 @@
   "route": {
     "stopRemoved": "Stop removed",
     "needTwoStops": "A route needs at least 2 stops",
-    "writing": "ORIONS is writing your day…",
+    "writing": "Routte is writing your day…",
     "recomputeFailed": "Could not recompute distances",
     "stopSwapped": "Stop swapped",
     "orderUpdated": "Order updated",
@@ -845,7 +804,11 @@
     "thePath": "The Path",
     "addStop": "Add a stop",
     "startCta": "Start This ROUTTE",
-    "shareFailed": "Could not share this route"
+    "shareFailed": "Could not share this route",
+    "whyPicked": "Why Routte picked this",
+    "signature": "Signature",
+    "closesIn": "Closes in {{min}}m",
+    "closed": "Closed"
   },
   "passportQr": {
     "title": "Routte Passport",
@@ -877,7 +840,7 @@
         "a chapter.",
         "a memory."
       ],
-      "body": "ORIONS VÆST plans the whole day — then your passport QR takes money off at the counter. Every partner on your route is one we signed ourselves, and verified open.",
+      "body": "Tell Routte how much time you have. It turns local stories — told by the people behind each place — into a route you can actually go and do.",
       "cta": "Download free",
       "androidSoon": "Android coming soon"
     },
@@ -1009,7 +972,7 @@
     "phases": [
       "Locating you…",
       "Discovering nearby places…",
-      "ORIONS VÆST is shaping your ROUTTE…",
+      "Matching local stories to your time…",
       "Optimizing distance & timing…"
     ],
     "phasesPicks": [
@@ -1026,10 +989,9 @@
       "The golden hour",
       "The quiet close"
     ],
-    "writingEyebrow": "ORIONS VÆST is writing",
+    "writingEyebrow": "Routte is writing",
     "writingTitle": "your day, chapter by chapter",
     "slow": "Taking a little longer than usual — crafting a good story…",
-    "poweredBy": "Powered by",
     "limitTitle": "You’ve used all your free routes this month 🎉",
     "limitBody": "Go ROUTTE Pro for unlimited story routes, every partner perk, and your concierge.",
     "limitCta": "Upgrade for unlimited",
@@ -1200,9 +1162,9 @@
     "label": "Shared route",
     "expired": "This route link has expired or doesn’t exist.",
     "planOwn": "Plan your own day",
-    "byline": "{{count}} stops · a day designed by ORIONS VÆST",
+    "byline": "{{count}} stops · a day designed by Routte",
     "chapter": "Chapter {{n}}",
-    "poweredBy": "Powered by ORIONS VÆST",
+    "poweredBy": "Made with Routte",
     "ctaTitle": "Want a day like this — made for you?",
     "ctaBody": "Routte turns your mood and your hours into a route worth living.",
     "ctaButton": "Plan my own day"
@@ -1214,33 +1176,6 @@
     "emptyBody": "Ask about your trips, passport, perks, or your account. Send a message and our team will reply here.",
     "team": "Routte team",
     "placeholder": "Type a message…"
-  },
-  "boost": {
-    "eyebrow": "Boost",
-    "title": "Get found by more travellers",
-    "sub": "Verified places get up to 4× more picks in ORIONS VÆST routes.",
-    "stayListed": "Stay listed",
-    "choosePlan": "Choose plan",
-    "footnote": "Cancel anytime. Prices in THB · secure checkout by Stripe.",
-    "free": {
-      "name": "Listed",
-      "price": "Free",
-      "f1": "Discovered tag",
-      "f2": "Standard placement",
-      "f3": "Basic profile"
-    },
-    "verified": {
-      "name": "Verified",
-      "f1": "Verified pill on every stop",
-      "f2": "Priority in route picks",
-      "f3": "Basic partner analytics"
-    },
-    "featured": {
-      "name": "Featured",
-      "f1": "Top of Explore “Featured partners”",
-      "f2": "Sponsored placement to members",
-      "f3": "Full partner stats + benchmarks"
-    }
   },
   "claim": {
     "loading": "Loading…",
@@ -1258,8 +1193,8 @@
     "pending": "Claim pending review",
     "submit": "Submit claim",
     "required": "Business name and email are required",
-    "paymentsSoon": "Payments are being set up — you’re on the list.",
-    "checkoutFailed": "Could not start checkout."
+    "submitted": "Claim submitted — we'll review it within 48 hours",
+    "submitting": "Submitting…"
   },
   "win": {
     "eyebrow": "Perk redeemed",
@@ -1422,5 +1357,42 @@
         }
       ]
     }
+  },
+  "live": {
+    "special": "Special today",
+    "live_music": "Live music",
+    "quiet": "Quiet now",
+    "busy": "Busy now",
+    "closing_early": "Closing early",
+    "sold_out": "Sold out"
+  },
+  "startMode": {
+    "eyebrow": "Start Routte",
+    "title": "How are you getting around?",
+    "routteModeSub": "Routte Mode — follow this route. Directions and times use what you pick.",
+    "or": "or",
+    "walkModeSub": "Skip the plan. Explore the hour around where you stand."
+  },
+  "walk": {
+    "title": "Walk Mode",
+    "heading": "60 minutes around you",
+    "locating": "Finding where you are…",
+    "looking": "Looking around the corner…",
+    "lookingSub": "Places a few minutes' walk away, picked from what locals know and what's happening right now.",
+    "noLocation": "Routte can't see where you are",
+    "noLocationSub": "Walk Mode needs your location to find what's around you. Turn on location for Routte in Settings, then try again.",
+    "backHome": "Back to Routte",
+    "error": "Couldn't put the hour together. Check your connection and try again.",
+    "retry": "Try again",
+    "freeLimit": "You've used this month's free Routtes",
+    "freeLimitSub": "Routte Pro gives you unlimited Routtes and Walk Mode.",
+    "seePro": "See Routte Pro",
+    "summary": "{{count}} stops on foot · about {{min}} minutes",
+    "minWalk": "{{min}} min walk",
+    "shortWalk": "A short walk",
+    "stay": "Stay about {{min}} min",
+    "another": "Show me another hour",
+    "backToTrip": "Back to my Routte",
+    "start": "Walk this"
   }
 }

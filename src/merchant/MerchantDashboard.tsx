@@ -29,13 +29,6 @@ const MerchantDashboard = () => {
   const [retryTick, setRetryTick] = useState(0);
   const [payState, setPayState] = useState<PayState | null>(null);
 
-  // Returning from a successful Stripe package checkout (promote lives on the More tab).
-  useEffect(() => {
-    if (window.location.hash.includes('boosted=1') || window.location.search.includes('boosted=1')) {
-      toast.success(t('merchant.dashboard.packageActive'));
-    }
-  }, []);
-
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();

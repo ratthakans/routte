@@ -1,11 +1,17 @@
-// ORIONS VÆST route generator — Hybrid: DB-curated POIs first + Google Places top-up
+// Routte route generator — Hybrid: DB-curated POIs first + Google Places top-up.
+//
+// What decides a pick, in order: the traveller (time, feeling, company, taste),
+// the place's local knowledge (story, host), live signals the venue posted, and
+// quality. Money is not an input — no field a venue can pay for reaches the
+// ranking or the prompt, because every stop carries a "Why Routte picked this"
+// line and that line has to be true.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkRateLimit, parseOpenStatus } from '../_shared/rate-limit.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 import { aiJson } from '../_shared/anthropic.ts';
 
-type Transport = 'walk' | 'motorbike' | 'car';
+type Transport = 'walk' | 'bike' | 'motorbike' | 'car';
 type POIType = 'public' | 'commercial';
 type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
 
@@ -18,6 +24,7 @@ const photoProxyUrl = (name: string, w = 600) =>
 // 6/3/1 rule: every route = 6 stops (3 culture + 3 commercial, 1 marked hero)
 const TRANSPORT_CFG: Record<Transport, { radius: number; stops: number; travelMode: string }> = {
   walk: { radius: 2000, stops: 6, travelMode: 'WALK' },
+  bike: { radius: 6000, stops: 6, travelMode: 'BICYCLE' },
   motorbike: { radius: 15000, stops: 6, travelMode: 'TWO_WHEELER' },
   car: { radius: 40000, stops: 6, travelMode: 'DRIVE' },
 };
@@ -64,7 +71,13 @@ interface PlaceLite {
   trustLevel?: 'verified' | 'registered' | 'discovered';
   trendScore?: number;
   qualityScore?: number;
-  tier?: string;
+  // Experience Object layers (catalog POIs only — Google top-ups have none)
+  story?: string;
+  hostName?: string;
+  hostRole?: string;
+  sinceYear?: number;
+  moods?: string[];
+  live?: Array<{ kind: string; note?: string | null }>;
   openingHours?: string | null;
   openNow?: boolean;
   closesInMin?: number | null;
@@ -157,7 +170,8 @@ async function aiPick(opts: {
   } | null;
   trendingNames?: string[];
   userTier?: string;              // caller's passport tier: free | pro
-  communityFavorites?: string[];  // POIs this user's community peers love
+  companions?: string | null;     // solo | couple | friends | family
+  walkMode?: boolean;             // "60 minutes around you" — short hops on foot
   exemplars?: Array<{ name: string; stops?: Array<{ name?: string; chapterTitle?: string }> }>;
   lifestyle?: {
     pace?: string | null;
@@ -187,29 +201,41 @@ async function aiPick(opts: {
     rating: p.rating ?? null,
     trust: p.trustLevel ?? 'discovered',
     quality: p.qualityScore ?? null,
-    tier: p.tier ?? null,
     claimed: p.claimed ?? false,
+    story: !!p.story,
+    host: p.hostName ? `${p.hostName}${p.hostRole ? `, ${p.hostRole}` : ''}${p.sinceYear ? ` (since ${p.sinceYear})` : ''}` : null,
+    moods: p.moods?.length ? p.moods : undefined,
+    live: p.live?.length ? p.live.map((l) => l.kind) : undefined,
     trending: (opts.trendingNames || []).includes(p.name),
     pinned: opts.mustIncludeIds?.includes(p.placeId) || false,
     openNow: p.openNow ?? null,
     closesInMin: p.closesInMin ?? null,
     hoursKnown: p.hoursUnknown === false,
   }));
+  // Pro buys depth, not placement: more local knowledge, fewer famous stops.
+  // (This used to say "favor premium POIs" — premium meant a venue that paid
+  // us, so a paying member was being sent to paying venues.)
   const strategy = opts.userTier === 'pro'
-    ? 'GENERATION STRATEGY — CURATED: favor premium, verified, and trending:true POIs; pick distinctive, insider-worthy stops over the obvious hits.'
-    : 'GENERATION STRATEGY — DISCOVERY: maximize variety and delight; spread across categories and surface a couple of lesser-known gems, not just the top hits.';
+    ? 'GENERATION STRATEGY — DEPTH: favor story:true POIs and places with a named host; choose the lesser-known place with local knowledge over the famous one when both fit.'
+    : 'GENERATION STRATEGY — DISCOVERY: maximize variety and delight; spread across categories and surface a couple of lesser-known places with local knowledge, not just the top hits.';
+  const nStops = Math.max(3, Math.min(6, opts.stopCount || 6));
+  const nPub = Math.ceil(nStops / 2);
+  const nCom = nStops - nPub;
   // System kept static (per-request strategy moved to the user message) so it
   // stays a stable prefix — smaller, consistent input for the model.
-  const sys = `You are ORIONS VÆST — a story-first day planner with a local editor's eye.
+  const sys = `You are Routte — a story-first day planner with a local editor's eye.
 
 Your ONLY job is to CHOOSE and ORDER the stops. Write no prose; another pass does that.
 
-Apply the 6/3/1 rule: EXACTLY 6 stops — 3 PUBLIC/culture + 3 COMMERCIAL, with EXACTLY 1 marked "hero" (the signature moment).
+Pick EXACTLY the number of stops given as "Target stops" in the request, split between PUBLIC/culture and COMMERCIAL as stated there, with EXACTLY 1 marked "hero" (the signature moment).
 Order them as a day with a clear arc tied to the DAYPART, beginning at the start time.
 ALWAYS include every POI marked pinned:true (user-picked must-visits) — build the day around them.
 QUALITY GATE: avoid POIs with quality<30 unless claimed:true or pinned:true; prefer quality>=70 when available.
 PRIORITIZE POIs with trust:"verified" then "registered" over "discovered" when quality is comparable.
 PREFER trending:true POIs when they fit the user's taste — they reflect what locals love now.
+LOCAL KNOWLEDGE: when two POIs fit equally, prefer story:true (a reviewed local story) and one with a host. Popularity alone never beats a better fit.
+LIVE SIGNALS (posted by the venue within the last hours): never pick live:"sold_out". live:"closing_early" → only early in the day, never last. live:"special" or "live_music" → a strong reason to include it when the daypart fits. live:"busy" → avoid when the mood is slow/quiet. live:"quiet" → prefer when the mood is slow/quiet.
+COMPANY: shape the day for who they are with — couple: one lingering stop and a good last light; friends: something shared and lively; family: short walks, easy food, nothing late; solo: places that are good alone.
 TAILOR stop selection to the user's persona, top interests, and recent moods; avoid their disliked categories unless pinned.
 RESPECT the user's pace: relaxed=fewer-deeper stops with longer dwell, intense=tighter cadence.
 HOURS RULE: never schedule a stop when openNow:false (unless pinned:true). When closesInMin is small (<45), schedule that stop earlier in the day; never make it the last stop. When hoursKnown:false, proceed but prefer hoursKnown:true alternatives when equal.
@@ -237,13 +263,13 @@ User top categories (history): ${(opts.taste?.top_categories || []).join(', ') |
 User top moods (history): ${(opts.taste?.top_moods || []).join(', ') || 'n/a'}
 User DISLIKED categories (avoid unless pinned): ${(opts.taste?.disliked_categories || []).join(', ') || 'none'}
 User pace: ${opts.taste?.pace || 'balanced'}
-LIFESTYLE — tune story tone, pacing, food/discovery accordingly:
+With: ${opts.companions || opts.lifestyle?.social_mode || 'unspecified'}
+${opts.walkMode ? 'WALK MODE: the user is on foot right now and has about an hour. Keep every hop to a few minutes\' walk, keep dwell short (15-30 min), and order the stops as one easy loop from where they stand.\n' : ''}LIFESTYLE — tune story tone, pacing, food/discovery accordingly:
   pace=${opts.lifestyle?.pace || 'unspecified'} | time_of_day=${opts.lifestyle?.time_of_day || 'unspecified'} | social=${opts.lifestyle?.social_mode || 'unspecified'} | food=${opts.lifestyle?.food_role || 'unspecified'} | discovery=${opts.lifestyle?.discovery || 'unspecified'}
 Trending in city now: ${(opts.trendingNames || []).slice(0, 8).join(', ') || 'n/a'}
-Loved by your community (weave in 1–2 when they truly fit the arc): ${(opts.communityFavorites || []).slice(0, 6).join(', ') || 'n/a'}
 Exemplar routes that real users loved here (≥4★) — use as STYLE reference for naming/pacing/storytelling, do NOT copy literally:
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((s: any) => s.chapterTitle || s.name).filter(Boolean).join(' → ') || 'n/a'}`).join('\n') || '  (none yet)'}
-Target stops: 6 (3 culture + 3 commercial, exactly 1 hero)
+Target stops: ${nStops} (${nPub} culture + ${nCom} commercial, exactly 1 hero)
 Pinned placeIds (must include): ${(opts.mustIncludeIds || []).join(', ') || 'none'}
 
 POIs:
@@ -294,15 +320,19 @@ async function aiProse(opts: {
     routeCategory: string;
     time: string;
     dwellMinutes: number;
+    story?: string;
+    host?: string | null;
+    live?: string[];
   }>;
+  companions?: string | null;
 }) {
-  const sys = `You are ORIONS VÆST — a story-first day planner with a local editor's eye.
+  const sys = `You are Routte — a story-first day planner with a local editor's eye.
 
 The day is already chosen and timed. Write it.
 
 VOICE for every prose field (chapterTitle, narrativeBridge, description, activity): specific over generic — name the detail, the light, the hour. Warm and quietly confident, never a brochure. Ban the words "hidden gem", "must-see", "vibrant", "immerse", "bucket list", "unlock", "journey". No exclamation marks.
 
-The day is a 6-chapter story with a clear arc tied to the DAYPART. Each stop is a chapter, in the order given. The stop marked "hero" is the signature moment — give it the strongest writing.
+The day is a short story with a clear arc tied to the DAYPART — one chapter per stop. Each stop is a chapter, in the order given. The stop marked "hero" is the signature moment — give it the strongest writing.
 
 You are given the WHOLE day so your writing connects, but you write ONLY the stops marked WRITE. Skip every stop marked context — do not include them in your output.
 ${opts.writeFor.length === 0 ? 'No stops are marked WRITE in this pass: return an empty stops array and only the route-level fields below.' : `
@@ -314,6 +344,7 @@ For each stop you write, keyed by its exact placeId:
 - description: 1 short sentence
 - highlights: 3 short phrases
 - mood: one word
+- why: ONE sentence (<=18 words) telling this person why Routte picked this place for them, now. Ground it ONLY in what you are given: the local story and host, the live signal, the time of day, or their feeling, time and company. Never invent facts (years, families, recipes, awards) that are not in the story. If there is no story, ground it in fit and timing.
 `}${opts.routeLevel ? `
 Also produce route-level:
 - name: short evocative route name
@@ -338,6 +369,7 @@ Daypart: ${opts.daypart}
 Transport: ${opts.transport}
 Interests: ${opts.interests.join(', ') || 'general'}
 Mood: ${opts.mood || 'balanced'}
+With: ${opts.companions || opts.lifestyle?.social_mode || 'unspecified'}
 User persona: ${opts.taste?.persona || 'unknown'}
 User pace: ${opts.taste?.pace || 'balanced'}
 LIFESTYLE — tune tone and pacing: pace=${opts.lifestyle?.pace || 'unspecified'} | social=${opts.lifestyle?.social_mode || 'unspecified'} | food=${opts.lifestyle?.food_role || 'unspecified'}
@@ -345,7 +377,7 @@ Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
 
 The day, in order:
-${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}`).join('\n')}
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}`).join('\n')}
 
 Respond JSON:
 {
@@ -363,12 +395,13 @@ ${opts.routeLevel ? `  "name": "...",
       "mood": "...",
       "description": "...",
       "highlights": ["..", "..", ".."],
-      "activity": "..."
+      "activity": "...",
+      "why": "..."
     }
   ]
 }`;
 
-  return await aiJson({ system: sys, user, maxTokens: 1600, model: 'claude-haiku-4-5-20251001' });
+  return await aiJson({ system: sys, user, maxTokens: 1900, model: 'claude-haiku-4-5-20251001' });
 }
 
 async function computeDistance(
@@ -403,6 +436,16 @@ async function computeDistance(
 }
 
 const dwellFor = (primaryType: string) => DWELL_MIN[primaryType] ?? DWELL_MIN.default;
+
+// Straight-line distance, for Walk Mode's "is this around the corner" test.
+const metersBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
 
 const addMinutes = (hhmm: string, mins: number) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -451,6 +494,15 @@ Deno.serve(async (req) => {
     // body they always got, fully written.
     const wantsStream = body.stream === true;
     const explicitCoords = body.lat && body.lng ? { lat: Number(body.lat), lng: Number(body.lng) } : null;
+    // How much time the traveller has, as a stop count: 2 hours → 3, half a
+    // day → 4, a full day → 6. Older clients send nothing and keep getting 6.
+    const stopTarget: number = Math.max(3, Math.min(6, Number(body.stops) || 6));
+    const companions: string | null = typeof body.companions === 'string' ? body.companions.slice(0, 20) : null;
+    // Walk Mode: "60 minutes around you". Needs coordinates; hops stay short and
+    // the day starts now rather than at the daypart's opening hour.
+    const walkMode = body.walk === true && !!explicitCoords;
+    const startOverride: string | null =
+      typeof body.startTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(body.startTime) ? body.startTime : null;
     console.log(`[generate-route ${rid}] start city="${city}" transport=${transport} daypart=${daypart} interests=${interests.length} picks=${pickedPoiIds.length}`);
 
     if (!city && !explicitCoords) {
@@ -460,8 +512,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const cfg = TRANSPORT_CFG[transport] || TRANSPORT_CFG.walk;
-    const startTime = DAYPART_START[daypart];
+    const baseCfg = TRANSPORT_CFG[transport] || TRANSPORT_CFG.walk;
+    const cfg = walkMode ? { ...TRANSPORT_CFG.walk, radius: 1200 } : baseCfg;
+    const startTime = startOverride || DAYPART_START[daypart];
 
     // ---------- Step 0: Cache check FIRST (before geocode) ----------
     // The cache key is derived purely from request params, so a hit must not
@@ -484,11 +537,26 @@ Deno.serve(async (req) => {
       [...interests].sort().join('|'),
       mood || '',
     ].join('::');
-    const cacheKey = `v4:${cacheKeyBase}`;
+    // Live signals are part of the key: when a venue posts "special menu
+    // tonight", the next Routte for that city must be able to see it rather
+    // than being served a route cached before it existed.
+    let liveSig = '';
+    if (cacheClient && city) {
+      try {
+        const { data: live } = await cacheClient.from('poi_live_updates')
+          .select('id').eq('city', city.split(',')[0].trim()).gt('expires_at', new Date().toISOString())
+          .order('id').limit(50);
+        liveSig = (live || []).map((r: any) => String(r.id).slice(0, 8)).join('.');
+      } catch { /* table not there yet — no signals */ }
+    }
+    const cacheKey = `v5:${cacheKeyBase}::${stopTarget}${liveSig ? `::live:${liveSig}` : ''}`;
+    // Walk Mode and explicit-coordinate requests are about one street corner —
+    // never worth caching, and never right to serve to someone elsewhere.
+    const cacheable = !walkMode && !explicitCoords;
     // Trip days are contextual (previous-day story + exclusions) — never cache.
     // forceRefresh (cron re-warm) skips the read so a still-valid entry gets
     // regenerated instead of served back; the hit counter isn't bumped either.
-    if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1 && !forceRefresh) {
+    if (cacheClient && cacheable && pickedPoiIds.length === 0 && totalDays === 1 && !forceRefresh) {
       try {
         const { data: cached } = await cacheClient
           .from('route_cache')
@@ -531,10 +599,8 @@ Deno.serve(async (req) => {
     let overFreeLimit = false;
     let placesMs = 0;
     let dbMs = 0;
-    let communityFavorites: string[] = [];
     let trendingByPoiId = new Map<string, number>();
     let verifiedPoiIds = new Set<string>();
-    let subscribedPoiIds = new Set<string>();
 
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -569,11 +635,15 @@ Deno.serve(async (req) => {
         const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
         const anonMax = parseInt(Deno.env.get('ANON_DAILY_ROUTES') ?? '10', 10);
         const tDb = Date.now();
-        const [{ data: dbRows }, { data: subs }, trendsRes, tasteRes, exemplarRes, negFb, subRes, commFavRes, meterRes] = await Promise.all([
+        const [{ data: dbRows }, liveRes, trendsRes, tasteRes, exemplarRes, negFb, subRes, meterRes] = await Promise.all([
+          // '*' rather than a column list: the Experience Object columns
+          // (story, host_name, moods…) arrive with a migration, and naming a
+          // column that does not exist yet fails the whole select — which
+          // would silently drop every catalog POI from every route.
           admin.from('pois')
-            .select('id,name,type,category,city,lat,lng,rating,reviews,photo_url,dwell_minutes,description,highlights,verified,claimed_by,opening_hours,affiliate_url,affiliate_label')
+            .select('*')
             .eq('is_active', true).ilike('city', `${cityKey}%`),
-          admin.from('poi_subscriptions').select('poi_id,expires_at,tier').gt('expires_at', new Date().toISOString()),
+          admin.from('poi_live_updates').select('poi_id,kind,note').gt('expires_at', new Date().toISOString()).eq('city', cityKey),
           admin.rpc('get_city_trends', { _city: cityKey, _limit: 30 }),
           userId
             ? admin.from('user_taste_profile').select('persona,top_interests,top_categories,top_moods,confidence,disliked_categories,pace,peak_hours').eq('user_id', userId).maybeSingle()
@@ -585,9 +655,6 @@ Deno.serve(async (req) => {
             : Promise.resolve({ data: null } as any),
           userId
             ? admin.from('user_subscriptions').select('tier,status,expires_at').eq('user_id', userId).maybeSingle()
-            : Promise.resolve({ data: null } as any),
-          userId
-            ? admin.rpc('community_favorite_pois', { _user_id: userId, _city: cityKey, _limit: 8 })
             : Promise.resolve({ data: null } as any),
           userId
             ? admin.from('route_generations')
@@ -603,7 +670,6 @@ Deno.serve(async (req) => {
         userTier = (subData && subData.status === 'active'
           && (!subData.expires_at || new Date(subData.expires_at) > new Date())
           && subData.tier === 'pro') ? subData.tier : 'free';
-        communityFavorites = (((commFavRes as any)?.data) || []).map((r: any) => r.name).filter(Boolean);
 
         // Free-tier metering — stops the unmetered-COGS abuse vector. A verified
         // user gets the monthly cap; an anonymous caller (public anon key only,
@@ -638,11 +704,12 @@ Deno.serve(async (req) => {
         }
         for (const [id, n] of negCount) if (n >= 2) dislikedPoiIds.add(`db:${id}`);
 
-        // Subscription tier map
-        const tierMap = new Map<string, string>();
-        for (const s of (subs || []) as any[]) {
-          subscribedPoiIds.add(s.poi_id);
-          if (s.tier) tierMap.set(s.poi_id, s.tier);
+        // Live signals by POI. Empty (not an error) until the table exists.
+        const liveByPoi = new Map<string, Array<{ kind: string; note?: string | null }>>();
+        for (const l of (((liveRes as any)?.data) || []) as any[]) {
+          const arr = liveByPoi.get(l.poi_id) || [];
+          arr.push({ kind: l.kind, note: l.note });
+          liveByPoi.set(l.poi_id, arr);
         }
 
         const trendRows = (trendsRes as any)?.data || [];
@@ -663,7 +730,7 @@ Deno.serve(async (req) => {
         }
 
         // Anchor "now" to the daypart's start time today so hours rules align with the planned trip
-        const [sh, sm] = (DAYPART_START[daypart] || '09:00').split(':').map(Number);
+        const [sh, sm] = (startTime || '09:00').split(':').map(Number);
         const tripStart = new Date(); tripStart.setHours(sh, sm, 0, 0);
 
         for (const r of (dbRows || []) as any[]) {
@@ -671,7 +738,14 @@ Deno.serve(async (req) => {
           const q = qualityById.get(r.id);
           const claimed = !!r.claimed_by || !!q?.claimed;
           if (r.verified) verifiedPoiIds.add(placeId);
-          const isVerified = r.verified || subscribedPoiIds.has(r.id) || !!q?.verified;
+          const isVerified = !!r.verified || !!q?.verified;
+          const live = liveByPoi.get(r.id) || [];
+          // A venue that says it is sold out is not a stop, whatever else is true.
+          if (live.some((l) => l.kind === 'sold_out') && !pinnedFlagFor(r.id)) continue;
+          // Walk Mode is one street corner: a catalog POI across town is no
+          // use to someone on foot with an hour.
+          if (walkMode && explicitCoords && typeof r.lat === 'number' && typeof r.lng === 'number'
+              && metersBetween(explicitCoords, { lat: r.lat, lng: r.lng }) > cfg.radius * 1.5) continue;
           // Hard quality gate: skip POIs with quality<25 unless claimed or pinned
           if (q && q.quality_score < 25 && !claimed && !pinnedFlagFor(r.id)) continue;
           // Per-user negative filter (skip unless pinned)
@@ -694,7 +768,12 @@ Deno.serve(async (req) => {
             trustLevel: isVerified ? 'verified' : 'registered',
             trendScore: trendingByPoiId.get(placeId) || 0,
             qualityScore: q?.quality_score,
-            tier: tierMap.get(r.id) || q?.tier || 'free',
+            story: typeof r.story === 'string' && r.story.trim() ? r.story.trim().slice(0, 600) : undefined,
+            hostName: r.host_name || undefined,
+            hostRole: r.host_role || undefined,
+            sinceYear: typeof r.since_year === 'number' ? r.since_year : undefined,
+            moods: Array.isArray(r.moods) && r.moods.length ? r.moods : (r.mood ? [r.mood] : undefined),
+            live: live.length ? live : undefined,
             openingHours: r.opening_hours || null,
             openNow: hrs.openNow,
             closesInMin: hrs.closesInMin,
@@ -706,8 +785,10 @@ Deno.serve(async (req) => {
           else publicPois.push(lite);
         }
 
-        // Rank DB POIs: claimed/verified → quality → trend → rating
+        // Rank DB POIs: local knowledge → claimed/verified → quality → trend → rating
+        const knows = (p: PlaceLite) => (p.story ? 1 : 0) + (p.hostName ? 1 : 0);
         const rank = (a: PlaceLite, b: PlaceLite) =>
+          (knows(b) - knows(a)) * 1000000 +
           ((b.claimed ? 1 : 0) - (a.claimed ? 1 : 0)) * 100000 +
           ((b.verified ? 1 : 0) - (a.verified ? 1 : 0)) * 10000 +
           ((b.qualityScore || 50) - (a.qualityScore || 50)) * 100 +
@@ -737,8 +818,10 @@ Deno.serve(async (req) => {
     // ---------- Step 2: Top-up with Google Places if DB lacks coverage ----------
     const NEED_PUB = Math.max(0, 6 - dbPublicCount);
     const NEED_COM = Math.max(0, 6 - dbCommercialCount);
+    // On foot with an hour, widening the search to 50 km would only find
+    // places nobody can walk to.
     if (NEED_PUB > 0 || NEED_COM > 0) {
-      const radii = [cfg.radius, cfg.radius * 3, Math.max(cfg.radius * 8, 50000)];
+      const radii = walkMode ? [cfg.radius, cfg.radius * 2] : [cfg.radius, cfg.radius * 3, Math.max(cfg.radius * 8, 50000)];
       let extraPub: PlaceLite[] = [];
       let extraCom: PlaceLite[] = [];
       for (const r of radii) {
@@ -797,12 +880,13 @@ Deno.serve(async (req) => {
       startTime,
       publicPois: pubForAI,
       commercialPois: comForAI,
-      stopCount: cfg.stops,
+      stopCount: stopTarget,
       mustIncludeIds: [...pubForAI, ...comForAI].filter((p) => pinnedSet.has(p.placeId)).map((p) => p.placeId),
       taste,
       trendingNames,
       userTier,
-      communityFavorites,
+      companions,
+      walkMode,
       exemplars,
       lifestyle,
       tripDay: dayIndex + 1,
@@ -861,6 +945,14 @@ Deno.serve(async (req) => {
         closesInMin: p.closesInMin ?? null,
         affiliateUrl: p.affiliateUrl,
         affiliateLabel: p.affiliateLabel,
+        // Local knowledge travels with the stop so the app can show it, and
+        // `why` is filled in by the writing pass.
+        story: p.story,
+        hostName: p.hostName,
+        hostRole: p.hostRole,
+        sinceYear: p.sinceYear,
+        live: p.live,
+        why: '',
       };
     }
 
@@ -875,15 +967,15 @@ Deno.serve(async (req) => {
       })
       .filter(Boolean) as Hydrated[];
 
-    // Top-up to exactly 6 stops using leftover POIs (alternate by missing category)
-    const TARGET = 6;
+    // Top-up to the target using leftover POIs (alternate by missing category)
+    const TARGET = stopTarget;
     if (baseHydrated.length < TARGET) {
       const cultureCount = baseHydrated.filter((s) => s.routeCategory !== 'commercial').length;
       const commercialCount = baseHydrated.filter((s) => s.routeCategory === 'commercial').length;
       const pubLeft = publicPois.filter((p) => !usedIds.has(p.placeId));
       const comLeft = commercialPois.filter((p) => !usedIds.has(p.placeId));
-      let needCulture = Math.max(0, 3 - cultureCount);
-      let needCommercial = Math.max(0, 3 - commercialCount);
+      let needCulture = Math.max(0, Math.ceil(TARGET / 2) - cultureCount);
+      let needCommercial = Math.max(0, Math.floor(TARGET / 2) - commercialCount);
       const extras: PlaceLite[] = [];
       while ((needCulture > 0 && pubLeft.length) || (needCommercial > 0 && comLeft.length)) {
         if (needCulture > 0 && pubLeft.length) { extras.push(pubLeft.shift()!); needCulture--; }
@@ -936,6 +1028,9 @@ Deno.serve(async (req) => {
       routeCategory: st.routeCategory,
       time: st.time,
       dwellMinutes: st.dwellMinutes,
+      story: st.story,
+      host: st.hostName ? `${st.hostName}${st.hostRole ? `, ${st.hostRole}` : ''}${st.sinceYear ? ` (since ${st.sinceYear})` : ''}` : null,
+      live: (st.live || []).map((l) => (l.note ? `${l.kind}: ${l.note}` : l.kind)),
     }));
     const mid = Math.ceil(proseStops.length / 2);
     // Three ways, not two. Bolting the route-level fields onto the first half
@@ -946,7 +1041,7 @@ Deno.serve(async (req) => {
       [proseStops.slice(0, mid), proseStops.slice(mid), []].filter((h, i) => h.length > 0 || i === 2);
     const prosePromises = halves.map((half, i) =>
       aiProse({
-        city, daypart, transport, interests, mood, taste, lifestyle, exemplars,
+        city, daypart, transport, interests, mood, taste, lifestyle, exemplars, companions,
         tripDay: dayIndex + 1,
         tripTotal: totalDays,
         previousDaySummary,
@@ -985,7 +1080,7 @@ Deno.serve(async (req) => {
     const route = {
       id: `r_${Date.now()}`,
       name: `Day in ${city}`,
-      concept: 'A day shaped by ORIONS VÆST.',
+      concept: 'A day shaped by Routte.',
       city,
       date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
       transport,
@@ -1024,6 +1119,7 @@ Deno.serve(async (req) => {
         if (typeof w.mood === 'string' && w.mood.trim()) st.mood = w.mood.trim();
         if (Array.isArray(w.highlights)) st.highlights = w.highlights.slice(0, 4);
         if (Array.isArray(w.interestEcho)) st.interestEcho = w.interestEcho.slice(0, 3);
+        if (typeof w.why === 'string') st.why = w.why.trim();
       });
     };
 
@@ -1043,7 +1139,7 @@ Deno.serve(async (req) => {
         console.error(`[generate-route ${rid}] NOT caching ${cacheKey} — prose incomplete`);
         return;
       }
-      if (cacheClient && pickedPoiIds.length === 0 && totalDays === 1 && baseHydrated.length >= 4) {
+      if (cacheClient && cacheable && pickedPoiIds.length === 0 && totalDays === 1 && baseHydrated.length >= Math.min(4, TARGET)) {
         cacheClient.from('route_cache').upsert({
           cache_key: cacheKey,
           payload: route as any,
@@ -1098,6 +1194,7 @@ Deno.serve(async (req) => {
                   mood: st.mood,
                   highlights: st.highlights,
                   interestEcho: st.interestEcho,
+                  why: st.why,
                 })),
                 _timing: (route as any)._timing,
               }) + '\n'));

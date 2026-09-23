@@ -10,15 +10,38 @@ import { haptic } from '@/lib/haptic';
 import { logPoiInteraction } from '@/lib/interactions';
 import { newCoRoutteCode } from '@/lib/coRoutteCode';
 
-export type TransportMode = 'walk' | 'motorbike' | 'car';
+export type TransportMode = 'walk' | 'bike' | 'motorbike' | 'car';
 export type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
 
-// Lifestyle profile dimensions — feed into ORIONS VÆST for personalized stories
+// Lifestyle profile dimensions — feed into Routte for personalized stories
 export type Pace = 'chill' | 'balanced' | 'packed';
 export type TimeOfDay = 'early_bird' | 'daytime' | 'night_owl';
 export type SocialMode = 'solo' | 'couple' | 'friends' | 'family';
 export type FoodRole = 'foodie' | 'fuel' | 'mix';
 export type Discovery = 'hidden_gems' | 'popular' | 'mix';
+
+/** "I have" on Home — how much time, expressed to the engine as a stop count */
+export type TimeBudget = 'short' | 'half' | 'full';
+export const STOPS_FOR: Record<TimeBudget, number> = { short: 3, half: 4, full: 6 };
+
+/** "I'm feeling" on Home */
+export type Feeling = 'local' | 'slow' | 'food' | 'nature' | 'night' | 'surprise';
+
+/**
+ * What a feeling means to the engine. It overrides the saved interests for this
+ * one Routte only — a person who onboarded as "art, history" can still want
+ * noodles tonight without editing their profile.
+ */
+export const FEELING_BRIEF: Record<Feeling, {
+  interests: string[]; mood: string; energy?: number; daypart?: Daypart; discovery?: Discovery;
+}> = {
+  local:    { interests: ['food', 'history'], mood: 'local', discovery: 'hidden_gems' },
+  slow:     { interests: ['relaxation', 'art'], mood: 'slow', energy: 1 },
+  food:     { interests: ['food'], mood: 'hungry' },
+  nature:   { interests: ['nature'], mood: 'fresh' },
+  night:    { interests: ['nightlife', 'food'], mood: 'night', daypart: 'night' },
+  surprise: { interests: [], mood: 'surprise', discovery: 'hidden_gems' },
+};
 
 /** Pick a daypart from the current hour. AI uses this when user opts for auto. */
 export const autoDaypart = (): Daypart => {
@@ -98,7 +121,7 @@ interface RouteStore {
   daypart: Daypart;
   setDaypart: (v: Daypart) => void;
 
-  /** 1=chill, 3=balanced, 5=packed — used by ORIONS VÆST to pace the route */
+  /** 1=chill, 3=balanced, 5=packed — used by Routte to pace the route */
   energy: number;
   setEnergy: (v: number) => void;
 
@@ -117,6 +140,12 @@ interface RouteStore {
   setFoodRole: (v: FoodRole | null) => void;
   discovery: Discovery | null;
   setDiscovery: (v: Discovery | null) => void;
+
+  /** Home's three questions — remembered so the next Routte starts where the last one did */
+  timeBudget: TimeBudget;
+  setTimeBudget: (v: TimeBudget) => void;
+  feeling: Feeling | null;
+  setFeeling: (v: Feeling | null) => void;
 
   savedRoutes: SavedRoute[];
   addSavedRoute: (r: GeneratedRoute, completed?: boolean) => void;
@@ -247,6 +276,11 @@ export const useRouteStore = create<RouteStore>()(
       discovery: null,
       setDiscovery: (discovery) => set({ discovery }),
 
+      timeBudget: 'half',
+      setTimeBudget: (timeBudget) => set({ timeBudget }),
+      feeling: null,
+      setFeeling: (feeling) => set({ feeling }),
+
       savedRoutes: [],
       addSavedRoute: (r, completed) => {
         const uid = get().userId;
@@ -362,6 +396,8 @@ export const useRouteStore = create<RouteStore>()(
         socialMode: s.socialMode,
         foodRole: s.foodRole,
         discovery: s.discovery,
+        timeBudget: s.timeBudget,
+        feeling: s.feeling,
         lastLocation: s.lastLocation,
         savedRoutes: s.savedRoutes,
         wishlist: s.wishlist,

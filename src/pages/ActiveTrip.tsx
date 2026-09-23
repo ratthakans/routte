@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Check, SkipForward, MapPin, Clock, Star, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2 } from 'lucide-react';
+import { Check, SkipForward, MapPin, Clock, Star, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2, Footprints } from 'lucide-react';
 import { stopImage } from '@/lib/stopVisual';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { allRoutes, type RouteStop } from '@/data/mockData';
@@ -14,6 +14,8 @@ import { navigateTo } from '@/lib/openMaps';
 import { ensureNotifPermission, notifyNextStop } from '@/lib/tripNotify';
 import { logPoiInteraction } from '@/lib/interactions';
 import SwapStopSheet from '@/components/SwapStopSheet';
+import LiveChips from '@/components/LiveChips';
+import WhyLine from '@/components/WhyLine';
 import { usePassportQR } from '@/components/PassportQRProvider';
 
 type StopEvent = {
@@ -326,7 +328,9 @@ const ActiveTrip = () => {
             </div>
             <div className="space-y-2">
               <h1 className="text-xl font-display font-bold text-foreground">{current.name}</h1>
+              <LiveChips live={current.live} withNote />
               <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>
+              <WhyLine why={current.why} className="pt-1" />
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-accent text-accent" />{current.rating}</span>
                 <span>{t('explore.reviews', { n: (current.reviews ?? 0).toLocaleString() })}</span>
@@ -374,6 +378,17 @@ const ActiveTrip = () => {
             <button onClick={handleNavigate}
               className="w-full h-11 rounded-xl bg-accent/10 border border-accent/20 text-accent text-sm font-medium hover:bg-accent/20 transition-colors duration-200 flex items-center justify-center gap-2">
               <Navigation className="w-4 h-4" />{t('activeTrip.openInMaps')}<ExternalLink className="w-3 h-3" />
+            </button>
+            {/* Walk Mode as a detour: an hour on foot around here, then back to
+                this Routte exactly where it was left. */}
+            <button
+              onClick={() => {
+                const at = gps.position ?? (current.lat != null && current.lng != null ? { lat: current.lat, lng: current.lng } : null);
+                navigate('/walk', { state: at ? { ...at, fromTrip: true } : { fromTrip: true } });
+              }}
+              className="w-full h-11 rounded-xl border border-border surface-2 text-foreground text-sm font-medium hover:border-accent/40 transition-colors flex items-center justify-center gap-2"
+            >
+              <Footprints className="w-4 h-4 text-accent" />{t('activeTrip.walkAround')}
             </button>
             <div className="flex flex-wrap gap-2">
               {(current.highlights ?? []).map(h => (

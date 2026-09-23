@@ -15,7 +15,7 @@ export interface RouteStop {
   openingHours: string;
   crowdLevel: 'Quiet' | 'Moderate' | 'Busy';
   imageQuery: string;
-  // ORIONS VÆST fields (optional — present when route comes from edge function)
+  // Routte fields (optional — present when route comes from edge function)
   type?: POIType;
   placeId?: string;
   lat?: number;
@@ -39,7 +39,17 @@ export interface RouteStop {
   // Partner booking link (pois.affiliate_url pass-through)
   affiliateUrl?: string;
   affiliateLabel?: string;
+  // Experience Object layers (catalog POIs with a reviewed story)
+  story?: string;
+  hostName?: string;
+  hostRole?: string;
+  sinceYear?: number;
+  live?: Array<{ kind: LiveKind; note?: string | null }>;
+  /** "Why Routte picked this" — one line, written from the story and the moment */
+  why?: string;
 }
+
+export type LiveKind = 'sold_out' | 'closing_early' | 'live_music' | 'special' | 'busy' | 'quiet';
 
 export interface GeneratedRoute {
   id: string;
@@ -50,7 +60,7 @@ export interface GeneratedRoute {
   stops: RouteStop[];
   totalDistance: string;
   momentOfDay: string;
-  transport?: 'walk' | 'motorbike' | 'car';
+  transport?: 'walk' | 'bike' | 'motorbike' | 'car';
   daypart?: 'morning' | 'afternoon' | 'evening' | 'night';
   center?: { lat: number; lng: number };
   openingLine?: string;

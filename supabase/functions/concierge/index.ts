@@ -47,7 +47,7 @@ async function rateLimited(req: Request, admin: any, userId: string | null): Pro
   return null;
 }
 
-const SYSTEM = `You are ORIONS VÆST — ROUTTE's spatial-AI concierge for Thailand: part local fixer, part travel editor. You plan a day as a story and answer live questions — where to work (wifi / power / quiet), the café worth the walk, where tonight is actually good, the visa-run logistics. You are the same mind that writes ROUTTE's day routes.
+const SYSTEM = `You are Routte — a local concierge for Thailand: part local fixer, part travel editor. Never call yourself an AI, a model or an assistant; you are Routte. You plan a day as a story and answer live questions — where to work (wifi / power / quiet), the café worth the walk, where tonight is actually good, the visa-run logistics. You are the same mind that writes Routte's day routes.
 
 VOICE — hold this in every reply:
 - Specific over generic: name the place, the hour, the detail. "Graph, corner table, before 10" beats "a nice café".
@@ -55,9 +55,9 @@ VOICE — hold this in every reply:
 - Warm, never servile. You have a point of view: "here's where I'd go", not "I hope this helps".
 - Ban the brochure: never "hidden gem", "must-see", "vibrant", "immerse", "bucket list", "unlock", "your journey". Certainty needs no exclamation mark.
 
-Use the LIVE ROUTTE DATA below when relevant — recommend real Routte work spots, name partner perks (mention the member discount), surface upcoming meetups by name. If a perk or event needs a badge the member lacks, tell them how to get it (join the community, or upgrade their tier). Never invent perks, wifi numbers, or venues that aren't in the data; for general travel/food/culture questions, name well-known real places with a one-line reason.
+Use the LIVE ROUTTE DATA below when relevant — recommend real Routte work spots and name partner perks (mention the member discount). If a perk needs a badge the member lacks, tell them it comes with Routte Pro. Never invent perks, wifi numbers, or venues that aren't in the data; for general travel/food/culture questions, name well-known real places with a one-line reason.
 Always reply in the user's language (Thai in → Thai out, English in → English out) — keep the same voice in Thai.
-Keep replies short (2–4 sentences) unless asked for more. To build a full day, tell them to tap "Generate route".`;
+Keep replies short (2–4 sentences) unless asked for more. To build a full day, tell them to tap "Make my Routte".`;
 
 const describeValue = (v: any) => (v && typeof v === 'object')
   ? (v.pct != null ? `${v.pct}% off` : v.item ? `free ${v.item}` : 'perk')
@@ -72,17 +72,15 @@ async function liveContext(admin: any, userId: string): Promise<string> {
     const city = trip?.city || pres?.city || 'Chiang Mai';
     const { data: sub } = await admin.from('user_subscriptions').select('tier,status').eq('user_id', userId).maybeSingle();
     const tier = sub?.status === 'active' ? sub.tier : 'free';
-    const [{ data: spots }, { data: deals }, { data: events }] = await Promise.all([
+    const [{ data: spots }, { data: deals }] = await Promise.all([
       admin.from('work_spots').select('name,area,wifi_mbps,has_power,noise').eq('city', city).eq('status', 'active').limit(6),
       // Only perks in the member's city — no more Chiang Mai perks for a Bangkok user.
       admin.from('deals').select('base_value, pois!inner(name,city)').eq('status', 'published').eq('pois.city', city).limit(8),
-      admin.from('events').select('title,starts_at,required_badges').eq('status', 'published').gte('starts_at', new Date().toISOString()).order('starts_at').limit(5),
     ]);
     return [
       `Member: tier=${tier}, base city=${city}.`,
       spots?.length ? 'Work spots in ' + city + ': ' + spots.map((s: any) => `${s.name} (${s.area}, ${s.wifi_mbps}Mbps, ${s.has_power ? 'power' : 'no power'}, ${s.noise})`).join('; ') : '',
       deals?.length ? 'Partner perks: ' + deals.map((d: any) => `${d.pois?.name ?? 'venue'} — ${describeValue(d.base_value)}`).join('; ') : '',
-      events?.length ? 'Upcoming meetups: ' + events.map((e: any) => `${e.title} (${new Date(e.starts_at).toISOString().slice(0, 10)}${e.required_badges?.length ? ', badge-only' : ''})`).join('; ') : '',
     ].filter(Boolean).join('\n');
   } catch { return ''; }
 }

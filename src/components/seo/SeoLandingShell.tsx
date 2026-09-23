@@ -62,7 +62,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories, faqs }:
       <section className="max-w-5xl mx-auto px-5 pt-16 pb-12">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold tracking-wide uppercase">
-            <Sparkles className="w-3 h-3" /> Powered by ORIONS VÆST
+            <Sparkles className="w-3 h-3" /> Don't search the city. Experience it.
           </span>
           <h1 className="mt-4 text-4xl md:text-6xl font-black leading-[1.05] tracking-tight">{h1 || title}</h1>
           <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-2xl">{description}</p>
@@ -144,7 +144,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories, faqs }:
       {/* Final CTA */}
       <section className="max-w-3xl mx-auto px-5 pb-24 text-center">
         <h2 className="text-3xl md:text-4xl font-black">Your story, designed in seconds.</h2>
-        <p className="mt-3 text-muted-foreground">Free to use. No credit card. Pick a city and let ORIONS VÆST write your day.</p>
+        <p className="mt-3 text-muted-foreground">Free to use. No credit card. Pick a city and let Routte write your day.</p>
         <Link
           to="/auth"
           className="mt-7 inline-flex items-center gap-2 px-7 py-4 rounded-full bg-gradient-accent text-accent-foreground font-bold"

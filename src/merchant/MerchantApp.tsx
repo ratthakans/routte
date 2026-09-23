@@ -15,7 +15,6 @@ const MerchantDashboard = lazy(() => import('./MerchantDashboard'));
 const MerchantRegister = lazy(() => import('./MerchantRegister'));
 const MerchantDeals = lazy(() => import('./MerchantDeals'));
 const DealBuilder = lazy(() => import('./DealBuilder'));
-const MerchantCommunity = lazy(() => import('./MerchantCommunity'));
 const MerchantInsights = lazy(() => import('./MerchantInsights'));
 const MerchantMore = lazy(() => import('./MerchantMore'));
 const BusinessLanding = lazy(() => import('./BusinessLanding'));
@@ -87,7 +86,6 @@ const MerchantApp = () => {
           <Route path="/" element={<Root />} />
           <Route path="/deals" element={<Protected><MerchantDeals /></Protected>} />
           <Route path="/deals/new" element={<Protected><DealBuilder /></Protected>} />
-          <Route path="/community" element={<Protected><MerchantCommunity /></Protected>} />
           <Route path="/insights" element={<Protected><MerchantInsights /></Protected>} />
           <Route path="/more" element={<Protected><MerchantMore /></Protected>} />
           <Route path="*" element={<Navigate to="/" replace />} />

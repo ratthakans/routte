@@ -9,9 +9,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import BoostPoiSheet, { type BoostTier } from '@/components/BoostPoiSheet';
-import { createPoiCheckout } from '@/lib/merchant';
-import { openCheckout } from '@/lib/openExternal';
 
 interface Poi {
   id: string;
@@ -40,17 +37,6 @@ const ClaimPoi = () => {
   const [existing, setExisting] = useState<Claim | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [showBoost, setShowBoost] = useState(false);
-
-  // Same flow as MerchantMore.promote — the sheet delegates tier choice to us.
-  const promote = async (tier: BoostTier) => {
-    if (tier === 'free' || !id) { setShowBoost(false); return; }
-    const res = await createPoiCheckout(id, tier === 'featured' ? 'premium' : 'pro');
-    // See Events.promote — on device this must not take the app's own webview.
-    if (res.url) { await openCheckout(res.url, () => setShowBoost(false)); return; }
-    if (!res.configured) { toast(t('claim.paymentsSoon')); setShowBoost(false); return; }
-    toast.error(res.error || t('claim.checkoutFailed'));
-  };
   const [form, setForm] = useState({
     business_name: '',
     contact_email: '',
@@ -106,8 +92,7 @@ const ClaimPoi = () => {
       toast.error(error.message);
       return;
     }
-    toast.success('Claim submitted — we will review within 48h');
-    setShowBoost(true);
+    toast.success(t('claim.submitted'));
     const { data: c } = await supabase
       .from('poi_claims')
       .select('id,status,admin_note,created_at')
@@ -206,11 +191,10 @@ const ClaimPoi = () => {
           </div>
 
           <Button onClick={submit} disabled={submitting || pending} className="w-full">
-            {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting…</> : pending ? t('claim.pending') : t('claim.submit')}
+            {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {t('claim.submitting')}</> : pending ? t('claim.pending') : t('claim.submit')}
           </Button>
         </div>
       </div>
-      <BoostPoiSheet open={showBoost} onClose={() => setShowBoost(false)} onChoose={promote} />
     </div>
   );
 };

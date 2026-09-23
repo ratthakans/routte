@@ -55,18 +55,21 @@ export async function buyTripPass(): Promise<CheckoutResult> {
 // rationing you? Free counts your routes and shows you perks you cannot take.
 // Pro stops counting and hands them over. Every line below is written to sit on
 // one side of that line, so nobody has to compare feature lists to decide.
+//
+// These are i18n keys under `upgrade.features`, not copy: the plan screen used
+// to print these English strings verbatim, so a Thai member read the one
+// screen that asks for money in the wrong language.
 export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
   free: [
-    '3 AI story routes a month',
-    'See every partner perk — redeem one a month',
-    'Passport that tracks what you save',
-    'Join the community',
+    'upgrade.features.free1',
+    'upgrade.features.free2',
+    'upgrade.features.free3',
   ],
   pro: [
-    'Unlimited AI story routes',
-    'Redeem every partner perk, as often as you like',
-    'City guides + AI concierge',
-    'Priority support and early access',
+    'upgrade.features.pro1',
+    'upgrade.features.pro2',
+    'upgrade.features.pro3',
+    'upgrade.features.pro4',
   ],
 };
 

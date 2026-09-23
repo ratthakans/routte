@@ -1,7 +1,7 @@
 {
-  "name": "ROUTTE — Trips with a story",
+  "name": "Routte — Experience the city",
   "short_name": "ROUTTE",
-  "description": "AI trip planner that turns each day into a story worth living. Built for Thailand.",
+  "description": "Don't search the city. Experience it. Local stories turned into routes you can actually go and do.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

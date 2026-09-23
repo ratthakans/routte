@@ -15,9 +15,9 @@ export const formatTransportFromMeters = (
   mode: TransportMode,
 ): string => {
   if (!meters || meters <= 0) return '—';
-  const speedKmh = mode === 'walk' ? 4.5 : mode === 'motorbike' ? 25 : 35;
+  const speedKmh = mode === 'walk' ? 4.5 : mode === 'bike' ? 14 : mode === 'motorbike' ? 25 : 35;
   const minutes = Math.max(1, Math.round((meters / 1000) / speedKmh * 60));
-  const verb = mode === 'walk' ? 'walk' : mode === 'motorbike' ? 'ride' : 'drive';
+  const verb = mode === 'walk' ? 'walk' : mode === 'car' ? 'drive' : 'ride';
   const dist = meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
   return `${minutes} min ${verb} · ${dist}`;
 };

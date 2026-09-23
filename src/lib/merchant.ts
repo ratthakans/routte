@@ -391,18 +391,6 @@ export async function requestVenue(
   return { ok: true };
 }
 
-// Buy a POI promotion package (Verified='pro' / Featured='premium').
-// Returns a Stripe Checkout URL to redirect to.
-export async function createPoiCheckout(
-  poiId: string, tier: 'pro' | 'premium',
-): Promise<{ url?: string; configured: boolean; error?: string }> {
-  const { data, error } = await supabase.functions.invoke('create-poi-checkout', {
-    body: { poi_id: poiId, tier },
-  });
-  if (error) return { configured: false, error: error.message };
-  return data as { url?: string; configured: boolean; error?: string };
-}
-
 // Void a still-'verified' (previewed, not confirmed) redemption — used when the
 // merchant cancels/closes the scan before applying it.
 export async function voidRedemption(redemptionId: string): Promise<void> {
