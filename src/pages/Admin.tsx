@@ -24,7 +24,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { BulkUploadDialog } from '@/components/admin/BulkUploadDialog';
 import {
   layersOf, layerCount, isRouteReady, LAYERS, LAYER_COUNT, hasExperienceColumns,
-  EXPERIENCE_MOODS, BEST_TIMES, SUGGESTED_FOR,
+  EXPERIENCE_MOODS, BEST_TIMES, SUGGESTED_FOR, GOOD_FOR, NOISE,
 } from '@/lib/experience';
 
 type Section = 'overview' | 'pois' | 'users' | 'reviews';
@@ -76,6 +76,16 @@ interface POI {
   since_year?: number | null;
   moods?: string[] | null;
   pairs_with?: string[] | null;
+  // Experience v2
+  best_moment?: string | null;
+  good_for?: string[] | null;
+  order_this?: string | null;
+  insider_tip?: string | null;
+  avoid_when?: string | null;
+  noise?: string | null;
+  price_per_person?: number | null;
+  curation_status?: string | null;
+  source?: string | null;
 }
 
 interface ProfileRow {
@@ -250,6 +260,7 @@ const FIRST_300 = 300;
 const LAUNCH_DATE = new Date('2026-11-07T00:00:00+07:00');
 
 const Overview = ({ pois, users, reviews, onJump }: { pois: POI[]; users: ProfileRow[]; reviews: ReviewRow[]; onJump: (s: Section, preset?: 'missing') => void }) => {
+  const navigate = useNavigate();
   const expCols = hasExperienceColumns(pois);
   const city = pois.filter((p) => p.is_active && (p.city || '').toLowerCase().startsWith(LAUNCH_CITY.toLowerCase()));
   const ready = city.filter(isRouteReady).length;
@@ -261,6 +272,7 @@ const Overview = ({ pois, users, reviews, onJump }: { pois: POI[]; users: Profil
     n: city.filter((p) => layersOf(p)[layer]).length,
   }));
   const missingStory = city.filter((p) => !layersOf(p).story).length;
+  const candidates = pois.filter((p) => p.curation_status === 'candidate' && (p.city || '').toLowerCase().startsWith(LAUNCH_CITY.toLowerCase())).length;
   const stats = [
     { label: 'Active POIs (all cities)', value: pois.filter((p) => p.is_active).length, hint: `${pois.length} total`, jump: 'pois' as Section },
     { label: `${LAUNCH_CITY} · no story yet`, value: missingStory, hint: 'Click to curate', jump: 'pois' as Section, preset: 'missing' as const },
@@ -312,6 +324,11 @@ const Overview = ({ pois, users, reviews, onJump }: { pois: POI[]; users: Profil
             </div>
           ))}
         </div>
+        {candidates > 0 && (
+          <button onClick={() => navigate('/admin/curate')} className="mt-4 w-full rounded-lg border hairline px-3 py-2 text-left text-sm hover:border-accent/40">
+            <strong>{candidates} candidates</strong> from OpenStreetMap are waiting for a visit → open the Field kit
+          </button>
+        )}
         <p className="mt-3 text-[11px] text-muted-foreground">
           Out of {city.length} active {LAUNCH_CITY} POIs. Route-ready = place + story + best time. {LAYER_COUNT} layers make a full Experience Object.
         </p>
@@ -444,6 +461,17 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
         pairs_with: form.pairs_with || [],
         ...(storyChanged ? { story_updated_at: new Date().toISOString() } : {}),
       });
+      if ('good_for' in (prev || form)) {
+        Object.assign(payload, {
+          best_moment: form.best_moment?.trim() || null,
+          good_for: form.good_for || [],
+          order_this: form.order_this?.trim() || null,
+          insider_tip: form.insider_tip?.trim() || null,
+          avoid_when: form.avoid_when?.trim() || null,
+          noise: form.noise || null,
+          price_per_person: form.price_per_person || null,
+        });
+      }
     }
     if (editingId) {
       const { error } = await supabase.from('pois').update(payload).eq('id', editingId);
@@ -847,6 +875,17 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
                   <Field label="Since (year, CE)">
                     <Input type="number" value={form.since_year ?? ''} onChange={(e) => setForm({ ...form, since_year: parseInt(e.target.value) || null })} placeholder="1967" />
                   </Field>
+                  <Field label="Good for">
+                    <ChipPicker options={GOOD_FOR} value={form.good_for || []} max={4} onChange={(good_for) => setForm({ ...form, good_for })} />
+                  </Field>
+                  <Field label="The moment (when it's at its best)"><Input value={form.best_moment || ''} maxLength={200} onChange={(e) => setForm({ ...form, best_moment: e.target.value })} /></Field>
+                  <Field label="Order / do this"><Input value={form.order_this || ''} maxLength={200} onChange={(e) => setForm({ ...form, order_this: e.target.value })} /></Field>
+                  <Field label="Insider tip"><Input value={form.insider_tip || ''} maxLength={280} onChange={(e) => setForm({ ...form, insider_tip: e.target.value })} /></Field>
+                  <Field label="Stay away when"><Input value={form.avoid_when || ''} maxLength={200} onChange={(e) => setForm({ ...form, avoid_when: e.target.value })} /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Noise"><ChipPicker options={NOISE} value={form.noise ? [form.noise] : []} max={1} onChange={(v) => setForm({ ...form, noise: v[0] || null })} /></Field>
+                    <Field label="฿ per person"><Input type="number" value={form.price_per_person ?? ''} onChange={(e) => setForm({ ...form, price_per_person: parseInt(e.target.value) || null })} /></Field>
+                  </div>
                   <Field label="Moods (up to 3)">
                     <ChipPicker options={EXPERIENCE_MOODS} value={form.moods || []} max={3} onChange={(moods) => setForm({ ...form, moods })} />
                   </Field>

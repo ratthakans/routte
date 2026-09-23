@@ -15,6 +15,8 @@ type PoiLike = {
   story?: string | null;
   host_name?: string | null;
   best_time?: string[] | null;
+  best_moment?: string | null;
+  good_for?: string[] | null;
   moods?: string[] | null;
   mood?: string | null;
   suggested_for?: string[] | null;
@@ -29,9 +31,9 @@ export function layersOf(p: PoiLike): Record<Layer, boolean> {
     place: filled(p.name) && typeof p.lat === 'number' && typeof p.lng === 'number' && p.lat !== 0 && filled(p.opening_hours),
     story: filled(p.story),
     people: filled(p.host_name),
-    moment: some(p.best_time),
+    moment: some(p.best_time) || filled(p.best_moment),
     feeling: some(p.moods) || filled(p.mood),
-    context: some(p.suggested_for),
+    context: some(p.suggested_for) || some(p.good_for),
     connection: some(p.pairs_with),
   };
 }
@@ -52,3 +54,8 @@ export const hasExperienceColumns = (rows: object[]) => rows.some((r) => 'story'
 export const EXPERIENCE_MOODS = ['cozy', 'lively', 'quiet', 'romantic', 'nostalgic', 'creative', 'local', 'green', 'spiritual', 'late-night'] as const;
 export const BEST_TIMES = ['early morning', 'morning', 'lunch', 'afternoon', 'golden hour', 'evening', 'late night'] as const;
 export const SUGGESTED_FOR = ['solo', 'couple', 'friends', 'family'] as const;
+
+// Experience v2 — what a curator brings back from standing there.
+/** Occasions a place is good for. The engine matches these to "I'm with" and own-words requests. */
+export const GOOD_FOR = ['first-date', 'working', 'reading', 'rainy-day', 'with-kids', 'solo', 'group', 'sunset', 'late-night', 'slow-morning'] as const;
+export const NOISE = ['quiet', 'chatty', 'lively'] as const;
