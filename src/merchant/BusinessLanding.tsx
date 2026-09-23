@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { QrCode, TrendingUp, BadgeCheck, Check, ArrowRight, Store, Users, Ticket, MapPin, UtensilsCrossed } from 'lucide-react';
+import { QrCode, TrendingUp, Check, ArrowRight, Store, Users, Ticket, MapPin, UtensilsCrossed, BookOpen, Radio, Ban } from 'lucide-react';
 import heroImg from '@/assets/hero-home-new.webp';
 // A real counter with a real person behind it. The member landing dropped its
 // CSS mockups for photography for the same reason: a drawn box reads as a
@@ -14,21 +14,33 @@ const TYPES = [
   { id: 'restaurant', icon: UtensilsCrossed },
 ] as const;
 
+// The four things a venue does in the app, in the order it does them.
 const HOW = [
-  { id: 'listed', icon: Store },
+  { id: 'story', icon: BookOpen },
+  { id: 'update', icon: Radio },
   { id: 'scan', icon: QrCode },
   { id: 'grow', icon: TrendingUp },
 ] as const;
 
-const PLANS = [
-  { id: 'listed', featured: false },
-  { id: 'verified', featured: true },
-  { id: 'featured', featured: false },
+// There are no paid packages. Verified (฿290) and Featured (฿990) sold
+// "priority in route picks" and "sponsored placement" — the one thing a
+// product that says "Routte understands experience" cannot sell. Nobody had
+// bought either when they were removed.
+const DEAL = [
+  { id: 'free', icon: Store },
+  { id: 'nothingToBuy', icon: Ban },
+  { id: 'gp', icon: TrendingUp },
 ] as const;
 
-const NEWS = ['insights', 'byType', 'scanToSave'] as const;
+const GP_ROWS = [
+  { k: 'delivery', pct: 32, label: '28–32%' },
+  { k: 'booking', pct: 25, label: '15–25%' },
+  { k: 'routte', pct: 10, label: '10%' },
+] as const;
 
-const TERMS = ['freeToList', 'youSetPerk', 'honor', 'fairData', 'billing'] as const;
+const NEWS = ['story', 'live', 'whoFound'] as const;
+
+const TERMS = ['freeToList', 'storyReview', 'youSetPerk', 'honor', 'fairData', 'billing'] as const;
 
 const BusinessLanding = () => {
   const navigate = useNavigate();
@@ -51,7 +63,7 @@ const BusinessLanding = () => {
             <span className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('merchant.landing.forBusiness')}</span>
           </div>
           <div className="flex items-center gap-1">
-            <a href="#pricing" className="hidden sm:inline px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground transition-colors">{t('merchant.landing.pricingNav')}</a>
+            <a href="#pricing" className="hidden sm:inline px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground transition-colors">{t('merchant.landing.dealNav')}</a>
             <a href="#terms" className="hidden sm:inline px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground transition-colors">{t('merchant.landing.termsNav')}</a>
             <button onClick={start} className="ml-1 px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[13px] font-bold flex items-center gap-1.5">
               {t('merchant.common.signIn')} <ArrowRight className="w-3.5 h-3.5" />
@@ -81,7 +93,7 @@ const BusinessLanding = () => {
               <button onClick={goRegister} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
                 <Store className="w-4 h-4" /> {t('merchant.landing.listFree')}
               </button>
-              <a href="#pricing" className="h-[52px] px-6 rounded-2xl border border-border surface-2 font-bold text-sm flex items-center">{t('merchant.landing.seePricing')}</a>
+              <a href="#pricing" className="h-[52px] px-6 rounded-2xl border border-border surface-2 font-bold text-sm flex items-center">{t('merchant.landing.seeDeal')}</a>
             </div>
           </motion.div>
         </div>
@@ -110,7 +122,7 @@ const BusinessLanding = () => {
       {/* How it works */}
       <section className="max-w-5xl mx-auto px-5 py-16 md:py-20">
         <h2 className="text-2xl md:text-3xl font-display font-bold mb-6">{t('merchant.landing.howItWorks')}</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {HOW.map((h, i) => (
             <motion.div key={h.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
               className="rounded-3xl border border-border surface-2 p-6">
@@ -148,40 +160,45 @@ const BusinessLanding = () => {
         </div>
       </section>
 
-      {/* Pricing */}
-      <section id="pricing" className="max-w-5xl mx-auto px-5 pb-20">
+      {/* The deal — free to join, nothing to buy, 10% only on bills paid through Routte.
+          Kept at #pricing so links already out in the world still land here. */}
+      <section id="pricing" className="max-w-5xl mx-auto px-5 pb-20 scroll-mt-16">
         <div className="text-center mb-8">
-          <h2 className="text-2xl md:text-3xl font-display font-bold">{t('merchant.landing.simplePackages')}</h2>
-          <p className="text-sm text-muted-foreground mt-2">{t('merchant.landing.pricingSub')}</p>
+          <h2 className="text-2xl md:text-3xl font-display font-bold">{t('merchant.landing.dealTitle')}</h2>
+          <p className="text-sm text-muted-foreground mt-2 max-w-xl mx-auto">{t('merchant.landing.dealSub')}</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-3 items-start">
-          {PLANS.map((p) => {
-            const name = t('merchant.landing.plans.' + p.id + '.name');
-            const feats = t('merchant.landing.plans.' + p.id + '.feats', { returnObjects: true }) as string[];
-            return (
-            <div key={p.id} className={`rounded-3xl border p-6 ${p.featured ? 'border-accent/60 bg-gradient-to-br from-accent/10 to-transparent ring-1 ring-accent/30' : 'border-border bg-card'}`}>
-              {p.featured && <div className="inline-block text-[10px] font-bold uppercase tracking-wider text-accent bg-accent/12 border border-accent/25 rounded-full px-2.5 py-0.5 mb-3">{t('merchant.landing.mostPopular')}</div>}
-              <div className="flex items-center gap-2">
-                <BadgeCheck className={`w-5 h-5 ${p.featured ? 'text-accent' : 'text-muted-foreground'}`} />
-                <h3 className="text-lg font-display font-bold">{name}</h3>
-              </div>
-              <div className="mt-3 flex items-baseline gap-1">
-                <span className="text-3xl font-display font-bold tabular-nums">{t('merchant.landing.plans.' + p.id + '.price')}</span>
-                <span className="text-sm text-muted-foreground">{t('merchant.landing.plans.' + p.id + '.cadence')}</span>
-              </div>
-              <ul className="mt-4 space-y-2">
-                {feats.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-[13px] text-foreground"><Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {f}</li>
-                ))}
-              </ul>
-              <button onClick={goRegister} className={`mt-6 w-full h-12 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform ${p.featured ? 'bg-gradient-accent text-accent-foreground' : 'border border-border surface-2 text-foreground'}`}>
-                {p.id === 'listed' ? t('merchant.landing.getStarted') : t('merchant.landing.choosePlan', { name })}
-              </button>
+        <div className="grid gap-4 md:grid-cols-3 items-stretch">
+          {DEAL.map((d) => (
+            <div key={d.id} className={`rounded-3xl border p-6 ${d.id === 'gp' ? 'border-accent/60 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
+              <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center"><d.icon className="w-5 h-5" /></div>
+              <p className="mt-4 text-3xl font-display font-bold tabular-nums">{t('merchant.landing.deal.' + d.id + '.big')}</p>
+              <h3 className="mt-1 text-base font-display font-bold">{t('merchant.landing.deal.' + d.id + '.title')}</h3>
+              <p className="mt-2 text-[13px] text-muted-foreground leading-relaxed">{t('merchant.landing.deal.' + d.id + '.body')}</p>
             </div>
-            );
-          })}
+          ))}
         </div>
-        <p className="text-[11px] text-muted-foreground text-center mt-6">{t('merchant.landing.pricesNote')}</p>
+        <div className="mt-6 rounded-3xl border border-border surface-2 p-6">
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('landing.gp.title')}</p>
+          <div className="mt-4 space-y-3">
+            {GP_ROWS.map((r) => (
+              <div key={r.k}>
+                <div className="flex items-baseline justify-between text-[13px]">
+                  <span className={r.k === 'routte' ? 'font-display font-bold text-foreground' : 'text-muted-foreground'}>{t('landing.gp.' + r.k)}</span>
+                  <span className={`font-mono-data ${r.k === 'routte' ? 'text-accent font-bold' : 'text-foreground'}`}>{r.label}</span>
+                </div>
+                <div className="mt-1 h-2 rounded-full bg-background overflow-hidden">
+                  <div className={`h-full rounded-full ${r.k === 'routte' ? 'bg-gradient-accent' : 'bg-muted-foreground/40'}`} style={{ width: `${(r.pct / 32) * 100}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-[11px] text-muted-foreground leading-relaxed">{t('landing.gp.note')}</p>
+        </div>
+        <div className="mt-6 text-center">
+          <button onClick={goRegister} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 active:scale-[0.98] transition-transform">
+            <Store className="w-4 h-4" /> {t('merchant.landing.listFree')}
+          </button>
+        </div>
       </section>
 
       {/* Partner updates */}

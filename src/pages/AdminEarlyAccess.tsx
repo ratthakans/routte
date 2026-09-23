@@ -28,6 +28,9 @@ const AdminEarlyAccess = () => {
   const [rows, setRows] = useState<Signup[]>([]);
   const [loading, setLoading] = useState(true);
   const [missingTable, setMissingTable] = useState(false);
+  // Until the migration lands, routte.to files Routte 100 sign-ups into the
+  // general waitlist tagged 'routte100'. Show them so none are missed.
+  const [fallback, setFallback] = useState<{ email: string; created_at: string }[]>([]);
   const [filter, setFilter] = useState<'all' | Signup['status']>('new');
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -35,8 +38,11 @@ const AdminEarlyAccess = () => {
     const { data, error } = await (supabase as any)
       .from('early_access_signups').select('*').order('created_at', { ascending: true }).limit(2000);
     if (error) {
-      if (/does not exist|could not find/i.test(error.message)) setMissingTable(true);
-      else toast.error(error.message);
+      if (/does not exist|could not find/i.test(error.message)) {
+        setMissingTable(true);
+        const { data: wl } = await (supabase.rpc as any)('list_waitlist');
+        setFallback(((wl || []) as any[]).filter((w) => w.ref === 'routte100').map((w) => ({ email: w.email, created_at: w.created_at })));
+      } else toast.error(error.message);
       setLoading(false);
       return;
     }
@@ -79,8 +85,17 @@ const AdminEarlyAccess = () => {
         </motion.div>
 
         {missingTable ? (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-            Apply <code>supabase/migrations/20260923120000_experience_network.sql</code> so the sign-up form on routte.to can save.
+          <div className="space-y-3">
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+              Apply <code>supabase/migrations/20260923120000_experience_network.sql</code> to manage sign-ups here. Until then they are saved to the waitlist, tagged routte100:
+            </div>
+            {fallback.length > 0 && (
+              <div className="surface-1 border hairline rounded-xl divide-y hairline">
+                {fallback.map((f) => (
+                  <div key={f.email} className="px-4 py-2.5 text-sm flex justify-between"><span>{f.email}</span><span className="text-[11px] font-mono-data text-muted-foreground">{new Date(f.created_at).toLocaleDateString()}</span></div>
+                ))}
+              </div>
+            )}
           </div>
         ) : loading ? (
           <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>

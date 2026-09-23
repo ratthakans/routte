@@ -252,7 +252,7 @@ const WalkMode = () => {
                         </div>
                         <span className="self-center pr-3 text-accent"><Navigation className="w-4 h-4" /></span>
                       </div>
-                      <WhyLine why={s.why} writing={writing} className="mx-3 mb-3" />
+                      <WhyLine why={s.why} writing={writing} className="mx-3 mt-3 mb-3" />
                     </button>
                   </li>
                 );

@@ -175,7 +175,7 @@ const Generating = () => {
         dayIndex,
         excludeNames,
         previousDaySummary,
-        city: state.location || 'Lampang, Thailand',
+        city: state.location || 'Chiang Mai, Thailand',
         transport: state.transport || 'walk',
         interests: state.interests || [],
         mood: state.mood || null,

@@ -26,7 +26,7 @@ import { poiMatchesInterests, poiMatchesPrice, poiIsOpenNow } from '@/lib/intere
 import { toast } from 'sonner';
 
 const popularLocations = [
-  'Lampang, Thailand', 'Chiang Mai, Thailand', 'Bangkok, Thailand',
+  'Chiang Mai, Thailand', 'Bangkok, Thailand', 'Lampang, Thailand',
   'Phuket, Thailand', 'Krabi, Thailand', 'Pai, Thailand', 'Ayutthaya, Thailand',
 ];
 

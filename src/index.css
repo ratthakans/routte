@@ -229,6 +229,16 @@
     border-left: 2px solid hsl(var(--accent) / 0.45);
     padding-left: 0.75rem;
   }
+  /* Wide tracking is for Latin capitals. Thai has no case, and its vowels
+     and tone marks sit on the consonant they belong to — letter-spacing pulls
+     each cluster apart ("เ ชี ย ง ใ ห ม่"). The mono eyebrows and every
+     tracking-[0.x em] label get their tracking back only in Thai. */
+  :lang(th) .font-mono-data,
+  :lang(th) [class*="tracking-[0."],
+  :lang(th) .tracking-wider,
+  :lang(th) .tracking-widest {
+    letter-spacing: 0;
+  }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 

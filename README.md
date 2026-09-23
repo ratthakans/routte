@@ -139,13 +139,32 @@ login, once, then deploys are a single command:
 
 ```bash
 npx supabase login                                    # opens a browser, one time
-npx supabase functions deploy generate-route concierge suggest-vibes --use-api
+npx supabase functions deploy generate-route concierge suggest-vibes structure-story --use-api
 ```
+
+`structure-story` is new (venues' "Help me shape it"); the other three carry
+the experience-network engine — stop counts, Walk Mode, stories, live signals
+and the "why" line. Until they are deployed the apps still work, but Walk Mode
+gets a full six-stop day instead of an hour on foot.
 
 `--use-api` bundles server-side, so Docker is not needed. Name the functions
 explicitly — a bare `deploy` pushes all 32, and `--prune` deletes any function
 that exists on the project but not in this checkout. Neither is what you want
 for a routine change.
+
+### Applying a migration
+
+`supabase/migrations/20260923120000_experience_network.sql` (Experience Object
+columns, story review, live signals, merchant stats, Routte 100 sign-ups) has
+to be applied before any of those features switch on. Every screen reads it
+defensively and says "switches on at launch" until then. Either:
+
+```bash
+npx supabase db push          # after `npx supabase login`; applies pending migrations
+```
+
+or paste the file into the dashboard's SQL editor and run it once. It is
+written to be re-runnable (`if not exists`, `drop … if exists`).
 
 ### The free allowance
 

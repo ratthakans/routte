@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Everything this page reaches for that needs a network or a native bridge.
@@ -12,12 +12,14 @@ vi.mock('@/lib/analytics', () => ({ track: vi.fn(), reportError: vi.fn() }));
 vi.mock('@/lib/haptic', () => ({ haptic: vi.fn() }));
 vi.mock('@/lib/share', () => ({ shareContent: vi.fn() }));
 vi.mock('@/lib/shareRoute', () => ({ createRouteShareLink: vi.fn() }));
-vi.mock('@/lib/interactions', () => ({ logPoiInteraction: vi.fn() }));
+const logPoiInteraction = vi.fn();
+vi.mock('@/lib/interactions', () => ({ logPoiInteraction: (...a: unknown[]) => logPoiInteraction(...a) }));
 vi.mock('@/hooks/useRouteSocialProof', () => ({ useRouteSocialProof: () => ({ data: null }) }));
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), message: vi.fn() }),
 }));
 
+import '@/i18n';
 import RouteView from './RouteView';
 import { useRouteStore } from '@/stores/useRouteStore';
 import type { GeneratedRoute, RouteStop } from '@/data/mockData';
@@ -97,5 +99,58 @@ describe('RouteView', () => {
 
     expect(screen.queryByText(/Charlie/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Delta/)).not.toBeInTheDocument();
+  });
+
+  it('shows why each stop was picked', () => {
+    useRouteStore.setState({
+      currentRoute: route([{ ...stop('a', 'Alpha'), why: 'Family recipe since 1989. Best before 2 PM.' } as RouteStop, stop('b', 'Bravo')]),
+    });
+    renderPage();
+    expect(screen.getByText('Family recipe since 1989. Best before 2 PM.')).toBeInTheDocument();
+    // A stop with nothing to say shows no empty "why" label.
+    expect(screen.getAllByText('Why Routte picked this')).toHaveLength(1);
+  });
+
+  it('Start asks how you are getting around, then sets off with that mode', async () => {
+    logPoiInteraction.mockReset();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/route']}>
+          <Routes>
+            <Route path="/route" element={<RouteView />} />
+            <Route path="/active-trip" element={<p>on the trip</p>} />
+            <Route path="/walk" element={<p>walk mode</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole('button', { name: /start/i })[0]);
+    expect(await screen.findByRole('dialog', { name: 'How are you getting around?' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /bicycle/i }));
+    expect(await screen.findByText('on the trip')).toBeInTheDocument();
+    expect(useRouteStore.getState().currentRoute?.transport).toBe('bike');
+    // Each stop counts as "added to a Routte" for its venue — once, on setting off.
+    expect(logPoiInteraction.mock.calls.filter((c) => c[1] === 'routed')).toHaveLength(4);
+  });
+
+  it('Walk Mode from the Start sheet leaves the route untouched', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/route']}>
+          <Routes>
+            <Route path="/route" element={<RouteView />} />
+            <Route path="/walk" element={<p>walk mode</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const before = useRouteStore.getState().currentRoute;
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole('button', { name: /start/i })[0]);
+    await user.click(await screen.findByRole('button', { name: /walk mode/i }));
+    expect(await screen.findByText('walk mode')).toBeInTheDocument();
+    expect(useRouteStore.getState().currentRoute).toBe(before);
   });
 });

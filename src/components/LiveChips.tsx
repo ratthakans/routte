@@ -13,9 +13,9 @@ const TONE: Record<LiveKind, string> = {
   sold_out: 'bg-destructive/15 text-destructive border-destructive/40',
 };
 
-export const LIVE_KINDS: LiveKind[] = ['special', 'live_music', 'quiet', 'busy', 'closing_early', 'sold_out'];
+const LIVE_KINDS: LiveKind[] = ['special', 'live_music', 'quiet', 'busy', 'closing_early', 'sold_out'];
 
-export const isLiveKind = (k: unknown): k is LiveKind => typeof k === 'string' && (LIVE_KINDS as string[]).includes(k);
+const isLiveKind = (k: unknown): k is LiveKind => typeof k === 'string' && (LIVE_KINDS as string[]).includes(k);
 
 const LiveChips = ({ live, withNote = false, className = '' }: {
   live?: Array<{ kind: string; note?: string | null }> | null;

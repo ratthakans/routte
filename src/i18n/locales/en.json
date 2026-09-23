@@ -685,29 +685,21 @@
       "fromHomeScreen": "from your home screen and sign in."
     },
     "landing": {
-      "forBusiness": "for business",
-      "pricingNav": "Pricing",
+      "forBusiness": "for local business",
       "termsNav": "Terms",
-      "heroBadge": "Reach travelers who show up",
-      "heroTitle": "Put your venue on every Routte.",
-      "heroDesc": "Routte plans real days out for travelers and locals. List your business, offer a scan-to-save perk, and get discovered by people already heading your way.",
-      "listFree": "List your business — free",
-      "seePricing": "See pricing",
+      "heroBadge": "For local businesses",
+      "heroTitle": "You shouldn't have to become a digital marketer to be discovered.",
+      "heroDesc": "Tell Routte what makes your place special. We match you with travellers who are looking for exactly that — right now. Free to join, nothing to buy.",
+      "listFree": "Join free",
       "registerYourBusiness": "Register your business",
       "whatKind": "What kind of business are you?",
       "register": "Register",
       "alreadyRegistered": "Already registered?",
       "howItWorks": "How it works",
-      "getPaidEyebrow": "New · Get paid with Routte",
+      "getPaidEyebrow": "Optional · Get paid with Routte",
       "passportWallet": "Their passport is their wallet.",
-      "getPaidBody": "Members save a card once. At your counter, scan their passport QR, key the bill, done — the money lands in your own Stripe balance instantly and pays out to your Thai bank account automatically. No card machine, no monthly fee: a 10% commission only on bills Routte brings you. Onboard once with Stripe (5 minutes, your ID + bank account) and you're live.",
+      "getPaidBody": "Members save a card once. At your counter, scan their Passport QR, key the bill, done — the money settles to your own Stripe balance and pays out to your Thai bank automatically. No card machine, no monthly fee: 10% only on bills a Routte guest pays through the app.",
       "scanChargePaid": "Scan · charge · paid",
-      "simplePackages": "Simple packages",
-      "pricingSub": "Start free. Upgrade when you want more reach. Cancel anytime.",
-      "mostPopular": "Most popular",
-      "getStarted": "Get started",
-      "choosePlan": "Choose {{name}}",
-      "pricesNote": "Prices in THB. Paid plans activate after you claim your venue.",
       "partnerUpdates": "Partner updates",
       "whatsNew": "What's new for partners",
       "partnerTerms": "Partner terms",
@@ -728,77 +720,47 @@
         }
       },
       "how": {
-        "listed": {
-          "title": "Get listed",
-          "body": "Claim your venue on Routte — free. Travellers find you already inside their planned day."
-        },
         "scan": {
-          "title": "Members scan",
-          "body": "Offer a perk. Members scan their passport at your counter to redeem — verified in seconds."
+          "title": "Travellers arrive",
+          "body": "Guests show their Routte Passport at your counter — for a perk you set, or to pay."
         },
         "grow": {
-          "title": "You grow",
-          "body": "Track redemptions and ROI. Upgrade to appear in the Featured strip and every route."
-        }
-      },
-      "plans": {
-        "listed": {
-          "name": "Listed",
-          "price": "Free",
-          "cadence": "",
-          "feats": [
-            "Claim your venue",
-            "Offer scan-to-save perks",
-            "Redemption dashboard"
-          ]
+          "title": "See who came",
+          "body": "How many discovered you, added you to a Routte, and walked in — and what kind of travellers they were."
         },
-        "verified": {
-          "name": "Verified",
-          "price": "฿290",
-          "cadence": "/mo",
-          "feats": [
-            "Everything in Listed",
-            "Verified badge on your listing",
-            "Priority in route picks",
-            "Deal builder + community events"
-          ]
+        "story": {
+          "title": "Tell your story",
+          "body": "Type it or say it in your own words. Routte shapes it, you check it, our team reads it before any traveller does."
         },
-        "featured": {
-          "name": "Featured",
-          "price": "฿990",
-          "cadence": "/mo",
-          "feats": [
-            "Everything in Verified",
-            "Top of Explore “Featured partners”",
-            "Sponsored placement to members",
-            "Corporate seats for your team"
-          ]
+        "update": {
+          "title": "Say what's on",
+          "body": "Special menu, live music tonight, quiet now, sold out — one tap, and it ends on its own."
         }
       },
       "news": {
-        "insights": {
+        "story": {
           "tag": "New",
-          "date": "Jul 2026",
-          "title": "Venue insights",
-          "body": "See your discovery funnel, ฿ saved for customers, and peak hours — 7/30/90 days."
+          "date": "Sep 2026",
+          "title": "Tell us your story",
+          "body": "My Place turns your own words into what Routte routes on — who you are, why you're here, when to come."
         },
-        "byType": {
+        "live": {
           "tag": "New",
-          "date": "Jul 2026",
-          "title": "Register by type",
-          "body": "Sign up as an Activity, Place, or Restaurant so Routte lists you the right way."
+          "date": "Sep 2026",
+          "title": "One-tap live updates",
+          "body": "Special menu, live music, quiet now, sold out — the next Routte in your city hears it."
         },
-        "scanToSave": {
-          "tag": "Live",
-          "date": "Jul 2026",
-          "title": "Scan-to-save",
-          "body": "Members scan their passport at your counter — verified in seconds, offline-safe."
+        "whoFound": {
+          "tag": "New",
+          "date": "Sep 2026",
+          "title": "Who found you",
+          "body": "Discovered, added to a Routte, arrived, saved — and what kind of travellers they were."
         }
       },
       "terms": {
         "freeToList": {
-          "t": "Free to list",
-          "d": "Claiming your venue and offering a perk is free. Paid packages (Verified / Featured) only add reach."
+          "t": "Free, and nothing to buy",
+          "d": "Claiming your venue, telling your story, posting updates and offering a perk are free. There are no paid packages — nothing a venue pays for changes where it appears."
         },
         "youSetPerk": {
           "t": "You set the perk",
@@ -814,7 +776,32 @@
         },
         "billing": {
           "t": "Billing",
-          "d": "Paid packages are monthly in THB, cancel anytime; they activate after your venue is approved."
+          "d": "Routte charges 10% only on bills a Routte guest pays through the app, netted from the payout. There is no other fee."
+        },
+        "storyReview": {
+          "t": "Your story is reviewed",
+          "d": "Routte reads every story before travellers see it and may trim it for accuracy or tone. We never add anything you didn't say."
+        }
+      },
+      "dealNav": "The deal",
+      "seeDeal": "See the deal",
+      "dealTitle": "The deal",
+      "dealSub": "Free to join. Nothing a venue pays for changes where it appears — that's how travellers can trust every reason Routte gives them.",
+      "deal": {
+        "free": {
+          "big": "฿0",
+          "title": "To join, list and tell your story",
+          "body": "Claim your venue, tell your story, post live updates, offer a perk. All free, for good."
+        },
+        "nothingToBuy": {
+          "big": "No ads",
+          "title": "Nothing to buy",
+          "body": "No boosts, no sponsored placement, no paid badge. Your story, your live updates and what travellers do decide where you appear."
+        },
+        "gp": {
+          "big": "10%",
+          "title": "Only when a guest pays through Routte",
+          "body": "Netted from your payout. Walk-ins and perk redemptions carry no fee. A third of what food delivery apps charge."
         }
       }
     },
@@ -935,36 +922,25 @@
     "nav": {
       "business": "For business",
       "getApp": "Get the app",
-      "data": "Data"
+      "data": "Data",
+      "r100": "Routte 100"
     },
     "lang": {
       "th": "ไทย",
       "en": "EN"
     },
     "hero": {
-      "eyebrow": "Plan · walk · save at the counter",
-      "title": "Every day is",
-      "words": [
-        "a story.",
-        "a route.",
-        "a ritual.",
-        "a chapter.",
-        "a memory."
-      ],
+      "eyebrow": "Chiang Mai · live 10 November",
+      "title": "Don't search the city.",
       "body": "Tell Routte how much time you have. It turns local stories — told by the people behind each place — into a route you can actually go and do.",
       "cta": "Download free",
-      "androidSoon": "Android coming soon"
-    },
-    "passport": {
-      "label": "Routte Passport",
-      "blurb": "Everything, uncounted",
-      "saved": "Saved so far",
-      "badges": "Your badges"
+      "title2": "Experience it.",
+      "r100": "Join the Routte 100"
     },
     "exp": {
       "eyebrow": "Real places, real days",
-      "title": "Your day, built around what's actually good.",
-      "body": "Temples, street food, cooking classes, riverside cafés — woven into one route by time, light and your taste.",
+      "title": "Built from what locals actually know.",
+      "body": "Temples, street food, cooking classes, riverside cafés — chosen for their story and your moment, not their ad budget.",
       "temple": {
         "label": "Temples at first light",
         "tag": "Culture"
@@ -998,85 +974,162 @@
         "tag": "Views"
       }
     },
-    "story": {
-      "eyebrow": "The day, as a story",
-      "title": "Six chapters, not fifteen pins.",
-      "body": "Every Routte reads like a short story — timed to the light, paced to your energy, with one signature moment. Opening hours and travel time are handled for you.",
-      "cta": "Download the app",
-      "hero": "hero",
-      "c1": {
-        "c": "First Light",
-        "d": "Doi Suthep before the crowds"
-      },
-      "c2": {
-        "c": "Slow Coffee",
-        "d": "A Nimman roaster, corner table"
-      },
-      "c3": {
-        "c": "Market Wander",
-        "d": "Warorot, mango sticky rice"
-      },
-      "c4": {
-        "c": "Golden Hush",
-        "d": "Rooftop as the light turns"
-      }
-    },
-    "perks": {
-      "eyebrow": "Real savings, not points",
-      "title": "Show your passport. Scan. Save.",
-      "body": "Partner venues appear inside your route. Show your passport QR at the counter and the discount is applied on the spot — no coupons, no screenshots. Your passport keeps the running total.",
-      "saved": "฿30 saved"
-    },
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Two ways in",
       "popular": "Most popular",
       "free": {
-        "name": "ROUTTE",
+        "name": "Routte",
         "pitch": "Start here",
         "price": "Free",
         "cadence": "",
-        "p1": "3 story routes a month",
-        "p2": "Passport that tracks what you save",
-        "p3": "Join the community"
+        "p1": "3 Routtes a month",
+        "p2": "See every local perk — redeem one a month",
+        "p3": "A Passport of every place you've been"
       },
       "pro": {
-        "name": "ROUTTE Pro",
+        "name": "Routte Pro",
         "pitch": "Everything, uncounted",
         "price": "฿249",
         "cadence": "/month",
-        "p1": "Unlimited story routes",
-        "p2": "Every partner perk + scan-to-pay",
-        "p3": "City guides + your own concierge"
+        "p1": "Unlimited Routtes and Walk Mode",
+        "p2": "Deeper local picks — more stories, fewer famous stops",
+        "p3": "Every local perk, as often as you like"
       }
     },
     "business": {
-      "eyebrow": "The Routte venue network",
-      "title": "Every venue on a route is one we signed",
-      "body": "Not a list scraped off a map — venues sign up, set their own perk, redeem it at their own counter, and get paid into their own Thai bank account.",
-      "p1": "Free to list — claim your venue and offer a perk at no cost",
-      "p2": "Members redeem at your counter, verified in seconds",
-      "p3": "Money lands in your Stripe balance and pays out to your Thai bank automatically",
-      "cta": "List your business — free",
-      "secondary": "See partner pricing"
+      "eyebrow": "For local businesses",
+      "title": "You shouldn't have to become a digital marketer just to be discovered.",
+      "body": "Tell Routte what makes your place special. We do the matching — with travellers who are looking for exactly that, right now.",
+      "p1": "Free to join. Tell your story in your own words — type it or say it.",
+      "p2": "One tap to say what's on today: special menu, live music, quiet now, sold out.",
+      "p3": "See who discovered you, who added you to a Routte, and who walked in.",
+      "cta": "Join free",
+      "secondary": "How it works for venues",
+      "p4": "Nothing to buy. No ads, no paid ranking — ever."
     },
     "download": {
       "title": "Get Routte on your phone.",
-      "body": "ROUTTE is out now on the App Store. The Android app is on the way — leave your email and we'll tell you the day it lands.",
+      "body": "Routte is on the App Store. Android is on the way — leave your email and we'll tell you the day it lands.",
       "ios": "Download on the App Store",
       "androidSoon": "Android — coming soon",
       "email": "you@email.com",
       "notify": "Notify me",
       "done": "You're on the list — we'll email you the day it lands.",
       "invalidEmail": "Enter a valid email.",
-      "failed": "Could not sign up — try again.",
-      "ownVenue": "Own a venue? List your business →"
+      "failed": "Could not sign up — try again."
     },
     "footer": {
       "data": "Data",
       "privacy": "Privacy",
       "terms": "Terms",
       "rights": "© 2026 Routte"
+    },
+    "artifact": {
+      "eyebrow": "Your afternoon Routte",
+      "meta": "4 stops · 3h 20m · 8.4 km",
+      "start": "Start Routte",
+      "s1": {
+        "name": "A family noodle shop",
+        "why": "The same recipe for three generations. Best before 2 PM, when the broth is freshest."
+      },
+      "s2": {
+        "name": "A ceramic studio",
+        "why": "The potter fires the kiln out back on weekdays — you can watch, then try the wheel."
+      },
+      "s3": {
+        "name": "A quiet coffee corner",
+        "why": "Quiet right now, the owner says. A slow cup before the light turns."
+      },
+      "s4": {
+        "name": "A sunset viewpoint",
+        "why": "You said slow, with someone. This is where the afternoon should end."
+      }
+    },
+    "problem": {
+      "eyebrow": "Why Routte exists",
+      "title": "Finding places isn't the problem any more. Finding the right one is.",
+      "p1": {
+        "title": "Too much information",
+        "body": "Maps, TikTok, Instagram, reviews, blogs — everything tells you where you should go. Nothing answers where is right for you, now."
+      },
+      "p2": {
+        "title": "Discovery is a media race",
+        "body": "The places that get found are the ones with content, SEO, ads and a pile of reviews. Being good at marketing isn't the same as being a good experience."
+      },
+      "p3": {
+        "title": "Local knowledge is invisible",
+        "body": "Small shops, craftspeople, a recipe kept for thirty years. They don't lack value — they lack a way to be discovered."
+      },
+      "line": "The internet ranks visibility. Routte wants to understand experience."
+    },
+    "engine": {
+      "eyebrow": "How Routte picks",
+      "title": "Not a map. A living layer of the city.",
+      "place": {
+        "name": "Place",
+        "what": "where it is, when it's open"
+      },
+      "story": {
+        "name": "Story",
+        "what": "why it's there, who's behind it"
+      },
+      "context": {
+        "name": "Context",
+        "what": "time, distance, weather"
+      },
+      "you": {
+        "name": "You",
+        "what": "your time, mood, company"
+      },
+      "live": {
+        "name": "Live signal",
+        "what": "what the venue says today"
+      },
+      "result": "Your Routte",
+      "note": "Every stop tells you why it was picked. Nothing on a route can be bought — no ads, no paid placement — so that line is always true."
+    },
+    "modes": {
+      "routte": {
+        "name": "Routte Mode",
+        "body": "Two hours, half a day or all of it — by car, motorbike, bicycle or on foot. Opening hours and travel time are handled."
+      },
+      "walk": {
+        "name": "Walk Mode",
+        "body": "Already out? Sixty minutes around where you're standing — a few minutes' walk between each stop."
+      }
+    },
+    "gp": {
+      "title": "What a venue pays per order",
+      "delivery": "Food delivery apps (GP)",
+      "booking": "Booking platforms",
+      "routte": "Routte",
+      "note": "Routte takes 10% only when a Routte guest pays through the app. Walk-ins and perk redemptions carry no fee. Others: published 2025 rates of the major Thai delivery apps and booking platforms; delivery GP also covers the rider."
+    },
+    "cities": {
+      "eyebrow": "One city at a time",
+      "title": "The first 300.",
+      "body": "300 places, handpicked to teach Routte what Chiang Mai really feels like. We open a city when it's ready — not before.",
+      "cm": "Chiang Mai",
+      "cmSub": "300 handpicked places · Routte 100 from 1 October",
+      "cmWhen": "10 Nov",
+      "next": "The next city opens when Chiang Mai is ready",
+      "nextWhen": "Next"
+    },
+    "r100": {
+      "eyebrow": "Founding explorers",
+      "title": "Join the Routte 100.",
+      "body": "A hundred people using Routte in Chiang Mai for real, from 1 October until launch. You shape what it knows — and on launch night you're the one showing everyone else.",
+      "p1": "Early access on iPhone, before anyone else",
+      "p2": "Walk real Routtes and tell us what's true",
+      "p3": "An invitation to the Chiang Mai launch night",
+      "name": "Your name",
+      "city": "Where you'll be in October",
+      "why": "What kind of days do you love? (optional)",
+      "cta": "Apply for Routte 100",
+      "done": "You're on the list.",
+      "already": "You're already on the list.",
+      "doneSub": "We'll email you before 1 October with your invitation."
     }
   },
   "generating": {
@@ -1475,7 +1528,60 @@
     "quiet": "Quiet now",
     "busy": "Busy now",
     "closing_early": "Closing early",
-    "sold_out": "Sold out"
+    "sold_out": "Sold out",
+    "page": {
+      "when": "Fri 7 Nov 2026 · from 18:00",
+      "where": "One Nimman, Chiang Mai",
+      "title": "Chiang Mai, Live.",
+      "sub": "The night Chiang Mai meets Routte — the city's own knowledge, turned into routes you can go and do. Three days later, the whole city can use it.",
+      "invite": "Invitation only · 60 guests",
+      "public": "Open to everyone 10 Nov",
+      "programme": "The evening",
+      "subjectToChange": "Programme subject to change.",
+      "items": {
+        "t1800": {
+          "title": "Local sound",
+          "body": "Chiang Mai artists, and the ten local businesses of the first Routte network, as part of the evening."
+        },
+        "t1900": {
+          "title": "Keynote",
+          "body": "Why discovery became a media race — and what a city could tell you instead. With a live demo."
+        },
+        "t1945": {
+          "title": "Routte IRL",
+          "body": "Try it for yourself with the Routte Guides — the people who've used it for a month."
+        },
+        "t2000": {
+          "title": "Routte Network Room",
+          "body": "Tourism, community, hospitality, transport and tech — and the people who back them."
+        },
+        "t2015": {
+          "title": "Local impact",
+          "body": "Where attention goes is where the money goes. Spreading it past the famous fifty."
+        },
+        "t2030": {
+          "title": "Panel: when a city starts talking back",
+          "body": "Travel × tech × local knowledge."
+        },
+        "t2100": {
+          "title": "Why I chose to live here",
+          "body": "Chiang Mai through the eyes of people who moved here on purpose."
+        },
+        "t2130": {
+          "title": "Music and conversation",
+          "body": "The rest of the night."
+        }
+      },
+      "r10": {
+        "title": "Routte 10",
+        "body": "Ten local businesses representing the first Routte network — their stories are what the city will be routed on."
+      },
+      "guides": {
+        "title": "Routte Guides",
+        "body": "The Routte 100 who used it for real through October. Ask them — not a salesperson."
+      },
+      "partners": "Partners & investors"
+    }
   },
   "startMode": {
     "eyebrow": "Start Routte",

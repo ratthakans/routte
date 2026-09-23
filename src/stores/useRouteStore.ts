@@ -241,7 +241,7 @@ export const useRouteStore = create<RouteStore>()(
           return { currentRoute: { ...s.currentRoute, stops } };
         }),
 
-      lastLocation: 'Lampang, Thailand',
+      lastLocation: 'Chiang Mai, Thailand', // the launch city — GPS replaces it on first open
       setLastLocation: (location) => set({ lastLocation: location }),
 
       hasCompletedOnboarding: false,
