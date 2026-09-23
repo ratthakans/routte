@@ -8,7 +8,6 @@ import {
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { logPoiInteraction } from '@/lib/interactions';
-import { newCoRoutteCode } from '@/lib/coRoutteCode';
 
 export type TransportMode = 'walk' | 'bike' | 'motorbike' | 'car';
 export type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
@@ -145,9 +144,6 @@ interface RouteStore {
   addSavedRoute: (r: GeneratedRoute, completed?: boolean) => void;
   removeSavedRoute: (id: string) => void;
 
-  coRoutteCode: null | string;
-  ensureCoRoutteCode: () => void;
-  resetCoRoutteCode: () => void;
 
   pickedPOIs: RouteStop[];
   togglePick: (poi: RouteStop) => void;
@@ -296,13 +292,6 @@ export const useRouteStore = create<RouteStore>()(
       },
 
 
-      coRoutteCode: null,
-      ensureCoRoutteCode: () =>
-        set((s) => {
-          if (s.coRoutteCode) return s;
-          return { coRoutteCode: newCoRoutteCode() };
-        }),
-      resetCoRoutteCode: () => set({ coRoutteCode: null }),
 
       pickedPOIs: [],
       togglePick: (poi) => {
@@ -384,7 +373,6 @@ export const useRouteStore = create<RouteStore>()(
         lastLocation: s.lastLocation,
         savedRoutes: s.savedRoutes,
         wishlist: s.wishlist,
-        coRoutteCode: s.coRoutteCode,
         // The day in progress. Excluding these was a silent data-loss bug: iOS
         // killing a backgrounded app threw away the whole generated route, and
         // both /route and /active-trip bounce to /home when it's missing.

@@ -7,7 +7,7 @@ import { openCheckout } from '@/lib/openExternal';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
   Flame, Heart, MapPin, Trash2, Bookmark, QrCode,
-  Headset, Sparkles,
+  Headset, Sparkles, ArrowLeft,
 } from 'lucide-react';
 import SupportChat from '@/components/SupportChat';
 import { TIER_META } from '@/lib/passport';
@@ -152,12 +152,20 @@ const Profile = () => {
     <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
       <div className="w-full max-w-3xl md:max-w-4xl mx-auto md:px-8 flex flex-col flex-1">
       {/* Header — Home-aligned */}
-      <header className="flex items-center justify-between px-5 pt-4 shrink-0">
+      <header className="flex items-center gap-3 px-5 pt-4 shrink-0">
+        {/* Account lives behind the Passport tab now — one place for "you". */}
+        <button
+          onClick={() => navigate('/passport')}
+          className="w-9 h-9 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+          aria-label={t('common.back')}
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
         <div>
           <span className="text-lg font-logo text-foreground">ROUTTE</span>
           <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
             <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-            <span className="text-accent font-medium">{t('nav.you')}</span>
+            <span className="text-accent font-medium">{t('profile.account')}</span>
             <span>· {userEmail ? userEmail.split('@')[0] : t('profile.explorer')}</span>
           </p>
         </div>

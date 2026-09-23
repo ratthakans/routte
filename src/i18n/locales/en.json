@@ -19,12 +19,13 @@
     "retry": "Retry",
     "cancel": "Cancel",
     "tagline": "Don't search the city. Experience it.",
-    "send": "Send"
+    "send": "Send",
+    "osm": "Place data starts from"
   },
   "nav": {
     "routte": "Routte",
     "explore": "Explore",
-    "you": "You",
+    "you": "Passport",
     "settings": "Settings",
     "qr": "Perk"
   },
@@ -70,9 +71,6 @@
     "hidePassword": "Hide password"
   },
   "onboarding": {
-    "step1Title": "What do you love?",
-    "step1Desc": "Pick a few — Routte uses these to shape your day.",
-    "enter": "Enter ROUTTE",
     "interests": {
       "art": "Art",
       "nature": "Nature",
@@ -122,7 +120,13 @@
         "popular": "Popular spots",
         "mix": "Mix"
       }
-    }
+    },
+    "locTitle": "Routte starts where you're standing.",
+    "locDesc": "Let it see where you are and it finds what's worth your time nearby — the places, the people behind them, and what's happening there right now.",
+    "locAllow": "Use my location",
+    "locating": "Finding you…",
+    "locLater": "Not now — start in Chiang Mai",
+    "locPrivacy": "Used only while you plan and walk. Never sold, never shown to venues."
   },
   "home": {
     "resume": "Resume",
@@ -213,7 +217,6 @@
     "editAll": "Edit all",
     "loadFailed": "Couldn't load places right now — check your connection.",
     "aroundYouTitle": "What's around you",
-    "browseAll": "Browse everything",
     "rails": {
       "live": "Happening now",
       "onlyIn": "Only in {{city}}",
@@ -223,7 +226,9 @@
       "sunset": "Good before sunset",
       "detour": "Worth a detour",
       "stopping": "People on Routte are stopping here"
-    }
+    },
+    "browseAllN": "See all {{n}} places",
+    "hideAll": "Hide the list"
   },
   "profile": {
     "explorer": "Explorer",
@@ -909,7 +914,10 @@
     "whyPicked": "Why Routte picked this",
     "signature": "Signature",
     "closesIn": "Closes in {{min}}m",
-    "closed": "Closed"
+    "closed": "Closed",
+    "more": "More",
+    "regenerate": "Make another Routte",
+    "share": "Share this Routte"
   },
   "passportQr": {
     "title": "Routte Passport",
@@ -1064,7 +1072,7 @@
         "title": "Local knowledge is invisible",
         "body": "Small shops, craftspeople, a recipe kept for thirty years. They don't lack value — they lack a way to be discovered."
       },
-      "line": "The internet ranks visibility. Routte wants to understand experience."
+      "line": "Google knows where. Routte knows why."
     },
     "engine": {
       "eyebrow": "How Routte picks",
@@ -1117,7 +1125,9 @@
       "cmSub": "Curating the first 300 · Routte 100 from 1 October",
       "cmWhen": "10 Nov",
       "next": "The next city opens when Chiang Mai is ready",
-      "nextWhen": "Next"
+      "nextWhen": "Next",
+      "ready": "places ready",
+      "counts": "{{stories}} stories told · {{live}} live now · confirmed by guests {{confirmed}} times"
     },
     "r100": {
       "eyebrow": "Founding explorers",
@@ -1278,26 +1288,6 @@
     "backHome": "Back to Home",
     "notFound": "Oops! Page not found",
     "returnHome": "Return to Home"
-  },
-  "coRoutte": {
-    "title": "Co-Routte",
-    "aria": "Co-ROUTTE",
-    "close": "Close Co-Routte",
-    "live": "Live · {{n}} online",
-    "room": "Room",
-    "yourCode": "Your code",
-    "scanHint": "Scan or share to invite.",
-    "copy": "Copy",
-    "heart": "Heart",
-    "share": "Share",
-    "joinAnother": "Join another room",
-    "join": "Join",
-    "backToRoom": "← Back to your room",
-    "heartSent": "Heart sent 💖",
-    "codeCopied": "Code copied",
-    "inviteCopied": "Invite copied",
-    "joined": "Joined {{code}}",
-    "badCode": "That code doesn’t look right — check it and try again."
   },
   "recap": {
     "path": "The Path",
@@ -1617,7 +1607,7 @@
     "go": "Let's go",
     "welcome": {
       "title": "Don't search the city. Experience it.",
-      "body": "Routte turns local stories — told by the people behind each place — into a route you can actually go and do."
+      "body": "Google knows where. Routte knows why — every stop comes with the story of the people behind it, and a reason it's yours today."
     },
     "make": {
       "title": "Three answers, one button",

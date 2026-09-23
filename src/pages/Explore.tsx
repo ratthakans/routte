@@ -41,6 +41,10 @@ const Explore = () => {
   const wishedIds = new Set(wishlist.map((p) => p.id));
   const [tab, setTab] = useState<ExploreCategory>('places');
   const [query, setQuery] = useState('');
+  // The full grid is a drawer, not the page: Explore opens on search and the
+  // rails that answer "what's worth it around me now". A query opens it too.
+  const [showAll, setShowAll] = useState(false);
+  const gridOpen = !!query || showAll;
   const pickedIds = new Set(pickedPOIs.map((p) => p.id));
   const [showLocation, setShowLocation] = useState(false);
   const [selected, setSelected] = useState<ExplorePOI | null>(null);
@@ -273,18 +277,7 @@ const Explore = () => {
       </div>
 
 
-      {/* What's around you — rails that each answer one question. Hidden
-          while searching: a query means the traveller already knows what
-          they want, and the grid below answers it. */}
-      {!query && (
-        <>
-          <AroundYou pois={allPois} live={live} here={gps.position} city={cityName} onOpen={(p) => setSelected(p)} />
-          <PerksRail city={lastLocation} />
-          <h2 className="px-5 pt-6 text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('explore.browseAll')}</h2>
-        </>
-      )}
-
-      {/* Search + Tabs */}
+      {/* Search first */}
       <div className="shrink-0 px-5 pt-3 space-y-2.5">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -327,8 +320,30 @@ const Explore = () => {
             </button>
           </div>
         )}
+      </div>
 
+      {/* What's around you — rails that each answer one question. Hidden
+          while searching: a query means the traveller already knows what
+          they want, and the grid answers it. */}
+      {!query && (
+        <>
+          <AroundYou pois={allPois} live={live} here={gps.position} city={cityName} onOpen={(p) => setSelected(p)} />
+          <PerksRail city={lastLocation} />
+          <div className="px-5 pt-6">
+            <button
+              onClick={() => { setShowAll((v) => !v); haptic('light'); }}
+              aria-expanded={showAll}
+              className="w-full h-11 rounded-2xl border border-border surface-2 text-xs font-bold text-foreground hover:border-accent/40 transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              {showAll ? t('explore.hideAll') : t('explore.browseAllN', { n: items.length })}
+              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showAll ? '-rotate-90' : 'rotate-90'}`} />
+            </button>
+          </div>
+        </>
+      )}
 
+      {gridOpen && (<>
+      <div className="shrink-0 px-5 pt-3 space-y-2.5">
         {/* 3 tabs (the 3 actions for this page) */}
         <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-2">
           {tabDefs.map((tb) => {
@@ -534,6 +549,13 @@ const Explore = () => {
           </>
         )}
       </div>
+      </>)}
+
+      {/* ODbL: place outlines (name, position, hours) start from OSM; the
+          stories on top of them are Routte's own. */}
+      <p className="px-5 pt-4 pb-2 text-[10px] text-muted-foreground/70">
+        {t('common.osm')} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap contributors</a>
+      </p>
 
       {/* Sticky picks bar */}
       <AnimatePresence>

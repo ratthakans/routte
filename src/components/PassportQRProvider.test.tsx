@@ -25,11 +25,18 @@ vi.mock('@/integrations/supabase/client', () => ({
 
 import { PassportQRProvider } from './PassportQRProvider';
 import BottomNav from './BottomNav';
+import { usePassportQR } from './PassportQRProvider';
+
+// Stands in for any of the surfaces that open the QR (Passport, Route, Trip).
+const Opener = () => {
+  const { openQR } = usePassportQR();
+  return <button onClick={() => openQR('test')}>Perk</button>;
+};
 
 const renderNav = () =>
   render(
     <MemoryRouter initialEntries={['/home']}>
-      <PassportQRProvider><BottomNav /></PassportQRProvider>
+      <PassportQRProvider><BottomNav /><Opener /></PassportQRProvider>
     </MemoryRouter>,
   );
 
@@ -40,9 +47,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('passport QR reach', () => {
-  it('is one tap from the bottom nav', async () => {
+  it('has the Passport as a tab, and the QR opens in one tap', async () => {
     renderNav();
-    const button = screen.getByRole('button', { name: /perk|ใช้สิทธิ์/i });
+    // Three places: make a Routte, explore, and the Passport (which opens on
+    // its QR). No fourth QR slot any more.
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getByRole('link', { name: /passport/i })).toHaveAttribute('href', '/passport');
+    const button = screen.getByRole('button', { name: /perk/i });
     await userEvent.click(button);
     // The code is minted as soon as it opens — no second tap, no navigation.
     await waitFor(() => expect(issueToken).toHaveBeenCalledTimes(1));
@@ -52,7 +63,7 @@ describe('passport QR reach', () => {
     // A visitor's app is in English; the person scanning it is Thai. The staff
     // line must not follow the member's language.
     renderNav();
-    await userEvent.click(screen.getByRole('button', { name: /perk|ใช้สิทธิ์/i }));
+    await userEvent.click(screen.getByRole('button', { name: /perk/i }));
     await waitFor(() =>
       expect(screen.getByText(/สแกนรหัสนี้ในแอป ROUTTE Merchant/)).toBeInTheDocument(),
     );

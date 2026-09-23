@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check } from 'lucide-react';
+import { Settings, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
@@ -198,14 +198,9 @@ const Passport = () => {
     <div className="min-h-screen bg-background pb-28 md:pb-24">
       <div className="w-full max-w-2xl mx-auto md:px-8">
         {/* Header */}
-        <header className="flex items-center gap-3 px-5 pt-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="w-9 h-9 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-            aria-label={t('common.back')}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+        {/* The Passport is a tab now (it took over "You"), so no back arrow —
+            account, saved trips and settings sit one tap away behind the gear. */}
+        <header className="flex items-center gap-2 px-5 pt-4">
           <div className="flex-1">
             <span className="text-lg font-logo text-foreground">ROUTTE</span>
             <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
@@ -219,6 +214,13 @@ const Passport = () => {
             aria-label={t('passport.sharePassport')}
           >
             <Share2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => navigate('/profile')}
+            className="w-9 h-9 flex items-center justify-center rounded-full border border-border surface-2 text-foreground hover:border-accent/40 transition-colors"
+            aria-label={t('profile.account')}
+          >
+            <Settings className="w-4 h-4" />
           </button>
         </header>
 

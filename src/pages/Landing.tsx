@@ -212,6 +212,39 @@ const RouteArtifact = () => {
   );
 };
 
+/**
+ * The First 300, counted live from the network: places whose story and
+ * "when" are in. It starts at zero on purpose — the site says where the city
+ * actually is, not where we'd like it to be. Falls back to the static line if
+ * the count can't be read.
+ */
+type NetStats = { ready: number; target: number; stories: number; live_now: number; confirmations: number };
+const CityCounter = () => {
+  const { t } = useTranslation();
+  const [s, setS] = useState<NetStats | null>(null);
+  useEffect(() => {
+    let off = false;
+    (supabase.rpc as any)('network_stats', { p_city: 'Chiang Mai' })
+      .then(({ data, error }: { data: NetStats | null; error: unknown }) => { if (!off && !error && data) setS(data); });
+    return () => { off = true; };
+  }, []);
+  if (!s) return <p className="text-[12px] text-muted-foreground">{t('landing.cities.cmSub')}</p>;
+  const pct = Math.min(100, (s.ready / (s.target || 300)) * 100);
+  return (
+    <div className="mt-1">
+      <p className="font-mono-data text-[12px] text-foreground tabular-nums">
+        <span className="text-accent font-bold">{s.ready}</span> / {s.target} <span className="text-muted-foreground">{t('landing.cities.ready')}</span>
+      </p>
+      <div className="mt-2 h-1 rounded-full bg-border overflow-hidden">
+        <div className="h-full bg-gradient-accent" style={{ width: `${Math.max(pct, 1)}%` }} />
+      </div>
+      <p className="mt-1.5 text-[11px] text-muted-foreground">
+        {t('landing.cities.counts', { stories: s.stories, live: s.live_now, confirmed: s.confirmations })}
+      </p>
+    </div>
+  );
+};
+
 const Eyebrow = ({ children }: { children: ReactNode }) => (
   <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{children}</div>
 );
@@ -305,7 +338,8 @@ const Landing = () => {
             </div>
           ))}
         </div>
-        <p className="mt-8 text-center font-serif-editorial italic text-xl md:text-2xl text-foreground/90">{t('landing.problem.line')}</p>
+        {/* The line the whole pitch hangs on — sized like it. */}
+        <p className="mt-12 text-center font-display font-bold text-2xl md:text-5xl text-foreground text-balance leading-tight">{t('landing.problem.line')}</p>
       </section>
 
       {/* How Routte decides — the formula, readable in ten seconds */}
@@ -434,7 +468,7 @@ const Landing = () => {
               <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
               <div className="flex-1">
                 <p className="font-display font-bold">{t('landing.cities.cm')}</p>
-                <p className="text-[12px] text-muted-foreground">{t('landing.cities.cmSub')}</p>
+                <CityCounter />
               </div>
               <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{t('landing.cities.cmWhen')}</span>
             </div>
@@ -527,6 +561,10 @@ const Landing = () => {
           </div>
           <span className="text-[11px] text-muted-foreground">{t('landing.footer.rights')}</span>
         </div>
+        {/* ODbL: place outlines (name, position, hours) start from OSM. */}
+        <p className="max-w-6xl mx-auto px-5 pb-6 text-[10px] text-muted-foreground/70 text-center sm:text-left">
+          {t('common.osm')} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline hover:text-foreground">© OpenStreetMap contributors</a>
+        </p>
       </footer>
     </div>
   );

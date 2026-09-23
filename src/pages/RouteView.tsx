@@ -1,8 +1,8 @@
 import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { Star, ChevronLeft, MapPin, Map, Loader2, Users, Plus, Clock, Footprints, X as XIcon, GripVertical, QrCode, Sparkles, Share2, RotateCw } from 'lucide-react';
-import CoRoutteSheet from '@/components/CoRoutteSheet';
+import { Star, ChevronLeft, MapPin, Map, Loader2, Plus, Clock, Footprints, Users, X as XIcon, GripVertical, QrCode, Sparkles, Share2, RotateCw, MoreHorizontal } from 'lucide-react';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import AddStopSheet from '@/components/AddStopSheet';
 import TrustBadge from '@/components/TrustBadge';
 import LiveChips from '@/components/LiveChips';
@@ -58,7 +58,6 @@ const RouteView = () => {
   // containing the stop just deleted — over the newer state. Only the newest
   // request may touch the route.
   const recomputeSeq = useRef(0);
-  const [showCo, setShowCo] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [addAt, setAddAt] = useState<number>(0);
@@ -191,6 +190,32 @@ const RouteView = () => {
   // No safe-area-top on the root — the header below already pads itself with
   // max(1rem, env(safe-area-inset-top)). Applying it in both places stacked two
   // status-bar insets and left a dead band above the ROUTTE title.
+  const regenerate = () => {
+    const st = useRouteStore.getState();
+    haptic('light');
+    navigate('/generating', {
+      state: {
+        location: currentRoute.city || st.lastLocation,
+        transport: currentRoute.transport || st.transport,
+        interests: st.interests,
+        mood: st.mood,
+        daypart: currentRoute.daypart || st.daypart,
+        energy: st.energy,
+        picks: [],
+        regenerate: true,
+      },
+    });
+  };
+  const shareRoute = async () => {
+    haptic('light');
+    // Mint a real public link (viewable without an account). Falls back to
+    // the marketing site if the share RPC is unavailable.
+    const url = (await createRouteShareLink(currentRoute)) || 'https://routte.to';
+    const ok = await shareContent({ title: `ROUTTE · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
+    if (ok) track('share_completed', { surface: 'route', route_id: currentRoute.id });
+    else { await navigator.clipboard.writeText(url); toast.success(t('route.linkCopied')); }
+  };
+
   return (
     <div className="min-h-dvh bg-background pb-32 md:pb-24 lg:pb-12">
       <div className="w-full max-w-3xl md:max-w-4xl mx-auto md:px-8">
@@ -202,44 +227,6 @@ const RouteView = () => {
         <span className="text-lg font-logo text-foreground">ROUTTE</span>
         <div className="flex items-center -mr-2">
           <button
-            onClick={() => {
-              const s = useRouteStore.getState();
-              haptic('light');
-              navigate('/generating', {
-                state: {
-                  location: currentRoute.city || s.lastLocation,
-                  transport: currentRoute.transport || s.transport,
-                  interests: s.interests,
-                  mood: s.mood,
-                  daypart: currentRoute.daypart || s.daypart,
-                  energy: s.energy,
-                  picks: [],
-                  regenerate: true,
-                },
-              });
-            }}
-            className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-accent transition-colors"
-            aria-label="Regenerate route"
-            title="Regenerate"
-          >
-            <RotateCw className="w-[18px] h-[18px]" />
-          </button>
-          <button
-            onClick={async () => {
-              haptic('light');
-              // Mint a real public link (viewable without an account). Falls
-              // back to the marketing site if the share RPC is unavailable.
-              const url = (await createRouteShareLink(currentRoute)) || 'https://routte.to';
-              const ok = await shareContent({ title: `ROUTTE · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
-              if (ok) track('share_completed', { surface: 'route', route_id: currentRoute.id });
-              else { await navigator.clipboard.writeText(url); toast.success(t('route.linkCopied')); }
-            }}
-            className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Share route"
-          >
-            <Share2 className="w-[18px] h-[18px]" />
-          </button>
-          <button
             onClick={() => openQR('route')}
             aria-label={t('nav.qr')}
             className="w-9 h-9 flex items-center justify-center text-accent hover:opacity-80 transition-opacity"
@@ -249,6 +236,23 @@ const RouteView = () => {
           <button onClick={() => navigate('/route-map')} className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Map">
             <Map className="w-[18px] h-[18px]" />
           </button>
+          {/* Doing things to the route (make another, send it) sits one tap
+              back; the header keeps only what you reach for while on it. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors" aria-label={t('route.more')}>
+                <MoreHorizontal className="w-[18px] h-[18px]" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[180px]">
+              <DropdownMenuItem onSelect={regenerate} className="gap-2">
+                <RotateCw className="w-4 h-4" /> {t('route.regenerate')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={shareRoute} className="gap-2">
+                <Share2 className="w-4 h-4" /> {t('route.share')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
@@ -269,13 +273,6 @@ const RouteView = () => {
             {currentRoute.city}
             {currentRoute.daypart && <span className="opacity-60">· {currentRoute.daypart}</span>}
           </span>
-          <button
-            onClick={() => setShowCo(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold hover:text-accent transition-colors"
-          >
-            <Users className="w-3 h-3 text-accent" />
-            Co-Routte
-          </button>
         </div>
 
 
@@ -433,7 +430,6 @@ const RouteView = () => {
         </div>
       </div>
 
-      <CoRoutteSheet open={showCo} onClose={() => setShowCo(false)} />
       <StartModeSheet
         open={startOpen}
         current={currentRoute.transport}
