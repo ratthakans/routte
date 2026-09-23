@@ -344,7 +344,9 @@ For each stop you write, keyed by its exact placeId:
 - description: 1 short sentence
 - highlights: 3 short phrases
 - mood: one word
-- why: ONE sentence (<=18 words) telling this person why Routte picked this place for them, now. Ground it ONLY in what you are given: the local story and host, the live signal, the time of day, or their feeling, time and company. Never invent facts (years, families, recipes, awards) that are not in the story. If there is no story, ground it in fit and timing.
+- why: ONE sentence (<=18 words) telling this person why Routte picked this place for them, now. This line is shown as the truth, so:
+  · If the stop has a Local story, Host or Live now line: ground it in exactly that. Never add facts that are not written there (years, families, recipes, awards, who goes there).
+  · If it has NONE of those: talk only about THIS PERSON and THE MOMENT — their time, feeling and company, the time of day, what it sits between in the day. Make NO claim about the place beyond its category: never "locals love it", "no tourists", "the best", "famous", "authentic", its history or its crowd.
 `}${opts.routeLevel ? `
 Also produce route-level:
 - name: short evocative route name
@@ -377,7 +379,7 @@ Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
 
 The day, in order:
-${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}`).join('\n')}
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}${!st.story && !st.host && !st.live?.length ? '\n   (No local story yet — its "why" must describe nothing about the place: no scenery, quality, crowd or history. Only the person and the moment.)' : ''}`).join('\n')}
 
 Respond JSON:
 {
@@ -513,7 +515,8 @@ Deno.serve(async (req) => {
     }
 
     const baseCfg = TRANSPORT_CFG[transport] || TRANSPORT_CFG.walk;
-    const cfg = walkMode ? { ...TRANSPORT_CFG.walk, radius: 1200 } : baseCfg;
+    // On foot with an hour, a stop is only useful if it is minutes away.
+    const cfg = walkMode ? { ...TRANSPORT_CFG.walk, radius: 800 } : baseCfg;
     const startTime = startOverride || DAYPART_START[daypart];
 
     // ---------- Step 0: Cache check FIRST (before geocode) ----------
@@ -821,7 +824,7 @@ Deno.serve(async (req) => {
     // On foot with an hour, widening the search to 50 km would only find
     // places nobody can walk to.
     if (NEED_PUB > 0 || NEED_COM > 0) {
-      const radii = walkMode ? [cfg.radius, cfg.radius * 2] : [cfg.radius, cfg.radius * 3, Math.max(cfg.radius * 8, 50000)];
+      const radii = walkMode ? [cfg.radius, cfg.radius * 1.5] : [cfg.radius, cfg.radius * 3, Math.max(cfg.radius * 8, 50000)];
       let extraPub: PlaceLite[] = [];
       let extraCom: PlaceLite[] = [];
       for (const r of radii) {
@@ -838,6 +841,23 @@ Deno.serve(async (req) => {
       publicPois = publicPois.concat(extraPub);
       commercialPois = commercialPois.concat(extraCom);
       console.log(`[generate-route ${rid}] places top-up pub=+${extraPub.length} com=+${extraCom.length} (${Date.now() - t0}ms elapsed)`);
+    }
+
+    // Walk Mode: nearest first, and nothing beyond a short walk from where the
+    // traveller stands. Google's nearby search ranks by popularity inside the
+    // circle, so without this a "60 minutes around you" hour zig-zagged 2–3 km
+    // between famous places at opposite edges of it.
+    if (walkMode && explicitCoords) {
+      const near = (arr: PlaceLite[]) => {
+        const withD = arr
+          .filter((p) => typeof p.lat === 'number' && typeof p.lng === 'number')
+          .map((p) => ({ p, d: metersBetween(explicitCoords, { lat: p.lat, lng: p.lng }) }))
+          .sort((a, b) => a.d - b.d);
+        const close = withD.filter((x) => x.d <= cfg.radius * 1.5);
+        return (close.length >= 2 ? close : withD).map((x) => x.p);
+      };
+      publicPois = near(publicPois);
+      commercialPois = near(commercialPois);
     }
 
     if (publicPois.length + commercialPois.length === 0) {
@@ -988,6 +1008,24 @@ Deno.serve(async (req) => {
       });
     }
     baseHydrated = baseHydrated.slice(0, TARGET);
+
+    // Walk Mode walks as one easy loop: each next stop is the closest one
+    // left, starting from where the traveller stands.
+    if (walkMode && explicitCoords && baseHydrated.length > 2) {
+      const left = [...baseHydrated];
+      const ordered: typeof baseHydrated = [];
+      let at = explicitCoords;
+      while (left.length) {
+        let best = 0;
+        for (let i = 1; i < left.length; i++) {
+          if (metersBetween(at, left[i]) < metersBetween(at, left[best])) best = i;
+        }
+        const next = left.splice(best, 1)[0];
+        ordered.push(next);
+        at = { lat: next.lat, lng: next.lng };
+      }
+      baseHydrated = ordered.map((s, i) => ({ ...s, id: `stop_${i}` }));
+    }
 
     // Ensure exactly one hero
     const heroes = baseHydrated.filter((s) => s.routeCategory === 'hero');

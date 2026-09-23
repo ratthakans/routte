@@ -160,11 +160,25 @@ to be applied before any of those features switch on. Every screen reads it
 defensively and says "switches on at launch" until then. Either:
 
 ```bash
-npx supabase db push          # after `npx supabase login`; applies pending migrations
+# see the warning below — use db query, not db push
 ```
 
-or paste the file into the dashboard's SQL editor and run it once. It is
+Apply it as described below, or paste the file into the dashboard's SQL editor and run it once. It is
 written to be re-runnable (`if not exists`, `drop … if exists`).
+
+**Do not use `db push` on this project.** About fifty migrations from
+June–August were applied through the dashboard and never recorded in
+`supabase_migrations.schema_migrations`, so `db push` would try to run them
+all again on the live database. Apply one file at a time instead, inside a
+transaction, then record it:
+
+```bash
+{ echo 'begin;'; cat supabase/migrations/<file>.sql; echo 'commit;'; } > /tmp/apply.sql
+npx supabase db query --linked -f /tmp/apply.sql
+npx supabase db query --linked "insert into supabase_migrations.schema_migrations (version, name) values ('<version>', '<name>')"
+```
+
+`npx supabase migration list` shows which files the server has on record.
 
 ### The free allowance
 
