@@ -403,7 +403,6 @@ const Passport = () => {
               <div className="space-y-3">
                 {([
                   ['tier', t('passport.groupRoutte')],
-                  ['community', t('passport.groupCommunities')],
                   ['corporate', t('passport.groupWorkplace')],
                 ] as const).map(([src, label]) => {
                   const group = badges.filter((b) => b.source === src);

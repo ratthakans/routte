@@ -78,18 +78,6 @@ const Generating = () => {
 
       const storeState = (await import('@/stores/useRouteStore')).useRouteStore.getState();
 
-      // Multi-day trip context: exclude every place already used on earlier
-      // days and hand the AI a recap of yesterday so today reads as chapter N.
-      const totalDays: number = Number(state.totalDays) || 1;
-      const dayIndex: number = Number(state.dayIndex) || 0;
-      const trip = storeState.trip;
-      const priorDays = totalDays > 1 && trip ? trip.days.slice(0, dayIndex).filter(Boolean) : [];
-      const excludeNames = priorDays.flatMap((d: any) => (d?.stops || []).map((s: any) => s.name));
-      const prev: any = dayIndex > 0 ? trip?.days[dayIndex - 1] : null;
-      const previousDaySummary = prev
-        ? `"${prev.name}" — ${(prev.stops || []).map((s: any) => s.name).join(', ')}. Moment: ${prev.momentOfDay || ''}`
-        : '';
-
       // Both paths — streamed and buffered — land here, so the picks
       // reconciliation and the navigation happen exactly once and identically.
       let delivered = false;
@@ -126,9 +114,6 @@ const Generating = () => {
         setProgress(100);
         const finalRoute = { ...(route as GeneratedRoute), stops };
         setCurrentRoute(finalRoute);
-        if (totalDays > 1) {
-          (await import('@/stores/useRouteStore')).useRouteStore.getState().setTripDay(dayIndex, finalRoute);
-        }
         track('route_generated', { city: state.location, stops: stops.length, picks: picks.length, transport: state.transport });
         // "Discovered" on each venue's Home screen: this Routte put it in front
         // of someone. Logged here rather than on the server so cached routes —
@@ -167,14 +152,9 @@ const Generating = () => {
           }),
         };
         store.setCurrentRoute(next);
-        if (totalDays > 1) store.setTripDay(dayIndex, next);
       };
 
       const payload = {
-        totalDays,
-        dayIndex,
-        excludeNames,
-        previousDaySummary,
         city: state.location || 'Chiang Mai, Thailand',
         transport: state.transport || 'walk',
         interests: state.interests || [],
@@ -273,7 +253,6 @@ const Generating = () => {
           code: code ?? null,
           city: state.location ?? null,
           transport: state.transport ?? null,
-          days: Number(state.totalDays) || 1,
           picks: state.picks?.length ?? 0,
         });
       }

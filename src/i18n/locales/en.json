@@ -324,7 +324,6 @@
     "map": "Map",
     "badgesTitle": "Your badges",
     "groupRoutte": "Routte",
-    "groupCommunities": "Communities",
     "groupWorkplace": "Workplace",
     "upgradeEyebrow": "Founding member",
     "upgradeTitle": "Unlock the full perk network",
@@ -1239,8 +1238,6 @@
     "history": "View trip history",
     "proEyebrow": "Days like this, unlimited",
     "proBody": "— unlimited routes and every partner perk.",
-    "openDay": "Open Day {{n}} →",
-    "planDay": "Plan Day {{n}} of {{total}} →",
     "heroAlt": "Trip highlight"
   },
   "reviewsBlock": {

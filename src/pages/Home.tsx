@@ -104,7 +104,6 @@ const Home = () => {
     // A feeling is a one-off brief for this Routte; with none chosen the
     // traveller's saved taste speaks for itself, exactly as before.
     const brief = feeling ? FEELING_BRIEF[feeling] : null;
-    useRouteStore.getState().clearTrip();
     track('home_chip_selected', { time: timeBudget, feeling: feeling ?? 'none', with: socialMode ?? 'none' });
     navigate('/generating', {
       state: {
@@ -117,8 +116,6 @@ const Home = () => {
         discovery: brief?.discovery,
         stops,
         companions: socialMode,
-        totalDays: 1,
-        dayIndex: 0,
       },
     });
   };

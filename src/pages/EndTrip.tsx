@@ -31,7 +31,7 @@ const EndTrip = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentRoute, clearCurrentRoute, clearActiveTrip, addSavedRoute, trip, setCurrentRoute, transport, interests, mood, energy } = useRouteStore();
+  const { currentRoute, clearCurrentRoute, clearActiveTrip, addSavedRoute } = useRouteStore();
   const state = location.state as {
     visited?: number;
     skipped?: number;
@@ -255,31 +255,6 @@ const EndTrip = () => {
             className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 uppercase tracking-wider glow-accent">
             <Share2 className="w-4 h-4" /> {t('endTrip.shareCard')}
           </button>
-          {(() => {
-            // Multi-day: after finishing a day, the next chapter is one tap away.
-            if (!trip || trip.totalDays <= 1) return null;
-            const idx = trip.days.findIndex((d) => d?.id === route.id);
-            const nextIdx = idx >= 0 ? idx + 1 : -1;
-            if (nextIdx < 1 || nextIdx >= trip.totalDays) return null;
-            const nextDay = trip.days[nextIdx];
-            return (
-              <button
-                onClick={() => {
-                  if (nextDay) { setCurrentRoute(nextDay); navigate('/route'); return; }
-                  navigate('/generating', {
-                    state: {
-                      location: trip.city, transport, interests, mood, energy,
-                      daypart: 'morning', totalDays: trip.totalDays, dayIndex: nextIdx,
-                    },
-                  });
-                }}
-                className="w-full h-12 rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/12 to-transparent text-foreground font-bold text-sm flex items-center justify-center gap-2"
-              >
-                {nextDay ? t('endTrip.openDay', { n: nextIdx + 1 }) : t('endTrip.planDay', { n: nextIdx + 1, total: trip.totalDays })}
-              </button>
-            );
-          })()}
-
           <button onClick={handleNewRoute} className="w-full h-12 rounded-2xl border hairline surface-2 text-foreground font-bold text-sm flex items-center justify-center gap-2">
             <HomeIcon className="w-4 h-4" /> {t('endTrip.backHome')}
           </button>

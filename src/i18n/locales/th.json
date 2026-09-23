@@ -324,7 +324,6 @@
     "map": "แผนที่",
     "badgesTitle": "ตราของคุณ",
     "groupRoutte": "Routte",
-    "groupCommunities": "คอมมูนิตี้",
     "groupWorkplace": "ที่ทำงาน",
     "upgradeEyebrow": "สมาชิกผู้ก่อตั้ง",
     "upgradeTitle": "ปลดล็อกสิทธิพิเศษทั้งเครือข่าย",
@@ -1239,8 +1238,6 @@
     "history": "ดูประวัติทริป",
     "proEyebrow": "วันแบบนี้ ไม่จำกัด",
     "proBody": "— สร้างเส้นทางไม่จำกัด และใช้สิทธิ์ได้ทุกร้าน",
-    "openDay": "เปิดวันที่ {{n}} →",
-    "planDay": "วางแผนวันที่ {{n}} จาก {{total}} →",
     "heroAlt": "ไฮไลต์ของทริป"
   },
   "reviewsBlock": {
