@@ -92,9 +92,9 @@ interface PlaceLite {
   openNow?: boolean;
   closesInMin?: number | null;
   hoursUnknown?: boolean;
-  // Partner monetization: pass-through booking link (pois.affiliate_url).
-  affiliateUrl?: string;
-  affiliateLabel?: string;
+  // Routte earns only its GP on bills paid in the app (decided 2026-09-24):
+  // venue booking/affiliate links (pois.affiliate_url) are kept in the data
+  // but never sent to members.
 }
 
 // Warm-invocation cache for geocodes — the same handful of Thai cities recur
@@ -604,6 +604,18 @@ Deno.serve(async (req) => {
           console.log(`[generate-route ${rid}] cache HIT (${Date.now() - t0}ms)`);
           // fire-and-forget atomic hit-count bump
           cacheClient.rpc('increment_route_cache_hit', { _cache_key: cacheKey }).then(() => {}, () => {});
+          // A client that asked for a stream reads NDJSON; plain JSON here
+          // looked like an empty stream and made it ask a second time. The
+          // cached day is already written, so it is the route plus done.
+          if (wantsStream) {
+            const enc = new TextEncoder();
+            const body = JSON.stringify({ type: 'route', route: { ...cached.payload, _cached: true } }) + '\n'
+              + JSON.stringify({ type: 'done' }) + '\n';
+            return new Response(enc.encode(body), {
+              status: 200,
+              headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' },
+            });
+          }
           return new Response(JSON.stringify({ ...cached.payload, _cached: true }), {
             status: 200,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -819,8 +831,6 @@ Deno.serve(async (req) => {
             openNow: hrs.openNow,
             closesInMin: hrs.closesInMin,
             hoursUnknown: hrs.isUnknown,
-            affiliateUrl: r.affiliate_url || undefined,
-            affiliateLabel: r.affiliate_label || undefined,
           };
           if (r.type === 'commercial') commercialPois.push(lite);
           else publicPois.push(lite);
@@ -1019,8 +1029,6 @@ Deno.serve(async (req) => {
         interestEcho: Array.isArray(s?.interestEcho) ? s.interestEcho.slice(0, 3) : [],
         openNow: p.openNow ?? null,
         closesInMin: p.closesInMin ?? null,
-        affiliateUrl: p.affiliateUrl,
-        affiliateLabel: p.affiliateLabel,
         // Local knowledge travels with the stop so the app can show it, and
         // `why` is filled in by the writing pass.
         story: p.story,

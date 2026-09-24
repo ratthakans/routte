@@ -12,7 +12,6 @@ import { allRoutes } from '@/data/mockData';
 import type { RouteStop, GeneratedRoute } from '@/data/mockData';
 import StopModal from '@/components/StopModal';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
-import { openExternal } from '@/lib/openExternal';
 import { useRouteStore, type TransportMode } from '@/stores/useRouteStore';
 import { logPoiInteraction } from '@/lib/interactions';
 import { usePassportQR } from '@/components/PassportQRProvider';
@@ -561,18 +560,6 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
                 <h3 className="font-display font-semibold text-foreground text-[15px] leading-tight truncate">{stop.name}</h3>
                 <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                   {stop.dwellMinutes ? <span>⏱ ~{stop.dwellMinutes} {t('common.min')}</span> : <span>{categoryLabel(stop.category)}</span>}
-                  {stop.affiliateUrl && (
-                    <span
-                      role="link"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void openExternal(stop.affiliateUrl, 'noopener,sponsored');
-                      }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-coral-light text-accent text-[10px] font-bold cursor-pointer hover:opacity-80"
-                    >
-                      {stop.affiliateLabel || t('route.book')} ↗
-                    </span>
-                  )}
                 </div>
               </div>
             </div>

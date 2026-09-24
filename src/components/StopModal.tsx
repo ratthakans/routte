@@ -1,10 +1,9 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { X, Clock, Users, RefreshCw, Check, Navigation, ExternalLink, Bookmark, Loader2, Ticket } from 'lucide-react';
+import { X, Clock, Users, RefreshCw, Check, Navigation, ExternalLink, Bookmark, Loader2 } from 'lucide-react';
 import type { RouteStop } from '@/data/mockData';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
 import { openPlace } from '@/lib/openMaps';
-import { openExternal } from '@/lib/openExternal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -37,33 +36,6 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
   const [candidates, setCandidates] = useState<RouteStop[]>([]);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [showSwap, setShowSwap] = useState(false);
-  const [affiliate, setAffiliate] = useState<{ url: string; label: string } | null>(null);
-
-  useEffect(() => {
-    const id = stop.id;
-    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
-    let alive = true;
-    (async () => {
-      const { data } = await supabase
-        .from('pois')
-        .select('affiliate_url, affiliate_label')
-        .eq('id', id)
-        .maybeSingle();
-      if (alive && data?.affiliate_url) {
-        setAffiliate({
-          url: data.affiliate_url,
-          label: data.affiliate_label || t('stop.bookDefault'),
-        });
-      }
-    })();
-    return () => { alive = false; };
-  }, [stop.id]);
-
-  const handleAffiliate = async () => {
-    if (!affiliate) return;
-    logPoiInteraction(stop, 'affiliate_click');
-    void openExternal(affiliate.url, 'noopener,sponsored');
-  };
 
   const handleSave = () => {
     const key = 'routte-saved-stops';
@@ -217,17 +189,6 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
                 </div>
               )}
             </div>
-
-            {affiliate && (
-              <button
-                onClick={handleAffiliate}
-                className="w-full h-11 rounded-xl bg-gradient-accent text-accent-foreground text-sm font-bold glow-accent flex items-center justify-center gap-2"
-              >
-                <Ticket className="w-4 h-4" />
-                {affiliate.label}
-                <ExternalLink className="w-3 h-3" />
-              </button>
-            )}
 
             {/* Navigate */}
             <button
