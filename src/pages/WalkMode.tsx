@@ -128,7 +128,14 @@ const WalkMode = () => {
     }
   }, [lastLocation, interests, mood, energy, socialMode, pace, timeOfDay, foodRole, discovery, i18n.language]);
 
-  useEffect(() => { if (here) generate(here); }, [here, generate]);
+  // Once per position. `generate` changes identity whenever a profile value
+  // it reads refreshes (the background sync lands after this page opens), and
+  // keying the effect on it fired six requests per open — enough to trip the
+  // per-user rate limit and show the error screen. The refresh button calls
+  // generate() directly.
+  const generateRef = useRef(generate);
+  generateRef.current = generate;
+  useEffect(() => { if (here) generateRef.current(here); }, [here]);
 
   // Minutes on foot to each stop: from where you stand to the first, then leg by leg.
   const walkMins = (s: RouteStop, i: number): number | null => {
@@ -276,7 +283,7 @@ const WalkMode = () => {
 
       {phase === 'ready' && route && (
         <div className="fixed bottom-0 inset-x-0 z-20 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-background via-background/95 to-transparent">
-          <div className="max-w-xl mx-auto flex gap-2">
+          <div className="max-w-[440px] mx-auto flex gap-2">
             {from.fromTrip && (
               <button
                 onClick={() => navigate('/active-trip')}

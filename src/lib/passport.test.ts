@@ -26,8 +26,8 @@ describe('estimateSaved', () => {
 describe('TIER_META', () => {
   it('offers exactly two tiers — free, and the one you pay for', () => {
     expect(Object.keys(TIER_META).sort()).toEqual(['free', 'pro']);
-    expect(TIER_META.free.name).toBe('ROUTTE');
-    expect(TIER_META.pro.name).toBe('ROUTTE Pro');
+    expect(TIER_META.free.name).toBe('Routte');
+    expect(TIER_META.pro.name).toBe('Routte Pro');
   });
 
   it('prices the paid tier and leaves the free one priceless', () => {

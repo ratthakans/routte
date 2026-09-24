@@ -192,12 +192,15 @@ const Generating = () => {
       // later. Waiting for the writing before showing anything was most of the
       // wait, and none of it was time the user needed to spend on a spinner.
       let data: (GeneratedRoute & { stops: any[]; error?: string }) | null = null;
+      // A server state that arrives as a stream line (free_limit, no_pois).
+      let serverCode: string | null = null;
       try {
         const chunks = await streamFn('generate-route', {
           body: { ...payload, stream: true },
           timeoutMs: 75_000,
           onChunk: (c) => {
             if (userCancelled.current) return;
+            if (c?.code && !c?.route) { serverCode = String(c.code); return; }
             if (c?.type === 'route' && c.route) {
               if (cancelled.current) return;
               // _writing tells RouteView the day is on screen but not yet
@@ -224,6 +227,7 @@ const Generating = () => {
             }
           },
         });
+        if (serverCode) throw Object.assign(new Error(serverCode), { code: serverCode });
         if (chunks === 0 || !data) throw new Error('Empty stream');
         return; // deliver() already navigated
       } catch (e) {
@@ -252,10 +256,10 @@ const Generating = () => {
       if (cancelled.current) return;
       await deliver(data);
     } catch (e) {
-      console.error('generate-route failed', e);
       // invokeFn throws for the expected server states too, preserving `code`
       // (free_limit / no_pois) — surface the tailored screen, not a generic error.
       const code = (e as { code?: string })?.code;
+      if (code !== 'free_limit' && code !== 'no_pois') console.error('generate-route failed', e);
       // Recorded, not just shown. This is the app's core feature and it was the
       // only path with no telemetry at all: a member hitting a failure here
       // left nothing behind to read afterwards, so "it broke after generating"
@@ -316,12 +320,6 @@ const Generating = () => {
               className="h-12 px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent"
             >
               <Sparkles className="w-4 h-4" /> {t('generating.limitCta')}
-            </button>
-            <button
-              onClick={() => navigate('/explore')}
-              className="h-11 px-6 rounded-xl border border-border surface-2 text-foreground font-medium text-xs"
-            >
-              {t('generating.limitBrowse')}
             </button>
             <button
               onClick={() => navigate('/home', { replace: true })}

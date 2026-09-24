@@ -142,7 +142,7 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
             <div className="mt-6 text-center">
               {token && !error && (
                 <p className="text-[11px] font-mono-data text-muted-foreground">
-                  {t('passportQr.refreshesIn')} <span className="text-accent font-bold tabular-nums">{remaining}s</span>
+                  {t('passportQr.refreshesIn')} <span className="text-accent font-bold tabular-nums">{t('passport.qr.secondsShort', { n: remaining })}</span>
                 </p>
               )}
               <p className="text-sm text-muted-foreground mt-2 max-w-[260px] mx-auto leading-relaxed">
@@ -160,10 +160,10 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
                   สำหรับพนักงาน · FOR STAFF
                 </p>
                 <p className="text-[13px] font-semibold text-foreground leading-snug">
-                  สแกนรหัสนี้ในแอป ROUTTE Merchant เพื่อใช้สิทธิ์ลูกค้า
+                  สแกนรหัสนี้ในแอป Routte Merchant เพื่อใช้สิทธิ์ลูกค้า
                 </p>
                 <p className="text-[11px] text-muted-foreground leading-snug mt-1">
-                  Scan this in the ROUTTE Merchant app to apply the member’s perk.
+                  Scan this in the Routte Merchant app to apply the member’s perk.
                 </p>
               </div>
             </div>

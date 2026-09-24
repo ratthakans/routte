@@ -10,6 +10,7 @@ import { fetchSharedRoute, type SharedRouteView } from '@/lib/shareRoute';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
 import { track } from '@/lib/analytics';
+import { hasLocalKnowledge } from '@/lib/experience';
 
 const SharedRoute = () => {
   const { t } = useTranslation();
@@ -103,7 +104,7 @@ const SharedRoute = () => {
                     <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{s.category}</span>
                   </div>
                   <h3 className="text-sm font-display font-bold text-foreground mt-0.5 truncate">{s.name}</h3>
-                  <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{s.activity || s.description}</p>
+                  <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{hasLocalKnowledge(s as any) ? (s.activity || s.description) : (s.why || '')}</p>
                 </div>
               </div>
             </motion.div>

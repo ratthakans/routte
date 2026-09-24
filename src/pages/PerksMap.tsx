@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useRouteStore } from '@/stores/useRouteStore';
 import { ChevronLeft, MapPin, Navigation, QrCode } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -40,7 +41,9 @@ export default function PerksMap() {
 
   useEffect(() => {
     track('perks_map_opened');
-    getMemberPerks()
+    // The member's city only — the whole network includes the App Review demo
+    // venue, and a map of another city's perks is no use standing in this one.
+    getMemberPerks(useRouteStore.getState().lastLocation.split(',')[0].trim())
       .then((all) => setPerks(all.filter((p) => typeof p.lat === 'number' && typeof p.lng === 'number')))
       .catch(() => setPerks([]))
       .finally(() => setLoading(false));
@@ -51,11 +54,16 @@ export default function PerksMap() {
 
     const withGeo = perks;
     const first = withGeo[0];
-    const center: [number, number] = first ? [first.lat!, first.lng!] : [13.7563, 100.5018]; // Bangkok fallback
+    const center: [number, number] = first ? [first.lat!, first.lng!] : [18.7883, 98.9853]; // Chiang Mai, the open city
 
-    const map = L.map(mapEl.current, { zoomControl: false, attributionControl: false }).setView(center, 13);
+    // OpenStreetMap's tile policy requires the credit on the map itself.
+    const map = L.map(mapEl.current, { zoomControl: false, attributionControl: true }).setView(center, 13);
+    map.attributionControl.setPrefix(false);
     mapRef.current = map;
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
     // Leaflet caches container size at init; if that ran before layout settled
     // the tiles only fill a corner. Recompute once painted, and on any resize.
     const fix = () => map.invalidateSize();
@@ -129,7 +137,7 @@ export default function PerksMap() {
         <div className="px-3 h-10 rounded-full surface-1 border hairline flex items-center gap-2 shadow-elevated">
           <MapPin className="w-4 h-4 text-accent" />
           <span className="text-sm font-bold text-foreground">
-            {loading ? 'Loading perks…' : `${perks.length} ${perks.length === 1 ? 'perk' : 'perks'} near you`}
+            {loading ? t('perksMap.loading') : t('perksMap.count', { count: perks.length })}
           </span>
         </div>
       </div>

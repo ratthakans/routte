@@ -55,3 +55,32 @@ export const routeDateLabel = (raw?: string | null): string => {
   const ok = !Number.isNaN(d.getTime()) ? d : new Date();
   return ok.toLocaleDateString(isTh() ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 };
+
+// Words a Thai member types for a kind of place, beyond the label itself.
+const SEARCH_SYNONYMS: Array<[RegExp, string]> = [
+  [/cafe|coffee|tea|bakery/, 'คาเฟ่ กาแฟ ร้านกาแฟ ชา ขนม'],
+  [/restaurant|food|noodle|khao soi|street/, 'อาหาร ร้านอาหาร ของกิน ข้าว ก๋วยเตี๋ยว'],
+  [/temple|worship|wat\b/, 'วัด ทำบุญ'],
+  [/bar|pub|club|music/, 'บาร์ ร้านเหล้า ดนตรี กลางคืน'],
+  [/market/, 'ตลาด ของฝาก'],
+  [/gallery|art|museum|craft/, 'ศิลปะ แกลเลอรี่ งานฝีมือ พิพิธภัณฑ์'],
+  [/park|garden|view|nature|waterfall|hiking/, 'ธรรมชาติ สวน วิว'],
+  [/spa|massage|wellness/, 'สปา นวด'],
+];
+
+/** Everything a search box should match a category on, in both languages. */
+export const categorySearchText = (raw?: string | null): string => {
+  if (!raw) return '';
+  const k = norm(raw);
+  const th = CATEGORY_TH[k] ?? CATEGORY_TH[k.replace(/s$/, '')] ?? '';
+  const syn = SEARCH_SYNONYMS.filter(([re]) => re.test(k)).map(([, w]) => w).join(' ');
+  return `${raw} ${th} ${syn}`;
+};
+
+/** Minutes → "4h 15m" / "4 ชม. 15 นาที". */
+export const durationLabel = (mins: number): string => {
+  if (!mins || mins <= 0) return '—';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  if (isTh()) return h ? `${h} ชม.${m ? ` ${m} นาที` : ''}` : `${m} นาที`;
+  return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`;
+};

@@ -20,6 +20,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { usePassportQR } from '@/components/PassportQRProvider';
 import { haptic } from '@/lib/haptic';
 import { track } from '@/lib/analytics';
+import { categoryLabel } from '@/lib/labels';
 
 const PerksRail = ({ city }: { city?: string }) => {
   const { t } = useTranslation();
@@ -90,7 +91,7 @@ const PerksRail = ({ city }: { city?: string }) => {
               {p.poiName}
             </p>
             {p.category && (
-              <p className="mt-0.5 text-[11px] text-muted-foreground truncate">{p.category}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground truncate">{categoryLabel(p.category)}</p>
             )}
           </motion.button>
         ))}

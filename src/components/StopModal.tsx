@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { categoryLabel } from '@/lib/labels';
+import { hasLocalKnowledge } from '@/lib/experience';
 import StoryCard from '@/components/StoryCard';
 import TruthCheck from '@/components/TruthCheck';
 import WhyLine from '@/components/WhyLine';
@@ -113,6 +114,8 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
   };
 
   const tt = stopTypeLabel(stop);
+  // Descriptive text only where a local stands behind it (see hasLocalKnowledge).
+  const knows = hasLocalKnowledge(stop as any);
 
   return (
     <motion.div
@@ -156,16 +159,16 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
             <WhyLine why={stop.why} />
             {/* The place's own story comes before anything the engine wrote about it. */}
             <StoryCard stop={stop} />
-            {stop.description && <p className="text-sm text-muted-foreground leading-relaxed">{stop.description}</p>}
+            {knows && stop.description && <p className="text-sm text-muted-foreground leading-relaxed">{stop.description}</p>}
 
-            {stop.activity && (
+            {knows && stop.activity && (
               <div className="rounded-xl bg-secondary/60 border border-border/60 p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">{t('stop.activity')}</p>
                 <p className="text-sm italic font-serif-editorial text-foreground leading-snug">{stop.activity}</p>
               </div>
             )}
 
-            {stop.highlights.length > 0 && (
+            {knows && stop.highlights.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {stop.highlights.map((h) => (
                   <span key={h} className="px-2.5 py-1 rounded-full bg-secondary text-foreground/80 text-xs font-medium">{h}</span>
@@ -178,7 +181,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
             <div className={`grid ${crowdNow ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5 pt-2`}>
               <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-secondary">
                 <Clock className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm font-bold text-foreground">{stop.dwellMinutes ?? '—'}{stop.dwellMinutes ? ' min' : ''}</span>
+                <span className="text-sm font-bold text-foreground">{stop.dwellMinutes ?? '—'}{stop.dwellMinutes ? ` ${t('common.min')}` : ''}</span>
                 <span className="text-[10px] text-muted-foreground">{t('stop.dwell')}</span>
               </div>
               {crowdNow && (

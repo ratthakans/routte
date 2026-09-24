@@ -59,3 +59,15 @@ export const SUGGESTED_FOR = ['solo', 'couple', 'friends', 'family'] as const;
 /** Occasions a place is good for. The engine matches these to "I'm with" and own-words requests. */
 export const GOOD_FOR = ['first-date', 'working', 'reading', 'rainy-day', 'with-kids', 'solo', 'group', 'sunset', 'late-night', 'slow-morning'] as const;
 export const NOISE = ['quiet', 'chatty', 'lively'] as const;
+
+/**
+ * Does anything a local actually said stand behind this stop? Only then may
+ * the app show descriptive text about the place. Without it, the engine's
+ * description, highlights and activity are the model's own imagery ("brick
+ * darker than skin") — shown right under "Routte makes no claims about this
+ * place", they contradicted it.
+ */
+export const hasLocalKnowledge = (s: {
+  story?: string | null; hostName?: string | null; insiderTip?: string | null;
+  orderThis?: string | null; bestMoment?: string | null; live?: unknown[] | null;
+}): boolean => !!(s.story || s.hostName || s.insiderTip || s.orderThis || s.bestMoment || (s.live && s.live.length));

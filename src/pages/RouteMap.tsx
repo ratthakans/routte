@@ -1,4 +1,4 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useRef, useEffect } from 'react';
 import { ChevronLeft, Clock, MapPin, Footprints, Share2, Sun } from 'lucide-react';
@@ -10,7 +10,20 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { stopImage, stopTypeLabel } from '@/lib/stopVisual';
 import TrustBadge from '@/components/TrustBadge';
-import topoPattern from '@/assets/topo-pattern.webp';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { categoryLabel, daypartLabel, durationLabel } from '@/lib/labels';
+import { cityDisplayName } from '@/lib/cities';
+
+// A numbered pin in the app's accent. Built from markup so Leaflet needs no
+// marker images.
+const numberPin = (n: number) =>
+  L.divIcon({
+    className: '',
+    html: `<div style="width:30px;height:30px;border-radius:50%;background:#f97316;color:#111;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font:700 13px/1 ui-monospace,monospace">${n}</div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
 
 const RouteMap = () => {
   const navigate = useNavigate();
@@ -21,22 +34,36 @@ const RouteMap = () => {
   const stops = route.stops;
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { scrollY } = useScroll();
-  const parallaxY = useTransform(scrollY, [0, 400], [0, 60]);
-  const parallaxOpacity = useTransform(scrollY, [0, 300], [1, 0.5]);
+  const mapEl = useRef<HTMLDivElement>(null);
+  const { i18n } = useTranslation();
 
-  const pinPositions = stops.map((_, i) => {
-    const total = stops.length;
-    const topPercent = 14 + (i / (total - 1 || 1)) * 68;
-    const leftPercent = 28 + Math.sin(i * 1.6) * 22;
-    return { top: topPercent, left: leftPercent };
-  });
-  const pathD = pinPositions.length > 1
-    ? `M ${pinPositions.map((p) => `${p.left} ${p.top}`).join(' L ')}`
-    : '';
+  // The real map: every stop where it actually is, in order. The line joins
+  // them in visiting order — it is the order, not a walking path. (This screen
+  // used to draw pins at made-up positions over a terrain texture.)
+  useEffect(() => {
+    const pts = stops.filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number');
+    if (!mapEl.current || pts.length === 0) return;
+    const map = L.map(mapEl.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+    map.attributionControl.setPrefix(false);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    const latlngs = pts.map((s) => [s.lat as number, s.lng as number] as [number, number]);
+    L.polyline(latlngs, { color: '#f97316', weight: 3, opacity: 0.85, dashArray: '6 8' }).addTo(map);
+    pts.forEach((s) => {
+      const n = stops.indexOf(s) + 1;
+      L.marker([s.lat as number, s.lng as number], { icon: numberPin(n), title: s.name }).addTo(map);
+    });
+    map.fitBounds(L.latLngBounds(latlngs), { padding: [36, 36], maxZoom: 16 });
+    const fix = () => map.invalidateSize();
+    requestAnimationFrame(fix);
+    const tm = setTimeout(fix, 250);
+    return () => { clearTimeout(tm); map.remove(); };
+  }, [stops]);
 
   const totalDwell = stops.reduce((s, st) => s + (st.dwellMinutes ?? 0), 0);
-  const totalLabel = totalDwell > 0 ? `${Math.floor(totalDwell / 60)}h ${totalDwell % 60}m` : '—';
+  const totalLabel = durationLabel(totalDwell);
 
   const handleShare = async () => {
     // Mint a real public link (/r/:id) — the old `/origin/route` needed a login
@@ -45,7 +72,7 @@ const RouteMap = () => {
     // navigator.share direct is unreliable in the webview, and the old fallback
     // copied to the clipboard without saying so — on device the button read as
     // broken. shareContent is what the same action on /route already uses.
-    const ok = await shareContent({ title: `ROUTTE · ${route.name}`, text: `${route.name} — ${route.city}`, url });
+    const ok = await shareContent({ title: `Routte · ${route.name}`, text: `${route.name} — ${route.city}`, url });
     if (ok) return;
     try {
       await navigator.clipboard.writeText(url);
@@ -71,93 +98,24 @@ const RouteMap = () => {
           </div>
         </header>
 
-        {/* Hero map canvas */}
-        <div className="relative w-full h-[52vh] md:h-[60vh] overflow-hidden">
-          {/* Depth gradient */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[hsl(220_40%_8%)] via-[hsl(220_35%_10%)] to-background" />
-          {/* Coral glow at bottom */}
-          <div className="absolute inset-x-0 -bottom-32 h-64 bg-[radial-gradient(ellipse_at_center,hsl(var(--accent)/0.35)_0%,transparent_70%)] blur-2xl" />
-          {/* Topo texture parallax */}
-          <motion.img
-            src={topoPattern}
-            alt=""
-            aria-hidden
-            style={{ y: parallaxY, opacity: parallaxOpacity }}
-            className="absolute inset-0 w-full h-[120%] object-cover opacity-[0.18] mix-blend-screen"
-          />
-          {/* Noise */}
-          <div className="absolute inset-0 noise opacity-40" />
-
-          {/* SVG path + pins */}
-          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="route-line" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity="0.45" />
-              </linearGradient>
-              <filter id="route-glow">
-                <feGaussianBlur stdDeviation="0.6" result="b" />
-                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
-            </defs>
-            {pathD && (
-              <motion.path
-                d={pathD}
-                fill="none"
-                stroke="url(#route-line)"
-                strokeWidth="0.6"
-                strokeDasharray="1.6 1.2"
-                strokeLinecap="round"
-                filter="url(#route-glow)"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 1.8, ease: 'easeInOut' }}
-              />
-            )}
-          </svg>
-
-          {/* Pins */}
-          {stops.map((stop, i) => {
-            const pos = pinPositions[i];
-            const isLast = i === stops.length - 1;
-            return (
-              <motion.div
-                key={stop.id}
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.4 + i * 0.12, type: 'spring', stiffness: 280, damping: 18 }}
-                className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-                style={{ top: `${pos.top}%`, left: `${pos.left}%` }}
-              >
-                <div className="relative">
-                  {isLast && (
-                    <span className="absolute inset-0 -m-1 rounded-full bg-accent/40 animate-ping" aria-hidden />
-                  )}
-                  <div className="relative w-10 h-10 rounded-full bg-gradient-accent text-accent-foreground font-mono-data font-bold text-[12px] flex items-center justify-center shadow-lg shadow-accent/40 ring-2 ring-background">
-                    <span className="absolute inset-0.5 rounded-full bg-[radial-gradient(circle_at_30%_25%,hsl(0_0%_100%/0.35),transparent_55%)]" aria-hidden />
-                    <span className="relative">{i + 1}</span>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
-
-          {/* Title overlay */}
-          <div className="absolute bottom-5 left-5 right-5 z-20">
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent font-bold mb-1">
-              {route.city}{route.daypart ? ` · ${route.daypart}` : ''}
-            </p>
-            <h1 className="font-display font-bold text-foreground text-2xl leading-tight line-clamp-2">{route.name}</h1>
-          </div>
+        {/* Map */}
+        <div className="relative w-full h-[46vh] md:h-[56vh] overflow-hidden">
+          <div ref={mapEl} className="absolute inset-0 z-0" aria-label={t('routeMap.path')} />
+        </div>
+        <div className="px-5 pt-4 pb-5">
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-accent font-bold mb-1">
+            {cityDisplayName(route.city, i18n.language)}{route.daypart ? ` · ${daypartLabel(route.daypart)}` : ''}
+          </p>
+          <h1 className="font-display font-bold text-foreground text-2xl leading-tight line-clamp-2">{route.name}</h1>
         </div>
 
         {/* Stats strip */}
-        <div className="px-5 -mt-3 relative z-20">
+        <div className="px-5 relative z-20">
           <div className="grid grid-cols-4 gap-1.5 p-2 rounded-2xl surface-2 border border-border/60 shadow-lg shadow-background/40">
-            <Stat icon={<MapPin className="w-3.5 h-3.5" />} value={`${stops.length}`} label="Stops" />
-            <Stat icon={<Footprints className="w-3.5 h-3.5" />} value={route.totalDistance.replace(/\s/g, '')} label="Distance" />
-            <Stat icon={<Clock className="w-3.5 h-3.5" />} value={totalLabel} label="Time" />
-            <Stat icon={<Sun className="w-3.5 h-3.5" />} value={route.daypart || '—'} label="Daypart" />
+            <Stat icon={<MapPin className="w-3.5 h-3.5" />} value={`${stops.length}`} label={t('routeMap.stops')} />
+            <Stat icon={<Footprints className="w-3.5 h-3.5" />} value={route.totalDistance.replace(/\s/g, '')} label={t('routeMap.distance')} />
+            <Stat icon={<Clock className="w-3.5 h-3.5" />} value={totalLabel} label={t('routeMap.time')} />
+            <Stat icon={<Sun className="w-3.5 h-3.5" />} value={route.daypart ? daypartLabel(route.daypart) : '—'} label={t('routeMap.daypart')} />
           </div>
         </div>
 
@@ -165,7 +123,7 @@ const RouteMap = () => {
         <div className="px-5 pt-6">
           <div className="flex items-center gap-2 mb-4">
             <div className="h-px flex-1 bg-border/50" />
-            <span className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">The Path</span>
+            <span className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground">{t('routeMap.path')}</span>
             <div className="h-px flex-1 bg-border/50" />
           </div>
 
@@ -203,12 +161,12 @@ const RouteMap = () => {
                         </div>
                         <div className="flex-1 min-w-0 p-2.5 pr-3">
                           <div className="flex items-center gap-1.5 mb-0.5">
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${tt.classes}`}>{tt.label}</span>
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${tt.classes}`}>{t(tt.label)}</span>
                             <span className="text-[10px] font-mono-data text-muted-foreground">{stop.time}</span>
                           </div>
                           <h4 className="text-sm font-display font-semibold text-foreground truncate leading-snug">{stop.name}</h4>
                           <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
-                            <span className="truncate">{stop.category}</span>
+                            <span className="truncate">{categoryLabel(stop.category)}</span>
                           </div>
                         </div>
                       </div>

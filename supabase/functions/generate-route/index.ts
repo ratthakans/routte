@@ -402,7 +402,7 @@ Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
 
 The day, in order:
-${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}${st.facts?.length ? `\n   From a local: ${st.facts.join(' · ')}` : ''}${!st.story && !st.host && !st.live?.length && !st.facts?.length ? '\n   (No local story yet — its "why" must describe nothing about the place: no scenery, features, quality, crowd or history, not even details you happen to know. Only the person and the moment.)' : ''}`).join('\n')}
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}${st.facts?.length ? `\n   From a local: ${st.facts.join(' · ')}` : ''}${!st.story && !st.host && !st.live?.length && !st.facts?.length ? '\n   (No local story yet — its "why", "description", "highlights" and "activity" must describe nothing about the place: no scenery, features, food, quality, crowd or history, not even details you happen to know. Write only about the person and the moment; leave description "" and highlights [] if nothing else is true.)' : ''}`).join('\n')}
 
 Respond JSON:
 {
@@ -424,7 +424,9 @@ ${opts.routeLevel ? `  "name": "...",
       "why": "..."
     }
   ]
-}`;
+}${opts.lang === 'th' ? `
+
+LANGUAGE CHECK — this member reads Thai. Every value above except placeId, mood and interestEcho must be written in Thai script: name, concept, openingLine, closingLine, momentOfDay, chapterTitle, narrativeBridge, description, highlights, activity and why. Place names stay exactly as given. The place list and any examples are in English only because that is how the data is stored — do not answer in English.` : ''}`;
 
   return await aiJson({ system: sys, user, maxTokens: 1900, model: 'claude-haiku-4-5-20251001' });
 }
@@ -945,10 +947,12 @@ Deno.serve(async (req) => {
 
     // Free-tier monthly cap reached → stop before the paid AI/Places calls.
     if (overFreeLimit) {
-      return new Response(JSON.stringify({
-        error: "You've used this month's free Routtes.",
-        code: 'free_limit',
-      }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      const body = { error: "You've used this month's free Routtes.", code: 'free_limit' };
+      // A streaming client reads NDJSON; plain JSON looked like an empty
+      // stream and made it ask a second time.
+      return wantsStream
+        ? new Response(JSON.stringify(body) + '\n', { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } })
+        : new Response(JSON.stringify(body), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     const tAi = Date.now();

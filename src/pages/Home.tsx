@@ -19,7 +19,7 @@ import { haptic } from '@/lib/haptic';
 const OnboardingTour = lazy(() => import('@/components/OnboardingTour'));
 import { useAutoLocation } from '@/hooks/useAutoLocation';
 import CityPicker from '@/components/CityPicker';
-import { isLiveCity } from '@/lib/cities';
+import { isLiveCity, cityDisplayName } from '@/lib/cities';
 import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
 
 const TIMES: TimeBudget[] = ['short', 'half', 'full'];
@@ -32,7 +32,7 @@ const WITH: SocialMode[] = ['solo', 'couple', 'friends', 'family'];
  * everything about them lives on You.
  */
 const Home = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const {
@@ -52,6 +52,8 @@ const Home = () => {
 
   const isFirstTime = !currentRoute && savedRoutes.length === 0;
   const cityShort = lastLocation.split(',')[0];
+  // What people read: "เชียงใหม่" in Thai, "Chiang Mai" in English.
+  const cityLabel = cityDisplayName(lastLocation, i18n.language);
   const stops = STOPS_FOR[timeBudget];
 
   const tryDemo = () => {
@@ -154,7 +156,7 @@ const Home = () => {
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full surface-2 border border-border text-foreground text-[12px] font-semibold"
           >
             <MapPin className="w-3.5 h-3.5 text-accent" />
-            <span className="max-w-[150px] truncate">{cityShort}</span>
+            <span className="max-w-[150px] truncate">{cityLabel}</span>
             <ChevronRight className="w-3 h-3 opacity-60" />
           </button>
         </header>
@@ -176,7 +178,7 @@ const Home = () => {
             stories there yet — say so rather than make the same promise. */}
         {!isLiveCity(lastLocation) && (
           <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[12px] text-foreground">
-            {t('cities.notOpenYet', { city: cityShort })}{' '}
+            {t('cities.notOpenYet', { city: cityLabel })}{' '}
             <button onClick={() => setShowLocationDialog(true)} className="font-bold text-accent underline underline-offset-2">{t('cities.pickOpen')}</button>
           </div>
         )}
@@ -186,7 +188,7 @@ const Home = () => {
           <img src={heroHomeNew} alt="" className="absolute inset-0 w-full h-full object-cover" {...({ fetchpriority: 'high' } as any)} decoding="async" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/0" />
           <div className="absolute bottom-4 left-4 right-4">
-            <p className="text-[10px] text-accent uppercase tracking-[0.24em] font-bold mb-1">{cityShort} · {t('common.today')}</p>
+            <p className="text-[10px] text-accent uppercase tracking-[0.24em] font-bold mb-1">{cityLabel} · {t('common.today')}</p>
             <h1 className="font-display font-bold text-foreground tracking-tight leading-[1.05] text-[28px]">
               {t('home.question')}
             </h1>
@@ -217,7 +219,7 @@ const Home = () => {
           {t('home.makeMyRoutte')} <ArrowRight className="w-4 h-4" />
         </button>
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          {t('home.makeSub', { count: stops, city: cityShort })}
+          {t('home.makeSub', { count: stops, city: cityLabel })}
         </p>
 
         {/* Walk Mode — the other way in, for someone already standing somewhere */}

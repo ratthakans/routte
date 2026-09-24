@@ -31,7 +31,7 @@
     "qr": "Perk"
   },
   "auth": {
-    "tagline": "Don't search the city. Experience it.",
+    "tagline": "Local stories, told by the people behind each place, made into a day you can go and do.",
     "headline1": "Don't search the city.",
     "headline2": "Experience it.",
     "email": "Email",
@@ -55,11 +55,11 @@
     "resetFailed": "Could not send reset email",
     "googleFailed": "Google sign-in failed",
     "appleFailed": "Apple sign-in failed",
-    "terms": "By continuing, you agree to ROUTTE's",
+    "terms": "By continuing, you agree to Routte's",
     "termsLink": "Terms",
     "and": "&",
     "privacy": "Privacy Policy",
-    "seeSample": "Curious? See a sample ROUTTE →",
+    "seeSample": "Curious? See a sample Routte →",
     "setNewPassword": "Set a new password",
     "setNewPasswordHint": "Choose a new password for your account.",
     "newPassword": "New password",
@@ -189,9 +189,9 @@
       "activities": "Activities"
     },
     "noMatches": "No matches in {{city}}.",
-    "letAiPlan": "Let us plan a ROUTTE",
+    "letAiPlan": "Make a Routte instead",
     "picked": "{{n}} picked",
-    "buildRoutte": "Build ROUTTE",
+    "buildRoutte": "Build Routte",
     "addToWishlist": "Add {{name}} to wishlist",
     "removeFromWishlist": "Remove {{name}} from wishlist",
     "addPick": "Add pick",
@@ -258,7 +258,7 @@
       "trips": "trips",
       "places": "places"
     },
-    "noRouttes": "No ROUTTEs yet.",
+    "noRouttes": "No Routtes yet.",
     "noPlaces": "No places saved yet.",
     "browseExplore": "Browse Explore",
     "account": "Account",
@@ -302,7 +302,7 @@
     "allPreferences": "All preferences",
     "settings": "Settings",
     "membership": "Membership",
-    "planRowSub": "Unlimited routes, every partner perk and your own concierge",
+    "planRowSub": "Unlimited Routtes and Walk Mode, and every local perk",
     "planRowCta": "See plans"
   },
   "passport": {
@@ -347,7 +347,10 @@
     "shareText": "Level {{level}} on Routte — travel with a story. https://routte.to",
     "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited Routtes, every partner perk, and the stories behind each place first.",
     "upgradeTeaserBodyNative": "Unlimited routes, city guides and every partner perk. Subscribe monthly or yearly.",
-    "photoUploadFailed": "Upload failed"
+    "photoUploadFailed": "Upload failed",
+    "qr": {
+      "secondsShort": "{{n}}s"
+    }
   },
   "upgrade": {
     "title": "Choose your pace",
@@ -383,7 +386,15 @@
       "pro4": "Priority support and early access to new cities"
     },
     "r100Title": "Pro, with your Routte 100 invitation",
-    "r100Body": "Unlimited Routtes through {{date}} — nothing to pay and nothing to cancel. Thank you for helping us teach Routte the city."
+    "r100Body": "Unlimited Routtes through {{date}} — nothing to pay and nothing to cancel. Thank you for helping us teach Routte the city.",
+    "headerLabel": "Plans",
+    "freeBlurb": "Start here",
+    "proBlurb": "Everything, uncounted",
+    "saveTwoMonths": "save 2 months",
+    "perMonthShort": "/mo",
+    "webFinePrint": "Cancel anytime. Prices in THB. Secure checkout by Stripe.",
+    "perYearShort": "/yr",
+    "free": "Free"
   },
   "activeTrip": {
     "swap": {
@@ -922,7 +933,7 @@
     "linkCopied": "Link copied",
     "thePath": "The Path",
     "addStop": "Add a stop",
-    "startCta": "Start This ROUTTE",
+    "startCta": "Start This Routte",
     "shareFailed": "Could not share this route",
     "whyPicked": "Why Routte picked this",
     "signature": "Signature",
@@ -1186,11 +1197,11 @@
     "writingEyebrow": "Routte is writing",
     "writingTitle": "your day, chapter by chapter",
     "slow": "Taking a little longer than usual — crafting a good story…",
-    "limitTitle": "You’ve used all your free routes this month 🎉",
-    "limitBody": "Go ROUTTE Pro for unlimited story routes, every partner perk, and your concierge.",
+    "limitTitle": "You've used this month's free Routtes",
+    "limitBody": "Routte Pro: unlimited Routtes and Walk Mode, and every local perk as often as you like.",
     "limitCta": "Upgrade for unlimited",
     "limitBrowse": "Browse places instead",
-    "failedTitle": "Couldn’t create your ROUTTE",
+    "failedTitle": "Couldn’t create your Routte",
     "noPoisHint": " — try a bigger city nearby or a different transport mode.",
     "changeCity": "Change city",
     "tryAgain": "Try again",
@@ -1209,7 +1220,7 @@
     "loadFailed": "Could not load suggestions"
   },
   "feedback": {
-    "title": "How was your ROUTTE?",
+    "title": "How was your Routte?",
     "vibes": "Vibes",
     "pace": "Pace",
     "rateFirst": "Please rate your trip",
@@ -1273,7 +1284,7 @@
     "typeLandmark": "Landmark"
   },
   "endTrip": {
-    "title": "ROUTTE Complete!",
+    "title": "Routte complete!",
     "tagline": "Planned in 30 seconds. Lived in {{duration}}.",
     "stops": "Stops",
     "distance": "Distance",
@@ -1400,13 +1411,13 @@
         {
           "title": "The service",
           "p": [
-            "ROUTTE generates planned day routes and travel suggestions. By creating an account or using the app you agree to these terms. If you do not agree, please don’t use the service."
+            "Routte generates planned day routes and travel suggestions. By creating an account or using the app you agree to these terms. If you do not agree, please don’t use the service."
           ]
         },
         {
           "title": "Travel information is advisory",
           "p": [
-            "Routes, opening hours, travel times and place details come from third-party data and may be inaccurate, outdated or incomplete. Always use your own judgment — check opening hours, local conditions and safety before and during a trip. You travel at your own risk; ROUTTE is not responsible for your experiences at, or the conduct of, any venue or third party."
+            "Routes, opening hours, travel times and place details come from third-party data and may be inaccurate, outdated or incomplete. Always use your own judgment — check opening hours, local conditions and safety before and during a trip. You travel at your own risk; Routte is not responsible for your experiences at, or the conduct of, any venue or third party."
           ]
         },
         {
@@ -1432,10 +1443,10 @@
         {
           "title": "Payments & refunds",
           "ul": [
-            "ROUTTE Pro is an auto-renewable subscription, offered monthly or yearly. It renews automatically until cancelled.",
-            "Bought in the iOS app, ROUTTE Pro is sold through Apple In-App Purchase: payment is charged to your Apple ID at confirmation, renewal is charged within 24 hours before the current period ends, and you manage or cancel it in your Apple ID settings. Refunds for App Store purchases are handled by Apple.",
+            "Routte Pro is an auto-renewable subscription, offered monthly or yearly. It renews automatically until cancelled.",
+            "Bought in the iOS app, Routte Pro is sold through Apple In-App Purchase: payment is charged to your Apple ID at confirmation, renewal is charged within 24 hours before the current period ends, and you manage or cancel it in your Apple ID settings. Refunds for App Store purchases are handled by Apple.",
             "Bought on the web, it is billed in Thai Baht via Stripe and managed on the web.",
-            "Scan-to-pay lets a partner venue bill your saved card only after you approve the exact amount on your device. The venue is the seller of the goods or services; ROUTTE processes the payment on the venue’s behalf.",
+            "Scan-to-pay lets a partner venue bill your saved card only after you approve the exact amount on your device. The venue is the seller of the goods or services; Routte processes the payment on the venue’s behalf.",
             "Mistaken or disputed scan-to-pay charges can be refunded by the venue in full — contact the venue or us. Refunds return to the original card within a few business days.",
             "Except where required by law, subscription fees for periods already started are non-refundable; cancelling stops the next renewal."
           ]
@@ -1460,7 +1471,7 @@
         {
           "title": "Who we are",
           "p": [
-            "ROUTTE (“we”, “us”) is a trip-planning app that builds story-driven day routes. This policy explains what we collect and how we use it. Questions: {{contact}}"
+            "Routte (“we”, “us”) is a local experience app: it turns what the people behind each place know into routes you can go and do. This policy explains what we collect and how we use it. Questions: {{contact}}"
           ]
         },
         {
@@ -1468,7 +1479,7 @@
           "ul": [
             "Account — your email address, and basic profile information if you sign in with Google or Apple.",
             "Location — your device location, only while you use the app and only if you grant permission. Used to find nearby places and guide you during a trip. We do not track location in the background.",
-            "Trip data — routes you generate and save, places you pick or wishlist, ratings and feedback you submit, and messages you send to the concierge.",
+            "Trip data — routes you make and save, places you pick or save, ratings and feedback you submit, and anything you type to Routte in your own words.",
             "Usage analytics — in-app events and performance metrics, tied to a random session ID, used to improve the product.",
             "Payments — if you save a card or buy a plan, payment is handled by Stripe. Your card number never touches our servers; we store only a payment reference, the card’s last four digits, and your purchase history.",
             "Photos & camera — only when you choose to add a profile photo or attach photos to a review. We access the specific photos you pick; we never scan your library.",
@@ -1478,7 +1489,7 @@
         {
           "title": "How we use it",
           "p": [
-            "To generate and personalise your routes, remember your saved places and preferences, power the concierge, and understand which features work. We do not sell your personal data, and we do not show third-party advertising."
+            "To make and personalise your routes, remember your saved places and preferences, and understand which features work. We do not sell your personal data, and we do not show third-party advertising."
           ]
         },
         {
@@ -1494,7 +1505,7 @@
           ],
           "ul": [
             "Supabase — database, authentication and backend hosting.",
-            "Anthropic (Claude) — generates route stories and concierge replies. Prompts include your trip request and recent concierge messages, not your email or identity.",
+            "Anthropic (Claude) — writes the text of each route. Requests include what you asked for (time, feeling, company, your own words) and the places chosen, not your email or identity.",
             "Google Maps Platform — place search, geocoding, photos and travel times.",
             "Stripe — payment processing and card storage. Card details are collected and held by Stripe under their own privacy policy; we never see the full number."
           ]
@@ -1665,5 +1676,17 @@
     "afterCta": "Join the Routte 100",
     "title1": "Chiang Mai,",
     "title2": "the night the city starts talking."
+  },
+  "perksMap": {
+    "loading": "Loading perks…",
+    "count_one": "{{count}} perk near you",
+    "count_other": "{{count}} perks near you"
+  },
+  "routeMap": {
+    "stops": "Stops",
+    "distance": "Distance",
+    "time": "Time",
+    "daypart": "Daypart",
+    "path": "The path"
   }
 }

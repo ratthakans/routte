@@ -184,7 +184,7 @@ const Upgrade = () => {
               {/* On device this screen is a plain description of what each tier
                   includes — no prices, no buy buttons. The wording follows: an
                   eyebrow reading "Upgrade" frames it as a storefront. */}
-              <span className="text-accent font-medium">{native ? t('upgrade.planEyebrow') : 'Upgrade'}</span>
+              <span className="text-accent font-medium">{native ? t('upgrade.planEyebrow') : t('upgrade.headerLabel')}</span>
             </p>
           </div>
         </header>
@@ -231,7 +231,7 @@ const Upgrade = () => {
               <button key={p} onClick={() => { haptic('light'); setPlan(p); }}
                 className={`px-4 h-9 rounded-full text-[13px] font-bold transition-colors ${plan === p ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
                 {p === 'monthly' ? t('upgrade.monthly') : t('upgrade.annual')}
-                {p === 'annual' && <span className={`ml-1.5 text-[10px] ${plan === p ? 'opacity-90' : 'text-accent'}`}>save 2mo</span>}
+                {p === 'annual' && <span className={`ml-1.5 text-[10px] ${plan === p ? 'opacity-90' : 'text-accent'}`}>{t('upgrade.saveTwoMonths')}</span>}
               </button>
             ))}
           </div>
@@ -262,7 +262,10 @@ const Upgrade = () => {
                 // baht and would be a lie to anyone buying from elsewhere.
                 const priceLabel = iapOn
                   ? (applePlan?.price ?? '—')
-                  : priceInfo ? (plan === 'annual' ? priceInfo.annual : priceInfo.monthly) : 'Free';
+                  : priceInfo
+                    ? (plan === 'annual' ? priceInfo.annual : priceInfo.monthly)
+                        .replace('/mo', t('upgrade.perMonthShort')).replace('/yr', t('upgrade.perYearShort'))
+                    : t('upgrade.free');
                 const busyKey = `${tier}:${plan}`;
                 return (
                   <motion.div key={tier} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
@@ -272,7 +275,7 @@ const Upgrade = () => {
                         <span className="text-2xl">{meta.icon}</span>
                         <div>
                           <h3 className="text-base font-display font-bold text-foreground">{meta.name}</h3>
-                          <p className="text-[11px] text-muted-foreground italic">“{meta.blurb}”</p>
+                          <p className="text-[11px] text-muted-foreground italic">“{t(tier === 'pro' ? 'upgrade.proBlurb' : 'upgrade.freeBlurb')}”</p>
                         </div>
                       </div>
                       <div className="text-right">
@@ -361,7 +364,7 @@ const Upgrade = () => {
             <p className="text-[11px] text-muted-foreground text-center mt-5">
               {native
                 ? 'Your current plan is marked above.'
-                : 'Cancel anytime. Prices in THB. Secure checkout by Stripe.'}
+                : t('upgrade.webFinePrint')}
             </p>
           )}
         </div>

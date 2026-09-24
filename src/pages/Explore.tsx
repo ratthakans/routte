@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { cityDisplayName } from '@/lib/cities';
+import { categorySearchText, categoryLabel } from '@/lib/labels';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -94,6 +95,7 @@ const Explore = () => {
   useIdlePrefetch([() => import('@/pages/Generating')]);
 
   const cityName = lastLocation.split(',')[0];
+  const cityLabel = cityDisplayName(lastLocation, i18n.language);
   // How far the city's curation has got — shown while the catalogue is thin,
   // because Explore is Routte's own places only and says so.
   const [readyCount, setReadyCount] = useState<number | null>(null);
@@ -108,6 +110,8 @@ const Explore = () => {
   const live = useLiveSignals(cityName);
   const allPois = useMemo(() => [...groups.places, ...groups.food, ...groups.activities], [groups.places, groups.food, groups.activities]);
   const items = groups[tab];
+  // While the catalogue is small, tabs and filters only get in the way.
+  const compact = allPois.length < 24;
   const debouncedQuery = useDebounce(query, 200);
 
   const distMeters = (p: ExplorePOI): number | null => {
@@ -124,11 +128,15 @@ const Explore = () => {
     const q = debouncedQuery.toLowerCase();
     // Search the whole card, not just the name — "coffee", "vegan", "temple"
     // now match category / highlights / description, not only venue names.
+    // A query searches every tab (a search that only looked at "Places"
+    // found no coffee even with a café on file), and matches the category in
+    // Thai and its everyday synonyms too. A small catalogue is one list.
+    const base = q || compact ? allPois : items;
     const searchFiltered = q
-      ? items.filter((i) => [
-          i.name, i.category, i.mood, i.description, (i.highlights || []).join(' '), i.exploreCategory,
+      ? base.filter((i) => [
+          i.name, categorySearchText(i.category), i.mood, i.description, (i.highlights || []).join(' '), i.exploreCategory,
         ].filter(Boolean).join(' ').toLowerCase().includes(q))
-      : items;
+      : base;
     const filtered = searchFiltered
       .filter((p) => poiMatchesInterests(p, interestFilter))
       .filter((p) => poiMatchesPrice(p, priceFilter))
@@ -146,12 +154,14 @@ const Explore = () => {
       return score(b) - score(a);
     });
 
-    const featured = (!q ? sorted.filter((p) => p.trustLevel === 'verified') : []).slice(0, 8);
+    // There is no paid placement, so there is no "featured" rail: it showed
+    // admin-verified places under a false "Sponsored" label.
+    const featured: ExplorePOI[] = [];
     const featuredIds = new Set(featured.map((p) => p.id));
     const gridPool = featuredIds.size ? sorted.filter((p) => !featuredIds.has(p.id)) : sorted;
     return { sorted, featured, gridPool };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, debouncedQuery, interestFilter, priceFilter, openNowOnly, sortBy, gps.position]);
+  }, [items, allPois, compact, debouncedQuery, interestFilter, priceFilter, openNowOnly, sortBy, gps.position]);
 
   const visible = gridPool.slice(0, visibleCount);
   const hasMore = gridPool.length > visibleCount;
@@ -278,7 +288,7 @@ const Explore = () => {
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full surface-2 border border-border text-foreground text-[11px] font-semibold"
         >
           <MapPin className="w-3 h-3 text-accent" />
-          <span className="truncate max-w-[180px]">{t('explore.around', { city: cityName })}</span>
+          <span className="truncate max-w-[180px]">{t('explore.around', { city: cityLabel })}</span>
           <ChevronRight className="w-3 h-3 opacity-60" />
         </button>
         <span className="inline-flex items-center px-2.5 py-1 rounded-full surface-2 border border-border text-foreground text-[11px] font-mono-data">
@@ -295,7 +305,7 @@ const Explore = () => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('explore.search', { city: cityName })}
+            placeholder={t('explore.search', { city: cityLabel })}
             className="w-full h-10 pl-10 pr-9 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
           />
           {query && (
@@ -340,14 +350,14 @@ const Explore = () => {
         <>
           {!groups.loading && allPois.length < 12 && (
             <div className="mx-5 mt-4 rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
-              <p className="font-display font-bold text-lg text-foreground">{t('explore.emptyTitle', { city: cityDisplayName(lastLocation, i18n.language) })}</p>
+              <p className="font-display font-bold text-lg text-foreground">{t('explore.emptyTitle', { city: cityLabel })}</p>
               <p className="mt-1.5 text-[13px] text-muted-foreground leading-relaxed">{t('explore.emptyBody', { ready: readyCount ?? allPois.length })}</p>
               <button onClick={() => navigate('/home')} className="mt-4 inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-gradient-accent text-accent-foreground text-xs font-bold">
                 {t('explore.emptyCta')}
               </button>
             </div>
           )}
-          <AroundYou pois={allPois} live={live} here={gps.position} city={cityName} onOpen={(p) => setSelected(p)} />
+          <AroundYou pois={allPois} live={live} here={gps.position} city={cityLabel} onOpen={(p) => setSelected(p)} />
           <PerksRail city={lastLocation} />
           {allPois.length > 0 && (
             <div className="px-5 pt-6">
@@ -365,7 +375,7 @@ const Explore = () => {
       )}
 
       {gridOpen && (<>
-      <div className="shrink-0 px-5 pt-3 space-y-2.5">
+      {!compact && <div className="shrink-0 px-5 pt-3 space-y-2.5">
         {/* 3 tabs (the 3 actions for this page) */}
         <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl surface-2">
           {tabDefs.map((tb) => {
@@ -450,7 +460,7 @@ const Explore = () => {
             </button>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* Scrollable grid */}
       <div className="flex-1 px-5 pt-3 pb-3">
@@ -482,7 +492,7 @@ const Explore = () => {
             <div className="w-14 h-14 rounded-2xl bg-secondary mx-auto mb-3 flex items-center justify-center">
               <Sparkles className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="text-sm text-muted-foreground">{t('explore.noMatches', { city: cityName })}</p>
+            <p className="text-sm text-muted-foreground">{t('explore.noMatches', { city: cityLabel })}</p>
             <button onClick={() => navigate('/generating', { state: { location: lastLocation } })} className="mt-4 px-4 py-2 rounded-full bg-gradient-accent text-accent-foreground text-xs font-bold glow-accent">
               {t('explore.letAiPlan')}
             </button>
@@ -490,29 +500,6 @@ const Explore = () => {
           </div>
         ) : (
           <>
-          {featured.length > 0 && !debouncedQuery && (
-            <div className="mb-4">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] font-mono-data font-bold uppercase tracking-[0.2em] text-amber-400">Featured partners</span>
-                <span className="text-[8px] font-mono-data uppercase tracking-wider text-muted-foreground border border-border rounded px-1.5 py-0.5">Sponsored</span>
-              </div>
-              <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
-                {featured.map((p) => (
-                  <button key={`feat-${p.id}`} onClick={() => setSelected(p)}
-                    className="shrink-0 w-40 rounded-2xl overflow-hidden border border-amber-400/60 ring-1 ring-amber-400/30 bg-card text-left">
-                    <div className="relative h-24">
-                      <img src={p.photoUrl || getStopImage(p.imageQuery, p.id, p.name)} alt={p.name} className="w-full h-full object-cover" loading="lazy" decoding="async" onError={handleImgFallback((p as any).imageQuery, p.id, p.name)} />
-                      <span className="absolute top-1.5 left-1.5 text-[8px] font-bold uppercase tracking-wide bg-amber-400 text-amber-950 rounded px-1.5 py-0.5">Featured</span>
-                    </div>
-                    <div className="p-2.5">
-                      <p className="text-[12px] font-display font-bold text-foreground truncate">{p.name}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">{p.category}{p.rating ? ` · ★ ${p.rating}` : ''}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {visible.map((p, i) => {
               const picked = pickedIds.has(p.id);
@@ -544,7 +531,7 @@ const Explore = () => {
                   <div className="p-2.5 pr-9">
                     <p className="text-sm font-display font-semibold text-foreground line-clamp-1">{p.name}</p>
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                      <span className="truncate">{p.category}</span>
+                      <span className="truncate">{categoryLabel(p.category)}</span>
                       <span>·</span>
                       <span className="truncate">{distanceLabel(p)}</span>
                     </div>

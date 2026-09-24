@@ -19,7 +19,8 @@ import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
 import { invokeFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
 import { shareContent } from '@/lib/share';
-import { categoryLabel, daypartLabel, routeDateLabel } from '@/lib/labels';
+import { categoryLabel, daypartLabel, routeDateLabel, durationLabel } from '@/lib/labels';
+import { cityDisplayName } from '@/lib/cities';
 import { createRouteShareLink } from '@/lib/shareRoute';
 import { track } from '@/lib/analytics';
 import { toast } from 'sonner';
@@ -156,7 +157,7 @@ const RouteView = () => {
 
   // 6/3/1 — 3 stat highlights only
   const totalDwell = currentRoute.stops.reduce((sum, s) => sum + (s.dwellMinutes ?? 0), 0);
-  const hours = totalDwell > 0 ? `${Math.floor(totalDwell / 60)}h ${totalDwell % 60}m` : '—';
+  const hours = durationLabel(totalDwell);
 
   const anchorFor = (insertIndex: number): { lat: number; lng: number } | null => {
     const before = insertIndex > 0 ? currentRoute.stops[insertIndex - 1] : currentRoute.stops[0];
@@ -211,7 +212,7 @@ const RouteView = () => {
     // Mint a real public link (viewable without an account). Falls back to
     // the marketing site if the share RPC is unavailable.
     const url = (await createRouteShareLink(currentRoute)) || 'https://routte.to';
-    const ok = await shareContent({ title: `ROUTTE · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
+    const ok = await shareContent({ title: `Routte · ${currentRoute.name}`, text: `${currentRoute.name} — ${currentRoute.city}`, url });
     if (ok) track('share_completed', { surface: 'route', route_id: currentRoute.id });
     else { await navigator.clipboard.writeText(url); toast.success(t('route.linkCopied')); }
   };
@@ -270,7 +271,7 @@ const RouteView = () => {
         <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold">
             <MapPin className="w-3 h-3 text-accent" />
-            {currentRoute.city}
+            {cityDisplayName(currentRoute.city, i18n.language)}
             {currentRoute.daypart && <span className="opacity-60">· {daypartLabel(currentRoute.daypart)}</span>}
           </span>
         </div>
@@ -420,7 +421,7 @@ const RouteView = () => {
    screen no longer has — /route is full-bleed, so between md and lg the
    bar was pushed 240px right of a viewport with nothing on its left. */
           className="lg:hidden fixed bottom-0 inset-x-0 z-20 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:pb-8 bg-gradient-to-t from-background via-background/95 to-transparent">
-        <div className="max-w-3xl md:max-w-4xl mx-auto">
+        <div className="max-w-[440px] mx-auto">
           <button
             onClick={() => setStartOpen(true)}
             className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25"

@@ -11,8 +11,8 @@ const from = supabase.from.bind(supabase) as typeof supabase.from;
 export type Tier = 'free' | 'pro';
 
 export const TIER_META: Record<Tier, { name: string; icon: string; blurb: string; price?: string }> = {
-  free: { name: 'ROUTTE', icon: '🟢', blurb: 'Start here' },
-  pro: { name: 'ROUTTE Pro', icon: '🟠', blurb: 'Everything, uncounted', price: '฿249/mo' },
+  free: { name: 'Routte', icon: '🟢', blurb: 'Start here' },
+  pro: { name: 'Routte Pro', icon: '🟠', blurb: 'Everything, uncounted', price: '฿249/mo' },
 };
 
 export interface Badge { id: string; name: string; icon: string; source: string; design?: Record<string, unknown> | null }

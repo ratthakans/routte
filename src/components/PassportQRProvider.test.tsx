@@ -65,8 +65,8 @@ describe('passport QR reach', () => {
     renderNav();
     await userEvent.click(screen.getByRole('button', { name: /perk/i }));
     await waitFor(() =>
-      expect(screen.getByText(/สแกนรหัสนี้ในแอป ROUTTE Merchant/)).toBeInTheDocument(),
+      expect(screen.getByText(/สแกนรหัสนี้ในแอป Routte Merchant/)).toBeInTheDocument(),
     );
-    expect(screen.getByText(/Scan this in the ROUTTE Merchant app/)).toBeInTheDocument();
+    expect(screen.getByText(/Scan this in the Routte Merchant app/)).toBeInTheDocument();
   });
 });

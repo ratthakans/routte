@@ -5,6 +5,7 @@ import type { LiveByPoi } from '@/hooks/useLiveSignals';
 import { distanceMeters, formatDistance } from '@/lib/geo';
 import { stopImage } from '@/lib/stopVisual';
 import LiveChips from '@/components/LiveChips';
+import { categoryLabel } from '@/lib/labels';
 
 interface Props {
   pois: ExplorePOI[];
@@ -90,7 +91,7 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
                     {why ? (
                       <p className="text-[11px] text-muted-foreground leading-snug line-clamp-3">{why}</p>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground line-clamp-1">{p.category}</p>
+                      <p className="text-[11px] text-muted-foreground line-clamp-1">{categoryLabel(p.category)}</p>
                     )}
                   </div>
                 </button>
