@@ -910,6 +910,51 @@ Deno.serve(async (req) => {
     }
 
 
+    // ---------- Step 1b: a day on foot stays in one neighbourhood ----------
+    // With a city-wide catalogue the pick could put every stop in a different
+    // district (8–21 km "walks" in testing). Choose one busy area — random
+    // among those with enough of both kinds of place, so "Make another"
+    // varies — and keep candidates within walking distance of it. Pinned
+    // places always stay. Too few places to form a cluster: leave as is.
+    let searchCenter = center;
+    let clustered = false;
+    const clusterOnFoot = () => {
+    if (!clustered && !walkMode && transport === 'walk') {
+      const need = Math.max(4, Number(stopTarget) || 4);
+      const R = need >= 6 ? 1500 : 1200;
+      const pool = [...publicPois, ...commercialPois].filter((p) => typeof p.lat === 'number' && typeof p.lng === 'number');
+      if (pool.length >= need * 2) {
+        const around = (a: PlaceLite) => pool.filter((p) => metersBetween(a, p) <= R);
+        const eligible = pool.map((a) => {
+          const near = around(a);
+          const pub = near.filter((p) => publicPois.includes(p)).length;
+          const com = near.length - pub;
+          return { a, n: near.length, ok: pub >= Math.ceil(need / 2) && com >= Math.floor(need / 2) };
+        }).filter((x) => x.ok);
+        if (eligible.length) {
+          let pick = eligible[0];
+          if (explicitCoords) {
+            pick = eligible.reduce((b, x) => (metersBetween(explicitCoords, x.a) < metersBetween(explicitCoords, b.a) ? x : b));
+          } else {
+            const total = eligible.reduce((t, x) => t + x.n, 0);
+            let r = Math.random() * total;
+            for (const x of eligible) { r -= x.n; if (r <= 0) { pick = x; break; } }
+          }
+          const anchor = { lat: pick.a.lat, lng: pick.a.lng };
+          const keep = (p: PlaceLite) => metersBetween(anchor, p) <= R || pinnedFlagFor(p.placeId.replace(/^db:/, ''));
+          publicPois = publicPois.filter(keep);
+          commercialPois = commercialPois.filter(keep);
+          dbPublicCount = publicPois.length;
+          dbCommercialCount = commercialPois.length;
+          searchCenter = anchor;
+          clustered = true;
+          console.log(`[generate-route ${rid}] on-foot cluster around ${pick.a.name} r=${R}m pub=${dbPublicCount} com=${dbCommercialCount} (of ${eligible.length} areas)`);
+        }
+      }
+    }
+    };
+    clusterOnFoot();
+
     // ---------- Step 2: Top-up with Google Places if DB lacks coverage ----------
     // Routte is heading to its own places only (decided 2026-09). Until the
     // city is curated the top-up keeps routes possible; set the secret
@@ -925,9 +970,9 @@ Deno.serve(async (req) => {
       let extraCom: PlaceLite[] = [];
       for (const r of radii) {
         const tasks: Promise<PlaceLite[]>[] = [];
-        if (NEED_PUB > 0) tasks.push(searchNearby(center, r, PUBLIC_TYPES, 'public'));
+        if (NEED_PUB > 0) tasks.push(searchNearby(searchCenter, r, PUBLIC_TYPES, 'public'));
         else tasks.push(Promise.resolve([]));
-        if (NEED_COM > 0) tasks.push(searchNearby(center, r, COMMERCIAL_TYPES, 'commercial'));
+        if (NEED_COM > 0) tasks.push(searchNearby(searchCenter, r, COMMERCIAL_TYPES, 'commercial'));
         else tasks.push(Promise.resolve([]));
         const tPlaces = Date.now();
         [extraPub, extraCom] = await Promise.all(tasks);
@@ -936,6 +981,8 @@ Deno.serve(async (req) => {
       }
       publicPois = publicPois.concat(extraPub);
       commercialPois = commercialPois.concat(extraCom);
+      // A thin catalogue only forms a neighbourhood once the top-up is in.
+      clusterOnFoot();
       console.log(`[generate-route ${rid}] places top-up pub=+${extraPub.length} com=+${extraCom.length} (${Date.now() - t0}ms elapsed)`);
     }
 
@@ -1225,7 +1272,10 @@ Deno.serve(async (req) => {
       baseHydrated[i].time = cursor;
       cursor = addMinutes(cursor, baseHydrated[i].dwellMinutes);
       if (d) {
-        totalMeters += d.meters;
+        // The first leg runs from where the traveller stands — real in Walk
+        // Mode, but for a planned day it is the city's centre point, which
+        // nobody walks from. It used to inflate the day's total.
+        if (i > 0 || explicitCoords) totalMeters += d.meters;
         baseHydrated[i].distance = i === 0 ? 'Start' : `${(d.meters / 1000).toFixed(1)} km`;
       } else {
         baseHydrated[i].distance = i === 0 ? 'Start' : '~';
