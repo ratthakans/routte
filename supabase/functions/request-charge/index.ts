@@ -48,7 +48,10 @@ Deno.serve(async (req) => {
     // The fallback was 5, so a venue charging before Stripe onboarding (no
     // merchant_stripe_accounts row yet) paid a different rate than it was told.
     const commissionPct = Number(msa?.commission_pct ?? Deno.env.get('POS_COMMISSION_PCT') ?? '10');
-    const discountPct = Number(Deno.env.get('POS_MEMBER_DISCOUNT_PCT') ?? '10');
+    // No automatic member discount (decided 2026-09-26): a venue gives up only
+    // Routte's GP on a bill paid through the app. Perks are the venue's own
+    // choice and are redeemed separately.
+    const discountPct = 0;
 
     // Resolve + burn the scanned token (as the merchant → enforces venue ownership).
     const { data: resolved, error: rpcErr } = await userClient.rpc('resolve_pay_token', { p_token: token, p_poi_id: poi_id });
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
 
     const { data: poi } = await admin.from('pois').select('name').eq('id', poi_id).maybeSingle();
 
-    // bill 100 → member pays 90, Routte keeps 10, venue is owed 80.
+    // bill 100 → member pays 100, Routte keeps 10, venue is owed 90.
     // Both percentages are taken off the BILL, so the venue's 15% is exactly
     // that regardless of how the two parts are split. No commission floor: it
     // turned a ฿60 coffee into a 40%+ take, which is not a business anyone

@@ -4,16 +4,15 @@ import { motion } from 'framer-motion';
 import { X, Loader2, CheckCircle2, XCircle, ScanLine, Check } from 'lucide-react';
 import { useQrScanner } from './useQrScanner';
 import {
-  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, getChargeStatus, REASON_TEXT,
+  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, getChargeStatus, reasonText,
   type Verdict, type Venue,
 } from '@/lib/merchant';
 
 const MAX_CHARGE = 100000; // ฿ — mirrors POS_MAX_CHARGE in request-charge
-// Member discount is a platform-wide rate (POS_MEMBER_DISCOUNT_PCT). The venue's
-// fee is NOT — request-charge reads each venue's own commission_pct and only
-// falls back to 5, so a negotiated rate rendered here as a flat 5 showed the
-// venue a payout figure that was simply wrong. It now arrives as a prop.
-const DISCOUNT_PCT = 10;
+// A venue gives up one thing on a bill paid through Routte: the 10% GP
+// (decided 2026-09-26). There is no automatic member discount — a perk is the
+// venue's own choice, set in Perks. The fee arrives as a prop because
+// request-charge reads each venue's stored commission_pct.
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // 'amount' sits between scanning and verifying: staff scan the passport first,
@@ -93,7 +92,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
         // friendly strings already existed — they were only wired into the perk
         // path.
         const raw = req.message || '';
-        setPayResult({ ok: false, message: REASON_TEXT[raw] || raw || t('merchant.scan.couldNotStartCharge') });
+        setPayResult({ ok: false, message: reasonText(t, raw) || t('merchant.scan.couldNotStartCharge') });
         setPhase('paydone');
         return;
       }
@@ -139,15 +138,14 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
     }
   };
 
-  // Same arithmetic as request-charge: both cuts come off the bill, so the
-  // venue's total give-up is exactly DISCOUNT_PCT + COMMISSION_PCT.
+  // Same arithmetic as request-charge: the member pays the bill, the venue
+  // receives the bill less Routte's fee.
   const bill = parseFloat(payAmount);
   const billValid = Number.isFinite(bill) && bill > 0 && bill <= MAX_CHARGE;
-  const discount = billValid ? round2(bill * DISCOUNT_PCT / 100) : 0;
-  const charged = billValid ? round2(bill - discount) : 0;
+  const charged = billValid ? round2(bill) : 0;
   const feeKnown = typeof commissionPct === 'number';
   const fee = billValid && feeKnown ? round2(bill * commissionPct! / 100) : 0;
-  const payout = billValid && feeKnown ? round2(bill - discount - fee) : 0;
+  const payout = billValid && feeKnown ? round2(bill - fee) : 0;
 
   const { videoRef, canvasRef, start, stop, state, error } = useQrScanner(handleResult);
 
@@ -260,10 +258,6 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
                 <div className="flex justify-between text-[13px]">
                   <span className="text-muted-foreground">{t('merchant.scan.memberPays')}</span>
                   <span className="font-display font-bold text-foreground tabular-nums">฿{charged.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-[13px]">
-                  <span className="text-muted-foreground">{t('merchant.scan.memberSaves', { pct: DISCOUNT_PCT })}</span>
-                  <span className="text-accent tabular-nums">−฿{discount.toLocaleString()}</span>
                 </div>
                 {feeKnown && (
                   <>
@@ -439,7 +433,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
               <XCircle className="w-11 h-11 text-destructive" />
               <p className="text-base font-display font-bold text-foreground mt-3">{t('merchant.scan.cantApply')}</p>
               <p className="text-sm text-muted-foreground mt-1 max-w-[280px]">
-                {REASON_TEXT[verdict.reason || ''] || verdict.reason || t('merchant.scan.somethingWrong')}
+                {reasonText(t, verdict.reason) || t('merchant.scan.somethingWrong')}
               </p>
               <button onClick={rescan} className="mt-5 px-6 h-11 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm">
                 {t('merchant.scan.scanAgain')}

@@ -157,38 +157,6 @@ export type Database = {
           status?: string
           tier?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "badges_community_fk"
-            columns: ["community_id"]
-            isOneToOne: false
-            referencedRelation: "communities"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      base_stints: {
-        Row: {
-          city: string
-          ended_at: string | null
-          id: string
-          started_at: string
-          user_id: string
-        }
-        Insert: {
-          city: string
-          ended_at?: string | null
-          id?: string
-          started_at?: string
-          user_id: string
-        }
-        Update: {
-          city?: string
-          ended_at?: string | null
-          id?: string
-          started_at?: string
-          user_id?: string
-        }
         Relationships: []
       }
       billing_events: {
@@ -214,220 +182,6 @@ export type Database = {
           type?: string | null
         }
         Relationships: []
-      }
-      city_intel: {
-        Row: {
-          best_months: string | null
-          city: string
-          country: string
-          emoji: string
-          id: string
-          monthly_cost_usd: number | null
-          nomad_score: number | null
-          status: string
-          updated_at: string
-          vibe: string | null
-          visa_note: string | null
-          wifi_mbps: number | null
-        }
-        Insert: {
-          best_months?: string | null
-          city: string
-          country: string
-          emoji?: string
-          id?: string
-          monthly_cost_usd?: number | null
-          nomad_score?: number | null
-          status?: string
-          updated_at?: string
-          vibe?: string | null
-          visa_note?: string | null
-          wifi_mbps?: number | null
-        }
-        Update: {
-          best_months?: string | null
-          city?: string
-          country?: string
-          emoji?: string
-          id?: string
-          monthly_cost_usd?: number | null
-          nomad_score?: number | null
-          status?: string
-          updated_at?: string
-          vibe?: string | null
-          visa_note?: string | null
-          wifi_mbps?: number | null
-        }
-        Relationships: []
-      }
-      communities: {
-        Row: {
-          badge_days: number | null
-          created_at: string
-          description: string | null
-          email_domain: string | null
-          icon: string
-          id: string
-          join_code: string | null
-          join_policy: string
-          name: string
-          slug: string
-          status: string
-          type: string
-          verified: boolean
-        }
-        Insert: {
-          badge_days?: number | null
-          created_at?: string
-          description?: string | null
-          email_domain?: string | null
-          icon?: string
-          id?: string
-          join_code?: string | null
-          join_policy?: string
-          name: string
-          slug: string
-          status?: string
-          type: string
-          verified?: boolean
-        }
-        Update: {
-          badge_days?: number | null
-          created_at?: string
-          description?: string | null
-          email_domain?: string | null
-          icon?: string
-          id?: string
-          join_code?: string | null
-          join_policy?: string
-          name?: string
-          slug?: string
-          status?: string
-          type?: string
-          verified?: boolean
-        }
-        Relationships: []
-      }
-      community_admins: {
-        Row: {
-          community_id: string
-          created_at: string
-          user_id: string
-        }
-        Insert: {
-          community_id: string
-          created_at?: string
-          user_id: string
-        }
-        Update: {
-          community_id?: string
-          created_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "community_admins_community_id_fkey"
-            columns: ["community_id"]
-            isOneToOne: false
-            referencedRelation: "communities"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      concierge_messages: {
-        Row: {
-          content: string
-          created_at: string
-          id: string
-          parts: Json | null
-          role: string
-          user_id: string
-        }
-        Insert: {
-          content?: string
-          created_at?: string
-          id?: string
-          parts?: Json | null
-          role: string
-          user_id: string
-        }
-        Update: {
-          content?: string
-          created_at?: string
-          id?: string
-          parts?: Json | null
-          role?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      content_reports: {
-        Row: {
-          content_id: string
-          content_type: string
-          created_at: string
-          detail: string | null
-          id: string
-          reason: string
-          reported_user_id: string | null
-          reporter_id: string
-          status: string
-        }
-        Insert: {
-          content_id: string
-          content_type: string
-          created_at?: string
-          detail?: string | null
-          id?: string
-          reason: string
-          reported_user_id?: string | null
-          reporter_id: string
-          status?: string
-        }
-        Update: {
-          content_id?: string
-          content_type?: string
-          created_at?: string
-          detail?: string | null
-          id?: string
-          reason?: string
-          reported_user_id?: string | null
-          reporter_id?: string
-          status?: string
-        }
-        Relationships: []
-      }
-      corporate_accounts: {
-        Row: {
-          active: boolean
-          community_id: string
-          created_at: string
-          seats_total: number
-          tier_granted: string | null
-        }
-        Insert: {
-          active?: boolean
-          community_id: string
-          created_at?: string
-          seats_total?: number
-          tier_granted?: string | null
-        }
-        Update: {
-          active?: boolean
-          community_id?: string
-          created_at?: string
-          seats_total?: number
-          tier_granted?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "corporate_accounts_community_id_fkey"
-            columns: ["community_id"]
-            isOneToOne: true
-            referencedRelation: "communities"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       data_access_requests: {
         Row: {
@@ -672,116 +426,89 @@ export type Database = {
         }
         Relationships: []
       }
-      event_rsvps: {
+      early_access_signups: {
         Row: {
+          city: string | null
           created_at: string
-          event_id: string
+          email: string
           id: string
-          paid: boolean
-          payment_ref: string | null
+          name: string | null
+          source: string | null
           status: string
-          user_id: string
+          why: string | null
         }
         Insert: {
+          city?: string | null
           created_at?: string
-          event_id: string
+          email: string
           id?: string
-          paid?: boolean
-          payment_ref?: string | null
+          name?: string | null
+          source?: string | null
           status?: string
-          user_id: string
+          why?: string | null
         }
         Update: {
+          city?: string | null
           created_at?: string
-          event_id?: string
+          email?: string
           id?: string
-          paid?: boolean
-          payment_ref?: string | null
+          name?: string | null
+          source?: string | null
           status?: string
-          user_id?: string
+          why?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "event_rsvps_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
-      events: {
+      launch_registrations: {
         Row: {
-          capacity: number | null
-          community_id: string | null
-          cover_url: string | null
+          admin_note: string | null
+          company: string | null
           created_at: string
-          created_by: string | null
-          description: string | null
+          email: string
+          event: string
+          full_name: string
           id: string
-          location_text: string | null
-          poi_id: string | null
-          price: number
-          required_badges: string[]
-          starts_at: string
+          lang: string
+          phone: string | null
+          ref: string | null
+          role: string
           status: string
-          title: string
+          ticket_no: number
+          updated_at: string
         }
         Insert: {
-          capacity?: number | null
-          community_id?: string | null
-          cover_url?: string | null
+          admin_note?: string | null
+          company?: string | null
           created_at?: string
-          created_by?: string | null
-          description?: string | null
+          email: string
+          event?: string
+          full_name: string
           id?: string
-          location_text?: string | null
-          poi_id?: string | null
-          price?: number
-          required_badges?: string[]
-          starts_at: string
+          lang?: string
+          phone?: string | null
+          ref?: string | null
+          role?: string
           status?: string
-          title: string
+          ticket_no: number
+          updated_at?: string
         }
         Update: {
-          capacity?: number | null
-          community_id?: string | null
-          cover_url?: string | null
+          admin_note?: string | null
+          company?: string | null
           created_at?: string
-          created_by?: string | null
-          description?: string | null
+          email?: string
+          event?: string
+          full_name?: string
           id?: string
-          location_text?: string | null
-          poi_id?: string | null
-          price?: number
-          required_badges?: string[]
-          starts_at?: string
+          lang?: string
+          phone?: string | null
+          ref?: string | null
+          role?: string
           status?: string
-          title?: string
+          ticket_no?: number
+          updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "events_community_id_fkey"
-            columns: ["community_id"]
-            isOneToOne: false
-            referencedRelation: "communities"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "events_poi_id_fkey"
-            columns: ["poi_id"]
-            isOneToOne: false
-            referencedRelation: "poi_quality"
-            referencedColumns: ["poi_id"]
-          },
-          {
-            foreignKeyName: "events_poi_id_fkey"
-            columns: ["poi_id"]
-            isOneToOne: false
-            referencedRelation: "pois"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       merchant_payouts: {
         Row: {
@@ -884,30 +611,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      nomad_presence: {
-        Row: {
-          base_until: string | null
-          city: string
-          updated_at: string
-          user_id: string
-          visible: boolean
-        }
-        Insert: {
-          base_until?: string | null
-          city: string
-          updated_at?: string
-          user_id: string
-          visible?: boolean
-        }
-        Update: {
-          base_until?: string | null
-          city?: string
-          updated_at?: string
-          user_id?: string
-          visible?: boolean
-        }
-        Relationships: []
       }
       picks: {
         Row: {
@@ -1071,41 +774,47 @@ export type Database = {
         }
         Relationships: []
       }
-      poi_photos: {
+      poi_live_updates: {
         Row: {
+          city: string | null
           created_at: string
-          created_by: string | null
+          created_by: string
+          expires_at: string
           id: string
+          kind: string
+          note: string | null
           poi_id: string
-          sort_order: number
-          url: string
         }
         Insert: {
+          city?: string | null
           created_at?: string
-          created_by?: string | null
+          created_by?: string
+          expires_at: string
           id?: string
+          kind: string
+          note?: string | null
           poi_id: string
-          sort_order?: number
-          url: string
         }
         Update: {
+          city?: string | null
           created_at?: string
-          created_by?: string | null
+          created_by?: string
+          expires_at?: string
           id?: string
+          kind?: string
+          note?: string | null
           poi_id?: string
-          sort_order?: number
-          url?: string
         }
         Relationships: [
           {
-            foreignKeyName: "poi_photos_poi_id_fkey"
+            foreignKeyName: "poi_live_updates_poi_id_fkey"
             columns: ["poi_id"]
             isOneToOne: false
             referencedRelation: "poi_quality"
             referencedColumns: ["poi_id"]
           },
           {
-            foreignKeyName: "poi_photos_poi_id_fkey"
+            foreignKeyName: "poi_live_updates_poi_id_fkey"
             columns: ["poi_id"]
             isOneToOne: false
             referencedRelation: "pois"
@@ -1152,53 +861,80 @@ export type Database = {
         }
         Relationships: []
       }
-      poi_subscriptions: {
+      poi_story_submissions: {
         Row: {
-          auto_renew: boolean
+          avoid_when: string | null
+          best_moment: string | null
+          best_time: string[]
           created_at: string
-          created_by: string | null
-          expires_at: string
+          good_for: string[]
+          host_name: string | null
+          host_role: string | null
           id: string
-          payment_ref: string | null
+          insider_tip: string | null
+          moods: string[]
+          order_this: string | null
           poi_id: string
-          started_at: string
-          tier: Database["public"]["Enums"]["subscription_tier"]
-          updated_at: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          since_year: number | null
+          status: string
+          story: string
+          submitted_by: string
         }
         Insert: {
-          auto_renew?: boolean
+          avoid_when?: string | null
+          best_moment?: string | null
+          best_time?: string[]
           created_at?: string
-          created_by?: string | null
-          expires_at: string
+          good_for?: string[]
+          host_name?: string | null
+          host_role?: string | null
           id?: string
-          payment_ref?: string | null
+          insider_tip?: string | null
+          moods?: string[]
+          order_this?: string | null
           poi_id: string
-          started_at?: string
-          tier: Database["public"]["Enums"]["subscription_tier"]
-          updated_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          since_year?: number | null
+          status?: string
+          story: string
+          submitted_by?: string
         }
         Update: {
-          auto_renew?: boolean
+          avoid_when?: string | null
+          best_moment?: string | null
+          best_time?: string[]
           created_at?: string
-          created_by?: string | null
-          expires_at?: string
+          good_for?: string[]
+          host_name?: string | null
+          host_role?: string | null
           id?: string
-          payment_ref?: string | null
+          insider_tip?: string | null
+          moods?: string[]
+          order_this?: string | null
           poi_id?: string
-          started_at?: string
-          tier?: Database["public"]["Enums"]["subscription_tier"]
-          updated_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          since_year?: number | null
+          status?: string
+          story?: string
+          submitted_by?: string
         }
         Relationships: [
           {
-            foreignKeyName: "poi_subscriptions_poi_id_fkey"
+            foreignKeyName: "poi_story_submissions_poi_id_fkey"
             columns: ["poi_id"]
             isOneToOne: false
             referencedRelation: "poi_quality"
             referencedColumns: ["poi_id"]
           },
           {
-            foreignKeyName: "poi_subscriptions_poi_id_fkey"
+            foreignKeyName: "poi_story_submissions_poi_id_fkey"
             columns: ["poi_id"]
             isOneToOne: false
             referencedRelation: "pois"
@@ -1212,6 +948,8 @@ export type Database = {
           address: string | null
           affiliate_label: string | null
           affiliate_url: string | null
+          avoid_when: string | null
+          best_moment: string | null
           best_time: string[]
           category: string
           city: string
@@ -1221,29 +959,49 @@ export type Database = {
           created_at: string
           created_by: string | null
           crowd_level: string | null
+          curated_at: string | null
+          curated_by: string | null
+          curation_status: string | null
           description: string | null
           district: string | null
           dwell_minutes: number | null
           explore_category: string | null
+          good_for: string[]
           google_maps_url: string | null
           highlights: string[]
+          host_name: string | null
+          host_role: string | null
           id: string
+          insider_tip: string | null
           is_active: boolean
           lat: number
           lng: number
           mood: string | null
+          moods: string[]
           name: string
+          name_th: string | null
+          noise: string | null
           opening_hours: string | null
+          order_this: string | null
+          pairs_with: string[]
           phone: string | null
           photo_url: string | null
           place_id: string | null
           postal_code: string | null
+          price_per_person: number | null
           price_range: string | null
           priority_score: number
           province: string | null
           rating: number | null
           reviews: number | null
+          since_year: number | null
           social_url: string | null
+          source: string | null
+          source_data: Json | null
+          source_ref: string | null
+          story: string | null
+          story_source: string | null
+          story_updated_at: string | null
           suggested_for: string[]
           tags: string[]
           type: Database["public"]["Enums"]["poi_type"]
@@ -1256,6 +1014,8 @@ export type Database = {
           address?: string | null
           affiliate_label?: string | null
           affiliate_url?: string | null
+          avoid_when?: string | null
+          best_moment?: string | null
           best_time?: string[]
           category?: string
           city: string
@@ -1265,29 +1025,49 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           crowd_level?: string | null
+          curated_at?: string | null
+          curated_by?: string | null
+          curation_status?: string | null
           description?: string | null
           district?: string | null
           dwell_minutes?: number | null
           explore_category?: string | null
+          good_for?: string[]
           google_maps_url?: string | null
           highlights?: string[]
+          host_name?: string | null
+          host_role?: string | null
           id?: string
+          insider_tip?: string | null
           is_active?: boolean
           lat: number
           lng: number
           mood?: string | null
+          moods?: string[]
           name: string
+          name_th?: string | null
+          noise?: string | null
           opening_hours?: string | null
+          order_this?: string | null
+          pairs_with?: string[]
           phone?: string | null
           photo_url?: string | null
           place_id?: string | null
           postal_code?: string | null
+          price_per_person?: number | null
           price_range?: string | null
           priority_score?: number
           province?: string | null
           rating?: number | null
           reviews?: number | null
+          since_year?: number | null
           social_url?: string | null
+          source?: string | null
+          source_data?: Json | null
+          source_ref?: string | null
+          story?: string | null
+          story_source?: string | null
+          story_updated_at?: string | null
           suggested_for?: string[]
           tags?: string[]
           type: Database["public"]["Enums"]["poi_type"]
@@ -1300,6 +1080,8 @@ export type Database = {
           address?: string | null
           affiliate_label?: string | null
           affiliate_url?: string | null
+          avoid_when?: string | null
+          best_moment?: string | null
           best_time?: string[]
           category?: string
           city?: string
@@ -1309,29 +1091,49 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           crowd_level?: string | null
+          curated_at?: string | null
+          curated_by?: string | null
+          curation_status?: string | null
           description?: string | null
           district?: string | null
           dwell_minutes?: number | null
           explore_category?: string | null
+          good_for?: string[]
           google_maps_url?: string | null
           highlights?: string[]
+          host_name?: string | null
+          host_role?: string | null
           id?: string
+          insider_tip?: string | null
           is_active?: boolean
           lat?: number
           lng?: number
           mood?: string | null
+          moods?: string[]
           name?: string
+          name_th?: string | null
+          noise?: string | null
           opening_hours?: string | null
+          order_this?: string | null
+          pairs_with?: string[]
           phone?: string | null
           photo_url?: string | null
           place_id?: string | null
           postal_code?: string | null
+          price_per_person?: number | null
           price_range?: string | null
           priority_score?: number
           province?: string | null
           rating?: number | null
           reviews?: number | null
+          since_year?: number | null
           social_url?: string | null
+          source?: string | null
+          source_data?: Json | null
+          source_ref?: string | null
+          story?: string | null
+          story_source?: string | null
+          story_updated_at?: string | null
           suggested_for?: string[]
           tags?: string[]
           type?: Database["public"]["Enums"]["poi_type"]
@@ -1344,10 +1146,13 @@ export type Database = {
       pos_charges: {
         Row: {
           amount: number
+          bill_amount: number | null
           commission_amount: number
           commission_pct: number
           created_at: string
           currency: string
+          discount_amount: number | null
+          discount_pct: number | null
           failure_reason: string | null
           id: string
           member_id: string
@@ -1361,10 +1166,13 @@ export type Database = {
         }
         Insert: {
           amount: number
+          bill_amount?: number | null
           commission_amount?: number
           commission_pct: number
           created_at?: string
           currency?: string
+          discount_amount?: number | null
+          discount_pct?: number | null
           failure_reason?: string | null
           id?: string
           member_id: string
@@ -1378,10 +1186,13 @@ export type Database = {
         }
         Update: {
           amount?: number
+          bill_amount?: number | null
           commission_amount?: number
           commission_pct?: number
           created_at?: string
           currency?: string
+          discount_amount?: number | null
+          discount_pct?: number | null
           failure_reason?: string | null
           id?: string
           member_id?: string
@@ -1416,30 +1227,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      pos_payment_method_clones: {
-        Row: {
-          cloned_customer_id: string
-          cloned_pm_id: string
-          created_at: string
-          member_id: string
-          stripe_account_id: string
-        }
-        Insert: {
-          cloned_customer_id: string
-          cloned_pm_id: string
-          created_at?: string
-          member_id: string
-          stripe_account_id: string
-        }
-        Update: {
-          cloned_customer_id?: string
-          cloned_pm_id?: string
-          created_at?: string
-          member_id?: string
-          stripe_account_id?: string
-        }
-        Relationships: []
       }
       profiles: {
         Row: {
@@ -1823,6 +1610,60 @@ export type Database = {
         }
         Relationships: []
       }
+      story_feedback: {
+        Row: {
+          created_at: string
+          id: string
+          matched: boolean
+          note: string | null
+          poi_id: string | null
+          poi_key: string
+          story_text: string | null
+          updated_at: string
+          user_id: string
+          why_text: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          matched: boolean
+          note?: string | null
+          poi_id?: string | null
+          poi_key: string
+          story_text?: string | null
+          updated_at?: string
+          user_id?: string
+          why_text?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          matched?: boolean
+          note?: string | null
+          poi_id?: string | null
+          poi_key?: string
+          story_text?: string | null
+          updated_at?: string
+          user_id?: string
+          why_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_feedback_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "poi_quality"
+            referencedColumns: ["poi_id"]
+          },
+          {
+            foreignKeyName: "story_feedback_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "pois"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_messages: {
         Row: {
           body: string
@@ -1990,24 +1831,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      user_blocks: {
-        Row: {
-          blocked_id: string
-          blocker_id: string
-          created_at: string
-        }
-        Insert: {
-          blocked_id: string
-          blocker_id: string
-          created_at?: string
-        }
-        Update: {
-          blocked_id?: string
-          blocker_id?: string
-          created_at?: string
-        }
-        Relationships: []
       }
       user_data_consent: {
         Row: {
@@ -2231,30 +2054,6 @@ export type Database = {
         }
         Relationships: []
       }
-      waves: {
-        Row: {
-          city: string | null
-          created_at: string
-          from_user: string
-          id: string
-          to_user: string
-        }
-        Insert: {
-          city?: string | null
-          created_at?: string
-          from_user: string
-          id?: string
-          to_user: string
-        }
-        Update: {
-          city?: string | null
-          created_at?: string
-          from_user?: string
-          id?: string
-          to_user?: string
-        }
-        Relationships: []
-      }
       web_vitals: {
         Row: {
           created_at: string
@@ -2327,81 +2126,6 @@ export type Database = {
           },
         ]
       }
-      work_spots: {
-        Row: {
-          area: string | null
-          city: string
-          close_hour: number | null
-          created_at: string
-          has_power: boolean
-          id: string
-          lat: number | null
-          lng: number | null
-          name: string
-          noise: string | null
-          open_hour: number | null
-          poi_id: string | null
-          price_band: string | null
-          status: string
-          verified: boolean
-          vibe: string | null
-          wifi_mbps: number | null
-        }
-        Insert: {
-          area?: string | null
-          city: string
-          close_hour?: number | null
-          created_at?: string
-          has_power?: boolean
-          id?: string
-          lat?: number | null
-          lng?: number | null
-          name: string
-          noise?: string | null
-          open_hour?: number | null
-          poi_id?: string | null
-          price_band?: string | null
-          status?: string
-          verified?: boolean
-          vibe?: string | null
-          wifi_mbps?: number | null
-        }
-        Update: {
-          area?: string | null
-          city?: string
-          close_hour?: number | null
-          created_at?: string
-          has_power?: boolean
-          id?: string
-          lat?: number | null
-          lng?: number | null
-          name?: string
-          noise?: string | null
-          open_hour?: number | null
-          poi_id?: string | null
-          price_band?: string | null
-          status?: string
-          verified?: boolean
-          vibe?: string | null
-          wifi_mbps?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "work_spots_poi_id_fkey"
-            columns: ["poi_id"]
-            isOneToOne: false
-            referencedRelation: "poi_quality"
-            referencedColumns: ["poi_id"]
-          },
-          {
-            foreignKeyName: "work_spots_poi_id_fkey"
-            columns: ["poi_id"]
-            isOneToOne: false
-            referencedRelation: "pois"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
     }
     Views: {
       city_poi_trends: {
@@ -2434,10 +2158,12 @@ export type Database = {
     }
     Functions: {
       _grant_referral_pass: { Args: { p_user: string }; Returns: undefined }
+      _grant_routte100_pro: { Args: { p_user: string }; Returns: undefined }
       _market_intelligence_compute: {
         Args: { p_days: number; p_k: number }
         Returns: Json
       }
+      _revoke_routte100_pro: { Args: { p_user: string }; Returns: undefined }
       admin_event_counts: {
         Args: { _days?: number }
         Returns: {
@@ -2468,6 +2194,15 @@ export type Database = {
           routes: number
         }[]
       }
+      admin_routte100_accounts: {
+        Args: never
+        Returns: {
+          email: string
+          has_account: boolean
+          pro_until: string
+          provider: string
+        }[]
+      }
       admin_top_cities: {
         Args: { _days?: number; _limit?: number }
         Returns: {
@@ -2490,29 +2225,8 @@ export type Database = {
         Returns: Json
       }
       award_achievements: { Args: never; Returns: Json }
-      bump_vibe_perf: {
-        Args: {
-          _daypart: string
-          _impressions?: number
-          _persona: string
-          _taps?: number
-          _vibe_type: string
-        }
-        Returns: undefined
-      }
-      cancel_rsvp: { Args: { p_event_id: string }; Returns: Json }
-      city_presence: { Args: { p_city: string }; Returns: Json }
-      community_favorite_pois: {
-        Args: { _city: string; _limit?: number; _user_id: string }
-        Returns: {
-          hits: number
-          name: string
-        }[]
-      }
-      community_member_count: {
-        Args: { _community_id: string }
-        Returns: number
-      }
+      can_see_demo: { Args: never; Returns: boolean }
+      clear_live_update: { Args: { p_id: string }; Returns: undefined }
       confirm_redemption: {
         Args: { p_amount?: number; p_redemption_id: string }
         Returns: Json
@@ -2525,18 +2239,10 @@ export type Database = {
           reset_at: string
         }[]
       }
-      corporate_seats_used: { Args: { _community_id: string }; Returns: number }
       deal_value_desc: { Args: { v: Json }; Returns: string }
       deal_value_rank: { Args: { v: Json }; Returns: number }
       delete_account: { Args: never; Returns: undefined }
       effective_badges: { Args: { _user_id: string }; Returns: string[] }
-      event_going_counts: {
-        Args: never
-        Returns: {
-          event_id: string
-          going: number
-        }[]
-      }
       get_city_trends: {
         Args: { _city: string; _limit?: number }
         Returns: {
@@ -2559,19 +2265,6 @@ export type Database = {
           verified: boolean
         }[]
       }
-      get_recent_public_routes: {
-        Args: { _limit?: number }
-        Returns: {
-          avatar_url: string
-          city: string
-          display_name: string
-          id: string
-          name: string
-          payload: Json
-          saved_at: string
-          user_id: string
-        }[]
-      }
       get_route_social_proof: {
         Args: { _city: string; _name: string }
         Returns: {
@@ -2580,12 +2273,7 @@ export type Database = {
           saves: number
         }[]
       }
-      get_routes_today_count: { Args: never; Returns: number }
       get_shared_route: { Args: { p_id: string }; Returns: Json }
-      grant_event_ticket: {
-        Args: { p_event_id: string; p_ref: string; p_user_id: string }
-        Returns: undefined
-      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2599,15 +2287,10 @@ export type Database = {
       }
       is_community_admin: { Args: { _community_id: string }; Returns: boolean }
       issue_redemption_token: { Args: never; Returns: Json }
-      join_community: {
-        Args: { p_code?: string; p_community_id: string }
-        Returns: Json
-      }
       join_waitlist: {
         Args: { p_email: string; p_platform?: string; p_ref?: string }
         Returns: Json
       }
-      leave_community: { Args: { p_community_id: string }; Returns: Json }
       list_data_access_requests: {
         Args: never
         Returns: {
@@ -2706,6 +2389,11 @@ export type Database = {
           value_desc: string
         }[]
       }
+      member_tier: { Args: { p_user: string }; Returns: string }
+      merchant_home_stats: {
+        Args: { p_days?: number; p_poi_id: string }
+        Returns: Json
+      }
       merchant_poi_analytics: {
         Args: { p_days?: number; p_poi_id: string }
         Returns: Json
@@ -2715,7 +2403,25 @@ export type Database = {
         Returns: Json
       }
       my_referral: { Args: never; Returns: Json }
+      network_stats: { Args: { p_city?: string }; Returns: Json }
       passport_progress: { Args: never; Returns: Json }
+      poi_confirmations: {
+        Args: { p_poi_keys: string[] }
+        Returns: {
+          no: number
+          poi_key: string
+          yes: number
+        }[]
+      }
+      post_live_update: {
+        Args: {
+          p_hours?: number
+          p_kind: string
+          p_note?: string
+          p_poi_id: string
+        }
+        Returns: string
+      }
       record_manual_redemption: {
         Args: {
           p_amount?: number
@@ -2733,6 +2439,19 @@ export type Database = {
       refresh_city_poi_trends: { Args: never; Returns: undefined }
       refresh_hot_route_cache: { Args: never; Returns: number }
       refresh_poi_quality: { Args: never; Returns: undefined }
+      register_launch: {
+        Args: {
+          p_company?: string
+          p_email: string
+          p_event?: string
+          p_lang?: string
+          p_name: string
+          p_phone?: string
+          p_ref?: string
+          p_role?: string
+        }
+        Returns: Json
+      }
       register_push_token: {
         Args: { p_platform?: string; p_token: string }
         Returns: Json
@@ -2771,8 +2490,16 @@ export type Database = {
         Args: { p_action: string; p_deal_id: string; p_reason?: string }
         Returns: Json
       }
+      review_poi_story: {
+        Args: {
+          p_approve: boolean
+          p_note?: string
+          p_story?: string
+          p_submission_id: string
+        }
+        Returns: undefined
+      }
       revoke_data_api_key: { Args: { p_id: string }; Returns: Json }
-      rsvp_event: { Args: { p_event_id: string }; Returns: Json }
       set_badge_design: {
         Args: {
           p_badge_id: string
@@ -2781,10 +2508,6 @@ export type Database = {
           p_name: string
         }
         Returns: undefined
-      }
-      set_base: {
-        Args: { p_city: string; p_until?: string; p_visible?: boolean }
-        Returns: Json
       }
       set_data_consent: { Args: { p_opted_out: boolean }; Returns: Json }
       share_route: {
@@ -2806,16 +2529,27 @@ export type Database = {
         Args: { p_id: string; p_status: string }
         Returns: Json
       }
+      update_my_place: {
+        Args: {
+          p_cover_photo_url?: string
+          p_opening_hours?: string
+          p_phone?: string
+          p_poi_id: string
+          p_price_range?: string
+          p_social_url?: string
+          p_website?: string
+        }
+        Returns: undefined
+      }
       verify_redemption: {
         Args: { p_poi_id: string; p_token: string }
         Returns: Json
       }
       void_redemption: { Args: { p_redemption_id: string }; Returns: Json }
       void_stale_redemptions: { Args: never; Returns: number }
-      wave: { Args: { p_to: string }; Returns: Json }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "demo"
       poi_type: "public" | "commercial"
       subscription_tier: "standard" | "pro" | "premium"
     }
@@ -2833,12 +2567,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2862,11 +2596,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2887,11 +2621,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2912,11 +2646,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2929,11 +2663,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2948,7 +2682,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "demo"],
       poi_type: ["public", "commercial"],
       subscription_tier: ["standard", "pro", "premium"],
     },

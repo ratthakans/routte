@@ -521,12 +521,25 @@
       "statusUnknown": "Couldn't confirm this payment. Check the member's app before charging again.",
       "showPassport": "Ask the member to show their passport QR",
       "passportScanned": "Passport scanned",
-      "requestCharge": "Bill ฿{{bill}} · charge ฿{{amount}}",
+      "requestCharge": "Charge ฿{{bill}}",
       "memberPays": "Member pays",
-      "memberSaves": "Member discount ({{pct}}%)",
       "routteFee": "Routte fee ({{pct}}%)",
       "youReceive": "You receive",
-      "cameraBlocked": "Can't use the camera. Enable it in Settings → Routte Merchant → Camera, then try again."
+      "cameraBlocked": "Can't use the camera. Enable it in Settings → Routte Merchant → Camera, then try again.",
+      "reason": {
+        "expired_or_used": "Code expired or already used — ask them to refresh it.",
+        "no_deal_for_badges": "No perk applies to this member here.",
+        "limit_reached": "Already used today's limit for this perk.",
+        "monthly_limit": "This member's free plan includes one perk a month, already used. Routte Pro members redeem without limit.",
+        "not_your_venue": "You're not signed in for this venue.",
+        "unauthenticated": "Please sign in again.",
+        "not_found": "That redemption was not found.",
+        "already_confirmed": "Already confirmed.",
+        "expired": "This redemption expired before it was confirmed.",
+        "rate_limited": "Too many scans in a row — wait a moment and try again.",
+        "no_card": "This member hasn't saved a card — ask them to add one in Routte → Passport.",
+        "invalid_token": "That isn't a valid Routte code."
+      }
     },
     "dashboard": {
       "synced_one": "Synced {{count}} offline redemption",

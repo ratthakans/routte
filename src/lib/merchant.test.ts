@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { parseToken, REASON_TEXT } from './merchant';
+import { parseToken, reasonText } from './merchant';
+import i18n from '@/i18n';
 
 describe('parseToken', () => {
   const uuid = '3f9a1c2e-8b4d-4e6a-9c1f-0a2b3c4d5e6f';
@@ -23,11 +24,18 @@ describe('parseToken', () => {
   });
 });
 
-describe('REASON_TEXT', () => {
-  it('maps every server reason to a human message', () => {
-    for (const key of ['expired_or_used', 'no_deal_for_badges', 'limit_reached',
-      'not_your_venue', 'rate_limited', 'already_confirmed']) {
-      expect(REASON_TEXT[key]).toBeTruthy();
+describe('reasonText', () => {
+  it('maps every server reason to staff text in both languages, never a raw code', async () => {
+    const codes = ['expired_or_used', 'no_deal_for_badges', 'limit_reached', 'monthly_limit',
+      'not_your_venue', 'rate_limited', 'already_confirmed', 'no_card'];
+    for (const lng of ['th', 'en']) {
+      await i18n.changeLanguage(lng);
+      for (const code of codes) {
+        const text = reasonText(i18n.t.bind(i18n), code);
+        expect(text).toBeTruthy();
+        expect(text).not.toContain('merchant.scan.reason');
+      }
     }
+    expect(reasonText(i18n.t.bind(i18n), 'something_new')).toBeNull();
   });
 });

@@ -1,0 +1,119 @@
+# Routte — backend, data and how the four products fit
+
+*Last reviewed 2026-09-26. When a change touches data, check it against the rules
+in §1 and the flows in §4; update this file in the same commit.*
+
+## 1. The rules everything must keep
+
+| Rule | Where it is enforced |
+|---|---|
+| **A venue gives up exactly 10%** — Routte's GP, only on a bill a Routte guest pays through the app. No member discount is taken from the venue; walk-ins and perk redemptions carry no fee. | `request-charge` (`discount_pct = 0`, `commission_pct` from `merchant_stripe_accounts`, fallback **10**); merchant scan screen shows bill → fee → you receive. |
+| **Nothing a venue pays for affects where it appears.** | No paid tiers exist (`poi_subscriptions` archived); `poi_quality` scores story/host, never money; engine prompt ranks by local knowledge; Explore has no sponsored rail. |
+| **Routte's own places only** (Google only tops up thin areas until curated; `OWN_POIS_ONLY=1` turns it off). | `generate-route` step 2; Explore reads `pois` only. |
+| **Every descriptive word about a place comes from a local.** No story/host/live signal → the app shows no description and the engine is told not to write one. | `hasLocalKnowledge()` in the app; per-stop marker in the prose prompt. |
+| **Free: 10 Routtes and 1 perk a month. Pro: unlimited.** | `FREE_MONTHLY_ROUTES` (secret, default 10) in `generate-route`; `verify_redemption` → `monthly_limit`; tier via `member_tier()` (respects `expires_at`). |
+| **Demo venues never reach members.** | §6. |
+
+## 2. Products and what they touch
+
+| Product | Reads | Writes |
+|---|---|---|
+| **Routte app** (`src/`, iOS `ios/`) | `pois`, `poi_live_updates`, `deals` via `member_perks()`, own `user_subscriptions`, `network_stats()`, `poi_confirmations()` | `poi_interactions`, `saved_routes`, `stop_feedback`, `trip_feedback`, `story_feedback`, `wishlist`/`picks`, `redemption_tokens` (via `issue_redemption_token`), `pos_charges` approval (via `confirm-charge`) |
+| **Merchant app** (`src/merchant/`, iOS `ios-merchant/`, partner.routte.to) | own venue, `merchant_home_stats()`, `merchant_poi_analytics()`, own `deals`, `pos_charges` | `poi_story_submissions`, `update_my_place()`, `post_live_update()`, `deals` (pending), `verify/confirm/void_redemption()`, `request-charge`, `poi_claims` |
+| **Admin** (admin.routte.to) | everything via `has_role(admin)` policies and `admin_*()` RPCs | curation (`pois`), `review_poi_story()`, `review_deal()`, claims, `early_access_signups`, `launch_registrations` |
+| **routte.to** (Landing, /launch) | `network_stats()` | `early_access_signups` (insert only), `register_launch()`, `join_waitlist()` |
+
+The engine (`generate-route`) runs as the service role and is the only writer of
+`route_cache` / `route_generations`.
+
+## 3. Data model by domain
+
+**Places** — `pois` is the one table for a place. Layers: identity (name,
+category, lat/lng, hours), story (`story`, `story_source`, `host_name`,
+`host_role`, `since_year`), moment (`best_time`, `best_moment`, `avoid_when`),
+context (`good_for`, `suggested_for`, `noise`, `price_per_person`), insider
+(`order_this`, `insider_tip`), `moods`. Provenance: `source` (osm · curator ·
+merchant · google_import · manual · demo), `source_ref`, `source_data`.
+Lifecycle: `curation_status` candidate → ready (or passed), `is_active`.
+Ownership: `claimed_by` (set when a `poi_claims` row is approved).
+
+**Local knowledge** — `poi_story_submissions` (venue's words) → admin
+`review_poi_story()` → copied onto `pois`. `poi_live_updates` expire on their own
+(crowd 2h, others 8h; sold-out removes the venue from new routes).
+`story_feedback` (did it match?) → `poi_confirmations()` → "confirmed by N".
+
+**Routes** — `generate-route` → `route_cache` (shared, keyed by city/transport/
+daypart/interests/stops/live signals; skipped for own words, Walk Mode,
+"Make another") and `route_generations` (metering). Saved in `saved_routes`,
+shared via `share_route()`/`get_shared_route()`.
+
+**Members** — `profiles`, `user_roles` (admin · user · demo),
+`user_subscriptions` (tier `free|pro`, provider apple · stripe · routte100 ·
+referral · qa). `member_tier()` is the single answer to "is this member Pro".
+Routte 100 invitations grant Pro to 30 Nov (`protect_granted_pro` keeps store
+expiries from wiping it).
+
+**Perks** — `deals` (draft → pending → published by admin), audience via
+`required_badges` / `deal_badge_overrides` over `badges` (only tier badges are
+active now). Redemption: member QR (`redemption_tokens`, single use, short
+expiry) → merchant `verify_redemption()` (daily limit per perk, monthly limit
+for free) → `confirm_redemption()`; unconfirmed rows are voided after 15 min by
+cron. `redemptions` is the record.
+
+**Payments (scan-to-pay)** — `request-charge` (merchant) creates a pending
+`pos_charges` row: `amount = bill`, `commission_amount = bill × 10%`,
+`net_amount = bill − commission` → member approves in the app →
+`confirm-charge` charges the saved card into Routte's Stripe balance →
+`payout-merchants` (nightly) transfers each venue's summed `net_amount` to its
+connected account and stamps `payout_id` → `merchant_payouts`. Refunds
+(`refund-pos-charge`) only before payout. `reconcile-pos-charges` and
+`expire-stale-pos-charges` (cron) clean up stuck rows. Stripe's processing fee
+is paid by Routte out of its 10%.
+
+**Signals** — `poi_interactions.action`: shown · viewed · routed · picked ·
+wishlisted · visited · skipped (+ legacy affiliate_click). The app logs all
+seven; `merchant_home_stats()` groups them into discovered / added / arrived /
+saved for the venue.
+
+**Launch** — `early_access_signups` (Routte 100), `launch_registrations`
+(7 Nov), `waitlist`. **Data product** — `snapshot_market_report()` (weekly cron)
+→ `data_report_snapshots`, served by `data-api` with `data_api_keys`; the raw
+`_market_intelligence_compute()` is service-only.
+
+## 4. Security model
+
+- RLS on every table. Public reads: active `pois` (non-demo unless
+  `can_see_demo()`), published perks through `member_perks()`, and the counters
+  `network_stats()` / `poi_confirmations()`.
+- Writes from the public are functions that check the caller themselves
+  (`auth.uid()`, venue ownership via `claimed_by`, `has_role('admin')`).
+- Internal jobs (`refresh_*`, `void_stale_redemptions`, cache counters, market
+  compute/snapshot) are revoked from anon/authenticated — cron and edge
+  functions run as owner/service role.
+- Never `supabase db push` (see README): apply one file with
+  `db query --linked -f`, then record it in `supabase_migrations.schema_migrations`.
+
+## 5. Archive
+
+Removed features' tables live in the `archive` schema (not exposed by the API):
+communities, community_admins, corporate_accounts, events, event_rsvps,
+nomad_presence, waves, base_stints, work_spots, city_intel, concierge_messages,
+poi_photos, pos_payment_method_clones, content_reports, user_blocks,
+poi_subscriptions. Their functions were dropped. Restore one with
+`alter table archive.<t> set schema public;`.
+
+## 6. Demo catalogue
+
+300 fictional venues, `source = 'demo'`, city `Demo Chiang Mai`
+(`scripts/demo-seed/README.md`). Walled off three ways: the city key never
+matches member reads, the `pois` read policy (`can_see_demo()`), and the engine
+refusing demo cities for non-admin/demo callers.
+
+## 7. Known gaps
+
+- `vibe_performance` no longer receives data (its writer belonged to a removed
+  screen); the admin chart shows history only.
+- A refund after payout needs a transfer reversal — refused for now, handled by
+  hand.
+- `pois` still has `verified` (admin-set trust flag, used in ranking) and
+  `priority_score` (unused, always 0).

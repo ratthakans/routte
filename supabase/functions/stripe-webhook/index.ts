@@ -77,36 +77,9 @@ Deno.serve(async (req) => {
       return new Response('ok', { status: 200 });
     }
 
-    // POI promotion package (partner side) → poi_subscriptions.
-    if (meta.kind === 'poi_package' && meta.poi_id) {
-      const poiId = meta.poi_id;
-      if (event.type === 'customer.subscription.deleted') {
-        await admin.from('poi_subscriptions').update({ expires_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('poi_id', poiId);
-      } else if (['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated'].includes(event.type)) {
-        const expires = obj.current_period_end
-          ? new Date(obj.current_period_end * 1000).toISOString()
-          : new Date(Date.now() + 31 * 86400_000).toISOString();
-        // One active package per POI: replace then insert.
-        await admin.from('poi_subscriptions').delete().eq('poi_id', poiId);
-        await admin.from('poi_subscriptions').insert({
-          poi_id: poiId,
-          tier: (tier === 'premium' ? 'premium' : 'pro'),
-          created_by: userId ?? null,
-          payment_ref: obj.subscription ?? obj.id ?? null,
-          started_at: new Date().toISOString(),
-          expires_at: expires,
-          auto_renew: true,
-          updated_at: new Date().toISOString(),
-        });
-      }
-      return new Response('ok', { status: 200 });
-    }
-
-    // Paid event ticket (member side) → seat the member on payment.
-    if (meta.kind === 'event_ticket' && meta.event_id && userId && event.type === 'checkout.session.completed') {
-      await admin.rpc('grant_event_ticket', { p_event_id: meta.event_id, p_user_id: userId, p_ref: obj.id ?? null });
-      return new Response('ok', { status: 200 });
-    }
+    // Paid venue packages (Boost / Featured) and event tickets were removed
+    // (2026-09): nothing a venue pays for may affect where it appears, and
+    // Events are gone. Their webhook branches went with them.
 
     // Card-on-file saved (scan-to-pay) → persist the payment method + last4
     // and make it the customer's default, so charge-on-scan can bill it.

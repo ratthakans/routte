@@ -1,9 +1,10 @@
-// Nightly bank sweep: Direct charges already routed each venue's net share
-// into THEIR OWN Stripe balance at charge time (Routte owes nothing further
-// internally — see charge-on-scan). What's still pending is the bank leg:
-// connected accounts are created with a manual payout schedule, so this
-// function triggers a Payout() FROM each venue's own Stripe balance TO their
-// bank — on Routte's clock, not Stripe's default daily cadence.
+// Nightly settlement: confirm-charge takes the member's payment into Routte's
+// platform balance; each pos_charges row records what the venue is owed
+// (net_amount = bill − Routte's 10%). This sweeps every succeeded, unpaid
+// charge per venue into one merchant_payouts row and one Stripe Transfer to
+// the venue's connected account, stamping payout_id so a charge is settled
+// once and can no longer be refunded from the merchant app. Venues without a
+// connected account yet are skipped and keep accruing.
 //
 // Callers: pg_cron nightly (x-maint-secret) or an admin from the dashboard
 // (their JWT, has_role admin). {dry_run:true} previews without moving money.

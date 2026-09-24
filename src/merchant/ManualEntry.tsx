@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 // state: the phone can hold a perfectly good wifi bar and still not reach us.
 import { X, Loader2, CloudOff } from 'lucide-react';
 import { toast } from 'sonner';
-import { recordManual, REASON_TEXT, type DealRow, type Venue } from '@/lib/merchant';
+import { recordManual, reasonText, type DealRow, type Venue } from '@/lib/merchant';
 
 interface Props {
   venue: Venue;
@@ -30,7 +30,7 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
     setSaving(false);
     // Server said no (limit reached, unpublished deal, …) — don't pretend it saved.
     if (res.rejected) {
-      toast.error(REASON_TEXT[res.reason || ''] || res.reason || t('merchant.scan.somethingWrong'));
+      toast.error(reasonText(t, res.reason) || t('merchant.scan.somethingWrong'));
       return;
     }
     toast.success(res.queued ? t('merchant.manualEntry.savedOffline') : t('merchant.manualEntry.recorded'));

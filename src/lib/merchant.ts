@@ -39,17 +39,12 @@ export function parseToken(raw: string): string | null {
   return m ? m[1] : null;
 }
 
-export const REASON_TEXT: Record<string, string> = {
-  expired_or_used: 'Code expired or already used — ask them to refresh it.',
-  no_deal_for_badges: 'No perk applies to this member here.',
-  limit_reached: "Already redeemed today's limit.",
-  not_your_venue: "You're not signed in for this venue.",
-  unauthenticated: 'Please sign in again.',
-  not_found: 'That redemption was not found.',
-  already_confirmed: 'Already confirmed.',
-  expired: 'This redemption expired before it was confirmed.',
-  rate_limited: 'Too many scans in a row — wait a moment and try again.',
-};
+// Server reason codes → staff-facing text, in the app's language (they were
+// English-only, read out at a Thai counter). Unknown codes fall through to the
+// caller's generic message instead of showing a raw code.
+const REASON_CODES = ['expired_or_used', 'no_deal_for_badges', 'limit_reached', 'monthly_limit', 'not_your_venue', 'unauthenticated', 'not_found', 'already_confirmed', 'expired', 'rate_limited', 'no_card', 'invalid_token'] as const;
+export const reasonText = (t: (k: string) => string, code?: string | null): string | null =>
+  code && (REASON_CODES as readonly string[]).includes(code) ? t(`merchant.scan.reason.${code}`) : null;
 
 export interface VenueStats { confirmed: number; total: number; saved: number; daily: { d: string; c: number }[] }
 
