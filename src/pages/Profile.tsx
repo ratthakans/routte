@@ -35,6 +35,8 @@ const Profile = () => {
   const [editingInterests, setEditingInterests] = useState(false);
   const [savedTab, setSavedTab] = useState<'trips' | 'places'>('trips');
   const [isAdmin, setIsAdmin] = useState(false);
+  // Admin or demo account: may switch to the demo catalogue.
+  const [canDemo, setCanDemo] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -83,13 +85,13 @@ const Profile = () => {
           if (p?.avatar_url) setAvatarUrl(p.avatar_url);
           setCardLast4(p?.stripe_card_last4 ?? null);
         });
-      const { data } = await supabase
+      const { data: roleRows } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', user.id)
-        .eq('role', 'admin')
-        .maybeSingle();
-      setIsAdmin(!!data);
+        .eq('user_id', user.id);
+      const roles = ((roleRows || []) as { role: string }[]).map((r) => r.role);
+      setIsAdmin(roles.includes('admin'));
+      setCanDemo(roles.includes('admin') || roles.includes('demo'));
       const { data: oo } = await (supabase.rpc as any)('get_data_consent');
       setDataOptOut(oo === true);
     })();
@@ -412,6 +414,33 @@ const Profile = () => {
         {/* Settings — language, data, support */}
         <section className="space-y-2">
           <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.settings')}</h2>
+          {/* Demo mode — admin and demo accounts only. Swaps the city for the
+              fictional demo catalogue (keynote, launch night, screenshots).
+              Members never see this, and the catalogue is hidden from them by
+              the database, not just by this switch. */}
+          {canDemo && (() => {
+            const on = /^demo\s/i.test(useRouteStore.getState().lastLocation);
+            return (
+              <button
+                onClick={() => {
+                  const st = useRouteStore.getState();
+                  st.setLastLocation(on ? 'Chiang Mai, Thailand' : 'Demo Chiang Mai, Thailand');
+                  st.clearCurrentRoute?.();
+                  toast.success(on ? t('profile.demoOff') : t('profile.demoOn'));
+                  navigate('/home');
+                }}
+                className={`w-full p-3.5 rounded-xl border flex items-center justify-between text-left ${on ? 'border-accent/50 bg-accent/10' : 'border-border surface-2'}`}
+              >
+                <div>
+                  <p className="text-sm font-medium text-foreground">{t('profile.demoTitle')}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.demoSub')}</p>
+                </div>
+                <span className={`text-[11px] font-bold px-2.5 h-7 inline-flex items-center rounded-full ${on ? 'bg-gradient-accent text-accent-foreground' : 'surface-1 border hairline text-muted-foreground'}`}>
+                  {on ? t('profile.demoOnChip') : t('profile.demoOffChip')}
+                </span>
+              </button>
+            );
+          })()}
           {/* Language — explicit choice persists; default follows the device */}
           <div className="w-full p-3.5 rounded-xl border border-border surface-2 flex items-center justify-between">
             <p className="text-sm font-medium text-foreground">Language · ภาษา</p>

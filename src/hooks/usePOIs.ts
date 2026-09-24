@@ -199,7 +199,8 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
         .select('*')
         .eq('is_active', true)
         .ilike('city', `${city}%`)
-        .limit(200);
+        // A city's whole catalogue (the First 300, or the demo set) in one read.
+        .limit(600);
 
       const dbItems: ExplorePOI[] = (rows as any as POIRow[] | null)?.map(rowToExplorePOI) || [];
 

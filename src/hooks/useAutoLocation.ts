@@ -15,6 +15,9 @@ export const useAutoLocation = () => {
 
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return;
+    // Demo mode picked a city on purpose; GPS must not quietly switch it back
+    // to the real one mid-presentation.
+    if (/^demo\s/i.test(useRouteStore.getState().lastLocation)) return;
     let cancelled = false;
 
     const detect = () => {

@@ -15,7 +15,7 @@ const CATEGORY_TH: Record<string, string> = {
   'market': 'ตลาด', 'night market': 'ตลาดกลางคืน', 'flea market': 'ตลาดนัด', 'shopping mall': 'ห้าง', 'bookshop': 'ร้านหนังสือ', 'book store': 'ร้านหนังสือ',
   'park': 'สวน', 'garden': 'สวน', 'botanical garden': 'สวนพฤกษศาสตร์', 'viewpoint': 'จุดชมวิว', 'scenic point': 'จุดชมวิว', 'waterfall': 'น้ำตก', 'lake': 'ทะเลสาบ', 'hiking area': 'เส้นทางเดินป่า',
   'tourist attraction': 'สถานที่ท่องเที่ยว', 'attraction': 'สถานที่ท่องเที่ยว', 'zoo': 'สวนสัตว์', 'spa': 'สปา', 'massage': 'ร้านนวด', 'wellness': 'สุขภาพ',
-  'hotel': 'โรงแรม', 'hostel': 'โฮสเทล', 'craft': 'งานฝีมือ', 'craft shop': 'ร้านงานฝีมือ', 'pottery': 'เครื่องปั้นดินเผา', 'workshop': 'เวิร์กช็อป', 'cooking class': 'คลาสทำอาหาร',
+  'hotel': 'โรงแรม', 'hostel': 'โฮสเทล', 'craft': 'งานฝีมือ', 'craft shop': 'ร้านงานฝีมือ', 'craft studio': 'สตูดิโองานฝีมือ', 'pottery': 'เครื่องปั้นดินเผา', 'workshop': 'เวิร์กช็อป', 'cooking class': 'คลาสทำอาหาร',
   'commercial': 'ร้าน', 'public': 'สถานที่', 'culture': 'วัฒนธรรม', 'nature': 'ธรรมชาติ', 'night': 'กลางคืน', 'activity': 'กิจกรรม', 'activities': 'กิจกรรม', 'places': 'สถานที่',
 };
 

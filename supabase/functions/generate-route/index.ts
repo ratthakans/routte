@@ -496,6 +496,31 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const city: string = (body.city || body.location || '').toString().trim();
+    // Demo catalogue ("Demo Chiang Mai"): fictional venues for keynotes and
+    // screenshots. Only admin and demo accounts may build a route there —
+    // checked before the cache, so a cached demo day can't be read by anyone
+    // else — and it never tops up with Google. See the demo_catalogue migration.
+    const demoCity = /^demo\s/i.test(city);
+    if (demoCity) {
+      let allowed = false;
+      try {
+        const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+        if (url && key && tok.split('.').length === 3) {
+          const svc = createClient(url, key);
+          const { data: { user } } = await svc.auth.getUser(tok);
+          if (user) {
+            const { data: roles } = await svc.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'demo']);
+            allowed = (roles || []).length > 0;
+          }
+        }
+      } catch { /* not allowed */ }
+      if (!allowed) {
+        return new Response(JSON.stringify({ error: 'No places here yet.', code: 'no_pois' }), {
+          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
     const transport: Transport = (body.transport || 'walk') as Transport;
     const interests: string[] = Array.isArray(body.interests) ? body.interests : [];
     const mood: string | null = body.mood ?? null;
@@ -514,7 +539,9 @@ Deno.serve(async (req) => {
     // below, and returns without regenerating — so the entry silently expires
     // and the "keep hot keys warm" loop never actually refreshes anything.
     // Skips the cache READ only; the fresh route still upserts the same key.
-    const forceRefresh = body.refresh === true;
+    // `regenerate` is the app's "Make another Routte": it must not be handed
+    // the same cached day back (it was — the flag was never read here).
+    const forceRefresh = body.refresh === true || body.regenerate === true;
     // Opt-in NDJSON streaming: chunk 1 is the finished, mapped, timed route with
     // the prose fields still blank; chunk 2 patches the writing in. Callers that
     // don't ask for it (the cache-warm cron, admin tools) get the single JSON
@@ -629,7 +656,7 @@ Deno.serve(async (req) => {
     }
 
     // Cache miss → now geocode (Google roundtrip only on the expensive path).
-    const center = explicitCoords ?? (await geocode(city));
+    const center = explicitCoords ?? (await geocode(demoCity ? city.replace(/^demo\s+/i, '') : city));
     if (!center) {
       return new Response(JSON.stringify({ error: `Could not locate "${city}"` }), {
         status: 404,
@@ -793,6 +820,11 @@ Deno.serve(async (req) => {
           // use to someone on foot with an hour.
           if (walkMode && explicitCoords && typeof r.lat === 'number' && typeof r.lng === 'number'
               && metersBetween(explicitCoords, { lat: r.lat, lng: r.lng }) > cfg.radius * 1.5) continue;
+          // A day on foot stays in one part of town. Without this, a city-wide
+          // catalogue let the pick zigzag Suthep → Nimman → the river → back
+          // (21.5 km of "walking" in testing).
+          if (!walkMode && transport === 'walk' && center && typeof r.lat === 'number' && typeof r.lng === 'number'
+              && metersBetween(explicitCoords ?? center, { lat: r.lat, lng: r.lng }) > 3000 && !pinnedFlagFor(r.id)) continue;
           // Hard quality gate: skip POIs with quality<25 unless claimed or pinned
           if (q && q.quality_score < 25 && !claimed && !pinnedFlagFor(r.id)) continue;
           // Per-user negative filter (skip unless pinned)
@@ -882,7 +914,7 @@ Deno.serve(async (req) => {
     // Routte is heading to its own places only (decided 2026-09). Until the
     // city is curated the top-up keeps routes possible; set the secret
     // OWN_POIS_ONLY=1 to switch it off for good, with no redeploy.
-    const ownOnly = Deno.env.get('OWN_POIS_ONLY') === '1';
+    const ownOnly = Deno.env.get('OWN_POIS_ONLY') === '1' || demoCity;
     const NEED_PUB = ownOnly ? 0 : Math.max(0, 6 - dbPublicCount);
     const NEED_COM = ownOnly ? 0 : Math.max(0, 6 - dbCommercialCount);
     // On foot with an hour, widening the search to 50 km would only find
@@ -1086,12 +1118,15 @@ Deno.serve(async (req) => {
     }
     baseHydrated = baseHydrated.slice(0, TARGET);
 
-    // Walk Mode walks as one easy loop: each next stop is the closest one
-    // left, starting from where the traveller stands.
-    if (walkMode && explicitCoords && baseHydrated.length > 2) {
+    // On foot, the day walks as one easy line: each next stop is the closest
+    // one left — from where the traveller stands in Walk Mode, or from the
+    // first stop the pick chose for a planned day.
+    const reorderOnFoot = baseHydrated.length > 2
+      && ((walkMode && explicitCoords) || (transport === 'walk' && baseHydrated.every((s) => typeof s.lat === 'number' && typeof s.lng === 'number')));
+    if (reorderOnFoot) {
       const left = [...baseHydrated];
       const ordered: typeof baseHydrated = [];
-      let at = explicitCoords;
+      let at = walkMode && explicitCoords ? explicitCoords : { lat: left[0].lat, lng: left[0].lng };
       while (left.length) {
         let best = 0;
         for (let i = 1; i < left.length; i++) {

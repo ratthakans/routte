@@ -33,13 +33,17 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
     const dist = (p: ExplorePOI) =>
       here && typeof p.lat === 'number' && typeof p.lng === 'number' ? distanceMeters(here, { lat: p.lat, lng: p.lng }) : null;
     const liveKinds = (p: ExplorePOI) => (p.live || []).map((l) => l.kind);
+    const shown = new Set<string>();
     const excerpt = (s?: string) => (s ? (s.length > 90 ? `${s.slice(0, 88).trimEnd()}…` : s) : null);
 
     const liveNow = withLive.filter((p) => liveKinds(p).some((k) => k === 'special' || k === 'live_music'));
-    const onlyHere = withLive.filter((p) => !!p.story);
+    const near = (a: ExplorePOI, b: ExplorePOI) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity);
+    const onlyHere = withLive.filter((p) => !!p.story).sort(near);
     // "Loved by locals" means a local put their name to it. A star rating is
     // not local knowledge; a story alone already has its own rail above.
-    const localFav = withLive.filter((p) => !!p.hostName);
+    // Longest-standing hosts first — the people who have been here longest.
+    const localFav = withLive.filter((p) => !!p.hostName)
+      .sort((a, b) => (a.sinceYear ?? 9999) - (b.sinceYear ?? 9999));
     // "Right now" means someone at the venue said so. A catalog crowd_level is
     // a standing guess, not a report — it doesn't qualify.
     const quiet = withLive.filter((p) => liveKinds(p).includes('quiet'));
@@ -48,7 +52,7 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
           || /viewpoint|sunset|nature|park/i.test(p.category || ''))
       : [];
     const detour = here
-      ? withLive.filter((p) => (!!p.story || !!p.hostName) && (dist(p) ?? 0) > 3000)
+      ? withLive.filter((p) => (!!p.story || !!p.hostName) && (dist(p) ?? 0) > 3000).sort(near)
       : [];
     const stopping = withLive.filter((p) => (p.trendScore || 0) > 0).sort((a, b) => (b.trendScore || 0) - (a.trendScore || 0));
 
@@ -60,7 +64,12 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
       { id: 'sunset', title: t('explore.rails.sunset'), items: sunset, reason: () => null },
       { id: 'detour', title: t('explore.rails.detour'), items: detour, reason: (p) => { const d = dist(p); return d ? formatDistance(d) : null; } },
       { id: 'stopping', title: t('explore.rails.stopping'), items: stopping, reason: () => null },
-    ].filter((r) => r.items.length > 0).map((r) => ({ ...r, items: r.items.slice(0, MAX) }));
+    ]
+      // A place appears in one rail only — once the catalogue is full, every
+      // venue has a story and a host, and the rails otherwise showed the same
+      // cards twice.
+      .map((r) => { const items = r.items.filter((p) => !shown.has(p.id)).slice(0, MAX); items.forEach((p) => shown.add(p.id)); return { ...r, items }; })
+      .filter((r) => r.items.length > 0);
   }, [pois, live, here, city, hour, t]);
 
   if (rails.length === 0) return null;

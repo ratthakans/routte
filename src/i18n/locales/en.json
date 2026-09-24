@@ -303,7 +303,13 @@
     "settings": "Settings",
     "membership": "Membership",
     "planRowSub": "Unlimited Routtes and Walk Mode, and every local perk",
-    "planRowCta": "See plans"
+    "planRowCta": "See plans",
+    "demoTitle": "Demo mode",
+    "demoSub": "Fictional Chiang Mai venues for presentations. Only admin and demo accounts see this.",
+    "demoOnChip": "On",
+    "demoOffChip": "Off",
+    "demoOn": "Demo mode on — showing the demo catalogue",
+    "demoOff": "Demo mode off — back to real Chiang Mai"
   },
   "passport": {
     "showMy": "Show my passport",
