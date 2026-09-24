@@ -44,7 +44,10 @@ Deno.serve(async (req) => {
     // and settled later by payout-merchants (Transfer on ØRIONS's cycle).
     const { data: msa } = await admin.from('merchant_stripe_accounts')
       .select('commission_pct').eq('poi_id', poi_id).maybeSingle();
-    const commissionPct = Number(msa?.commission_pct ?? Deno.env.get('POS_COMMISSION_PCT') ?? '5');
+    // 10% is the GP Routte promises venues (partner site, terms, merchant app).
+    // The fallback was 5, so a venue charging before Stripe onboarding (no
+    // merchant_stripe_accounts row yet) paid a different rate than it was told.
+    const commissionPct = Number(msa?.commission_pct ?? Deno.env.get('POS_COMMISSION_PCT') ?? '10');
     const discountPct = Number(Deno.env.get('POS_MEMBER_DISCOUNT_PCT') ?? '10');
 
     // Resolve + burn the scanned token (as the merchant → enforces venue ownership).
@@ -62,7 +65,7 @@ Deno.serve(async (req) => {
 
     const { data: poi } = await admin.from('pois').select('name').eq('id', poi_id).maybeSingle();
 
-    // bill 100 → member pays 90, ROUTTE keeps 5, venue is owed 85.
+    // bill 100 → member pays 90, Routte keeps 10, venue is owed 80.
     // Both percentages are taken off the BILL, so the venue's 15% is exactly
     // that regardless of how the two parts are split. No commission floor: it
     // turned a ฿60 coffee into a 40%+ take, which is not a business anyone

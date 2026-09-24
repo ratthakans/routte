@@ -78,11 +78,16 @@ export async function getBadges(userId: string, tier: Tier): Promise<Badge[]> {
   const out: Badge[] = [];
   const [{ data: tierB }, { data: ub }] = await Promise.all([
     from('badges').select('id,name,icon,source,design').eq('source', 'tier').eq('tier', tier).maybeSingle(),
-    from('user_badges').select('expires_at, badges(id,name,icon,source,design)').eq('user_id', userId),
+    from('user_badges').select('expires_at, badges(id,name,icon,source,design,status)').eq('user_id', userId),
   ]);
   if (tierB) out.push(tierB as Badge);
   (ub || []).forEach((r: any) => {
-    if (r.badges && (!r.expires_at || new Date(r.expires_at) > new Date())) out.push(r.badges);
+    // Retired badges (the old communities and tiers) stay on record but are
+    // no longer shown.
+    if (r.badges && r.badges.status !== 'retired' && (!r.expires_at || new Date(r.expires_at) > new Date())) {
+      const { status: _status, ...badge } = r.badges;
+      out.push(badge);
+    }
   });
   return out;
 }
