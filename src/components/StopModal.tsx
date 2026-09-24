@@ -8,6 +8,7 @@ import { openExternal } from '@/lib/openExternal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { categoryLabel } from '@/lib/labels';
 import StoryCard from '@/components/StoryCard';
 import TruthCheck from '@/components/TruthCheck';
 import WhyLine from '@/components/WhyLine';
@@ -172,8 +173,8 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
               <X className="w-4 h-4" />
             </button>
             <div className="absolute bottom-3 left-3 flex gap-2">
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${tt.classes}`}>{tt.label}</span>
-              <span className="px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-foreground text-[10px] font-medium">{stop.category}</span>
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${tt.classes}`}>{t(tt.label)}</span>
+              <span className="px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-foreground text-[10px] font-medium">{categoryLabel(stop.category)}</span>
             </div>
           </div>
 

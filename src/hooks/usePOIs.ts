@@ -210,8 +210,11 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
       };
 
       const [placesFill, foodFill, trends] = await Promise.all([
-        dbGroups.places.length >= LIVE_FILL_TRIGGER ? Promise.resolve([] as ExplorePOI[]) : fetchDiscover(city, 'places', near),
-        dbGroups.food.length >= LIVE_FILL_TRIGGER ? Promise.resolve([] as ExplorePOI[]) : fetchDiscover(city, 'food', near),
+        // Explore shows Routte's own places only. Google used to top the lists
+        // up when the catalogue was thin; the decision (2026-09) is that a thin
+        // page that is honest beats a full one that is Google's.
+        Promise.resolve([] as ExplorePOI[]),
+        Promise.resolve([] as ExplorePOI[]),
         fetchCityTrends(city),
       ]);
 

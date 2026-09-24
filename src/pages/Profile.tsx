@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 import { supabase } from '@/integrations/supabase/client';
 import { syncProfileFromStore } from '@/hooks/useAuthSession';
-import InterestsSheet, { ALL_INTERESTS } from '@/components/InterestsSheet';
+import InterestsSheet, { ALL_INTERESTS, interestLabel } from '@/components/InterestsSheet';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
 
@@ -237,9 +237,8 @@ const Profile = () => {
 
         {/* Your vibe & interests — compact summary; full editing lives on Preferences */}
         {(() => {
-          const labels = ALL_INTERESTS.filter((i) => storedInterests.includes(i.id)).map((i) => i.label);
+          const labels = ALL_INTERESTS.filter((i) => storedInterests.includes(i.id)).map((i) => interestLabel(t, i.id));
           const summary = [
-            mood ? t(`onboarding.moods.${mood}`) : null,
             ...labels.slice(0, 3),
           ].filter(Boolean).join(' · ');
           const more = labels.length > 3 ? ` +${labels.length - 3}` : '';

@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import type { TransportMode } from '@/stores/useRouteStore';
 
 /** Parse a distance string like "12 km", "900 m", "1.5 km" into meters. */
@@ -17,9 +18,12 @@ export const formatTransportFromMeters = (
   if (!meters || meters <= 0) return '—';
   const speedKmh = mode === 'walk' ? 4.5 : mode === 'bike' ? 14 : mode === 'motorbike' ? 25 : 35;
   const minutes = Math.max(1, Math.round((meters / 1000) / speedKmh * 60));
-  const verb = mode === 'walk' ? 'walk' : mode === 'car' ? 'drive' : 'ride';
   const dist = meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
-  return `${minutes} min ${verb} · ${dist}`;
+  // Past half an hour "192 min walk" stops meaning anything — the distance
+  // alone reads better and fits a card. Under that, the minutes are the point.
+  if (minutes > 30) return dist;
+  const key = mode === 'walk' ? 'explore.walkMin' : mode === 'car' ? 'explore.driveMin' : 'explore.rideMin';
+  return i18n.t(key, { min: minutes });
 };
 
 /** Format distance + ETA based on transport. e.g. "12 min walk · 900 m" */

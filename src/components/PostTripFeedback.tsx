@@ -155,7 +155,7 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
         <textarea
           value={freeText}
           onChange={(e) => setFreeText(e.target.value)}
-          placeholder="Anything that surprised you? (optional)"
+          placeholder={t('feedback.surprisedPh')}
           rows={2}
           maxLength={280}
           className="w-full p-3 rounded-xl border border-border bg-background text-sm resize-none focus:outline-none focus:border-accent"
@@ -169,7 +169,7 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
           {submitting ? t('feedback.saving') : t('feedback.submit')}
         </button>
         <button onClick={onClose} className="w-full text-xs text-muted-foreground hover:text-foreground">
-          Skip
+          {t('common.skip')}
         </button>
       </motion.div>
     </motion.div>

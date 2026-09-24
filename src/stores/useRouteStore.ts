@@ -74,6 +74,15 @@ export interface ActiveTripState {
   startedAt: number;
 }
 
+// Pure: what a trip screen should open on. A day is the unit — resuming into
+// yesterday's half-finished walk would be stranger than starting over, so
+// stale progress is dropped. Kept outside the store so a component can call
+// it during render without writing anything.
+export const resumeOrFresh = (prev: ActiveTripState | null | undefined, routeId: string): ActiveTripState =>
+  prev && prev.routeId === routeId && Date.now() - prev.startedAt < 24 * 60 * 60 * 1000
+    ? prev
+    : { routeId, currentIndex: 0, visited: [], skipped: [], stopEvents: [], startedAt: Date.now() };
+
 
 interface RouteStore {
   // DB sync identity
@@ -89,6 +98,7 @@ interface RouteStore {
   activeTrip: ActiveTripState | null;
   /** Resume if this route already has progress, otherwise start it at stop 1. */
   beginActiveTrip: (routeId: string) => ActiveTripState;
+  adoptActiveTrip: (trip: ActiveTripState) => void;
   saveActiveTrip: (patch: Partial<ActiveTripState>) => void;
   clearActiveTrip: () => void;
 
@@ -183,15 +193,14 @@ export const useRouteStore = create<RouteStore>()(
 
       activeTrip: null,
       beginActiveTrip: (routeId) => {
-        const prev = get().activeTrip;
-        // A day is the unit here. Resuming into yesterday's half-finished walk
-        // would be stranger than starting over, so stale progress is dropped.
-        const fresh = prev && prev.routeId === routeId && Date.now() - prev.startedAt < 24 * 60 * 60 * 1000
-          ? prev
-          : { routeId, currentIndex: 0, visited: [], skipped: [], stopEvents: [], startedAt: Date.now() };
+        const fresh = resumeOrFresh(get().activeTrip, routeId);
         set({ activeTrip: fresh });
         return fresh;
       },
+      // The trip screen decides its starting state during render (a lazy
+      // useState) and must not write the store there — it adopts the result
+      // from an effect instead.
+      adoptActiveTrip: (trip) => set({ activeTrip: trip }),
       saveActiveTrip: (patch) =>
         set((s) => (s.activeTrip ? { activeTrip: { ...s.activeTrip, ...patch } } : s)),
       clearActiveTrip: () => set({ activeTrip: null }),

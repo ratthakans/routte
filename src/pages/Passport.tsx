@@ -6,6 +6,7 @@ import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
 import { Settings, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useRouteStore } from '@/stores/useRouteStore';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
 import { openExternal } from '@/lib/openExternal';
@@ -99,7 +100,9 @@ const Passport = () => {
           supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle(),
           getBadges(user.id, t), getStamps(user.id), getPassportProgress(), getJourney(user.id),
         ]);
-        getMemberPerks().then(setPerks).catch(() => {});
+        // Perks where the member is, not the whole network (which includes the
+        // App Review demo venue in "Test City").
+        getMemberPerks(useRouteStore.getState().lastLocation.split(',')[0].trim()).then(setPerks).catch(() => {});
         // A signup trigger pre-fills display_name with the email local-part, so
         // treat a name that still equals the email prefix as "not set yet" —
         // that's what surfaces the inviting "Add your name" instead of a raw

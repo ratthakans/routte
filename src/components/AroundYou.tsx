@@ -33,11 +33,12 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
       here && typeof p.lat === 'number' && typeof p.lng === 'number' ? distanceMeters(here, { lat: p.lat, lng: p.lng }) : null;
     const liveKinds = (p: ExplorePOI) => (p.live || []).map((l) => l.kind);
     const excerpt = (s?: string) => (s ? (s.length > 90 ? `${s.slice(0, 88).trimEnd()}…` : s) : null);
-    const byRating = (a: ExplorePOI, b: ExplorePOI) => (b.rating || 0) - (a.rating || 0);
 
     const liveNow = withLive.filter((p) => liveKinds(p).some((k) => k === 'special' || k === 'live_music'));
     const onlyHere = withLive.filter((p) => !!p.story);
-    const localFav = withLive.filter((p) => !!p.hostName || (p.trustLevel === 'verified' && (p.rating || 0) >= 4.5)).sort(byRating);
+    // "Loved by locals" means a local put their name to it. A star rating is
+    // not local knowledge; a story alone already has its own rail above.
+    const localFav = withLive.filter((p) => !!p.hostName);
     // "Right now" means someone at the venue said so. A catalog crowd_level is
     // a standing guess, not a report — it doesn't qualify.
     const quiet = withLive.filter((p) => liveKinds(p).includes('quiet'));
@@ -46,7 +47,7 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
           || /viewpoint|sunset|nature|park/i.test(p.category || ''))
       : [];
     const detour = here
-      ? withLive.filter((p) => (p.rating || 0) >= 4.6 && (p.reviews || 0) >= 100 && (dist(p) ?? 0) > 3000).sort(byRating)
+      ? withLive.filter((p) => (!!p.story || !!p.hostName) && (dist(p) ?? 0) > 3000)
       : [];
     const stopping = withLive.filter((p) => (p.trendScore || 0) > 0).sort((a, b) => (b.trendScore || 0) - (a.trendScore || 0));
 

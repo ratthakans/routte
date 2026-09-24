@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Palette, TreePine, Utensils, Landmark, Music, Coffee,
   Waves, Mountain, Building2, ShoppingBag, Camera, Heart,
@@ -38,6 +39,7 @@ interface Props {
 const ENERGY_LABELS = ['Chill', 'Easy', 'Balanced', 'Active', 'Packed'];
 
 const InterestsSheet = ({ open, onClose, selected, onChange, energy = 3, onEnergyChange }: Props) => {
+  const { t } = useTranslation();
   const toggle = (id: string) => {
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   };
@@ -80,7 +82,7 @@ const InterestsSheet = ({ open, onClose, selected, onChange, energy = 3, onEnerg
                     }`}
                   >
                     <Icon className={`w-5 h-5 ${sel ? 'text-accent' : 'text-muted-foreground'}`} />
-                    <span className={`text-[11px] font-bold ${sel ? 'text-accent' : 'text-foreground'}`}>{it.label}</span>
+                    <span className={`text-[11px] font-bold ${sel ? 'text-accent' : 'text-foreground'}`}>{interestLabel(t, it.id)}</span>
                     {sel && (
                       <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-accent text-accent-foreground flex items-center justify-center">
                         <Check className="w-2.5 h-2.5" strokeWidth={3} />
@@ -132,3 +134,9 @@ const InterestsSheet = ({ open, onClose, selected, onChange, energy = 3, onEnerg
 };
 
 export default InterestsSheet;
+
+/** The chip text in the member's language; the English label is the fallback. */
+export const interestLabel = (t: (k: string, o?: Record<string, unknown>) => string, id: string): string => {
+  const def = ALL_INTERESTS.find((i) => i.id === id);
+  return t(`onboarding.interests.${id}`, { defaultValue: def?.label ?? id });
+};

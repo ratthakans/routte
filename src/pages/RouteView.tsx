@@ -20,6 +20,7 @@ import { useRouteSocialProof } from '@/hooks/useRouteSocialProof';
 import { invokeFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
 import { shareContent } from '@/lib/share';
+import { categoryLabel, daypartLabel, routeDateLabel } from '@/lib/labels';
 import { createRouteShareLink } from '@/lib/shareRoute';
 import { track } from '@/lib/analytics';
 import { toast } from 'sonner';
@@ -31,7 +32,7 @@ const DAYPART_START: Record<string, string> = {
 
 const RouteView = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { openQR } = usePassportQR();
   const location = useLocation();
   const routeId = (location.state as any)?.routeId;
@@ -271,7 +272,7 @@ const RouteView = () => {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold">
             <MapPin className="w-3 h-3 text-accent" />
             {currentRoute.city}
-            {currentRoute.daypart && <span className="opacity-60">· {currentRoute.daypart}</span>}
+            {currentRoute.daypart && <span className="opacity-60">· {daypartLabel(currentRoute.daypart)}</span>}
           </span>
         </div>
 
@@ -280,7 +281,7 @@ const RouteView = () => {
         {/* Headline + inline stats */}
         <div className="absolute bottom-5 left-5 right-5">
           <p className="text-[10px] text-accent uppercase tracking-[0.24em] font-bold mb-2">
-            {currentRoute.date || 'Today'}
+            {routeDateLabel(currentRoute.date)}
           </p>
           {writing ? (
             <div className="py-1">
@@ -327,7 +328,7 @@ const RouteView = () => {
       </motion.div>
 
       {/* Storytelling band — opening line + persona */}
-      {(currentRoute.openingLine || currentRoute.persona || writing) && (
+      {(currentRoute.openingLine || (currentRoute.persona && !i18n.language.startsWith('th')) || writing) && (
         <div className="px-5 pt-5">
           <div className="rounded-2xl border border-border/60 surface-2 p-4">
             {writing && !currentRoute.openingLine && (
@@ -336,9 +337,9 @@ const RouteView = () => {
                 <span className="text-[12px] text-muted-foreground">{t('route.writing')}</span>
               </div>
             )}
-            {currentRoute.persona && (
+            {currentRoute.persona && !i18n.language.startsWith('th') && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent mb-2">
-                <Sparkles className="w-3 h-3" /> For the {currentRoute.persona}
+                <Sparkles className="w-3 h-3" /> {t('route.forThe', { persona: currentRoute.persona })}
               </span>
             )}
             {currentRoute.openingLine && (
@@ -537,7 +538,7 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
               <div className="flex-1 p-3 pr-2 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                   <span className="text-[10px] font-bold text-foreground/80">{stop.time}</span>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${tt.classes}`}>{tt.label}</span>
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${tt.classes}`}>{t(tt.label)}</span>
                   {typeof stop.closesInMin === 'number' && stop.closesInMin > 0 && stop.closesInMin < 60 && (
                     <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/40">
                       {t('route.closesIn', { min: stop.closesInMin })}
@@ -559,7 +560,7 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
                 ) : null}
                 <h3 className="font-display font-semibold text-foreground text-[15px] leading-tight truncate">{stop.name}</h3>
                 <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
-                  {stop.dwellMinutes ? <span>⏱ ~{stop.dwellMinutes} min</span> : <span>{stop.category}</span>}
+                  {stop.dwellMinutes ? <span>⏱ ~{stop.dwellMinutes} {t('common.min')}</span> : <span>{categoryLabel(stop.category)}</span>}
                   {stop.affiliateUrl && (
                     <span
                       role="link"
@@ -569,7 +570,7 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
                       }}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-coral-light text-accent text-[10px] font-bold cursor-pointer hover:opacity-80"
                     >
-                      {stop.affiliateLabel || 'Book'} ↗
+                      {stop.affiliateLabel || t('route.book')} ↗
                     </span>
                   )}
                 </div>

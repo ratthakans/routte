@@ -714,14 +714,11 @@ Deno.serve(async (req) => {
         // (Queries already ran in the batch above; just read the result here.)
         if (userTier === 'free') {
           if (userId) {
-            // Defaults to 3 because that is the number the product promises:
-            // billing.ts and both pricing pages all say "3 AI story routes a
-            // month". The default here was 30, so an environment that never set
-            // the secret gave away ten times the advertised allowance — the
-            // paywall almost never fired, and every free user cost ten times as
-            // much in Claude and Places calls. The secret still wins; this only
-            // decides what happens when nobody set one.
-            const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '3', 10);
+            // Must match what the product promises ("10 Routtes a month" on the
+            // plan screen and routte.to since 2026-09-24). The secret
+            // FREE_MONTHLY_ROUTES wins; this only decides what happens when
+            // nobody set one.
+            const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '10', 10);
             overFreeLimit = (((meterRes as any)?.count) ?? 0) >= limit;
           } else {
             const rl = (meterRes as any)?.data;
@@ -870,8 +867,12 @@ Deno.serve(async (req) => {
 
 
     // ---------- Step 2: Top-up with Google Places if DB lacks coverage ----------
-    const NEED_PUB = Math.max(0, 6 - dbPublicCount);
-    const NEED_COM = Math.max(0, 6 - dbCommercialCount);
+    // Routte is heading to its own places only (decided 2026-09). Until the
+    // city is curated the top-up keeps routes possible; set the secret
+    // OWN_POIS_ONLY=1 to switch it off for good, with no redeploy.
+    const ownOnly = Deno.env.get('OWN_POIS_ONLY') === '1';
+    const NEED_PUB = ownOnly ? 0 : Math.max(0, 6 - dbPublicCount);
+    const NEED_COM = ownOnly ? 0 : Math.max(0, 6 - dbCommercialCount);
     // On foot with an hour, widening the search to 50 km would only find
     // places nobody can walk to.
     if (NEED_PUB > 0 || NEED_COM > 0) {
@@ -935,7 +936,7 @@ Deno.serve(async (req) => {
     // Free-tier monthly cap reached → stop before the paid AI/Places calls.
     if (overFreeLimit) {
       return new Response(JSON.stringify({
-        error: "You've used all your free routes this month. Upgrade for unlimited AI routes.",
+        error: "You've used this month's free Routtes.",
         code: 'free_limit',
       }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }

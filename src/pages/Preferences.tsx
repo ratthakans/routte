@@ -12,7 +12,7 @@ import {
 } from '@/stores/useRouteStore';
 import { supabase } from '@/integrations/supabase/client';
 import { syncProfileFromStore } from '@/hooks/useAuthSession';
-import InterestsSheet, { ALL_INTERESTS } from '@/components/InterestsSheet';
+import InterestsSheet, { ALL_INTERESTS, interestLabel } from '@/components/InterestsSheet';
 import { track } from '@/lib/analytics';
 
 const moodDefs = [
@@ -75,29 +75,6 @@ const Preferences = () => {
         </header>
 
         <div className="flex-1 px-5 pt-5 space-y-6">
-          {/* Mood */}
-          <section>
-            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('profile.mood')}</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {moodDefs.map((m) => {
-                const Icon = m.icon;
-                const sel = mood === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() => { setMood(sel ? null : m.id); flash(); }}
-                    className={`relative h-16 rounded-2xl flex items-center justify-center gap-2 text-sm font-bold transition-colors ${sel ? 'text-accent-foreground' : 'text-foreground'}`}
-                  >
-                    {sel && <motion.span layoutId="pref-mood-pill" className="absolute inset-0 rounded-2xl bg-gradient-accent" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                    {!sel && <span className="absolute inset-0 rounded-2xl surface-2 border border-border" />}
-                    <Icon className="relative w-4 h-4" />
-                    <span className="relative">{t(`onboarding.moods.${m.id}`)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
           {/* Interests */}
           <section>
             <div className="flex items-center justify-between mb-3">
@@ -112,7 +89,7 @@ const Preferences = () => {
               <div className="flex flex-wrap gap-2">
                 {selectedInterests.map((i) => (
                   <span key={i.id} className="px-3 py-1.5 rounded-full bg-coral-light text-accent text-xs font-bold">
-                    {i.label || i.id}
+                    {interestLabel(t, i.id)}
                   </span>
                 ))}
               </div>
@@ -139,53 +116,6 @@ const Preferences = () => {
                   </button>
                 );
               })}
-            </div>
-          </section>
-
-          {/* Lifestyle — drives AI personalization */}
-          <section>
-            <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-1">
-              Lifestyle
-            </h2>
-            <p className="text-[11px] text-muted-foreground mb-3">Routte uses these to write trips that fit you.</p>
-            <div className="space-y-4">
-              {([
-                { key: 'pace', label: 'Pace', value: pace, set: setPace, opts: [
-                  { id: 'chill', label: 'Chill' }, { id: 'balanced', label: 'Balanced' }, { id: 'packed', label: 'Packed' },
-                ] as { id: Pace; label: string }[] },
-                { key: 'timeOfDay', label: 'Time of day', value: timeOfDay, set: setTimeOfDay, opts: [
-                  { id: 'early_bird', label: 'Early bird' }, { id: 'daytime', label: 'Daytime' }, { id: 'night_owl', label: 'Night owl' },
-                ] as { id: TimeOfDay; label: string }[] },
-                { key: 'socialMode', label: 'Travel with', value: socialMode, set: setSocialMode, opts: [
-                  { id: 'solo', label: 'Solo' }, { id: 'couple', label: 'Couple' }, { id: 'friends', label: 'Friends' }, { id: 'family', label: 'Family' },
-                ] as { id: SocialMode; label: string }[] },
-                { key: 'foodRole', label: 'Food role', value: foodRole, set: setFoodRole, opts: [
-                  { id: 'foodie', label: 'Foodie' }, { id: 'mix', label: 'Mix' }, { id: 'fuel', label: 'Just fuel' },
-                ] as { id: FoodRole; label: string }[] },
-                { key: 'discovery', label: 'Discovery', value: discovery, set: setDiscovery, opts: [
-                  { id: 'hidden_gems', label: 'Hidden gems' }, { id: 'mix', label: 'Mix' }, { id: 'popular', label: 'Popular' },
-                ] as { id: Discovery; label: string }[] },
-              ] as const).map((row) => (
-                <div key={row.key}>
-                  <p className="text-[11px] font-bold text-foreground/80 mb-2">{row.label}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {row.opts.map((o) => {
-                      const sel = row.value === o.id;
-                      return (
-                        <button
-                          key={o.id}
-                          onClick={() => { (row.set as any)(sel ? null : o.id); flash(); }}
-                          className={`relative px-3.5 py-2 rounded-full text-xs font-bold transition-colors ${sel ? 'text-accent-foreground' : 'text-foreground'}`}
-                        >
-                          {sel && <motion.span layoutId={`pref-life-${row.key}`} className="absolute inset-0 rounded-full bg-gradient-accent" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                          {!sel && <span className="absolute inset-0 rounded-full surface-2 border border-border" />}
-                          <span className="relative">{o.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
             </div>
           </section>
 

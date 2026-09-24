@@ -23,3 +23,12 @@ export const isLiveCity = (location: string | null | undefined): boolean => {
   const l = (location || '').toLowerCase();
   return LIVE_CITIES.some((c) => l.includes(c.key) || l.includes(c.th));
 };
+
+/** "Chiang Mai, Thailand" → "เชียงใหม่" for a Thai reader; other cities as given. */
+export const cityDisplayName = (location: string | null | undefined, lang: string): string => {
+  const first = (location || '').split(',')[0].trim();
+  if (!lang.startsWith('th')) return first;
+  const l = first.toLowerCase();
+  const hit = [...LIVE_CITIES, ...COMING_CITIES].find((c) => l.includes(c.key));
+  return hit ? hit.th : first;
+};

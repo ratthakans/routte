@@ -1,5 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { cityDisplayName } from '@/lib/cities';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,7 +36,7 @@ const tabDefs: { id: ExploreCategory; icon: any }[] = [
 ];
 
 const Explore = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const { lastLocation, setLastLocation, pickedPOIs, togglePick, clearPicks, wishlist, toggleWishlist, transport, interests: userInterests } = useRouteStore();
@@ -92,6 +94,15 @@ const Explore = () => {
   useIdlePrefetch([() => import('@/pages/Generating')]);
 
   const cityName = lastLocation.split(',')[0];
+  // How far the city's curation has got — shown while the catalogue is thin,
+  // because Explore is Routte's own places only and says so.
+  const [readyCount, setReadyCount] = useState<number | null>(null);
+  useEffect(() => {
+    let off = false;
+    (supabase.rpc as any)('network_stats', { p_city: cityName })
+      .then(({ data }: { data: { ready?: number } | null }) => { if (!off && typeof data?.ready === 'number') setReadyCount(data.ready); }, () => {});
+    return () => { off = true; };
+  }, [cityName]);
   const gps = useGps(true);
   const groups = usePOIs(cityName, gps.position);
   const live = useLiveSignals(cityName);
@@ -271,7 +282,7 @@ const Explore = () => {
           <ChevronRight className="w-3 h-3 opacity-60" />
         </button>
         <span className="inline-flex items-center px-2.5 py-1 rounded-full surface-2 border border-border text-foreground text-[11px] font-mono-data">
-          {groups.loading ? '…' : t('explore.items', { n: items.length })}
+          {groups.loading ? '…' : t('explore.items', { n: allPois.length })}
         </span>
 
       </div>
@@ -327,18 +338,29 @@ const Explore = () => {
           they want, and the grid answers it. */}
       {!query && (
         <>
+          {!groups.loading && allPois.length < 12 && (
+            <div className="mx-5 mt-4 rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
+              <p className="font-display font-bold text-lg text-foreground">{t('explore.emptyTitle', { city: cityDisplayName(lastLocation, i18n.language) })}</p>
+              <p className="mt-1.5 text-[13px] text-muted-foreground leading-relaxed">{t('explore.emptyBody', { ready: readyCount ?? allPois.length })}</p>
+              <button onClick={() => navigate('/home')} className="mt-4 inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-gradient-accent text-accent-foreground text-xs font-bold">
+                {t('explore.emptyCta')}
+              </button>
+            </div>
+          )}
           <AroundYou pois={allPois} live={live} here={gps.position} city={cityName} onOpen={(p) => setSelected(p)} />
           <PerksRail city={lastLocation} />
-          <div className="px-5 pt-6">
-            <button
-              onClick={() => { setShowAll((v) => !v); haptic('light'); }}
-              aria-expanded={showAll}
-              className="w-full h-11 rounded-2xl border border-border surface-2 text-xs font-bold text-foreground hover:border-accent/40 transition-colors inline-flex items-center justify-center gap-1.5"
-            >
-              {showAll ? t('explore.hideAll') : t('explore.browseAllN', { n: items.length })}
-              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showAll ? '-rotate-90' : 'rotate-90'}`} />
-            </button>
-          </div>
+          {allPois.length > 0 && (
+            <div className="px-5 pt-6">
+              <button
+                onClick={() => { setShowAll((v) => !v); haptic('light'); }}
+                aria-expanded={showAll}
+                className="w-full h-11 rounded-2xl border border-border surface-2 text-xs font-bold text-foreground hover:border-accent/40 transition-colors inline-flex items-center justify-center gap-1.5"
+              >
+                {showAll ? t('explore.hideAll') : t('explore.browseAllN', { n: allPois.length })}
+                <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showAll ? '-rotate-90' : 'rotate-90'}`} />
+              </button>
+            </div>
+            )}
         </>
       )}
 

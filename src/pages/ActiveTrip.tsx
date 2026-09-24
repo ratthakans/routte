@@ -2,10 +2,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { categoryLabel, moodLabel } from '@/lib/labels';
 import { toast } from 'sonner';
 import { Check, SkipForward, MapPin, Clock, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2, Footprints } from 'lucide-react';
 import { stopImage } from '@/lib/stopVisual';
-import { useRouteStore } from '@/stores/useRouteStore';
+import { useRouteStore, resumeOrFresh } from '@/stores/useRouteStore';
 import { allRoutes, type RouteStop } from '@/data/mockData';
 import { useGps, distanceMeters, formatDistance, etaMinutes, vibrate, speak } from '@/lib/geo';
 import { track } from '@/lib/analytics';
@@ -30,7 +31,7 @@ type StopEvent = {
 const ActiveTrip = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { currentRoute, voiceCues, replaceStop, removeStop, beginActiveTrip, saveActiveTrip } = useRouteStore();
+  const { currentRoute, voiceCues, replaceStop, removeStop, adoptActiveTrip, saveActiveTrip } = useRouteStore();
   const { openQR } = usePassportQR();
 
   // No live route (refresh / OS memory-kill / deep link) → don't start a mock trip.
@@ -48,9 +49,12 @@ const ActiveTrip = () => {
     // Without a live route we're one render from bouncing to /home — don't
     // stamp progress for the mock fallback over a real trip that's paused.
     currentRoute
-      ? beginActiveTrip(currentRoute.id)
+      ? resumeOrFresh(useRouteStore.getState().activeTrip, currentRoute.id)
       : { routeId: '', currentIndex: 0, visited: [], skipped: [], stopEvents: [], startedAt: Date.now() },
   );
+  // Written from an effect, not the initialiser above: a store write during
+  // render re-rendered RouteView while this screen was still mounting.
+  useEffect(() => { if (currentRoute) adoptActiveTrip(saved); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Stops can be removed between sessions, so a stored index can point past the
   // end — that would render `current` as undefined and blank the screen.
   const [currentIndex, setCurrentIndex] = useState(() => Math.min(saved.currentIndex, Math.max(0, stops.length - 1)));
@@ -322,8 +326,8 @@ const ActiveTrip = () => {
               <img src={stopImage(current)} alt={current.name} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
               <div className="absolute inset-0 bg-gradient-to-t from-card/60 to-transparent" />
               <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-full bg-accent/90 text-accent-foreground text-[10px] font-bold uppercase tracking-wider">{current.category}</span>
-                <span className="px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-foreground text-[10px] font-medium">{current.mood}</span>
+                <span className="px-2.5 py-1 rounded-full bg-accent/90 text-accent-foreground text-[10px] font-bold uppercase tracking-wider">{categoryLabel(current.category)}</span>
+                {moodLabel(current.mood) && <span className="px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-foreground text-[10px] font-medium">{moodLabel(current.mood)}</span>}
               </div>
             </div>
             <div className="space-y-2">
@@ -332,8 +336,8 @@ const ActiveTrip = () => {
               <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>
               <WhyLine why={current.why} className="pt-1" />
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span>{current.category}</span>
-                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{current.distance}</span>
+                <span>{categoryLabel(current.category)}</span>
+                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{current.distance === 'Start' ? t('route.startPoint') : current.distance}</span>
               </div>
             </div>
 

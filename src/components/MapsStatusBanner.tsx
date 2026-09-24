@@ -12,7 +12,10 @@ export default function MapsStatusBanner() {
   const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISS_KEY) === '1');
 
   if (!status || dismissed) return null;
-  if (status.overall === 'healthy') return null;
+  // Only a confirmed problem with Maps is worth a red bar in a traveller's
+  // face. 'degraded' (one probe slow) and 'unknown' (probe unreachable) are
+  // ours to watch on /system-status, not theirs.
+  if (status.overall !== 'blocked' && status.overall !== 'missing_credentials') return null;
 
   const isBlocked = status.overall === 'blocked';
 

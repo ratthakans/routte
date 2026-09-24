@@ -37,6 +37,11 @@ const Generating = () => {
   // step checks it so a request that finishes after Cancel can't yank the user
   // to /route, wipe their picks, or spend a generation they walked away from.
   const cancelled = useRef(false);
+  // Only an explicit Cancel. The screen also unmounts the moment the route is
+  // delivered (it navigates to /route), and the writing streams in seconds
+  // after that — `cancelled` alone dropped every word of it, leaving each day
+  // titled "Day in <city>" with no opening line and no why lines.
+  const userCancelled = useRef(false);
 
   const picks: any[] = Array.isArray(state.picks) ? state.picks : [];
   const activePhases = t(picks.length > 0 ? 'generating.phasesPicks' : 'generating.phases', {
@@ -81,10 +86,14 @@ const Generating = () => {
       // Both paths — streamed and buffered — land here, so the picks
       // reconciliation and the navigation happen exactly once and identically.
       let delivered = false;
+      // The route the writing belongs to — a later generation must not be
+      // patched with this one's prose.
+      let deliveredId: string | null = null;
       const deliver = async (route: any) => {
         if (delivered || cancelled.current) return;
         if (!route || !route.stops || route.stops.length === 0) throw new Error('No route returned');
         delivered = true;
+        deliveredId = route.id ?? null;
 
         let stops = route.stops;
         if (picks.length > 0) {
@@ -134,7 +143,7 @@ const Generating = () => {
       const applyProse = (patch: any) => {
         const store = useRouteStore.getState();
         const cur: any = store.currentRoute;
-        if (!cur) return;
+        if (!cur || (deliveredId && cur.id !== deliveredId)) return;
         const byId = new Map<string, any>();
         (Array.isArray(patch.stops) ? patch.stops : []).forEach((w: any) => {
           if (w?.placeId) byId.set(String(w.placeId), w);
@@ -188,8 +197,9 @@ const Generating = () => {
           body: { ...payload, stream: true },
           timeoutMs: 75_000,
           onChunk: (c) => {
-            if (cancelled.current) return;
+            if (userCancelled.current) return;
             if (c?.type === 'route' && c.route) {
+              if (cancelled.current) return;
               // _writing tells RouteView the day is on screen but not yet
               // written, so it can hold the space the prose is going to take
               // instead of letting six chapter titles shove the page around
@@ -208,7 +218,7 @@ const Generating = () => {
               // Whatever is written by now is all there is — drop the shimmer
               // so stops the model skipped don't shimmer forever.
               const store = useRouteStore.getState();
-              if (store.currentRoute) {
+              if (store.currentRoute && (!deliveredId || (store.currentRoute as any).id === deliveredId)) {
                 store.setCurrentRoute({ ...(store.currentRoute as any), _writing: false });
               }
             }
@@ -415,7 +425,7 @@ const Generating = () => {
             </motion.p>
           )}
           <button
-            onClick={() => { cancelled.current = true; navigate('/home', { replace: true }); }}
+            onClick={() => { cancelled.current = true; userCancelled.current = true; navigate('/home', { replace: true }); }}
             className="mt-1 w-full text-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
             {t('common.cancel')}

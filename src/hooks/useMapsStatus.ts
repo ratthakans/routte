@@ -10,7 +10,7 @@ export type MapsCheck = {
 };
 
 export type MapsStatus = {
-  overall: 'healthy' | 'blocked' | 'degraded' | 'missing_credentials';
+  overall: 'healthy' | 'blocked' | 'degraded' | 'missing_credentials' | 'unknown';
   message: string;
   checks: MapsCheck[];
   checkedAt?: string;
@@ -38,13 +38,10 @@ export function useMapsStatus(auto = true) {
       if (error) throw error;
       setStatus(data as MapsStatus);
       sessionStorage.setItem(CACHE_KEY, JSON.stringify({ data, ts: Date.now() }));
-    } catch (e) {
-      const fallback: MapsStatus = {
-        overall: 'degraded',
-        message: 'Could not reach status service.',
-        checks: [],
-      };
-      setStatus(fallback);
+    } catch {
+      // Not reaching the status probe (offline, rate-limited at a shared IP)
+      // says nothing about Maps itself — it must never surface as an alarm.
+      setStatus({ overall: 'unknown', message: '', checks: [] });
     } finally {
       setLoading(false);
     }

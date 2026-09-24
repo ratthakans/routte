@@ -20,7 +20,8 @@
     "cancel": "Cancel",
     "tagline": "Don't search the city. Experience it.",
     "send": "Send",
-    "osm": "Place data starts from"
+    "osm": "Place data starts from",
+    "min": "min"
   },
   "nav": {
     "routte": "Routte",
@@ -31,8 +32,8 @@
   },
   "auth": {
     "tagline": "Don't search the city. Experience it.",
-    "headline1": "Every day is",
-    "headline2": "a story",
+    "headline1": "Don't search the city.",
+    "headline2": "Experience it.",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign in",
@@ -77,13 +78,18 @@
       "food": "Food",
       "history": "History",
       "nightlife": "Nightlife",
-      "relaxation": "Chill"
-    },
-    "moods": {
-      "energetic": "Energetic",
-      "calm": "Calm",
-      "cultural": "Cultural",
-      "romantic": "Romantic"
+      "relaxation": "Chill",
+      "beach": "Beach",
+      "mountain": "Mountain",
+      "temple": "Temples",
+      "market": "Markets",
+      "photography": "Photography",
+      "wellness": "Wellness",
+      "cafe": "Cafés",
+      "wine": "Wine & drinks",
+      "shopping": "Shopping",
+      "culture": "Culture",
+      "sunset": "Sunsets"
     },
     "step3Title": "Your lifestyle",
     "step3Desc": "Help Routte shape trips around how you actually travel. All optional.",
@@ -228,7 +234,13 @@
       "stopping": "People on Routte are stopping here"
     },
     "browseAllN": "See all {{n}} places",
-    "hideAll": "Hide the list"
+    "hideAll": "Hide the list",
+    "emptyTitle": "We're still walking {{city}}.",
+    "emptyBody": "Every place here is one someone from Routte has actually visited and written up. {{ready}} of the first 300 are in so far — the rest arrive as the team gets to them.",
+    "emptyCta": "Make a Routte instead",
+    "walkMin": "{{min}} min walk",
+    "rideMin": "{{min}} min ride",
+    "driveMin": "{{min}} min drive"
   },
   "profile": {
     "explorer": "Explorer",
@@ -236,7 +248,6 @@
     "tripsCount": "{{n}} trips",
     "savedCount": "{{n}} saved",
     "preferences": "Preferences",
-    "mood": "Mood",
     "interests": "Interests",
     "transport": "Transport",
     "pickVibe": "Pick a vibe",
@@ -334,7 +345,7 @@
     "savedToDevice": "Saved to device",
     "shareTitle": "My Routte Passport",
     "shareText": "Level {{level}} on Routte — travel with a story. https://routte.to",
-    "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited routes, city guides, and every partner perk. A limited Founding cohort keeps VIP perks for life.",
+    "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited Routtes, every partner perk, and the stories behind each place first.",
     "upgradeTeaserBodyNative": "Unlimited routes, city guides and every partner perk. Subscribe monthly or yearly.",
     "photoUploadFailed": "Upload failed"
   },
@@ -363,7 +374,7 @@
     "plansUnavailable": "Plans can’t be loaded right now. Please try again in a moment.",
     "manage": "Manage or cancel subscription",
     "features": {
-      "free1": "3 Routtes a month",
+      "free1": "10 Routtes a month",
       "free2": "See every local perk — redeem one a month",
       "free3": "A Passport of every place you've been",
       "pro1": "Unlimited Routtes and Walk Mode",
@@ -919,7 +930,10 @@
     "closed": "Closed",
     "more": "More",
     "regenerate": "Make another Routte",
-    "share": "Share this Routte"
+    "share": "Share this Routte",
+    "forThe": "For the {{persona}}",
+    "startPoint": "Start",
+    "book": "Book"
   },
   "passportQr": {
     "title": "Routte Passport",
@@ -996,7 +1010,7 @@
         "pitch": "Start here",
         "price": "Free",
         "cadence": "",
-        "p1": "3 Routtes a month",
+        "p1": "10 Routtes a month",
         "p2": "See every local perk — redeem one a month",
         "p3": "A Passport of every place you've been"
       },
@@ -1218,7 +1232,8 @@
       "just_right": "Just right",
       "too_rushed": "Too rushed"
     },
-    "subtitle": "30 seconds — it sharpens the routes you get next."
+    "subtitle": "30 seconds — it sharpens the routes you get next.",
+    "surprisedPh": "Anything that surprised you? (optional)"
   },
   "stop": {
     "close": "Close stop details",
@@ -1253,7 +1268,9 @@
     "insiderTip": "Insider tip",
     "avoidWhen": "Stay away when",
     "confirmedBy_one": "Confirmed by {{count}} person who went",
-    "confirmedBy_other": "Confirmed by {{count}} people who went"
+    "confirmedBy_other": "Confirmed by {{count}} people who went",
+    "typeCommercial": "Venue",
+    "typeLandmark": "Landmark"
   },
   "endTrip": {
     "title": "ROUTTE Complete!",
