@@ -486,6 +486,10 @@ const Profile = () => {
               <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${!dataOptOut ? 'translate-x-5' : ''}`} />
             </button>
           </div>
+          <button onClick={() => navigate('/how-routte-chooses')} className="w-full flex items-center justify-between p-3 rounded-xl border border-border surface-2 text-left hover:border-accent/40 transition-colors">
+            <span className="text-[13px] text-foreground">{t('howChooses.link')}</span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </button>
           <button onClick={() => navigate('/data-terms')} className="w-full flex items-center justify-between p-3 rounded-xl border border-border surface-2 text-left hover:border-accent/40 transition-colors">
             <span className="text-[13px] text-foreground">{t('profile.howWeUseData')}</span>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />

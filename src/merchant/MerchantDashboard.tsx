@@ -12,6 +12,7 @@ import {
 import MerchantScan from './MerchantScan';
 import ManualEntry from './ManualEntry';
 import MerchantNav from './MerchantNav';
+import CapacityCard from './CapacityCard';
 
 const MerchantDashboard = () => {
   const navigate = useNavigate();
@@ -232,6 +233,9 @@ const MerchantDashboard = () => {
           </span>
           <span className="text-[11px] font-bold text-accent shrink-0">{t('merchant.nav.update')}</span>
         </button>
+
+        {/* How many Routte guests today — the venue's own call, free */}
+        {venue && <CapacityCard poiId={venue.id} />}
 
         {/* Today */}
         <section className="mt-6">

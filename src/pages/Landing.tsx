@@ -561,6 +561,7 @@ const Landing = () => {
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground flex-wrap justify-center">
             <a href={BUSINESS} className="hover:text-foreground">{t('landing.nav.business')}</a>
             <a href="/launch" className="hover:text-foreground">{t('launch.eyebrow')}</a>
+            <button onClick={() => navigate('/how-routte-chooses')} className="hover:text-foreground">{t('howChooses.link')}</button>
             <button onClick={() => navigate('/data')} className="hover:text-foreground">{t('landing.footer.data')}</button>
             <button onClick={() => navigate('/privacy')} className="hover:text-foreground">{t('landing.footer.privacy')}</button>
             <button onClick={() => navigate('/terms')} className="hover:text-foreground">{t('landing.footer.terms')}</button>

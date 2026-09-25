@@ -733,3 +733,18 @@ export async function clearLiveUpdate(id: string): Promise<{ ok: boolean; error?
   if (error) return { ok: false, error: error.message };
   return { ok: true };
 }
+
+/** How many Routte guests a venue takes today — its own setting, free. */
+export interface RoutteCapacity { cap: number | null; paused: boolean; today: number; week: number; full: boolean }
+
+export async function getRoutteCapacity(poiId: string): Promise<RoutteCapacity | null> {
+  const { data, error } = await rpc('my_routte_capacity', { p_poi_id: poiId });
+  if (missing(error)) return null;
+  if (error) throw new Error(error.message);
+  return data as RoutteCapacity;
+}
+
+export async function setRoutteCapacity(poiId: string, cap: number | null, pauseToday: boolean): Promise<void> {
+  const { error } = await rpc('set_routte_capacity', { p_poi_id: poiId, p_cap: cap, p_pause_today: pauseToday });
+  if (error) throw new Error(error.message);
+}

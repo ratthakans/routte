@@ -955,6 +955,26 @@
         "late-night": "Late night",
         "slow-morning": "Slow morning"
       }
+    },
+    "capacity": {
+      "title": "Routte guests today",
+      "sub": "How many can you take a day? Once reached, Routte suggests other places. Free to set.",
+      "statusOpen": "{{n}} today · no limit",
+      "statusCount": "{{n}} / {{cap}} today",
+      "statusFull": "Full today — not suggested",
+      "statusPaused": "Paused for today",
+      "noCap": "No limit",
+      "perDay": "a day",
+      "less": "Fewer",
+      "more": "More",
+      "save": "Save",
+      "removeCap": "No limit",
+      "pauseToday": "Pause today",
+      "resume": "Resume",
+      "savedToast": "Set to {{n}} a day",
+      "noCapToast": "No limit now",
+      "pausedToast": "Paused — Routte won't suggest you until tomorrow",
+      "fairNote": "Same for every venue — nobody can pay for more guests · counted from members who start a Routte that includes you"
     }
   },
   "route": {
@@ -1765,5 +1785,47 @@
     "ctaBody": "Say how long you have, how you feel and who's with you — Routte lays out a day from local stories.",
     "ctaSignUp": "Sign up to make yours",
     "ctaSignedIn": "Make my Routte"
+  },
+  "howChooses": {
+    "metaTitle": "How Routte chooses | Routte",
+    "title": "How Routte chooses",
+    "intro": "Every place Routte suggests has a reason, and that reason has to be true. These are all the rules — for travellers and for venues.",
+    "countsTitle": "What counts",
+    "counts": [
+      "The time you have, how you feel, who you're with",
+      "Stories from local people — owners, makers, vendors",
+      "Opening hours, and what the venue says today: busy, sold out, live music",
+      "Distance you can actually cover — a walking day stays in one neighbourhood",
+      "Whether people who went said it matched"
+    ],
+    "neverTitle": "What never counts",
+    "never": [
+      "Money a venue pays Routte, in any form",
+      "Whether the venue is a Routte partner",
+      "Fame, review counts or star ratings",
+      "What's trending — we don't send more people where many already go"
+    ],
+    "spreadTitle": "Spreading people across the city",
+    "spread": [
+      "A venue sets how many Routte guests it can take a day, or pauses today — free, the same for every venue",
+      "Once reached, Routte suggests other places until the next day",
+      "When two places fit you equally, the one Routte has sent fewer people to this week comes first",
+      "There is no way to pay for more guests, or around the limit"
+    ],
+    "wordsTitle": "Where the words come from",
+    "words": [
+      "Every descriptive word about a place comes from a local. If nobody has told us, Routte doesn't make it up",
+      "The “why Routte picked this” line is about you and the moment — never a claim nobody made",
+      "Venues tell their own story, and the Routte team reads every one; advertising is taken down"
+    ],
+    "moneyTitle": "How Routte makes money",
+    "money": [
+      "Routte Pro memberships",
+      "10% of bills guests pay through the Routte app — nothing on walk-ins or perks",
+      "Tools for venues in future, like insights or photography — tools only, never more reach"
+    ],
+    "moneyNote": "Money buys tools, never people — no ads, no sponsored spots, no boost packages.",
+    "updated": "Last updated 25 September 2026",
+    "link": "How Routte chooses"
   }
 }

@@ -567,6 +567,7 @@ const Explore = () => {
       {/* ODbL: place outlines (name, position, hours) start from OSM; the
           stories on top of them are Routte's own. */}
       <p className="px-5 pt-4 pb-2 text-[10px] text-muted-foreground/70">
+        <button onClick={() => navigate('/how-routte-chooses')} className="underline mr-2">{t('howChooses.link')}</button>
         {t('common.osm')} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap contributors</a>
       </p>
 
