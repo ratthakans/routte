@@ -340,6 +340,8 @@ async function aiProse(opts: {
     host?: string | null;
     live?: string[];
     facts?: string[];
+    /** Saved place text (poi_writeups): kept as is, not re-written. */
+    fixedDescription?: string | null;
   }>;
   companions?: string | null;
   brief?: string | null;
@@ -402,7 +404,7 @@ Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
 
 The day, in order:
-${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}${st.facts?.length ? `\n   From a local: ${st.facts.join(' · ')}` : ''}${!st.story && !st.host && !st.live?.length && !st.facts?.length ? '\n   (No local story yet — its "why", "description", "highlights" and "activity" must describe nothing about the place: no scenery, features, food, quality, crowd or history, not even details you happen to know. Write only about the person and the moment; leave description "" and highlights [] if nothing else is true.)' : ''}`).join('\n')}
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${st.host}` : ''}${st.story ? `\n   Local story: ${st.story}` : ''}${st.live?.length ? `\n   Live now: ${st.live.join('; ')}` : ''}${st.facts?.length ? `\n   From a local: ${st.facts.join(' · ')}` : ''}${st.fixedDescription != null ? `\n   Place text is already written and kept ("${st.fixedDescription}") — do NOT return description, highlights or activity for this stop; write the rest.` : ''}${!st.story && !st.host && !st.live?.length && !st.facts?.length ? '\n   (No local story yet — its "why", "description", "highlights" and "activity" must describe nothing about the place: no scenery, features, food, quality, crowd or history, not even details you happen to know. Write only about the person and the moment; leave description "" and highlights [] if nothing else is true.)' : ''}`).join('\n')}
 
 Respond JSON:
 {
@@ -1222,8 +1224,73 @@ Deno.serve(async (req) => {
     // across the seam. The first half owns the route-level fields (name,
     // concept, the opening and closing lines) because those sit at the top of
     // the screen, where the user is already looking.
+    // Saved place text (poi_writeups). A place's description, highlights and
+    // activity are about the place, not the day, so they are written once per
+    // place and language and reused on every later Routte — not re-generated
+    // (and not re-worded differently each time). A row is used when an admin
+    // locked it, or when the local knowledge it was written from is unchanged
+    // (`basis`); otherwise the writing pass writes it again and it is saved.
+    // Only places with local knowledge have a basis: with none, the engine is
+    // told to describe nothing, so there is nothing to keep.
+    const writeupBasis = (st: any): string | null => {
+      const parts = [st.story, st.hostName, st.hostRole, st.sinceYear, st.bestMoment, st.orderThis, st.insiderTip]
+        .map((x) => (x == null ? '' : String(x).trim()));
+      if (!parts.some(Boolean)) return null;
+      let h = 2166136261;
+      for (const c of parts.join('|')) { h ^= c.codePointAt(0)!; h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(36);
+    };
+    const savedText = new Map<string, { description: string; highlights: string[]; activity: string }>();
+    const dbStopIds = baseHydrated.filter((st) => st.placeId.startsWith('db:')).map((st) => st.placeId.slice(3));
+    if (admin && dbStopIds.length) {
+      try {
+        const { data: wu } = await admin.from('poi_writeups')
+          .select('poi_id,description,highlights,activity,locked,basis')
+          .eq('lang', lang).in('poi_id', dbStopIds);
+        for (const w of (wu || []) as any[]) {
+          const st = baseHydrated.find((s) => s.placeId === `db:${w.poi_id}`);
+          if (!st) continue;
+          if (w.locked || (w.basis && w.basis === writeupBasis(st))) {
+            const text = { description: w.description || '', highlights: Array.isArray(w.highlights) ? w.highlights.slice(0, 4) : [], activity: w.activity || '' };
+            savedText.set(st.placeId, text);
+            // On the skeleton already — the first thing the member sees is final.
+            st.description = text.description;
+            st.highlights = text.highlights;
+            st.activity = text.activity;
+          }
+        }
+      } catch (e) {
+        console.warn(`[generate-route ${rid}] writeups read failed: ${String(e).slice(0, 120)}`);
+      }
+    }
+    const saveWriteups = () => {
+      if (!admin) return;
+      const now = new Date().toISOString();
+      const rows = baseHydrated
+        .filter((st) => st.placeId.startsWith('db:') && !savedText.has(st.placeId))
+        .map((st) => ({ st, basis: writeupBasis(st) }))
+        .filter(({ st, basis }) => basis && ((st.description || '').trim() || (st.activity || '').trim()))
+        .map(({ st, basis }) => ({
+          poi_id: st.placeId.slice(3),
+          lang,
+          description: (st.description || '').trim() || null,
+          highlights: (st.highlights || []).slice(0, 4),
+          activity: (st.activity || '').trim() || null,
+          source: 'engine',
+          locked: false,
+          basis,
+          updated_at: now,
+        }));
+      if (!rows.length) return;
+      // Locked (admin-edited) rows were read into savedText above and are
+      // excluded, so this never overwrites an admin's words.
+      admin.from('poi_writeups').upsert(rows, { onConflict: 'poi_id,lang' })
+        .then(({ error }: any) => { if (error) console.warn(`[generate-route ${rid}] writeups save failed: ${error.message}`); }, () => {});
+    };
+
     const tProse = Date.now();
     const proseStops = baseHydrated.map((st) => ({
+      fixedDescription: savedText.get(st.placeId)?.description ?? null,
       placeId: st.placeId,
       name: st.name,
       category: st.category,
@@ -1325,10 +1392,12 @@ Deno.serve(async (req) => {
         if (!w) return;
         if (typeof w.chapterTitle === 'string') st.chapterTitle = w.chapterTitle.trim();
         if (typeof w.narrativeBridge === 'string') st.narrativeBridge = w.narrativeBridge.trim();
-        if (typeof w.description === 'string') st.description = w.description.trim();
-        if (typeof w.activity === 'string') st.activity = w.activity.trim();
+        // Saved place text wins over anything the model returned for it.
+        const kept = savedText.has(st.placeId);
+        if (!kept && typeof w.description === 'string') st.description = w.description.trim();
+        if (!kept && typeof w.activity === 'string') st.activity = w.activity.trim();
         if (typeof w.mood === 'string' && w.mood.trim()) st.mood = w.mood.trim();
-        if (Array.isArray(w.highlights)) st.highlights = w.highlights.slice(0, 4);
+        if (!kept && Array.isArray(w.highlights)) st.highlights = w.highlights.slice(0, 4);
         if (Array.isArray(w.interestEcho)) st.interestEcho = w.interestEcho.slice(0, 3);
         if (typeof w.why === 'string') st.why = w.why.trim();
       });
@@ -1413,6 +1482,7 @@ Deno.serve(async (req) => {
             }));
             controller.enqueue(enc.encode(JSON.stringify({ type: 'done', _timing: (route as any)._timing }) + '\n'));
             writeCache(wrote === prosePromises.length);
+            saveWriteups();
             console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length}`);
           } catch (e) {
             // The route line is already on the wire, so the client keeps a
@@ -1433,6 +1503,7 @@ Deno.serve(async (req) => {
     proseParts.forEach(applyProse);
     (route as any)._timing.proseMs = Date.now() - tProse;
     writeCache(proseParts.every(Boolean));
+    saveWriteups();
 
     console.log(`[generate-route ${rid}] done in ${Date.now() - t0}ms (pick=${pickMs}ms legs=${legsMs}ms prose=${(route as any)._timing.proseMs}ms) stops=${baseHydrated.length} exemplars=${exemplars.length}`);
     (route as any)._timing.totalMs = Date.now() - t0;

@@ -37,8 +37,18 @@ merchant · google_import · manual · demo), `source_ref`, `source_data`.
 Lifecycle: `curation_status` candidate → ready (or passed), `is_active`.
 Ownership: `claimed_by` (set when a `poi_claims` row is approved).
 
-**Local knowledge** — `poi_story_submissions` (venue's words) → admin
-`review_poi_story()` → copied onto `pois`. `poi_live_updates` expire on their own
+**Local knowledge** — `poi_story_submissions` (venue's words) is copied onto
+`pois` **the moment the venue saves it** (trigger `publish_poi_story_submission`,
+previous values kept in `previous`). Admin → Stories checks after the fact:
+edit the live text on the place, `check_poi_story()`, or `revert_poi_story()`
+(restores `previous`; newest submission only).
+
+**Place text** — `poi_writeups` (poi_id, lang): the description, highlights
+and activity the engine wrote for a place with local knowledge, reused on
+every later Routte instead of re-written. Stale when the story/host/tips it
+was written from change (`basis` fingerprint). Admin → Stories → Place text
+edits it; an edited row is `locked` and never overwritten. The day-specific
+words (why, chapter, bridge) are still written per Routte. `poi_live_updates` expire on their own
 (crowd 2h, others 8h; sold-out removes the venue from new routes).
 `story_feedback` (did it match?) → `poi_confirmations()` → "confirmed by N".
 
