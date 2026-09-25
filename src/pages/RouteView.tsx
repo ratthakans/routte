@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { Star, ChevronLeft, MapPin, Map, Loader2, Plus, Clock, Footprints, Users, X as XIcon, GripVertical, QrCode, Sparkles, Share2, RotateCw, MoreHorizontal } from 'lucide-react';
+import { ChevronLeft, MapPin, Map, Loader2, Plus, Clock, Footprints, Users, X as XIcon, GripVertical, QrCode, Sparkles, Share2, RotateCw, MoreHorizontal, Bookmark, Lock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import AddStopSheet from '@/components/AddStopSheet';
 import TrustBadge from '@/components/TrustBadge';
@@ -20,7 +20,8 @@ import { invokeFn } from '@/lib/invokeFn';
 import { haptic } from '@/lib/haptic';
 import { shareContent } from '@/lib/share';
 import { categoryLabel, daypartLabel, routeDateLabel, durationLabel } from '@/lib/labels';
-import { cityDisplayName } from '@/lib/cities';
+import { cityDisplayName, isSampleLocation } from '@/lib/cities';
+import { SampleBanner, SampleChip } from '@/components/SampleNotice';
 import { createRouteShareLink } from '@/lib/shareRoute';
 import { track } from '@/lib/analytics';
 import { toast } from 'sonner';
@@ -36,7 +37,7 @@ const RouteView = () => {
   const { openQR } = usePassportQR();
   const location = useLocation();
   const routeId = (location.state as any)?.routeId;
-  const { currentRoute: storeRoute, setCurrentRoute, transport, interests, mood, energy } = useRouteStore();
+  const { currentRoute: storeRoute, setCurrentRoute, transport, interests, mood, energy, addSavedRoute, savedRoutes } = useRouteStore();
 
   // No live route and no explicit routeId → go home without painting anything.
   // The old guard lived in an effect, i.e. after render, while the fallback was
@@ -69,6 +70,12 @@ const RouteView = () => {
   // show the placeholder name and then swap it under the user's eyes — hold
   // their space with a shimmer until the words are here.
   const writing = (currentRoute as any)._writing === true;
+  // Built from the labelled sample catalogue: a preview, not a day to go on.
+  const sample = isSampleLocation(currentRoute.city);
+  const isSaved = savedRoutes.some((r) => r.id === currentRoute.id || (r.name === currentRoute.name && r.city === currentRoute.city));
+  // Thai names are one run of letters with no word spaces, so the old
+  // three-words-then-the-rest split put the whole title on line one and cut it.
+  const thaiName = /[\u0E00-\u0E7F]/.test(currentRoute.name || '');
 
   const recompute = async (stops: RouteStop[], optimistic: GeneratedRoute) => {
     if (!currentRoute.center) return;
@@ -207,6 +214,15 @@ const RouteView = () => {
       },
     });
   };
+  // Keep this day for later — a Routte made for Saturday shouldn't vanish the
+  // moment another is made. (Finishing a trip saves it too, as completed.)
+  const saveForLater = () => {
+    haptic('light');
+    addSavedRoute({ ...currentRoute, _writing: undefined } as GeneratedRoute, false);
+    track('route_saved', { stops: currentRoute.stops.length });
+    toast.success(t('route.savedForLater'));
+  };
+  const lockedStart = () => { haptic('light'); toast(t('sample.startLocked')); };
   const shareRoute = async () => {
     haptic('light');
     // Mint a real public link (viewable without an account). Falls back to
@@ -246,6 +262,9 @@ const RouteView = () => {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[180px]">
+              <DropdownMenuItem onSelect={saveForLater} disabled={isSaved || writing} className="gap-2">
+                <Bookmark className="w-4 h-4" /> {isSaved ? t('route.savedAlready') : t('route.saveForLater')}
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={regenerate} className="gap-2">
                 <RotateCw className="w-4 h-4" /> {t('route.regenerate')}
               </DropdownMenuItem>
@@ -290,12 +309,26 @@ const RouteView = () => {
             </div>
           ) : (
             <>
-              <h1 className="font-display font-bold text-foreground tracking-tight leading-[0.95] text-[28px] line-clamp-1">
-                {currentRoute.name.split(' ').slice(0, 3).join(' ')}
-              </h1>
-              <h1 className="font-serif-editorial italic text-foreground leading-[0.95] text-[26px] -mt-0.5 line-clamp-1">
-                {currentRoute.name.split(' ').slice(3).join(' ') || currentRoute.concept?.split('.')[0] || ''}
-              </h1>
+              {/* Thai needs room above the line for ั ิ ่ ้ and the loop of ใ;
+                  leading under ~1.2 inside line-clamp's overflow:hidden cut them
+                  off, so "ใหม่" read as "ไหม่" and "จดจำ" as "จดจ้า". */}
+              {thaiName ? (
+                <>
+                  <h1 className="font-display font-bold text-foreground leading-[1.3] text-[26px] line-clamp-2">{currentRoute.name}</h1>
+                  {currentRoute.concept && (
+                    <p className="font-serif-editorial text-foreground/85 leading-[1.4] text-[15px] mt-1 line-clamp-2">{currentRoute.concept.split(/[.。]/)[0]}</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <h1 className="font-display font-bold text-foreground tracking-tight leading-[1.05] text-[28px] line-clamp-1">
+                    {currentRoute.name.split(' ').slice(0, 3).join(' ')}
+                  </h1>
+                  <h1 className="font-serif-editorial italic text-foreground leading-[1.1] text-[26px] -mt-0.5 line-clamp-1">
+                    {currentRoute.name.split(' ').slice(3).join(' ') || currentRoute.concept?.split('.')[0] || ''}
+                  </h1>
+                </>
+              )}
             </>
           )}
 
@@ -312,20 +345,13 @@ const RouteView = () => {
           {social && social.saves >= 3 && (
             <div className="mt-2 flex items-center gap-2 text-[11px] font-mono-data text-foreground/80">
               <Users className="w-3 h-3 text-accent" />
-              <span><span className="font-bold text-foreground">{social.saves}</span> ROUTTE-rs</span>
-              {social.avg_rating != null && social.ratings >= 2 && (
-                <>
-                  <span className="opacity-40">·</span>
-                  <span className="flex items-center gap-0.5">
-                    <Star className="w-3 h-3 text-accent fill-accent" />
-                    <span className="font-bold text-foreground">{social.avg_rating.toFixed(1)}</span>
-                  </span>
-                </>
-              )}
+              <span>{t('route.savedByN', { n: social.saves })}</span>
             </div>
           )}
         </div>
       </motion.div>
+
+      {sample && <SampleBanner variant="route" className="mx-5 mt-4" />}
 
       {/* Storytelling band — opening line + persona */}
       {(currentRoute.openingLine || (currentRoute.persona && !i18n.language.startsWith('th')) || writing) && (
@@ -405,7 +431,7 @@ const RouteView = () => {
         {/* Inline CTA on lg+ — replaces fixed bar */}
         <div className="hidden lg:block pt-6 pb-4">
           <button
-            onClick={() => setStartOpen(true)}
+            onClick={() => (sample ? lockedStart() : setStartOpen(true))}
             className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {t('route.startCta')}
@@ -422,12 +448,31 @@ const RouteView = () => {
    bar was pushed 240px right of a viewport with nothing on its left. */
           className="lg:hidden fixed bottom-0 inset-x-0 z-20 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:pb-8 bg-gradient-to-t from-background via-background/95 to-transparent">
         <div className="max-w-[440px] mx-auto">
-          <button
-            onClick={() => setStartOpen(true)}
-            className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25"
-          >
-            {t('route.startCta')}
-          </button>
+          {sample ? (
+            // A sample day can't be walked: the places don't exist. Say so on
+            // the button itself, and offer the real thing right under it.
+            <>
+              <button
+                onClick={lockedStart}
+                className="w-full h-14 rounded-2xl border border-amber-400/60 bg-card text-foreground font-display font-bold text-[13px] shadow-lg flex items-center justify-center gap-2"
+              >
+                <Lock className="w-4 h-4 text-amber-300" /> {t('sample.startLocked')}
+              </button>
+              <button
+                onClick={() => { useRouteStore.getState().clearCurrentRoute?.(); useRouteStore.getState().setPreviewOptOut(true); navigate('/home'); }}
+                className="mt-2 w-full text-center text-[12px] font-bold text-accent underline underline-offset-2"
+              >
+                {t('sample.makeReal')}
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setStartOpen(true)}
+              className="w-full h-14 rounded-2xl bg-accent text-accent-foreground font-display font-bold text-sm hover:opacity-90 transition-opacity uppercase tracking-wider shadow-lg shadow-accent/25"
+            >
+              {t('route.startCta')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -485,6 +530,7 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
   const controls = useDragControls();
   const tt = stopTypeLabel(stop);
   const isHero = stop.routeCategory === 'hero';
+  const sample = useRouteStore((s) => isSampleLocation(s.currentRoute?.city));
 
   return (
     <Reorder.Item
@@ -528,8 +574,9 @@ const ReorderableStop = ({ stop, index, total, writing, onOpen, onRemove, onDrag
                 {isHero && (
                   <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground text-[9px] font-bold uppercase tracking-wider">{t('route.signature')}</span>
                 )}
+                {sample && <SampleChip className="absolute bottom-1 left-1" />}
                 {/* Source badge moved here — never collides with title row */}
-                {stop.trustLevel && (
+                {!sample && stop.trustLevel && (
                   <span className="absolute bottom-1 right-1">
                     <TrustBadge level={stop.trustLevel} />
                   </span>

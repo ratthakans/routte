@@ -422,7 +422,13 @@ const Auth = () => {
                 </button>
               )}
             </div>
-
+            {/* The way back to Google / Apple — the form used to be a dead end. */}
+            <button
+              type="button" onClick={() => { setShowForm(false); setError(null); }}
+              className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors pt-1"
+            >
+              {t('auth.otherWays')}
+            </button>
           </form>
         ) : (
           <div className="w-full space-y-3">

@@ -12,6 +12,8 @@ import { logPoiInteraction } from '@/lib/interactions';
 import { track, reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import LiveChips from '@/components/LiveChips';
+import { categoryLabel } from '@/lib/labels';
+import { realLocation } from '@/lib/cities';
 import WhyLine from '@/components/WhyLine';
 import RadarScan from '@/components/RadarScan';
 import type { GeneratedRoute, RouteStop } from '@/data/mockData';
@@ -82,7 +84,9 @@ const WalkMode = () => {
           transport: 'walk',
           lat: pos.lat,
           lng: pos.lng,
-          city: lastLocation,
+          // Walk Mode sends someone out of the door right now, so it is always
+          // the real city — never the sample catalogue, whose places don't exist.
+          city: realLocation(lastLocation),
           stops: 4,
           startTime: nowHHMM(),
           daypart: autoDaypart(),
@@ -263,7 +267,7 @@ const WalkMode = () => {
                         <img src={stopImage(s)} alt="" className="w-20 h-20 object-cover shrink-0" loading="lazy" decoding="async" />
                         <div className="flex-1 min-w-0 p-3">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{s.category}</span>
+                            <span className="text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground">{categoryLabel(s.category)}</span>
                             <LiveChips live={s.live} />
                           </div>
                           <h3 className="font-display font-semibold text-foreground text-[15px] leading-tight truncate mt-0.5">{s.name}</h3>

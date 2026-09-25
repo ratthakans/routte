@@ -30,6 +30,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import { useDbSync } from "./hooks/useDbSync";
 import { useTasteProfileAutoRefresh } from "./hooks/useTasteProfile";
 import { useDeepLinkAuth } from "./hooks/useDeepLinkAuth";
+import { useSampleCatalogue } from "./hooks/useSampleCatalogue";
 import { configureStatusBar } from "./lib/nativeUI";
 
 const DbSyncBridge = () => { useDbSync(); useTasteProfileAutoRefresh(); return null; };
@@ -132,10 +133,14 @@ const ShellSwitch = () => {
   const versionGate = useMinVersionGate('member');
   const fullBleed = isFullBleed(pathname);
 
-  // Register for push notifications once the user is signed in (native only).
+  // Register for push once signed in — only if the member already allowed it;
+  // the question itself is asked at trip start or card save (see lib/push).
   useEffect(() => {
     if (session) import('./lib/push').then((m) => m.initPush());
   }, [session]);
+
+  // Chiang Mai opens on the labelled sample catalogue while it is on.
+  useSampleCatalogue(session?.user?.id ?? null);
 
   // Block the app experience in a web browser — app only.
   // NOTE: must come AFTER every hook — an early return above a hook makes the

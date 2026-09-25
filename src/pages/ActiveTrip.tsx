@@ -71,8 +71,12 @@ const ActiveTrip = () => {
   // the recap duration as "2m" for a day that took six hours.
   const [tripStart] = useState(saved.startedAt);
 
-  // Ask for notification permission once when the trip starts.
-  useEffect(() => { ensureNotifPermission(); }, []);
+  // Ask for notification permission once when the trip starts — the moment a
+  // member can see why ("next stop" nudges). iOS shows one dialog for local and
+  // push alike; register the device for push right after the answer.
+  useEffect(() => {
+    void ensureNotifPermission().then(() => import('@/lib/push').then((m) => m.askForPush())).catch(() => {});
+  }, []);
   const [stopStart, setStopStart] = useState(() => Date.now());
   const [stopEvents, setStopEvents] = useState<StopEvent[]>(() => (saved.stopEvents as StopEvent[]) || []);
   const [arrivedLogged, setArrivedLogged] = useState<Set<number>>(new Set());

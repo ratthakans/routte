@@ -6,9 +6,14 @@ import { toast } from 'sonner';
 import { openCheckout } from '@/lib/openExternal';
 import {
   LogOut, Check, Shield, ChevronRight, Trophy,
-  Flame, Heart, MapPin, Trash2, Bookmark, QrCode,
-  Headset, Sparkles, ArrowLeft,
+  Heart, MapPin, X, Bookmark, QrCode,
+  Headset, Sparkles, ArrowLeft, User,
 } from 'lucide-react';
+import { chosenName } from '@/lib/memberName';
+import { cityDisplayName, isSampleLocation, SAMPLE_LOCATION } from '@/lib/cities';
+import { daypartLabel } from '@/lib/labels';
+import { SampleChip } from '@/components/SampleNotice';
+import { sampleCatalogueState } from '@/hooks/useSampleCatalogue';
 import SupportChat from '@/components/SupportChat';
 import { TIER_META } from '@/lib/passport';
 import { useRouteStore } from '@/stores/useRouteStore';
@@ -26,15 +31,15 @@ const Profile = () => {
   const navigate = useNavigate();
   const {
     interests: storedInterests, setInterests, mood, setMood, transport, energy, setEnergy,
-    clearCurrentRoute, savedRoutes, wishlist, toggleWishlist, removeSavedRoute, setCurrentRoute, streakDays,
+    clearCurrentRoute, savedRoutes, wishlist, toggleWishlist, removeSavedRoute, setCurrentRoute,
   } = useRouteStore();
-  const streak = streakDays();
-  const completedTrips = savedRoutes.filter((r) => r.completedAt).length;
   useTheme();
   const [saved, setSaved] = useState(false);
   const [editingInterests, setEditingInterests] = useState(false);
   const [savedTab, setSavedTab] = useState<'trips' | 'places'>('trips');
   const [isAdmin, setIsAdmin] = useState(false);
+  const [sampleOpen, setSampleOpen] = useState(false);
+  useEffect(() => { void sampleCatalogueState().then((s) => setSampleOpen(s.open)); }, []);
   // Admin or demo account: may switch to the demo catalogue.
   const [canDemo, setCanDemo] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -75,13 +80,12 @@ const Profile = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserEmail(user.email ?? null);
-      const emailPrefix = user.email?.split('@')[0] ?? '';
       (supabase.from('profiles') as any).select('display_name, avatar_url, stripe_card_last4').eq('user_id', user.id).maybeSingle()
         .then(({ data: p }: { data: any }) => {
           // Ignore the trigger's email-prefix default so it doesn't masquerade
           // as a real display name (set it on the Passport).
-          const dn = (p?.display_name ?? '').trim();
-          if (dn && dn !== emailPrefix) setDisplayName(dn);
+          const chosen = chosenName(p?.display_name, user.email);
+          if (chosen) setDisplayName(chosen);
           if (p?.avatar_url) setAvatarUrl(p.avatar_url);
           setCardLast4(p?.stripe_card_last4 ?? null);
         });
@@ -149,6 +153,8 @@ const Profile = () => {
   const sortedRoutes = [...savedRoutes]
     .sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))
     .filter((r, i, arr) => arr.findIndex((x) => x.name === r.name && x.city === r.city) === i);
+  // Counted off the same de-duplicated list the cards show, so the numbers agree.
+  const completedTrips = sortedRoutes.filter((r) => r.completedAt).length;
 
   return (
     <div className="min-h-screen flex flex-col bg-background pb-24 md:pb-24">
@@ -168,7 +174,7 @@ const Profile = () => {
           <p className="text-[10px] text-muted-foreground tracking-wider flex items-center gap-1.5 mt-0.5">
             <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
             <span className="text-accent font-medium">{t('profile.account')}</span>
-            <span>· {userEmail ? userEmail.split('@')[0] : t('profile.explorer')}</span>
+            <span>· {displayName || t('profile.memberName')}</span>
           </p>
         </div>
 
@@ -195,13 +201,13 @@ const Profile = () => {
           >
             {avatarUrl
               ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
-              : <span className="font-display font-bold text-lg text-muted-foreground">
-                  {(displayName || userEmail || 'R').slice(0, 2).toUpperCase()}
-                </span>}
+              : displayName
+                ? <span className="font-display font-bold text-lg text-muted-foreground">{displayName.slice(0, 2).toUpperCase()}</span>
+                : <User className="w-6 h-6 text-muted-foreground" />}
           </button>
           <div className="min-w-0 flex-1">
             <p className="font-display font-bold text-lg text-foreground truncate leading-tight">
-              {displayName || (userEmail ? userEmail.split('@')[0] : t('profile.explorer'))}
+              {displayName || t('profile.memberName')}
             </p>
             {userEmail && <p className="text-[11px] text-muted-foreground truncate mt-0.5">{userEmail}</p>}
           </div>
@@ -214,10 +220,13 @@ const Profile = () => {
         </div>
 
         <div className="grid grid-cols-3 gap-2 mt-4">
+          {/* Three counts that mean the same here as everywhere else: days
+              actually gone on, Routtes kept, places kept. (A streak counter
+              and a trips total that disagreed with the list below are gone.) */}
           {([
-            [Flame, `${streak}`, t('profile.streak')],
-            [Trophy, `${completedTrips}`, t('common.trips')],
-            [Heart, `${wishlist.length}`, t('common.saved')],
+            [Trophy, `${completedTrips}`, t('profile.statGone')],
+            [Bookmark, `${sortedRoutes.length}`, t('profile.statRouttes')],
+            [Heart, `${wishlist.length}`, t('profile.statPlaces')],
           ] as const).map(([Icon, value, label], i) => (
             <div key={i} className="rounded-2xl surface-1 border hairline px-3 py-2.5 text-center">
               <Icon className="w-3.5 h-3.5 text-accent mx-auto" />
@@ -297,21 +306,24 @@ const Profile = () => {
                 </div>
               ) : (
                 sortedRoutes.slice(0, 5).map((r) => (
-                  <div key={r.id + r.savedAt} className="rounded-2xl border border-border bg-card overflow-hidden">
+                  <div key={r.id + r.savedAt} className="relative rounded-2xl border border-border bg-card overflow-hidden">
                     <button onClick={() => { setCurrentRoute(r); navigate('/route'); }} className="w-full text-left p-3">
-                      <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        {r.daypart && <span className="px-2 py-0.5 rounded-full bg-coral-light text-accent text-[9px] font-bold uppercase tracking-wider">{r.daypart}</span>}
-                        <span className="text-[10px] text-muted-foreground">{new Date(r.savedAt).toLocaleDateString()}</span>
+                      <div className="flex items-center gap-2 mb-1 flex-wrap pr-7">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.completedAt ? 'bg-emerald-500/15 text-emerald-400' : 'bg-coral-light text-accent'}`}>{r.completedAt ? t('profile.tripGone') : t('profile.tripNotYet')}</span>
+                        {isSampleLocation(r.city) && <SampleChip />}
+                        {r.daypart && <span className="text-[10px] text-muted-foreground">{daypartLabel(r.daypart)}</span>}
+                        <span className="text-[10px] text-muted-foreground">{new Date(r.savedAt).toLocaleDateString(i18n.language === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short' })}</span>
                       </div>
                       <h3 className="text-sm font-display font-bold text-foreground">{r.name}</h3>
                       <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-0.5">
-                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{r.city}</span>
+                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{cityDisplayName(r.city, i18n.language)}</span>
                         <span>{t('common.stops')}: {r.stops.length}</span>
                       </div>
                     </button>
-                    <button onClick={() => removeSavedRoute(r.id)}
-                      className="w-full px-3 py-1.5 text-[10px] text-muted-foreground hover:text-destructive transition-colors border-t border-border/50 flex items-center justify-center gap-1.5">
-                      <Trash2 className="w-3 h-3" /> {t('common.remove')}
+                    <button onClick={() => { removeSavedRoute(r.id); toast.success(t('profile.routteRemoved')); }}
+                      aria-label={t('common.remove')}
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
+                      <X className="w-3.5 h-3.5" />
                     </button>
 
                   </div>
@@ -392,6 +404,9 @@ const Profile = () => {
             <button
               onClick={async () => {
                 setCardBusy(true);
+                // A saved card means venues will send charge requests, which
+                // arrive as notifications — the natural moment to ask.
+                void import('@/lib/push').then((m) => m.askForPush()).catch(() => {});
                 const { createCardSetupSession } = await import('@/lib/billing');
                 const res = await createCardSetupSession();
                 setCardBusy(false);
@@ -414,18 +429,19 @@ const Profile = () => {
         {/* Settings — language, data, support */}
         <section className="space-y-2">
           <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-wider text-muted-foreground mb-2">{t('profile.settings')}</h2>
-          {/* Demo mode — admin and demo accounts only. Swaps the city for the
-              fictional demo catalogue (keynote, launch night, screenshots).
-              Members never see this, and the catalogue is hidden from them by
-              the database, not just by this switch. */}
-          {canDemo && (() => {
-            const on = /^demo\s/i.test(useRouteStore.getState().lastLocation);
+          {/* Sample places — the labelled sample catalogue. Every member sees
+              this switch while the catalogue is open (app_flags); admin and
+              demo accounts keep it as Demo mode after it closes. Off = real
+              places only (previewOptOut), which useSampleCatalogue respects. */}
+          {(canDemo || sampleOpen) && (() => {
+            const on = isSampleLocation(useRouteStore.getState().lastLocation);
             return (
               <button
                 onClick={() => {
                   const st = useRouteStore.getState();
-                  st.setLastLocation(on ? 'Chiang Mai, Thailand' : 'Demo Chiang Mai, Thailand');
                   st.clearCurrentRoute?.();
+                  if (on) { st.setPreviewOptOut(true); st.setLastLocation('Chiang Mai, Thailand'); }
+                  else { st.setPreviewOptOut(false); st.setLastLocation(SAMPLE_LOCATION); }
                   toast.success(on ? t('profile.demoOff') : t('profile.demoOn'));
                   navigate('/home');
                 }}

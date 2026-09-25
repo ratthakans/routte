@@ -69,7 +69,8 @@
     "confirmPassword": "Confirm password",
     "passwordsDontMatch": "Passwords don't match",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "otherWays": "← Continue with Google or Apple instead"
   },
   "onboarding": {
     "interests": {
@@ -174,9 +175,14 @@
       "family": "Family"
     },
     "makeMyRoutte": "Make my Routte",
-    "makeSub": "{{count}} stops around {{city}} · picked from local stories",
+    "makeSub": "{{count}} stops around {{city}}",
     "walkSub": "Already out? Take the hour around where you're standing.",
-    "askPlaceholder": "Or tell Routte in your own words…"
+    "askPlaceholder": "Or tell Routte in your own words…",
+    "goBy": "Getting around by",
+    "makeSubSample": "{{count}} stops from sample places",
+    "freeLeft": "{{n}} free this month",
+    "freeUsedUp": "This month's free Routtes are used",
+    "outOfFreeCta": "Keep going with Routte Pro"
   },
   "explore": {
     "nearby": "nearby",
@@ -276,7 +282,6 @@
     "voiceCues": "Voice cues",
     "voiceCuesTitle": "Spoken arrival cues",
     "voiceCuesHint": "Hear stop names as you arrive",
-    "streak": "Streak",
     "openPassport": "Open passport",
     "passportSub": "Your badges & perks — show it to redeem.",
     "communitiesSub": "Earn badges & member perks",
@@ -304,12 +309,19 @@
     "membership": "Membership",
     "planRowSub": "Unlimited Routtes and Walk Mode, and every local perk",
     "planRowCta": "See plans",
-    "demoTitle": "Demo mode",
-    "demoSub": "Fictional Chiang Mai venues for presentations. Only admin and demo accounts see this.",
+    "demoTitle": "Sample places",
+    "demoSub": "Made-up places that show what Routte will be like while the first real ones arrive · turn off for real places only",
     "demoOnChip": "On",
     "demoOffChip": "Off",
-    "demoOn": "Demo mode on — showing the demo catalogue",
-    "demoOff": "Demo mode off — back to real Chiang Mai"
+    "demoOn": "Sample places on — the places you see are made up",
+    "demoOff": "Sample places off — real places only",
+    "memberName": "Routte member",
+    "statGone": "Days gone on",
+    "statRouttes": "Routtes kept",
+    "statPlaces": "Places kept",
+    "tripGone": "Done",
+    "tripNotYet": "Not yet",
+    "routteRemoved": "Removed"
   },
   "passport": {
     "showMy": "Show my passport",
@@ -356,7 +368,11 @@
     "photoUploadFailed": "Upload failed",
     "qr": {
       "secondsShort": "{{n}}s"
-    }
+    },
+    "perkEyebrow": "Member perk",
+    "perkStep1": "At the venue, tell the staff you're a Routte member",
+    "perkStep2": "Tap Show Passport and let them scan it — no need to hand over your phone",
+    "perkFreeLimit": "Free members get one perk a month · Routte Pro is unlimited"
   },
   "upgrade": {
     "title": "Choose your pace",
@@ -963,7 +979,11 @@
     "share": "Share this Routte",
     "forThe": "For the {{persona}}",
     "startPoint": "Start",
-    "book": "Book"
+    "book": "Book",
+    "saveForLater": "Save this Routte",
+    "savedAlready": "Saved",
+    "savedForLater": "Saved — find it in your account",
+    "savedByN": "Saved by {{n}} people"
   },
   "passportQr": {
     "title": "Routte Passport",
@@ -1242,20 +1262,20 @@
     "title": "How was your Routte?",
     "vibes": "Vibes",
     "pace": "Pace",
-    "rateFirst": "Please rate your trip",
+    "rateFirst": "Tell us how the day was first",
     "thanks": "Thanks — your notes sharpen the routes you get next.",
     "saveFailed": "Could not save feedback",
     "saving": "Saving…",
-    "submit": "Submit & earn 15 XP",
+    "submit": "Send",
     "tags": {
-      "hidden_gem": "💎 Hidden gem",
-      "authentic": "🌿 Authentic",
-      "scenic": "📸 Scenic",
-      "tasty": "🍜 Tasty",
-      "crowded": "🚶 Crowded",
-      "overrated": "😐 Overrated",
-      "pricey": "💸 Pricey",
-      "cozy": "🛋️ Cozy"
+      "hidden_gem": "Hidden gem",
+      "authentic": "Authentic",
+      "scenic": "Scenic",
+      "tasty": "Tasty",
+      "crowded": "Crowded",
+      "overrated": "Overrated",
+      "pricey": "Pricey",
+      "cozy": "Cozy"
     },
     "paces": {
       "too_slow": "Too chill",
@@ -1263,7 +1283,12 @@
       "too_rushed": "Too rushed"
     },
     "subtitle": "30 seconds — it sharpens the routes you get next.",
-    "surprisedPh": "Anything that surprised you? (optional)"
+    "surprisedPh": "Anything that surprised you? (optional)",
+    "verdict": {
+      "meh": "Not quite",
+      "good": "Good",
+      "great": "Great"
+    }
   },
   "stop": {
     "close": "Close stop details",
@@ -1300,7 +1325,8 @@
     "confirmedBy_one": "Confirmed by {{count}} person who went",
     "confirmedBy_other": "Confirmed by {{count}} people who went",
     "typeCommercial": "Venue",
-    "typeLandmark": "Landmark"
+    "typeLandmark": "Landmark",
+    "hours": "Open"
   },
   "endTrip": {
     "title": "Routte complete!",
@@ -1321,7 +1347,10 @@
     "history": "View trip history",
     "proEyebrow": "Days like this, unlimited",
     "proBody": "— unlimited routes and every partner perk.",
-    "heroAlt": "Trip highlight"
+    "heroAlt": "Trip highlight",
+    "notYetTitle": "Another day, then",
+    "notYetBody": "You haven't stopped anywhere yet. Keep “{{name}}” and come back to it any time.",
+    "distancePlanned": "Planned distance"
   },
   "system": {
     "offline": "Offline — some features are unavailable",
@@ -1569,7 +1598,7 @@
   },
   "walk": {
     "title": "Walk Mode",
-    "heading": "60 minutes around you",
+    "heading": "A walk around you",
     "locating": "Finding where you are…",
     "lookingSub": "Places a few minutes' walk away, picked from what locals know and what's happening right now.",
     "noLocation": "Routte can't see where you are",
@@ -1707,5 +1736,34 @@
     "time": "Time",
     "daypart": "Daypart",
     "path": "The path"
+  },
+  "sample": {
+    "title": "These are sample places",
+    "body": {
+      "home": "Chiang Mai's first 300 real places are on their way. Until then, see what Routte will be like — these places and their stories are made up, so you can't visit them.",
+      "explore": "Every place here is made up — a preview of how it will look when the real ones arrive. The first 300 real places are on their way.",
+      "route": "This Routte is built from made-up places — a preview of a real day. You can set off on one once the real places are here."
+    },
+    "useReal": "Use real places instead",
+    "switchedReal": "Switched to real places",
+    "chip": "Sample",
+    "startLocked": "Sample Routte — you can go once real places arrive",
+    "noDirections": "This is a sample place — it doesn't exist, so there are no directions",
+    "makeReal": "Make one from real places"
+  },
+  "demoPage": {
+    "metaTitle": "A sample Routte — an afternoon of remembering | Routte",
+    "metaDesc": "See how Routte turns local stories into a day you can go and do (the places in this sample are made up).",
+    "notice": "This is a sample Routte. The places and stories on this page are made up, to show what a real day looks like.",
+    "eyebrow": "Chiang Mai · afternoon · on foot",
+    "chapter": "Ch. {{n}}",
+    "mins": "{{n}} min",
+    "why": "Why Routte picked this",
+    "story": "The place's story",
+    "order": "Try:",
+    "ctaTitle": "Your own day starts with one question",
+    "ctaBody": "Say how long you have, how you feel and who's with you — Routte lays out a day from local stories.",
+    "ctaSignUp": "Sign up to make yours",
+    "ctaSignedIn": "Make my Routte"
   }
 }

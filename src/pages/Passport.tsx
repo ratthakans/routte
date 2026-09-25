@@ -4,12 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
 import confetti from 'canvas-confetti';
-import { Settings, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check } from 'lucide-react';
+import { Settings, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check, User, Navigation } from 'lucide-react';
+import { realLocation } from '@/lib/cities';
+import { chosenName } from '@/lib/memberName';
+import { navigateTo } from '@/lib/openMaps';
+import { categoryLabel } from '@/lib/labels';
 import { supabase } from '@/integrations/supabase/client';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { toast } from 'sonner';
 import { track, reportError } from '@/lib/analytics';
-import { openExternal } from '@/lib/openExternal';
 import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
@@ -44,6 +47,9 @@ const Passport = () => {
   const [count, setCount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
   const [showAllPerks, setShowAllPerks] = useState(false);
+  // A perk opens here, in the app — it used to hand off to a Google Maps
+  // search that listed the venue's competitors (with star ratings) instead.
+  const [openPerk, setOpenPerk] = useState<MemberPerk | null>(null);
   const [progress, setProgress] = useState<PassportProgress | null>(null);
   const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
@@ -102,15 +108,15 @@ const Passport = () => {
         ]);
         // Perks where the member is, not the whole network (which includes the
         // App Review demo venue in "Test City").
-        getMemberPerks(useRouteStore.getState().lastLocation.split(',')[0].trim()).then(setPerks).catch(() => {});
+        // Always the real city: perks are real venues, never the sample catalogue.
+        getMemberPerks(realLocation(useRouteStore.getState().lastLocation).split(',')[0].trim()).then(setPerks).catch(() => {});
         // A signup trigger pre-fills display_name with the email local-part, so
         // treat a name that still equals the email prefix as "not set yet" —
         // that's what surfaces the inviting "Add your name" instead of a raw
         // "newpass+453…" headline.
-        const emailPrefix = user.email?.split('@')[0] ?? '';
-        const dn = (prof.data?.display_name ?? '').trim();
-        setName(dn || emailPrefix || 'Member');
-        setHasCustomName(!!dn && dn !== emailPrefix);
+        const chosen = chosenName(prof.data?.display_name, user.email);
+        setName(chosen || '');
+        setHasCustomName(!!chosen);
         setAvatar((prof.data as { avatar_url?: string } | null)?.avatar_url ?? null);
         setBadges(b);
         setSaved(s.savedTotal);
@@ -198,7 +204,7 @@ const Passport = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-28 md:pb-24">
+    <div className="min-h-screen bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-24">
       <div className="w-full max-w-2xl mx-auto md:px-8">
         {/* Header */}
         {/* The Passport is a tab now (it took over "You"), so no back arrow —
@@ -247,7 +253,9 @@ const Passport = () => {
                   className="relative w-16 h-16 rounded-full shrink-0 overflow-hidden border-2 border-accent/50 bg-secondary flex items-center justify-center group"
                   aria-label={t('passport.changePhoto')}>
                   {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" />
-                    : <span className="font-display font-bold text-lg text-muted-foreground">{(hasCustomName ? name : 'Routte').slice(0, 2).toUpperCase()}</span>}
+                    : hasCustomName
+                      ? <span className="font-display font-bold text-lg text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>
+                      : <User className="w-6 h-6 text-muted-foreground" />}
                   <span className="absolute inset-0 bg-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     {uploadingAvatar ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Camera className="w-4 h-4 text-white" />}
                   </span>
@@ -341,9 +349,7 @@ const Passport = () => {
               </div>
               <div className="space-y-2">
                 {(showAllPerks ? perks : perks.slice(0, 3)).map((p) => {
-                  const maps = p.placeId
-                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.poiName)}&query_place_id=${p.placeId}`
-                    : (p.lat && p.lng ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null);
+                  const maps = p.lat != null && p.lng != null;
                   const inner = (
                     <>
                       <div className="w-9 h-9 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
@@ -363,26 +369,16 @@ const Passport = () => {
                       </div>
                     </>
                   );
-                  // Only render a tappable link when there's a real map destination;
-                  // otherwise a plain row (no dead tap that looks clickable).
-                  return maps ? (
+                  // Every perk opens its own sheet: what it is, how to use it.
+                  return (
                     <button
                       key={p.dealId}
                       type="button"
-                      // An <a target="_blank"> is as dead as window.open in this
-                      // webview — same cause, see src/lib/openExternal.ts.
-                      onClick={() => void openExternal(maps)}
+                      onClick={() => { haptic('light'); setOpenPerk(p); }}
                       className="w-full text-left flex items-center gap-3 rounded-2xl border border-border surface-2 p-3 hover:border-accent/40 transition-colors"
                     >
                       {inner}
                     </button>
-                  ) : (
-                    <div
-                      key={p.dealId}
-                      className="flex items-center gap-3 rounded-2xl border border-border surface-2 p-3"
-                    >
-                      {inner}
-                    </div>
                   );
                 })}
               </div>
@@ -471,6 +467,47 @@ const Passport = () => {
       </div>
 
       <PassportQR open={qrOpen} onClose={() => setQrOpen(false)} tierIcon={meta.icon} memberName={hasCustomName ? name : ''} />
+
+      {/* Perk — what it is and how to use it, without leaving the app */}
+      {openPerk && (
+        <div className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm flex items-end md:items-center justify-center" onClick={() => setOpenPerk(null)}>
+          <motion.div
+            initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'tween', duration: 0.22 }}
+            className="w-full max-w-lg bg-card rounded-t-3xl md:rounded-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4"
+            onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={openPerk.poiName}
+          >
+            <div className="flex justify-center"><div className="w-10 h-1 rounded-full bg-border" /></div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.2em] text-accent">{t('passport.perkEyebrow')}</p>
+                <h2 className="text-lg font-display font-bold text-foreground mt-0.5">{openPerk.poiName}</h2>
+                {openPerk.category && <p className="text-[12px] text-muted-foreground">{categoryLabel(openPerk.category)}</p>}
+              </div>
+              <span className="px-3 py-1.5 rounded-full bg-coral-light text-accent text-sm font-bold whitespace-nowrap">{openPerk.valueDesc}</span>
+            </div>
+            {openPerk.title && <p className="text-sm text-foreground">{openPerk.title}</p>}
+            <ol className="space-y-1.5 text-[13px] text-foreground/90 list-decimal pl-5">
+              <li>{t('passport.perkStep1')}</li>
+              <li>{t('passport.perkStep2')}</li>
+            </ol>
+            {tier === 'free' && <p className="text-[11px] text-muted-foreground">{t('passport.perkFreeLimit')}</p>}
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => { setOpenPerk(null); setQrOpen(true); }}
+                className="h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-1.5">
+                <QrCode className="w-4 h-4" /> {t('passport.showMy')}
+              </button>
+              {openPerk.lat != null && openPerk.lng != null ? (
+                <button onClick={() => navigateTo({ lat: openPerk.lat, lng: openPerk.lng, label: openPerk.poiName })}
+                  className="h-12 rounded-xl border border-border surface-2 text-foreground font-medium text-sm flex items-center justify-center gap-1.5">
+                  <Navigation className="w-4 h-4" /> {t('stop.navigate')}
+                </button>
+              ) : (
+                <button onClick={() => setOpenPerk(null)} className="h-12 rounded-xl border border-border surface-2 text-foreground font-medium text-sm">{t('common.close')}</button>
+              )}
+            </div>
+          </motion.div>
+        </div>
+      )}
 
 
 

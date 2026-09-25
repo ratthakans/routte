@@ -15,6 +15,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import PassportQR from '@/components/PassportQR';
 import { supabase } from '@/integrations/supabase/client';
 import { getTier, TIER_META } from '@/lib/passport';
+import { chosenName } from '@/lib/memberName';
 import { haptic } from '@/lib/haptic';
 import { track } from '@/lib/analytics';
 
@@ -50,8 +51,10 @@ export const PassportQRProvider = ({ children }: { children: ReactNode }) => {
           getTier(user.id),
           supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
         ]);
-        const dn = ((prof.data as { display_name?: string } | null)?.display_name ?? '').trim();
-        setIdentity({ icon: TIER_META[tier].icon, name: dn || (user.email ?? '').split('@')[0] });
+        // Same rule as Passport and the account page (lib/memberName). No chosen
+        // name → the QR shows none, rather than the email's local part.
+        const chosen = chosenName((prof.data as { display_name?: string } | null)?.display_name, user.email);
+        setIdentity({ icon: TIER_META[tier].icon, name: chosen || '' });
       } catch {
         // Leave the defaults — a missing name never blocks a redemption.
         loaded.current = false;

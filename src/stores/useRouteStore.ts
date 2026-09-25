@@ -108,6 +108,9 @@ interface RouteStore {
 
   lastLocation: string;
   setLastLocation: (location: string) => void;
+  /** The member turned the sample catalogue off and wants real places only. */
+  previewOptOut: boolean;
+  setPreviewOptOut: (v: boolean) => void;
 
   hasCompletedOnboarding: boolean;
   setOnboardingComplete: () => void;
@@ -231,6 +234,8 @@ export const useRouteStore = create<RouteStore>()(
 
       lastLocation: 'Chiang Mai, Thailand', // the launch city — GPS replaces it on first open
       setLastLocation: (location) => set({ lastLocation: location }),
+      previewOptOut: false,
+      setPreviewOptOut: (previewOptOut) => set({ previewOptOut }),
 
       hasCompletedOnboarding: false,
       setOnboardingComplete: () => set({ hasCompletedOnboarding: true }),
@@ -380,6 +385,7 @@ export const useRouteStore = create<RouteStore>()(
         timeBudget: s.timeBudget,
         feeling: s.feeling,
         lastLocation: s.lastLocation,
+        previewOptOut: s.previewOptOut,
         savedRoutes: s.savedRoutes,
         wishlist: s.wishlist,
         // The day in progress. Excluding these was a silent data-loss bug: iOS

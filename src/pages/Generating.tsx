@@ -10,6 +10,7 @@ import { haptic } from '@/lib/haptic';
 import { track, reportError } from '@/lib/analytics';
 import { logPoiInteraction } from '@/lib/interactions';
 import type { GeneratedRoute } from '@/data/mockData';
+import { walkStart } from '@/lib/cities';
 
 // The shape of a day — generic time-of-day chapters that compose progressively
 // while the real route generates. Honest (the day genuinely arcs like this),
@@ -163,7 +164,14 @@ const Generating = () => {
         store.setCurrentRoute(next);
       };
 
+      // On foot, start from where they stand if they're in the city.
+      const start = (state.transport || 'walk') === 'walk' && picks.length === 0
+        ? await walkStart(state.location || 'Chiang Mai, Thailand')
+        : null;
+      if (cancelled.current) return;
+
       const payload = {
+        ...(start ? { lat: start.lat, lng: start.lng } : {}),
         city: state.location || 'Chiang Mai, Thailand',
         transport: state.transport || 'walk',
         interests: state.interests || [],

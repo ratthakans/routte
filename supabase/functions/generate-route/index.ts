@@ -496,12 +496,16 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const city: string = (body.city || body.location || '').toString().trim();
-    // Demo catalogue ("Demo Chiang Mai"): fictional venues for keynotes and
-    // screenshots. Only admin and demo accounts may build a route there —
-    // checked before the cache, so a cached demo day can't be read by anyone
-    // else — and it never tops up with Google. See the demo_catalogue migration.
+    // Sample catalogue ("Demo Chiang Mai"): 300 fictional venues. While the
+    // First 300 are being curated it is open to every signed-in member as a
+    // clearly-labelled preview of what Routte will be (the app marks every
+    // sample venue and locks navigation to them). PREVIEW_CATALOGUE=0 closes it
+    // again to admin and demo accounts only — checked before the cache, so a
+    // cached sample day can't be read around it — and it never tops up with
+    // Google. See the demo_catalogue and preview_catalogue migrations.
     const demoCity = /^demo\s/i.test(city);
     if (demoCity) {
+      const previewOpen = Deno.env.get('PREVIEW_CATALOGUE') !== '0';
       let allowed = false;
       try {
         const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -509,7 +513,9 @@ Deno.serve(async (req) => {
         if (url && key && tok.split('.').length === 3) {
           const svc = createClient(url, key);
           const { data: { user } } = await svc.auth.getUser(tok);
-          if (user) {
+          if (user && previewOpen) {
+            allowed = true;
+          } else if (user) {
             const { data: roles } = await svc.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'demo']);
             allowed = (roles || []).length > 0;
           }

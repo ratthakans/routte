@@ -171,7 +171,7 @@ const Upgrade = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-28 md:pb-24">
+    <div className="min-h-screen bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-24">
       <div className="w-full max-w-2xl mx-auto md:px-8">
         <header className="flex items-center gap-3 px-5 pt-4">
           <button onClick={() => navigate(-1)} className="w-9 h-9 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground" aria-label="Back">

@@ -7,6 +7,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getMemberPerks, type MemberPerk } from '@/lib/passport';
 import { openExternal } from '@/lib/openExternal';
+import { realLocation } from '@/lib/cities';
 import { usePassportQR } from '@/components/PassportQRProvider';
 import { track } from '@/lib/analytics';
 
@@ -25,10 +26,10 @@ const pin = (accent = false) =>
     popupAnchor: [0, -22],
   });
 
+// Directions to the venue's own coordinates. A name search (the old link)
+// answered with a list of nearby competitors, star ratings and all.
 const directions = (p: MemberPerk) =>
-  p.placeId
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.poiName)}&query_place_id=${p.placeId}`
-    : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+  `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
 export default function PerksMap() {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export default function PerksMap() {
     track('perks_map_opened');
     // The member's city only — the whole network includes the App Review demo
     // venue, and a map of another city's perks is no use standing in this one.
-    getMemberPerks(useRouteStore.getState().lastLocation.split(',')[0].trim())
+    getMemberPerks(realLocation(useRouteStore.getState().lastLocation).split(',')[0].trim())
       .then((all) => setPerks(all.filter((p) => typeof p.lat === 'number' && typeof p.lng === 'number')))
       .catch(() => setPerks([]))
       .finally(() => setLoading(false));

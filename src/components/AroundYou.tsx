@@ -6,6 +6,9 @@ import { distanceMeters, formatDistance } from '@/lib/geo';
 import { stopImage } from '@/lib/stopVisual';
 import LiveChips from '@/components/LiveChips';
 import { categoryLabel } from '@/lib/labels';
+import { SampleChip } from '@/components/SampleNotice';
+import { isSampleLocation } from '@/lib/cities';
+import { useRouteStore } from '@/stores/useRouteStore';
 
 interface Props {
   pois: ExplorePOI[];
@@ -25,6 +28,7 @@ const MAX = 10;
  * honest to show is left out rather than padded.
  */
 const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
+  const sample = useRouteStore((s) => isSampleLocation(s.lastLocation));
   const { t } = useTranslation();
   const hour = new Date().getHours();
 
@@ -93,6 +97,7 @@ const AroundYou = ({ pois, live, here, city, onOpen }: Props) => {
                 >
                   <div className="h-24 relative">
                     <img src={stopImage(p)} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                    {sample && <SampleChip className="absolute top-2 left-2" />}
                   </div>
                   <div className="p-2.5 space-y-1">
                     <p className="text-[13px] font-display font-semibold text-foreground leading-tight line-clamp-1">{p.name}</p>

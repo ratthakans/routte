@@ -1,7 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import {
   MapPin, X, ArrowRight, ChevronRight, Loader2, Crosshair, Play, Navigation, Send,
+  Footprints, Bike, Car, Crown, Motorbike,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -9,22 +10,27 @@ import { toast } from 'sonner';
 import heroHomeNew from '@/assets/hero-home-new.webp';
 import {
   useRouteStore, autoDaypart, STOPS_FOR, FEELING_BRIEF,
-  type TimeBudget, type Feeling, type SocialMode,
+  type TimeBudget, type Feeling, type SocialMode, type TransportMode,
 } from '@/stores/useRouteStore';
 import { supabase } from '@/integrations/supabase/client';
-import { allRoutes } from '@/data/mockData';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 
 const OnboardingTour = lazy(() => import('@/components/OnboardingTour'));
 import { useAutoLocation } from '@/hooks/useAutoLocation';
 import CityPicker from '@/components/CityPicker';
-import { isLiveCity, cityDisplayName } from '@/lib/cities';
+import { isLiveCity, cityDisplayName, isSampleLocation } from '@/lib/cities';
+import { SampleBanner } from '@/components/SampleNotice';
 import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
 
 const TIMES: TimeBudget[] = ['short', 'half', 'full'];
 const FEELINGS: Feeling[] = ['local', 'slow', 'food', 'nature', 'night', 'surprise'];
 const WITH: SocialMode[] = ['solo', 'couple', 'friends', 'family'];
+// Asked before the day is made, not after: a Routte built for a car and then
+// walked started 3.5 km away. Walking keeps the day in one neighbourhood.
+const MODES: { id: TransportMode; icon: typeof Car }[] = [
+  { id: 'walk', icon: Footprints }, { id: 'bike', icon: Bike }, { id: 'motorbike', icon: Motorbike }, { id: 'car', icon: Car },
+];
 
 /**
  * Home is one question: how do you want to spend your time? Three rows of
@@ -36,8 +42,8 @@ const Home = () => {
   const navigate = useNavigate();
 
   const {
-    lastLocation, setLastLocation, currentRoute, savedRoutes, setCurrentRoute,
-    transport, interests, mood, energy,
+    lastLocation, setLastLocation, currentRoute, savedRoutes,
+    transport, setTransport, interests, mood, energy,
     timeBudget, setTimeBudget, feeling, setFeeling, socialMode, setSocialMode,
   } = useRouteStore();
   useAutoLocation();
@@ -49,18 +55,27 @@ const Home = () => {
   const [showLocationDialog, setShowLocationDialog] = useState(false);
   const [locating, setLocating] = useState(false);
   const [ask, setAsk] = useState('');
+  const sample = isSampleLocation(lastLocation);
+  // Free Routtes left this month — shown before the button, not discovered
+  // after a wait at the free-limit wall. null = Pro (unlimited) or unknown.
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    let off = false;
+    (supabase.rpc as any)('my_routte_allowance').then(({ data }: { data: { left: number | null } | null }) => {
+      if (!off && data && typeof data.left === 'number') setLeft(data.left);
+    }, () => {});
+    return () => { off = true; };
+  }, []);
+  const outOfFree = left === 0;
 
   const isFirstTime = !currentRoute && savedRoutes.length === 0;
-  const cityShort = lastLocation.split(',')[0];
   // What people read: "เชียงใหม่" in Thai, "Chiang Mai" in English.
   const cityLabel = cityDisplayName(lastLocation, i18n.language);
   const stops = STOPS_FOR[timeBudget];
 
-  const tryDemo = () => {
-    const demo = allRoutes.find((r) => r.city.toLowerCase().startsWith(cityShort.toLowerCase().slice(0, 4))) || allRoutes[0];
-    setCurrentRoute(demo);
-    navigate('/route');
-  };
+  // The sample day (made-up places, labelled as such) — same page signed-out
+  // visitors see from the sign-in screen.
+  const tryDemo = () => navigate('/demo');
 
   const useMyLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -94,6 +109,7 @@ const Home = () => {
 
   const makeMyRoutte = (ownWords?: string) => {
     haptic('medium');
+    if (outOfFree) { navigate('/upgrade?from=home_limit'); return; }
     // A feeling is a one-off brief for this Routte; with none chosen the
     // traveller's saved taste speaks for itself, exactly as before.
     const brief = feeling ? FEELING_BRIEF[feeling] : null;
@@ -145,7 +161,7 @@ const Home = () => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-background pb-28">
+    <div className="min-h-screen flex flex-col bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
       <div className="w-full max-w-xl mx-auto px-5 flex flex-col flex-1">
         {/* Header — the logo and where you are */}
         <header className="flex items-center justify-between pt-4 shrink-0">
@@ -176,7 +192,9 @@ const Home = () => {
 
         {/* Outside an open city Routte still plans a day, but it has no local
             stories there yet — say so rather than make the same promise. */}
-        {!isLiveCity(lastLocation) && (
+        {sample && <SampleBanner variant="home" className="mt-3" />}
+
+        {!sample && !isLiveCity(lastLocation) && (
           <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[12px] text-foreground">
             {t('cities.notOpenYet', { city: cityLabel })}{' '}
             <button onClick={() => setShowLocationDialog(true)} className="font-bold text-accent underline underline-offset-2">{t('cities.pickOpen')}</button>
@@ -210,16 +228,24 @@ const Home = () => {
             <Chip key={k} active={socialMode === k} onClick={() => setSocialMode(socialMode === k ? null : k)}>{t(`home.with.${k}`)}</Chip>
           ))}
         </Row>
+        <Row label={t('home.goBy')}>
+          {MODES.map(({ id, icon: Icon }) => (
+            <Chip key={id} active={transport === id} onClick={() => setTransport(id)}>
+              <span className="inline-flex items-center gap-1.5"><Icon className="w-3.5 h-3.5" />{t(`profile.transports.${id}`)}</span>
+            </Chip>
+          ))}
+        </Row>
 
         {/* The one button */}
         <button
           onClick={() => makeMyRoutte()}
           className="mt-6 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-[15px] glow-accent active:scale-[0.99] transition-transform flex items-center justify-center gap-2"
         >
-          {t('home.makeMyRoutte')} <ArrowRight className="w-4 h-4" />
+          {outOfFree ? <><Crown className="w-4 h-4" /> {t('home.outOfFreeCta')}</> : <>{t('home.makeMyRoutte')} <ArrowRight className="w-4 h-4" /></>}
         </button>
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          {t('home.makeSub', { count: stops, city: cityLabel })}
+          {sample ? t('home.makeSubSample', { count: stops }) : t('home.makeSub', { count: stops, city: cityLabel })}
+          {left != null && <> · <span className={outOfFree ? 'text-accent font-semibold' : ''}>{outOfFree ? t('home.freeUsedUp') : t('home.freeLeft', { n: left })}</span></>}
         </p>
 
         {/* Walk Mode — the other way in, for someone already standing somewhere */}

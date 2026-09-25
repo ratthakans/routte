@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Trophy, Mountain, Share2, Download, X, ChevronLeft, Home as HomeIcon, Sparkles } from 'lucide-react';
+import { Trophy, Mountain, Share2, Download, X, ChevronLeft, Home as HomeIcon, Sparkles, Bookmark } from 'lucide-react';
+import { cityDisplayName } from '@/lib/cities';
+import { durationLabel as minutesLabel } from '@/lib/labels';
 import confetti from 'canvas-confetti';
 
 import * as htmlToImage from 'html-to-image';
@@ -18,20 +20,21 @@ import { getTierInfo, TIER_META } from '@/lib/passport';
 import { isNative } from '@/lib/billing';
 import { shareImage } from '@/lib/shareImage';
 
+// "1m" read as one metre as easily as one minute. Words, in the reader's language.
 const formatDuration = (ms?: number) => {
   if (!ms || ms < 1000) return '—';
-  const mins = Math.round(ms / 60000);
-  if (mins < 60) return `${mins}m`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return minutesLabel(Math.max(1, Math.round(ms / 60000)));
 };
 
 const EndTrip = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { currentRoute, clearCurrentRoute, clearActiveTrip, addSavedRoute } = useRouteStore();
+  const [keptForLater, setKeptForLater] = useState(() => {
+    const r = useRouteStore.getState().currentRoute;
+    return !!r && useRouteStore.getState().savedRoutes.some((s) => s.id === r.id || (s.name === r.name && s.city === r.city));
+  });
   const state = location.state as {
     visited?: number;
     skipped?: number;
@@ -114,6 +117,9 @@ const EndTrip = () => {
         console.warn('stop_feedback insert failed', err);
       }
     })();
+    // Ended before the first stop: nothing to celebrate or rate. The screen
+    // offers to keep the day for later instead.
+    if (!completedRealTrip) return;
     // Open feedback sheet after a beat
     const feedbackTimer = setTimeout(() => setFeedbackOpen(true), 1800);
     const colors = ['#f97316', '#fb923c', '#fdba74', '#ffffff'];
@@ -192,6 +198,27 @@ const EndTrip = () => {
       <div className="flex-1 flex flex-col items-center justify-center px-5 py-6">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="w-full max-w-sm md:max-w-xl space-y-6 text-center">
+          {!completedRealTrip ? (
+            <>
+              <div className="w-16 h-16 rounded-2xl surface-2 border border-border flex items-center justify-center mx-auto">
+                <Bookmark className="w-7 h-7 text-accent" />
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="text-2xl font-display font-bold text-foreground">{t('endTrip.notYetTitle')}</h1>
+                <p className="text-muted-foreground text-sm">{t('endTrip.notYetBody', { name: route.name })}</p>
+              </div>
+              <button
+                onClick={() => { addSavedRoute(route, false); setKeptForLater(true); toast.success(t('route.savedForLater')); }}
+                disabled={keptForLater}
+                className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <Bookmark className="w-4 h-4" /> {keptForLater ? t('route.savedAlready') : t('route.saveForLater')}
+              </button>
+              <button onClick={handleNewRoute} className="w-full h-12 rounded-2xl border hairline surface-2 text-foreground font-bold text-sm flex items-center justify-center gap-2">
+                <HomeIcon className="w-4 h-4" /> {t('endTrip.backHome')}
+              </button>
+            </>
+          ) : (<>
           <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.2, duration: 0.6 }}
             className="w-full h-44 rounded-2xl overflow-hidden relative mx-auto">
             {/* Same as RouteView: the recap's "highlight" should be the stop the
@@ -209,13 +236,13 @@ const EndTrip = () => {
 
           <div className="space-y-1.5">
             <h1 className="text-2xl font-display font-bold tracking-tight text-foreground">{t('endTrip.title')}</h1>
-            <p className="text-muted-foreground text-sm">{route.name} — {route.city}</p>
+            <p className="text-muted-foreground text-sm">{route.name} — {cityDisplayName(route.city, i18n.language)}</p>
             <p className="text-[11px] text-accent font-medium">{t('endTrip.tagline', { duration: durationLabel })}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             <Stat label={t('endTrip.stops')} value={`${visitedCount}`} />
-            <Stat label={t('endTrip.distance')} value={route.totalDistance?.replace(/\s/g, '') || '—'} />
+            <Stat label={t('endTrip.distancePlanned')} value={route.totalDistance || '—'} />
             <Stat label={t('endTrip.time')} value={durationLabel} />
           </div>
 
@@ -258,9 +285,10 @@ const EndTrip = () => {
           <button onClick={handleNewRoute} className="w-full h-12 rounded-2xl border hairline surface-2 text-foreground font-bold text-sm flex items-center justify-center gap-2">
             <HomeIcon className="w-4 h-4" /> {t('endTrip.backHome')}
           </button>
-          <button onClick={() => navigate('/history')} className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors">
+          <button onClick={() => { clearCurrentRoute(); navigate('/history'); }} className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors">
             {t('endTrip.history')}
           </button>
+          </>)}
         </motion.div>
       </div>
 

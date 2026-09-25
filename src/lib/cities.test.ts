@@ -13,3 +13,16 @@ describe('isLiveCity', () => {
     expect(isLiveCity('')).toBe(false);
   });
 });
+
+describe('sample catalogue location', () => {
+  it('tells the sample city apart and finds the real one behind it', async () => {
+    const { isSampleLocation, realLocation, SAMPLE_LOCATION, cityDisplayName } = await import('./cities');
+    expect(isSampleLocation(SAMPLE_LOCATION)).toBe(true);
+    expect(isSampleLocation('Chiang Mai, Thailand')).toBe(false);
+    expect(isSampleLocation(null)).toBe(false);
+    expect(realLocation(SAMPLE_LOCATION)).toBe('Chiang Mai, Thailand');
+    expect(realLocation('Chiang Mai, Thailand')).toBe('Chiang Mai, Thailand');
+    // Shown to a Thai reader as the city itself — the "sample" label is separate.
+    expect(cityDisplayName(SAMPLE_LOCATION, 'th')).toBe('เชียงใหม่');
+  });
+});

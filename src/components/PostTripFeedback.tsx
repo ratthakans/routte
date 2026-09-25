@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star, X, Sparkles } from 'lucide-react';
+import { X, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,11 +20,18 @@ const SENTIMENT_TAGS = [
 ] as const;
 
 const PACE_OPTIONS = ['too_slow', 'just_right', 'too_rushed'] as const;
+// Three words instead of five stars: Routte tells people it doesn't choose by
+// stars, so it shouldn't ask them to hand any out. Stored on the same 1–5
+// scale (overall_rating) so the history stays comparable.
+const VERDICTS = [
+  { id: 'meh', rating: 2 },
+  { id: 'good', rating: 4 },
+  { id: 'great', rating: 5 },
+] as const;
 
 export default function PostTripFeedback({ routeId, city, persona, onClose }: Props) {
   const { t } = useTranslation();
   const [rating, setRating] = useState(0);
-  const [hoverRating, setHoverRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [pace, setPace] = useState<string>('just_right');
   const [freeText, setFreeText] = useState('');
@@ -57,7 +64,7 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
       });
       if (error) throw error;
       track('feedback_submitted', { route_id: routeId, rating, tags, pace });
-      toast.success(t('feedback.thanks'), { description: '+15 XP' });
+      toast.success(t('feedback.thanks'));
       onClose();
     } catch (e) {
       console.error(e);
@@ -92,21 +99,17 @@ export default function PostTripFeedback({ routeId, city, persona, onClose }: Pr
         <p className="text-xs text-muted-foreground -mt-1">{t('feedback.subtitle')}</p>
 
         {/* Star rating */}
-        <div className="flex items-center justify-center gap-1.5 py-2">
-          {[1, 2, 3, 4, 5].map((n) => (
+        <div className="grid grid-cols-3 gap-2 py-1">
+          {VERDICTS.map((v) => (
             <button
-              key={n}
-              onMouseEnter={() => setHoverRating(n)}
-              onMouseLeave={() => setHoverRating(0)}
-              onClick={() => setRating(n)}
-              className="p-1"
-              aria-label={`${n} star`}
+              key={v.id}
+              onClick={() => setRating(v.rating)}
+              aria-pressed={rating === v.rating}
+              className={`h-12 rounded-xl text-sm font-bold border transition-all ${
+                rating === v.rating ? 'bg-gradient-accent text-accent-foreground border-transparent' : 'border-border text-foreground hover:bg-secondary'
+              }`}
             >
-              <Star
-                className={`w-8 h-8 transition-all ${
-                  (hoverRating || rating) >= n ? 'fill-accent text-accent scale-110' : 'text-muted-foreground/40'
-                }`}
-              />
+              {t(`feedback.verdict.${v.id}`)}
             </button>
           ))}
         </div>

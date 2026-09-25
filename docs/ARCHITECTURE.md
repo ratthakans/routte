@@ -12,7 +12,7 @@ in §1 and the flows in §4; update this file in the same commit.*
 | **Routte's own places only** (Google only tops up thin areas until curated; `OWN_POIS_ONLY=1` turns it off). | `generate-route` step 2; Explore reads `pois` only. |
 | **Every descriptive word about a place comes from a local.** No story/host/live signal → the app shows no description and the engine is told not to write one. | `hasLocalKnowledge()` in the app; per-stop marker in the prose prompt. |
 | **Free: 10 Routtes and 1 perk a month. Pro: unlimited.** | `FREE_MONTHLY_ROUTES` (secret, default 10) in `generate-route`; `verify_redemption` → `monthly_limit`; tier via `member_tier()` (respects `expires_at`). |
-| **Demo venues never reach members.** | §6. |
+| **A sample venue is never presented as a real one.** Members may see the sample catalogue while it is open, but always labelled, never with directions, never as a day to set off on. | §6. |
 
 ## 2. Products and what they touch
 
@@ -102,14 +102,29 @@ poi_photos, pos_payment_method_clones, content_reports, user_blocks,
 poi_subscriptions. Their functions were dropped. Restore one with
 `alter table archive.<t> set schema public;`.
 
-## 6. Demo catalogue
+## 6. Sample catalogue (was: demo catalogue)
 
 300 fictional venues, `source = 'demo'`, city `Demo Chiang Mai`
-(`scripts/demo-seed/README.md`). Walled off three ways: the city key never
-matches member reads, the `pois` read policy (`can_see_demo()`), and the engine
-refusing demo cities for non-admin/demo callers.
+(`scripts/demo-seed/README.md`).
+
+**Open to members as a labelled preview** while the First 300 are curated
+(decided 2026-09-25). One switch: `app_flags.preview_catalogue` (read by
+`can_see_demo()` and the app) plus the engine secret `PREVIEW_CATALOGUE`
+(`0` = closed). Closed, it goes back to admin/demo accounts only.
+
+What keeps a made-up place from being taken for a real one:
+- the app shows a banner on Home, Explore and every sample Routte, and a
+  "ตัวอย่าง" chip on every sample venue (`SampleNotice.tsx`);
+- no directions to a sample venue, and a sample Routte can't be started;
+- Walk Mode, perks and the perks map always use the real city
+  (`realLocation()` in `lib/cities.ts`);
+- members can opt out ("ใช้สถานที่จริงแทน" / Account → ร้านตัวอย่าง), which
+  `useSampleCatalogue` respects (`previewOptOut` in the store).
 
 ## 7. Known gaps
+
+- Member-facing Routte counter: `my_routte_allowance()` mirrors the engine's
+  `FREE_MONTHLY_ROUTES` (10) — change both together.
 
 - `vibe_performance` no longer receives data (its writer belonged to a removed
   screen); the admin chart shows history only.

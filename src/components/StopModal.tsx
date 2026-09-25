@@ -15,6 +15,9 @@ import WhyLine from '@/components/WhyLine';
 import LiveChips from '@/components/LiveChips';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { logPoiInteraction } from '@/lib/interactions';
+import { useRouteStore } from '@/stores/useRouteStore';
+import { isSampleLocation } from '@/lib/cities';
+import { SampleChip } from '@/components/SampleNotice';
 
 interface StopModalProps {
   stop: RouteStop;
@@ -25,6 +28,10 @@ interface StopModalProps {
 }
 
 const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: StopModalProps) => {
+  // A sample venue is made up: no directions to it. "Did it match?" only
+  // makes sense once the member is out on the day, not while planning it.
+  const sample = useRouteStore((s) => isSampleLocation(s.currentRoute?.city || s.lastLocation));
+  const onTrip = useRouteStore((s) => !!s.activeTrip);
   const { t } = useTranslation();
   useEscapeKey(true, onClose);
 
@@ -148,6 +155,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
               <X className="w-4 h-4" />
             </button>
             <div className="absolute bottom-3 left-3 flex gap-2">
+              {sample && <SampleChip className="self-center" />}
               <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${tt.classes}`}>{t(tt.label)}</span>
               <span className="px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-foreground text-[10px] font-medium">{categoryLabel(stop.category)}</span>
             </div>
@@ -193,7 +201,14 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
               )}
             </div>
 
-            {/* Navigate */}
+            {stop.openingHours && !sample && (
+              <p className="text-[12px] text-muted-foreground flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {t('stop.hours')} {stop.openingHours}</p>
+            )}
+
+            {/* Navigate — never to a place that doesn't exist */}
+            {sample ? (
+              <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2.5 text-[12px] text-foreground/90">{t('sample.noDirections')}</p>
+            ) : (
             <button
               onClick={handleNavigate}
               className="w-full h-11 rounded-xl bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2"
@@ -202,6 +217,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
               {t('stop.navigate')}
               <ExternalLink className="w-3 h-3" />
             </button>
+            )}
 
             {/* Action buttons */}
             <div className="grid grid-cols-3 gap-2.5">
@@ -250,7 +266,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
                     <div className="p-2.5">
                       <h4 className="text-xs font-display font-semibold text-foreground truncate">{alt.name}</h4>
                       <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
-                        <span className="truncate">{alt.category}</span>
+                        <span className="truncate">{categoryLabel(alt.category)}</span>
                       </div>
                     </div>
                   </button>
@@ -259,7 +275,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
             </div>
           )}
 
-          <div className="mt-5"><TruthCheck stop={stop} /></div>
+          {onTrip && !sample && <div className="mt-5"><TruthCheck stop={stop} /></div>}
         </div>
       </motion.div>
     </motion.div>

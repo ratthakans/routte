@@ -7,7 +7,16 @@ import { supabase } from '@/integrations/supabase/client';
 let started = false;
 let foregroundHooked = false;
 
-export async function initPush(): Promise<void> {
+// Launch registers only a member who already said yes. Asking cold, on the
+// first screen, stacked the notification dialog on top of the location one
+// before the member had any reason to answer it. The question is asked at a
+// moment that explains itself — setting off on a trip, or saving a card for
+// scan-to-pay (the venue's charge request arrives as a notification).
+export async function askForPush(): Promise<void> {
+  return initPush({ prompt: true });
+}
+
+export async function initPush(opts: { prompt?: boolean } = {}): Promise<void> {
   if (started || !Capacitor.isNativePlatform()) return;
   started = true;
   try {
@@ -28,6 +37,7 @@ export async function initPush(): Promise<void> {
 
     let perm = await PushNotifications.checkPermissions();
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+      if (!opts.prompt) { started = false; return; }
       perm = await PushNotifications.requestPermissions();
     }
     if (perm.receive !== 'granted') {

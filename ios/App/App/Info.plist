@@ -40,7 +40,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Routte uses the camera when you take a photo for your passport profile or a review.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Routte uses your location to find nearby places and build routes around you.</string>
+	<string>Routte ใช้ตำแหน่งของคุณเพื่อหาเรื่องเล่าและสถานที่ใกล้ตัว และจัดวันที่เดินได้จริงรอบ ๆ ตัวคุณ · Routte uses your location to find stories nearby and plan a day you can walk.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Routte saves your trip and passport cards to your photo library when you choose Save Image while sharing.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

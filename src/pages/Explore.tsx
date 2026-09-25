@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { cityDisplayName } from '@/lib/cities';
+import { cityDisplayName, isSampleLocation, realLocation } from '@/lib/cities';
 import { categorySearchText, categoryLabel } from '@/lib/labels';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import TrustBadge from '@/components/TrustBadge';
+import { SampleBanner, SampleChip } from '@/components/SampleNotice';
 
 
 import { type ExploreCategory, type ExplorePOI } from '@/data/exploreData';
@@ -96,6 +97,8 @@ const Explore = () => {
 
   const cityName = lastLocation.split(',')[0];
   const cityLabel = cityDisplayName(lastLocation, i18n.language);
+  // The labelled sample catalogue (see useSampleCatalogue).
+  const sample = isSampleLocation(lastLocation);
   // How far the city's curation has got — shown while the catalogue is thin,
   // because Explore is Routte's own places only and says so.
   const [readyCount, setReadyCount] = useState<number | null>(null);
@@ -348,7 +351,8 @@ const Explore = () => {
           they want, and the grid answers it. */}
       {!query && (
         <>
-          {!groups.loading && allPois.length < 12 && (
+          {sample && <SampleBanner variant="explore" className="mx-5 mt-4" />}
+          {!sample && !groups.loading && allPois.length < 12 && (
             <div className="mx-5 mt-4 rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/10 to-transparent p-5">
               <p className="font-display font-bold text-lg text-foreground">{t('explore.emptyTitle', { city: cityLabel })}</p>
               <p className="mt-1.5 text-[13px] text-muted-foreground leading-relaxed">{t('explore.emptyBody', { ready: readyCount ?? allPois.length })}</p>
@@ -358,7 +362,7 @@ const Explore = () => {
             </div>
           )}
           <AroundYou pois={allPois} live={live} here={gps.position} city={cityLabel} onOpen={(p) => setSelected(p)} />
-          <PerksRail city={lastLocation} />
+          <PerksRail city={realLocation(lastLocation)} />
           {allPois.length > 0 && (
             <div className="px-5 pt-6">
               <button
@@ -519,7 +523,7 @@ const Explore = () => {
                 >
                   <div className="relative h-28">
                     <img src={p.photoUrl || getStopImage(p.imageQuery, p.id, p.name)} alt={p.name} className="w-full h-full object-cover" onError={handleImgFallback((p as any).imageQuery, p.id, p.name)}  loading="lazy" decoding="async" />
-                    {p.trustLevel && <TrustBadge level={p.trustLevel} className="absolute top-2 left-2" />}
+                    {sample ? <SampleChip className="absolute top-2 left-2" /> : p.trustLevel && <TrustBadge level={p.trustLevel} className="absolute top-2 left-2" />}
                     <button
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleWishlist(p); }}
                       className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all ${wishedIds.has(p.id) ? 'bg-accent text-accent-foreground' : 'bg-background/70 backdrop-blur-md border border-border/50 text-foreground'}`}
@@ -615,15 +619,17 @@ const Explore = () => {
                 <button onClick={() => setSelected(null)} aria-label={t('common.close')} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-background/70 backdrop-blur-md flex items-center justify-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <X className="w-4 h-4" />
                 </button>
-                <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-background/70 backdrop-blur-md border border-border/50 text-[9px] font-bold uppercase tracking-wider text-foreground">
-                  {selected.category}
-                </span>
+                {sample ? <SampleChip className="absolute top-3 left-3" /> : (
+                  <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-background/70 backdrop-blur-md border border-border/50 text-[9px] font-bold uppercase tracking-wider text-foreground">
+                    {categoryLabel(selected.category)}
+                  </span>
+                )}
               </div>
               <div className="p-5 space-y-3">
                 <div>
                   <h3 className="text-xl font-display font-bold text-foreground">{selected.name}</h3>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                    <span>{selected.category}</span>
+                    <span>{categoryLabel(selected.category)}</span>
                     <span>·</span>
                     <span>{distanceLabel(selected)}</span>
                   </div>

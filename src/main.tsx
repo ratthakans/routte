@@ -3,6 +3,10 @@ import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import "./index.css";
 import "./i18n";
+import { installNativeGeolocation } from "./lib/nativeGeolocation";
+
+// Before anything asks for a position — see the file for why.
+installNativeGeolocation();
 
 
 // Default dark mode
