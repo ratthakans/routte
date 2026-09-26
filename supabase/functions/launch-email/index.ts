@@ -1,0 +1,145 @@
+// Launch-night emails (routte.to/launch).
+//
+//   { mode: 'received', email }  — public, called by the page right after a
+//       registration: "we have your request, here is your ticket number".
+//       Sends once per registration (received_email_at), so calling it again,
+//       or for someone else's address, can't be used to spam anyone.
+//   { mode: 'flush' }            — admin only: sends everything owed — the
+//       "received" note to anyone who registered before email was on, and the
+//       seat confirmation to everyone marked confirmed who hasn't had it.
+//
+// Needs RESEND_API_KEY and RESEND_FROM (a verified routte.to sender). Without
+// them it sends nothing and records nothing, so a later flush catches up.
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+type Reg = { id: string; ticket_no: number; full_name: string; email: string; lang: 'th' | 'en'; status: string };
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const no = (n: number) => `#${String(n).padStart(4, '0')}`;
+
+function layout(title: string, lines: string[], cta: string) {
+  return `<!doctype html><html><body style="margin:0;background:#0b0b0c;font-family:-apple-system,'Segoe UI',Tahoma,sans-serif;color:#f5f5f2">
+<div style="max-width:520px;margin:0 auto;padding:40px 24px">
+  <p style="font-size:13px;letter-spacing:4px;font-weight:700;margin:0 0 28px">ROUTTE</p>
+  <h1 style="font-size:24px;line-height:1.35;margin:0 0 20px">${title}</h1>
+  ${lines.map((l) => `<p style="font-size:15px;line-height:1.7;color:#c8c8c4;margin:0 0 12px">${l}</p>`).join('')}
+  <p style="margin:28px 0"><a href="https://routte.to/launch" style="display:inline-block;background:#ff7a1a;color:#0b0b0c;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${cta}</a></p>
+  <p style="font-size:12px;color:#6e6e73;margin-top:32px">Routte · One Nimman, Chiang Mai · routte.to</p>
+</div></body></html>`;
+}
+
+function received(r: Reg) {
+  const name = esc(r.full_name.split(' ')[0]);
+  return r.lang === 'en'
+    ? {
+        subject: `Your Routte launch ticket ${no(r.ticket_no)}`,
+        html: layout(`We have your request, ${name}.`, [
+          `Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · Saturday 7 November 2026 · One Nimman, Chiang Mai.`,
+          'Seats are limited, so we confirm each guest by email before the night — with the time and programme.',
+        ], 'See your ticket'),
+      }
+    : {
+        subject: `บัตรคืนเปิดตัว Routte ${no(r.ticket_no)}`,
+        html: layout(`ได้รับการลงทะเบียนแล้ว คุณ${name}`, [
+          `บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่`,
+          'ที่นั่งมีจำนวนจำกัด เราจะยืนยันที่นั่งกับแขกแต่ละท่านทางอีเมลอีกครั้งก่อนวันงาน พร้อมเวลาและกำหนดการ',
+        ], 'ดูบัตรของคุณ'),
+      };
+}
+
+function confirmed(r: Reg) {
+  const name = esc(r.full_name.split(' ')[0]);
+  return r.lang === 'en'
+    ? {
+        subject: `Your seat is confirmed — Routte launch night ${no(r.ticket_no)}`,
+        html: layout(`See you on 7 November, ${name}.`, [
+          `Your seat is confirmed. Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b>.`,
+          'Saturday 7 November 2026 · One Nimman, Chiang Mai. The time and programme follow in the next email.',
+          'Show your ticket at the door — on your phone is fine.',
+        ], 'Open your ticket'),
+      }
+    : {
+        subject: `ยืนยันที่นั่งแล้ว · คืนเปิดตัว Routte ${no(r.ticket_no)}`,
+        html: layout(`เจอกันวันที่ 7 พฤศจิกายน คุณ${name}`, [
+          `ยืนยันที่นั่งของคุณแล้ว บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b>`,
+          'วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่ เวลาและกำหนดการจะส่งตามมาในอีเมลถัดไป',
+          'แสดงบัตรนี้ที่หน้างาน เปิดจากมือถือได้เลย',
+        ], 'เปิดบัตรของคุณ'),
+      };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  try {
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const svc = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const key = Deno.env.get('RESEND_API_KEY');
+    const from = Deno.env.get('RESEND_FROM');
+    const body = await req.json().catch(() => ({}));
+    const mode = body?.mode;
+
+    const send = async (r: Reg, kind: 'received' | 'confirmed') => {
+      const m = kind === 'received' ? received(r) : confirmed(r);
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: r.email, subject: m.subject, html: m.html }),
+      });
+      const out = await res.json().catch(() => ({}));
+      const col = kind === 'received' ? 'received_email_at' : 'confirmed_email_at';
+      if (res.ok) {
+        await svc.from('launch_registrations').update({ [col]: new Date().toISOString(), email_error: null }).eq('id', r.id);
+        return true;
+      }
+      await svc.from('launch_registrations').update({ email_error: String(out?.message || res.status).slice(0, 300) }).eq('id', r.id);
+      return false;
+    };
+
+    if (mode === 'received') {
+      const email = String(body?.email || '').trim().toLowerCase();
+      if (!email) return json({ error: 'missing_email' }, 400);
+      if (!key || !from) return json({ sent: false, reason: 'not_configured' });
+      const { data: r } = await svc.from('launch_registrations')
+        .select('id,ticket_no,full_name,email,lang,status').eq('event', 'cm-2026').ilike('email', email)
+        .is('received_email_at', null).maybeSingle();
+      if (!r) return json({ sent: false, reason: 'nothing_owed' });
+      return json({ sent: await send(r as Reg, 'received') });
+    }
+
+    if (mode === 'flush') {
+      const authHeader = req.headers.get('Authorization') || '';
+      const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: authHeader } } });
+      const { data: { user } } = await userClient.auth.getUser();
+      if (!user) return json({ error: 'unauthorized' }, 401);
+      const { data: isAdmin } = await svc.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+      if (isAdmin !== true) return json({ error: 'forbidden' }, 403);
+      if (!key || !from) return json({ sent: 0, failed: 0, reason: 'not_configured' });
+
+      let sent = 0, failed = 0;
+      const { data: owedReceived } = await svc.from('launch_registrations')
+        .select('id,ticket_no,full_name,email,lang,status').eq('event', 'cm-2026').is('received_email_at', null).limit(200);
+      const { data: owedConfirmed } = await svc.from('launch_registrations')
+        .select('id,ticket_no,full_name,email,lang,status').eq('event', 'cm-2026').eq('status', 'confirmed').is('confirmed_email_at', null).limit(200);
+      // A confirmed guest gets the confirmation; the "received" note would only
+      // be noise on top of it, so it is marked done without sending.
+      const confirmedIds = new Set((owedConfirmed || []).map((r: any) => r.id));
+      for (const r of (owedReceived || []) as Reg[]) {
+        if (confirmedIds.has(r.id)) {
+          await svc.from('launch_registrations').update({ received_email_at: new Date().toISOString() }).eq('id', r.id);
+          continue;
+        }
+        (await send(r, 'received')) ? sent++ : failed++;
+      }
+      for (const r of (owedConfirmed || []) as Reg[]) (await send(r, 'confirmed')) ? sent++ : failed++;
+      return json({ sent, failed });
+    }
+
+    return json({ error: 'unknown_mode' }, 400);
+  } catch (e) {
+    return json({ error: (e as Error).message }, 500);
+  }
+});

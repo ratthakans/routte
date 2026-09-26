@@ -7,7 +7,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Record a crash if one happens, and send the last one we recorded.
+        CrashRecorder.install()
+        CrashRecorder.sendPending()
         return true
     }
 
@@ -64,4 +66,67 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
 
+}
+
+// MARK: - Crash recorder
+//
+// A crash on a member's phone left nothing we could read: the process is
+// named "App", TestFlight only shows crashes people choose to share, and the
+// phone is rarely next to a Mac. This writes the reason and stack to a file
+// the moment the app dies, and sends it to analytics_events (event
+// client_error, context native_crash) on the next launch. Best effort by
+// design — the handlers must never become a crash of their own, so every
+// failure is ignored. RoutteSupabaseURL / RoutteSupabaseAnonKey in Info.plist
+// are the public values the web bundle already ships.
+enum CrashRecorder {
+    static var fileURL: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("last-crash.txt")
+    }
+
+    static func header(_ kind: String) -> String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "kind=\(kind)\nversion=\(version) (\(build))\nios=\(UIDevice.current.systemVersion)\ntime=\(Date())\n"
+    }
+
+    static func write(_ text: String) {
+        try? text.write(to: fileURL, atomically: true, encoding: .utf8)
+    }
+
+    static func install() {
+        NSSetUncaughtExceptionHandler { exception in
+            let stack = exception.callStackSymbols.joined(separator: "\n")
+            CrashRecorder.write(CrashRecorder.header("exception") + "name=\(exception.name.rawValue)\nreason=\(exception.reason ?? "")\n\n" + stack)
+        }
+        for sig in [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE] {
+            signal(sig) { s in
+                CrashRecorder.write(CrashRecorder.header("signal \(s)") + "\n" + Thread.callStackSymbols.joined(separator: "\n"))
+                signal(s, SIG_DFL)
+                raise(s)
+            }
+        }
+    }
+
+    /// Sends the previous launch's crash, if there was one, then forgets it.
+    static func sendPending() {
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8), !text.isEmpty else { return }
+        try? FileManager.default.removeItem(at: fileURL)
+        let info = Bundle.main.infoDictionary ?? [:]
+        guard let base = info["RoutteSupabaseURL"] as? String,
+              let key = info["RoutteSupabaseAnonKey"] as? String,
+              let url = URL(string: base + "/rest/v1/analytics_events") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        let payload: [String: Any] = [
+            "event": "client_error",
+            "session_id": "native",
+            "props": ["context": "native_crash", "message": String(text.prefix(12000))],
+        ]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+        URLSession.shared.dataTask(with: req).resume()
+    }
 }

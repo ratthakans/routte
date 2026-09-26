@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Loader2, Copy, Download, PartyPopper, ExternalLink } from 'lucide-react';
+import { Loader2, Copy, Download, PartyPopper, ExternalLink, Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,6 +71,20 @@ const AdminLaunch = () => {
     setBusy(null);
     if (error) { toast.error(error.message); return; }
     setRows((all) => all.map((x) => (x.id === r.id ? { ...x, status } : x)));
+    // Confirming a seat sends the confirmation email (once — see launch-email).
+    if (status === 'confirmed') void sendPending(true);
+  };
+
+  // Everything owed: the "received" note for anyone registered before email
+  // was on, and the confirmation for every confirmed guest who hasn't had it.
+  const [sending, setSending] = useState(false);
+  const sendPending = async (quiet = false) => {
+    setSending(true);
+    const { data, error } = await supabase.functions.invoke('launch-email', { body: { mode: 'flush' } });
+    setSending(false);
+    if (error) { toast.error(error.message); return; }
+    if (data?.reason === 'not_configured') { if (!quiet) toast('Email is not switched on yet (RESEND_API_KEY / RESEND_FROM)'); return; }
+    if (!quiet || data?.sent || data?.failed) toast.success(`${data?.sent ?? 0} emails sent${data?.failed ? ` · ${data.failed} failed` : ''}`);
   };
 
   const copyEmails = async (s: Status) => {
@@ -124,6 +138,7 @@ const AdminLaunch = () => {
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <Button size="sm" onClick={() => copyEmails('confirmed')} disabled={!count('confirmed')} className="gap-2"><Copy className="w-3.5 h-3.5" /> Copy confirmed emails</Button>
               <Button size="sm" variant="outline" onClick={exportCsv} disabled={!rows.length} className="gap-2"><Download className="w-3.5 h-3.5" /> Export CSV</Button>
+              <Button size="sm" variant="outline" onClick={() => sendPending()} disabled={sending || !rows.length} className="gap-2">{sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />} Send pending emails</Button>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, phone, ticket…"
                 className="ml-auto h-9 w-full sm:w-64 px-3 rounded-lg bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring/30" />
             </div>

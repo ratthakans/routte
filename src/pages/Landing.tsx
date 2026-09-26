@@ -524,7 +524,7 @@ const Landing = () => {
             <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('landing.gp.title')}</p>
             <div className="mt-4 space-y-3">
               {([
-                { k: 'delivery', pct: 32, label: '28–32%' },
+                { k: 'delivery', pct: 32, label: '30–32%' },
                 { k: 'booking', pct: 25, label: '15–25%' },
                 { k: 'routte', pct: 10, label: '10%' },
               ] as const).map((r) => (

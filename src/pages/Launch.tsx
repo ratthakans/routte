@@ -239,6 +239,8 @@ const RegisterForm = ({ lang, onDone }: { lang: 'th' | 'en'; onDone: (t: Ticket)
     if (error || typeof data?.ticket_no !== 'number') { toast.error(t('launch.form.failed')); return; }
     track('launch_registered', { role, already: !!data.already });
     if (data.already) toast(t('launch.form.already'));
+    // "We have your request" by email — sent once per registration, never blocks the ticket.
+    else void supabase.functions.invoke('launch-email', { body: { mode: 'received', email: email.trim() } }).catch(() => {});
     onDone({ no: data.ticket_no, name: name.trim() });
   };
 

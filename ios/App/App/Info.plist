@@ -45,6 +45,10 @@
 	<string>Routte saves your trip and passport cards to your photo library when you choose Save Image while sharing.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Routte accesses your photos so you can set a profile picture and add photos to reviews.</string>
+	<key>RoutteSupabaseAnonKey</key>
+	<string>sb_publishable_BQ8-Q8MtMbZuQjTcwgKsaA_m9augZ5-</string>
+	<key>RoutteSupabaseURL</key>
+	<string>https://hykhcatdsydtdhtgwrrb.supabase.co</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
