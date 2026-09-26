@@ -403,7 +403,7 @@
       "free2": "See every local perk — redeem one a month",
       "free3": "A Passport of every place you've been",
       "pro1": "Unlimited Routtes and Walk Mode",
-      "pro2": "Deeper local picks — more stories, fewer famous stops",
+      "pro2": "Everything in Free — Routte doesn't grade quality by plan",
       "pro3": "Redeem every local perk, as often as you like",
       "pro4": "Priority support and early access to new cities"
     },
@@ -1018,7 +1018,7 @@
   "landing": {
     "nav": {
       "business": "For business",
-      "getApp": "Get the app",
+      "getApp": "Routte 100",
       "data": "Data",
       "r100": "Routte 100"
     },
@@ -1030,14 +1030,14 @@
       "eyebrow": "Chiang Mai · live 10 November",
       "title": "Don't search the city.",
       "body": "Tell Routte how much time you have. It turns local stories — told by the people behind each place — into a route you can actually go and do.",
-      "cta": "Download free",
+      "cta": "Join the Routte 100",
       "title2": "Experience it.",
-      "r100": "Join the Routte 100"
+      "r100": "See a sample Routte"
     },
     "exp": {
-      "eyebrow": "Real places, real days",
-      "title": "Built from what locals actually know.",
-      "body": "Temples, street food, cooking classes, riverside cafés — chosen for their story and your moment, not their ad budget.",
+      "eyebrow": "A city of stories",
+      "title": "The city's best moments have no signposts",
+      "body": "Places like these have no ad budget and no thousand reviews — just people who know them. Routte is the one who takes you there.",
       "temple": {
         "label": "Temples at first light",
         "tag": "Culture"
@@ -1069,12 +1069,21 @@
       "viewpoint": {
         "label": "Golden-hour viewpoints",
         "tag": "Views"
-      }
+      },
+      "credit": "CC0 / public-domain photos · Wikimedia Commons: Random username 083794703875938 (Tha Phae lanterns), Photogoddle (Chedi Luang), Lannafolium (palm leaf), Noktonissian (inscription) · Abigail Keenan / Unsplash (Pa Daet) · Roy Tanck (Doi Suthep) · rawpixel (potter, cart)",
+      "lanterns": "Lanterns at Tha Phae Gate",
+      "chedi": "Wat Chedi Luang",
+      "palm": "Palm-leaf manuscript, Wat Ku Daeng",
+      "potter": "A potter's hands",
+      "cart": "A night cart",
+      "kids": "Water play in Pa Daet",
+      "dog": "The Doi Suthep steps",
+      "script": "Fak Kham inscription",
+      "hands": "Hands teaching hands"
     },
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Two ways in",
-      "popular": "Most popular",
       "free": {
         "name": "Routte",
         "pitch": "Start here",
@@ -1090,7 +1099,7 @@
         "price": "฿249",
         "cadence": "/month",
         "p1": "Unlimited Routtes and Walk Mode",
-        "p2": "Deeper local picks — more stories, fewer famous stops",
+        "p2": "Everything in Free — the same days for everyone; Routte doesn't grade quality by plan",
         "p3": "Every local perk, as often as you like"
       }
     },
@@ -1103,12 +1112,13 @@
       "p3": "See who discovered you, who added you to a Routte, and who walked in.",
       "cta": "Join free",
       "secondary": "How it works for venues",
-      "p4": "Nothing to buy. No ads, no paid ranking — ever."
+      "p4": "Set how many Routte guests you can take a day, or pause today — free, the same for every venue",
+      "p5": "Nothing to buy, no ads, no paying for position — ever"
     },
     "download": {
-      "title": "Get Routte on your phone.",
-      "body": "Routte is on the App Store. Android is on the way — leave your email and we'll tell you the day it lands.",
-      "ios": "Download on the App Store",
+      "title": "The new Routte opens to everyone on 10 November",
+      "body": "The Routte 100 are using it first on iPhone · Android is on its way — leave your email and we'll tell you when it's ready",
+      "ios": "Join the Routte 100",
       "androidSoon": "Android — coming soon",
       "email": "you@email.com",
       "notify": "Notify me",
@@ -1123,8 +1133,8 @@
       "rights": "© 2026 Routte"
     },
     "artifact": {
-      "eyebrow": "Your afternoon Routte",
-      "meta": "4 stops · 3h 20m · 8.4 km",
+      "eyebrow": "Sample · your afternoon Routte",
+      "meta": "4 stops · 2.6 km on foot, one neighbourhood · about 3 hours",
       "start": "Start Routte",
       "s1": {
         "name": "A family noodle shop",
@@ -1144,21 +1154,27 @@
       }
     },
     "problem": {
-      "eyebrow": "Why Routte exists",
-      "title": "Finding places isn't the problem any more. Finding the right one is.",
+      "eyebrow": "Where the money goes",
+      "title": "So why are local places still poor?",
       "p1": {
-        "title": "Too much information",
-        "body": "Maps, TikTok, Instagram, reviews, blogs — everything tells you where you should go. Nothing answers where is right for you, now."
+        "title": "Whoever pays, gets seen",
+        "body": "Pay more, be seen more. That's mass market, and it isn't wrong — but the places with the best stories are rarely the ones with the biggest budgets."
       },
       "p2": {
-        "title": "Discovery is a media race",
-        "body": "The places that get found are the ones with content, SEO, ads and a pile of reviews. Being good at marketing isn't the same as being a good experience."
+        "title": "The money leaves before it lands",
+        "body": "Ads, placement fees, platform commissions, businesses owned elsewhere — one estimate puts it at about 70% of tourist money not staying in Thailand."
       },
       "p3": {
-        "title": "Local knowledge is invisible",
-        "body": "Small shops, craftspeople, a recipe kept for thirty years. They don't lack value — they lack a way to be discovered."
+        "title": "The city never lacked stories",
+        "body": "It lacked listeners. Makers, vendors, a recipe kept for thirty years — knowledge that was never online."
       },
-      "line": "Google knows where. Routte knows why."
+      "line": "Google knows where. Routte knows why.",
+      "leakSource": "The 70% is a UNEP estimate (Ocean Atlas) from the early 2000s — a direction, not a current figure.",
+      "decTitle": "So we decentralise it",
+      "decToday": "Today",
+      "decTodayBody": "Everything runs through the centre; whoever pays most is seen most",
+      "decRoutte": "Routte",
+      "decRoutteBody": "Places linked as a network; every point seen equally"
     },
     "engine": {
       "eyebrow": "How Routte picks",
@@ -1206,14 +1222,16 @@
     "cities": {
       "eyebrow": "One city at a time",
       "title": "The first 300.",
-      "body": "We're handpicking 300 places to teach Routte what Chiang Mai really feels like — each with its story, told by the people behind it. We open a city when it's ready, not before.",
+      "body": "We're choosing 300 places by hand, each with a story from the person behind it. A city opens when it's ready, not before. Meanwhile the app has sample places to try — every one labelled.",
       "cm": "Chiang Mai",
       "cmSub": "Curating the first 300 · Routte 100 from 1 October",
       "cmWhen": "10 Nov",
       "next": "The next city opens when Chiang Mai is ready",
       "nextWhen": "Next",
       "ready": "places ready",
-      "counts": "{{stories}} stories told · {{live}} live now · confirmed by guests {{confirmed}} times"
+      "counts": "{{stories}} stories told · {{live}} live now · confirmed by guests {{confirmed}} times",
+      "early": "First places being chosen · Routte 100 from 1 October",
+      "sample": "See a sample Routte"
     },
     "r100": {
       "eyebrow": "Founding explorers",
@@ -1230,7 +1248,42 @@
       "already": "You're already on the list.",
       "doneSub": "We'll email you before 1 October with your invitation."
     },
-    "launchLink": "Launch night · 7 Nov · Register"
+    "launchLink": "Launch night · 7 Nov · Register",
+    "city": {
+      "eyebrow": "The city",
+      "visitorsLead": "In the first 10 months of 2025, Chiang Mai welcomed",
+      "visitorsUnit": "million visitors",
+      "spendLead": "and they spent, in ten months",
+      "spendUnit": "million baht",
+      "splitTitle": "Of every 100 baht a visitor spends",
+      "stay": "Stay",
+      "food": "Food",
+      "shop": "Shopping",
+      "other": "Other",
+      "source": "9,358,000 visitors and 87,738 million baht, Jan–Oct 2025 · Chiang Mai tourism meeting report, 22 Nov 2025 · spending split for international visitors, national · Bank of Thailand Monetary Policy Report Q2/2024"
+    },
+    "turn": {
+      "eyebrow": "The turn",
+      "q": "“If we pay more, do we get more people?”",
+      "qNote": "Every platform gets asked this, and almost every one says yes.",
+      "answer": "Money buys tools, never people",
+      "r1t": "Venues set their own limit",
+      "r1b": "Once reached, Routte rests that place and suggests others. Free for all.",
+      "r2t": "Rotation",
+      "r2b": "New or quieter places get a turn; those busy this week step back a little.",
+      "r3t": "Nobody buys position",
+      "r3b": "No ads, no sponsored spots, no boost packages.",
+      "rules": "Read all the rules"
+    },
+    "tools": {
+      "eyebrow": "Routte for Venues · in development",
+      "title": "We sell tools, not visibility",
+      "t1": "Insights — when guests come, with whom, what they liked",
+      "t2": "Photos and story — the Routte team shoots and helps write",
+      "t3": "Multiple branches and staff accounts",
+      "t4": "Faster payouts, and your existing POS",
+      "note": "No effect on suggestions — venues that don't pay get the same guests. It's in the contract."
+    }
   },
   "generating": {
     "phases": [

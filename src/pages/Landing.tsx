@@ -6,23 +6,29 @@ import { setLanguage, setDefaultLanguage } from '@/i18n';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import {
   MapPin, ArrowRight, Apple, Play, ChevronRight, Check, Loader2, Store, Radio, BookOpen,
-  Clock, User, Plus, Equal, Footprints, Navigation, Users,
+  Clock, User, Plus, Equal, Footprints, Navigation, Users, Sparkles, ArrowUp, Wrench,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getStoredRef, captureRef } from '@/lib/referral';
 import { track } from '@/lib/analytics';
-import heroImg from '@/assets/hero-home-new.webp';
-// Real Thailand photography — this is what makes routte.to read like a place,
-// not a software page.
-import expTemple from '@/assets/stop-temple.webp';
+// Real photographs of Chiang Mai (CC0 / public domain, the same set as the
+// launch keynote; credits on /how-routte-chooses). They replaced generated
+// images whose shop signs carried made-up Thai, and an elephant-camp tile.
+import heroImg from '@/assets/landing/lanterns.webp';
+import phChedi from '@/assets/landing/chedi.webp';
+import phPalm from '@/assets/landing/palm.webp';
+import phPotter from '@/assets/landing/potter.webp';
+import phHands from '@/assets/landing/hands.webp';
+import phCart from '@/assets/landing/cart.webp';
+import phKids from '@/assets/landing/kids.webp';
+import phDog from '@/assets/landing/dog.webp';
+import phScript from '@/assets/landing/script.webp';
+// Small thumbnails inside the sample Routte card only.
 import expFood from '@/assets/stop-food.webp';
 import expCoffee from '@/assets/stop-coffee.webp';
 import expMarket from '@/assets/stop-market.webp';
 import expViewpoint from '@/assets/stop-viewpoint.webp';
-import expCooking from '@/assets/act-cooking.webp';
-import expKayak from '@/assets/act-kayak.webp';
-import expElephant from '@/assets/act-elephant.webp';
 
 /** Android is still unreleased, so that half of the download band keeps a waitlist. */
 const WaitlistForm = () => {
@@ -129,13 +135,18 @@ const Routte100Form = () => {
 };
 
 const BUSINESS = 'https://partner.routte.to';
+// The App Store still carries 1.0 from August, written before the current
+// direction. Until the new version is live there, the site sends people to
+// Routte 100 instead of to a download that isn't what the page describes.
+// Flip to true once 1.0.1 is approved and released.
+const APP_STORE_READY = false;
 const APP_STORE = 'https://apps.apple.com/th/app/routte-trips-with-a-story/id6792790230';
 
 const EXPERIENCES = [
-  { img: expTemple, id: 'temple' }, { img: expFood, id: 'food' },
-  { img: expCooking, id: 'cooking' }, { img: expKayak, id: 'kayak' },
-  { img: expCoffee, id: 'coffee' }, { img: expMarket, id: 'market' },
-  { img: expElephant, id: 'elephant' }, { img: expViewpoint, id: 'viewpoint' },
+  { img: phPotter, id: 'potter' }, { img: phChedi, id: 'chedi' },
+  { img: phCart, id: 'cart' }, { img: phKids, id: 'kids' },
+  { img: phPalm, id: 'palm' }, { img: phDog, id: 'dog' },
+  { img: phHands, id: 'hands' }, { img: phScript, id: 'script' },
 ];
 
 // The hero shows the product's one output: a short Routte where every stop
@@ -228,7 +239,13 @@ const CityCounter = () => {
       .then(({ data, error }: { data: NetStats | null; error: unknown }) => { if (!off && !error && data) setS(data); });
     return () => { off = true; };
   }, []);
-  if (!s) return <p className="text-[12px] text-muted-foreground">{t('landing.cities.cmSub')}</p>;
+  // Below 30 ready, a row of zeros reads as an empty app rather than an honest
+  // start — say what is happening instead, and point at the sample.
+  if (!s || s.ready < 30) return (
+    <p className="text-[12px] text-muted-foreground">
+      {t('landing.cities.early')} · <a href="/demo" className="text-accent underline underline-offset-2">{t('landing.cities.sample')}</a>
+    </p>
+  );
   const pct = Math.min(100, (s.ready / (s.target || 300)) * 100);
   return (
     <div className="mt-1">
@@ -278,7 +295,7 @@ const Landing = () => {
                 </button>
               ))}
             </div>
-            <button onClick={() => scrollTo('download')} className="px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[13px] font-bold flex items-center gap-1.5">
+            <button onClick={() => scrollTo(APP_STORE_READY ? 'download' : 'routte-100')} className="px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[13px] font-bold flex items-center gap-1.5">
               {t('landing.nav.getApp')} <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -316,11 +333,17 @@ const Landing = () => {
             </h1>
             <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-lg">{t('landing.hero.body')}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href={APP_STORE} target="_blank" rel="noreferrer" className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-                <Apple className="w-4 h-4" /> {t('landing.hero.cta')}
-              </a>
-              <button onClick={() => scrollTo('routte-100')} className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
-                <Users className="w-4 h-4 text-accent" /> {t('landing.hero.r100')}
+              {APP_STORE_READY ? (
+                <a href={APP_STORE} target="_blank" rel="noreferrer" className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+                  <Apple className="w-4 h-4" /> {t('landing.download.ios')}
+                </a>
+              ) : (
+                <button onClick={() => scrollTo('routte-100')} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+                  <Users className="w-4 h-4" /> {t('landing.hero.cta')}
+                </button>
+              )}
+              <button onClick={() => navigate('/demo')} className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-accent" /> {t('landing.hero.r100')}
               </button>
             </div>
           </motion.div>
@@ -330,10 +353,39 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* The problem, in three layers */}
+      {/* The city, in numbers — the keynote's opening (sources on the page) */}
+      <section className="max-w-6xl mx-auto px-5 pt-16 md:pt-24">
+        <Eyebrow>{t('landing.city.eyebrow')}</Eyebrow>
+        <div className="mt-6 grid md:grid-cols-2 gap-8 md:gap-12">
+          <div>
+            <p className="text-sm text-muted-foreground">{t('landing.city.visitorsLead')}</p>
+            <p className="mt-1 font-display font-bold tabular-nums leading-none text-6xl md:text-8xl">9.36<span className="ml-2 text-xl md:text-3xl text-accent">{t('landing.city.visitorsUnit')}</span></p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">{t('landing.city.spendLead')}</p>
+            <p className="mt-1 font-display font-bold tabular-nums leading-none text-6xl md:text-8xl text-accent">฿87,738<span className="ml-2 text-xl md:text-3xl text-foreground">{t('landing.city.spendUnit')}</span></p>
+          </div>
+        </div>
+        <div className="mt-10">
+          <p className="text-lg md:text-2xl font-display font-bold">{t('landing.city.splitTitle')}</p>
+          <div className="mt-4 flex gap-1.5 h-14 md:h-16">
+            {([['stay', 36, 'bg-foreground text-background'], ['food', 23, 'bg-gradient-accent text-accent-foreground'], ['shop', 18, 'bg-gradient-accent text-accent-foreground'], ['other', 23, 'bg-muted text-foreground']] as const).map(([k, n, cls]) => (
+              <div key={k} className={`rounded-xl flex items-end p-2.5 md:p-3 font-display font-bold text-xl md:text-2xl tabular-nums ${cls}`} style={{ flex: n }}>{n}</div>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-1.5 text-[12px] font-semibold">
+            {([['stay', 36], ['food', 23], ['shop', 18], ['other', 23]] as const).map(([k, n]) => (
+              <span key={k} style={{ flex: n }}>{t(`landing.city.${k}`)}</span>
+            ))}
+          </div>
+          <p className="mt-4 text-[11px] text-muted-foreground leading-relaxed max-w-3xl">{t('landing.city.source')}</p>
+        </div>
+      </section>
+
+      {/* Where the money goes — why local places are still poor */}
       <section className="max-w-6xl mx-auto px-5 py-16 md:py-24">
         <Eyebrow>{t('landing.problem.eyebrow')}</Eyebrow>
-        <h2 className="mt-3 text-2xl md:text-4xl font-display font-bold max-w-2xl text-balance">{t('landing.problem.title')}</h2>
+        <h2 className="mt-3 text-3xl md:text-5xl font-display font-bold max-w-3xl text-balance leading-tight">{t('landing.problem.title')}</h2>
         <div className="mt-8 grid md:grid-cols-3 gap-4">
           {(['p1', 'p2', 'p3'] as const).map((p, i) => (
             <div key={p} className="rounded-3xl border border-border surface-2 p-6">
@@ -342,6 +394,38 @@ const Landing = () => {
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{t(`landing.problem.${p}.body`)}</p>
             </div>
           ))}
+        </div>
+        <p className="mt-3 text-[11px] text-muted-foreground">{t('landing.problem.leakSource')}</p>
+
+        {/* Hub vs network — the one diagram in the keynote */}
+        <div className="mt-12 rounded-3xl border border-border bg-card p-6 md:p-10">
+          <h3 className="text-2xl md:text-3xl font-display font-bold">{t('landing.problem.decTitle')}</h3>
+          <div className="mt-6 grid sm:grid-cols-2 gap-6">
+            <div className="flex items-center gap-4">
+              <svg viewBox="0 0 80 80" className="w-20 h-20 shrink-0" aria-hidden>
+                {[[10, 20], [70, 16], [8, 60], [72, 62], [40, 4], [40, 76]].map(([x, y], i) => (
+                  <g key={i}><line x1="40" y1="40" x2={x} y2={y} stroke="currentColor" className="text-muted-foreground" strokeWidth="1.5" /><circle cx={x} cy={y} r="3.5" className="fill-muted-foreground" /></g>
+                ))}
+                <circle cx="40" cy="40" r="11" className="fill-foreground" />
+              </svg>
+              <div>
+                <p className="font-display font-bold">{t('landing.problem.decToday')}</p>
+                <p className="text-[13px] text-muted-foreground">{t('landing.problem.decTodayBody')}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <svg viewBox="0 0 80 80" className="w-20 h-20 shrink-0 text-accent" aria-hidden>
+                {([[12, 22, 40, 10], [40, 10, 68, 24], [68, 24, 62, 58], [62, 58, 34, 70], [34, 70, 10, 52], [10, 52, 12, 22], [12, 22, 40, 40], [40, 10, 40, 40], [68, 24, 40, 40], [62, 58, 40, 40], [34, 70, 40, 40], [10, 52, 40, 40]] as const).map(([a, b, c, d], i) => (
+                  <line key={i} x1={a} y1={b} x2={c} y2={d} stroke="currentColor" strokeWidth="1.5" />
+                ))}
+                {[[12, 22], [40, 10], [68, 24], [62, 58], [34, 70], [10, 52], [40, 40]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4.5" fill="currentColor" />)}
+              </svg>
+              <div>
+                <p className="font-display font-bold text-accent">{t('landing.problem.decRoutte')}</p>
+                <p className="text-[13px] text-muted-foreground">{t('landing.problem.decRoutteBody')}</p>
+              </div>
+            </div>
+          </div>
         </div>
         {/* The line the whole pitch hangs on — sized like it. */}
         <p className="mt-12 text-center font-display font-bold text-2xl md:text-5xl text-foreground text-balance leading-tight">{t('landing.problem.line')}</p>
@@ -400,16 +484,16 @@ const Landing = () => {
             <motion.div key={e.id}
               initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 4) * 0.06 }}
               className="group relative rounded-2xl overflow-hidden aspect-[3/4] border border-border">
-              <img src={e.img} alt={t(`landing.exp.${e.id}.label`)} loading="lazy" decoding="async"
+              <img src={e.img} alt={t(`landing.exp.${e.id}`)} loading="lazy" decoding="async"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-3">
-                <span className="text-[9px] font-mono-data uppercase tracking-[0.18em] text-accent">{t(`landing.exp.${e.id}.tag`)}</span>
-                <p className="text-sm font-display font-bold text-foreground leading-tight">{t(`landing.exp.${e.id}.label`)}</p>
+                <p className="text-sm font-display font-bold text-foreground leading-tight">{t(`landing.exp.${e.id}`)}</p>
               </div>
             </motion.div>
           ))}
         </div>
+        <p className="mt-3 text-[11px] text-muted-foreground">{t('landing.exp.credit')}</p>
       </section>
 
       {/* For local businesses */}
@@ -420,7 +504,7 @@ const Landing = () => {
             <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold text-balance">{t('landing.business.title')}</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">{t('landing.business.body')}</p>
             <ul className="mt-5 space-y-2">
-              {(['p1', 'p2', 'p3', 'p4'] as const).map((v) => (
+              {(['p1', 'p2', 'p3', 'p4', 'p5'] as const).map((v) => (
                 <li key={v} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
                   <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.business.${v}`)}
                 </li>
@@ -457,6 +541,42 @@ const Landing = () => {
             </div>
             <p className="mt-4 text-[11px] text-muted-foreground leading-relaxed">{t('landing.gp.note')}</p>
           </div>
+        </div>
+      </section>
+
+      {/* The turn — the question every platform answers "yes" to */}
+      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
+        <Eyebrow>{t('landing.turn.eyebrow')}</Eyebrow>
+        <p className="mt-4 text-3xl md:text-5xl font-display font-bold text-balance leading-tight">{t('landing.turn.q')}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{t('landing.turn.qNote')}</p>
+        <div className="mt-8 rounded-3xl bg-gradient-accent text-accent-foreground p-8 md:p-12">
+          <p className="text-3xl md:text-5xl font-display font-bold text-balance leading-tight">{t('landing.turn.answer')}</p>
+        </div>
+        <div className="mt-4 grid md:grid-cols-3 gap-4">
+          {([['r1', Users], ['r2', ArrowUp], ['r3', Check]] as const).map(([k, Icon], i) => (
+            <div key={k} className="rounded-3xl border border-border surface-2 p-6">
+              <p className="text-[11px] font-mono-data text-accent flex items-center gap-1.5"><Icon className="w-3.5 h-3.5" /> 0{i + 1}</p>
+              <h3 className="mt-2 text-lg font-display font-bold">{t(`landing.turn.${k}t`)}</h3>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{t(`landing.turn.${k}b`)}</p>
+            </div>
+          ))}
+        </div>
+        <button onClick={() => navigate('/how-routte-chooses')} className="mt-4 text-[13px] font-bold text-accent inline-flex items-center gap-1">
+          {t('landing.turn.rules')} <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+
+        {/* Routte for Venues — tools, never reach */}
+        <div className="mt-10 rounded-3xl border border-border bg-card p-6 md:p-10">
+          <Eyebrow>{t('landing.tools.eyebrow')}</Eyebrow>
+          <h3 className="mt-3 text-2xl md:text-3xl font-display font-bold">{t('landing.tools.title')}</h3>
+          <ul className="mt-5 grid sm:grid-cols-2 gap-3">
+            {(['t1', 't2', 't3', 't4'] as const).map((k) => (
+              <li key={k} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
+                <Wrench className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.tools.${k}`)}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] font-semibold text-foreground">{t('landing.tools.note')}</p>
         </div>
       </section>
 
@@ -514,7 +634,6 @@ const Landing = () => {
         <div className="grid gap-4 md:grid-cols-2">
           {PRICING.map((p) => (
             <div key={p.id} className={`relative rounded-3xl border p-6 ${p.featured ? 'border-accent/50 bg-gradient-to-br from-accent/12 to-transparent' : 'border-border surface-2'}`}>
-              {p.featured && <span className="absolute top-5 right-5 text-[9px] font-mono-data uppercase tracking-wider text-accent bg-accent/12 border border-accent/25 rounded-full px-2 py-0.5">{t('landing.pricing.popular')}</span>}
               <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">{t(`landing.pricing.${p.id}.pitch`)}</p>
               <h3 className="mt-2 text-lg font-display font-bold">{t(`landing.pricing.${p.id}.name`)}</h3>
               <p className="mt-1 text-3xl font-display font-bold tabular-nums">
@@ -539,10 +658,17 @@ const Landing = () => {
           <div className="relative p-8 md:p-14 text-center">
             <h2 className="text-2xl md:text-4xl font-display font-bold tracking-tight text-balance">{t('landing.download.title')}</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-md mx-auto">{t('landing.download.body')}</p>
-            <a href={APP_STORE} target="_blank" rel="noreferrer"
-              className="mt-6 h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-              <Apple className="w-4 h-4" /> {t('landing.download.ios')}
-            </a>
+            {APP_STORE_READY ? (
+              <a href={APP_STORE} target="_blank" rel="noreferrer"
+                className="mt-6 h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+                <Apple className="w-4 h-4" /> {t('landing.download.ios')}
+              </a>
+            ) : (
+              <button onClick={() => scrollTo('routte-100')}
+                className="mt-6 h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
+                <Users className="w-4 h-4" /> {t('landing.hero.cta')}
+              </button>
+            )}
             <p className="mt-6 text-[12px] font-semibold text-muted-foreground inline-flex items-center gap-1.5">
               <Play className="w-3.5 h-3.5" /> {t('landing.download.androidSoon')}
             </p>

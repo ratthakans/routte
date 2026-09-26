@@ -229,12 +229,10 @@ async function aiPick(opts: {
     closesInMin: p.closesInMin ?? null,
     hoursKnown: p.hoursUnknown === false,
   }));
-  // Pro buys depth, not placement: more local knowledge, fewer famous stops.
-  // (This used to say "favor premium POIs" — premium meant a venue that paid
-  // us, so a paying member was being sent to paying venues.)
-  const strategy = opts.userTier === 'pro'
-    ? 'GENERATION STRATEGY — DEPTH: favor story:true POIs and places with a named host; choose the lesser-known place with local knowledge over the famous one when both fit.'
-    : 'GENERATION STRATEGY — DISCOVERY: maximize variety and delight; spread across categories and surface a couple of lesser-known places with local knowledge, not just the top hits.';
+  // One strategy for every member. Pro buys more Routtes and perks, never a
+  // better day: routte.to and the plan screen say quality isn't graded by plan
+  // (decided 2026-09-26). It used to write Pro days "deeper" than free ones.
+  const strategy = 'GENERATION STRATEGY: favor story:true POIs and places with a named host; choose the lesser-known place with local knowledge over the famous one when both fit, and keep variety across categories.';
   const nStops = Math.max(3, Math.min(6, opts.stopCount || 6));
   const nPub = Math.ceil(nStops / 2);
   const nCom = nStops - nPub;
