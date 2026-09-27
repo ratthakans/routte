@@ -16,18 +16,19 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-type Reg = { id: string; ticket_no: number; full_name: string; email: string; lang: 'th' | 'en'; status: string };
+type Reg = { id: string; ticket_no: number; full_name: string; email: string; lang: 'th' | 'en'; status: string; checkin_code: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const no = (n: number) => `#${String(n).padStart(4, '0')}`;
 
-function layout(title: string, lines: string[], cta: string) {
+// The button opens the guest's own ticket (status, and the entry QR once confirmed).
+function layout(title: string, lines: string[], cta: string, href = 'https://routte.to/launch') {
   return `<!doctype html><html><body style="margin:0;background:#0b0b0c;font-family:-apple-system,'Segoe UI',Tahoma,sans-serif;color:#f5f5f2">
 <div style="max-width:520px;margin:0 auto;padding:40px 24px">
   <p style="font-size:13px;letter-spacing:4px;font-weight:700;margin:0 0 28px">ROUTTE</p>
   <h1 style="font-size:24px;line-height:1.35;margin:0 0 20px">${title}</h1>
   ${lines.map((l) => `<p style="font-size:15px;line-height:1.7;color:#c8c8c4;margin:0 0 12px">${l}</p>`).join('')}
-  <p style="margin:28px 0"><a href="https://routte.to/launch" style="display:inline-block;background:#ff7a1a;color:#0b0b0c;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${cta}</a></p>
+  <p style="margin:28px 0"><a href="${href}" style="display:inline-block;background:#ff7a1a;color:#0b0b0c;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${cta}</a></p>
   <p style="font-size:12px;color:#6e6e73;margin-top:32px">Routte · One Nimman, Chiang Mai · routte.to</p>
 </div></body></html>`;
 }
@@ -40,14 +41,14 @@ function received(r: Reg) {
         html: layout(`We have your request, ${name}.`, [
           `Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · Saturday 7 November 2026 · One Nimman, Chiang Mai.`,
           'Seats are limited, so we confirm each guest by email before the night — with the time and programme.',
-        ], 'See your ticket'),
+        ], 'See your ticket', `https://routte.to/launch?t=${r.checkin_code}`),
       }
     : {
         subject: `บัตรคืนเปิดตัว Routte ${no(r.ticket_no)}`,
         html: layout(`ได้รับการลงทะเบียนแล้ว คุณ${name}`, [
           `บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่`,
           'ที่นั่งมีจำนวนจำกัด เราจะยืนยันที่นั่งกับแขกแต่ละท่านทางอีเมลอีกครั้งก่อนวันงาน พร้อมเวลาและกำหนดการ',
-        ], 'ดูบัตรของคุณ'),
+        ], 'ดูบัตรของคุณ', `https://routte.to/launch?t=${r.checkin_code}`),
       };
 }
 
@@ -60,7 +61,7 @@ function confirmed(r: Reg) {
           `Your seat is confirmed. Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b>.`,
           'Saturday 7 November 2026 · One Nimman, Chiang Mai. The time and programme follow in the next email.',
           'Show your ticket at the door — on your phone is fine.',
-        ], 'Open your ticket'),
+        ], 'Open your ticket', `https://routte.to/launch?t=${r.checkin_code}`),
       }
     : {
         subject: `ยืนยันที่นั่งแล้ว · คืนเปิดตัว Routte ${no(r.ticket_no)}`,
@@ -68,7 +69,7 @@ function confirmed(r: Reg) {
           `ยืนยันที่นั่งของคุณแล้ว บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b>`,
           'วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่ เวลาและกำหนดการจะส่งตามมาในอีเมลถัดไป',
           'แสดงบัตรนี้ที่หน้างาน เปิดจากมือถือได้เลย',
-        ], 'เปิดบัตรของคุณ'),
+        ], 'เปิดบัตรของคุณ', `https://routte.to/launch?t=${r.checkin_code}`),
       };
 }
 
@@ -104,7 +105,7 @@ Deno.serve(async (req) => {
       if (!email) return json({ error: 'missing_email' }, 400);
       if (!key || !from) return json({ sent: false, reason: 'not_configured' });
       const { data: r } = await svc.from('launch_registrations')
-        .select('id,ticket_no,full_name,email,lang,status').eq('event', 'cm-2026').ilike('email', email)
+        .select('id,ticket_no,full_name,email,lang,status,checkin_code').eq('event', 'cm-2026').ilike('email', email)
         .is('received_email_at', null).maybeSingle();
       if (!r) return json({ sent: false, reason: 'nothing_owed' });
       return json({ sent: await send(r as Reg, 'received') });
@@ -121,9 +122,9 @@ Deno.serve(async (req) => {
 
       let sent = 0, failed = 0;
       const { data: owedReceived } = await svc.from('launch_registrations')
-        .select('id,ticket_no,full_name,email,lang,status').eq('event', 'cm-2026').is('received_email_at', null).limit(200);
+        .select('id,ticket_no,full_name,email,lang,status,checkin_code').eq('event', 'cm-2026').is('received_email_at', null).limit(200);
       const { data: owedConfirmed } = await svc.from('launch_registrations')
-        .select('id,ticket_no,full_name,email,lang,status').eq('event', 'cm-2026').eq('status', 'confirmed').is('confirmed_email_at', null).limit(200);
+        .select('id,ticket_no,full_name,email,lang,status,checkin_code').eq('event', 'cm-2026').eq('status', 'confirmed').is('confirmed_email_at', null).limit(200);
       // A confirmed guest gets the confirmation; the "received" note would only
       // be noise on top of it, so it is marked done without sending.
       const confirmedIds = new Set((owedConfirmed || []).map((r: any) => r.id));

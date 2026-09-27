@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Loader2, Copy, Download, PartyPopper, ExternalLink, Mail } from 'lucide-react';
+import { Loader2, Copy, Download, PartyPopper, ExternalLink, Mail, ScanLine, Settings2 } from 'lucide-react';
+import LaunchDoor from '@/components/LaunchDoor';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +20,71 @@ interface Reg {
   ref: string | null;
   status: Status;
   created_at: string;
+  checkin_code: string;
+  checked_in_at: string | null;
 }
+
+type Details = { capacity: number | null; doors_at: string | null; starts_at: string | null; programme: string[]; dress: string | null; travel: string | null; published: boolean };
+
+// Times are entered as HH:MM on the night itself (7 Nov, Bangkok).
+const toIso = (hhmm: string) => (/^\d{1,2}:\d{2}$/.test(hhmm) ? new Date(`2026-11-07T${hhmm.padStart(5, '0')}:00+07:00`).toISOString() : null);
+const toHhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }) : '');
+
+/**
+ * What routte.to/launch shows once decided. Until "Publish" is on, the page
+ * keeps saying "coming soon"; the moment it is, the page and every guest's
+ * ticket show it.
+ */
+const LaunchSettings = ({ onSaved }: { onSaved: (d: Details) => void }) => {
+  const [d, setD] = useState<Details | null>(null);
+  const [f, setF] = useState({ capacity: '', doors: '', starts: '', programme: '', dress: '', travel: '', published: false });
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    (supabase as any).from('launch_events').select('*').eq('event', EVENT).maybeSingle().then(({ data }: { data: Details | null }) => {
+      if (!data) return;
+      setD(data); onSaved(data);
+      setF({ capacity: data.capacity ? String(data.capacity) : '', doors: toHhmm(data.doors_at), starts: toHhmm(data.starts_at),
+        programme: (data.programme || []).join('\n'), dress: data.dress || '', travel: data.travel || '', published: data.published });
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const save = async () => {
+    const cap = f.capacity.trim() ? Number(f.capacity) : null;
+    if (cap !== null && (!Number.isInteger(cap) || cap < 1)) { toast.error('Capacity must be a whole number'); return; }
+    const patch = {
+      capacity: cap, doors_at: toIso(f.doors.trim()), starts_at: toIso(f.starts.trim()),
+      programme: f.programme.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 12),
+      dress: f.dress.trim() || null, travel: f.travel.trim() || null, published: f.published, updated_at: new Date().toISOString(),
+    };
+    setSaving(true);
+    const { error } = await (supabase as any).from('launch_events').update(patch).eq('event', EVENT);
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    const next = { ...(d as Details), ...patch };
+    setD(next); onSaved(next);
+    toast.success(f.published ? 'Saved — live on routte.to/launch and every ticket' : 'Saved — not published yet');
+  };
+  const input = 'w-full h-9 px-3 rounded-lg bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring/30';
+  return (
+    <div className="surface-1 border hairline rounded-xl p-4 mb-4 space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        <label className="text-[11px] text-muted-foreground">Seats<input value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value })} inputMode="numeric" placeholder="e.g. 150" className={`${input} mt-1`} /></label>
+        <label className="text-[11px] text-muted-foreground">Doors (HH:MM)<input value={f.doors} onChange={(e) => setF({ ...f, doors: e.target.value })} placeholder="18:00" className={`${input} mt-1`} /></label>
+        <label className="text-[11px] text-muted-foreground">Starts (HH:MM)<input value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value })} placeholder="19:00" className={`${input} mt-1`} /></label>
+      </div>
+      <label className="block text-[11px] text-muted-foreground">Programme — one line each
+        <textarea value={f.programme} onChange={(e) => setF({ ...f, programme: e.target.value })} rows={4} className="w-full mt-1 p-3 rounded-lg bg-background border border-border text-sm" placeholder={'18:00 ประตูเปิด\n19:00 Keynote\n19:30 ลองใช้ Routte กับ Routte 100'} />
+      </label>
+      <div className="grid sm:grid-cols-2 gap-2">
+        <label className="text-[11px] text-muted-foreground">Dress<input value={f.dress} onChange={(e) => setF({ ...f, dress: e.target.value })} maxLength={300} className={`${input} mt-1`} /></label>
+        <label className="text-[11px] text-muted-foreground">Getting there / parking<input value={f.travel} onChange={(e) => setF({ ...f, travel: e.target.value })} maxLength={600} className={`${input} mt-1`} /></label>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.published} onChange={(e) => setF({ ...f, published: e.target.checked })} /> Publish on routte.to/launch</label>
+        <Button size="sm" onClick={save} disabled={saving}>{saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save'}</Button>
+      </div>
+    </div>
+  );
+};
 
 const EVENT = 'cm-2026';
 const ROLE_LABEL: Record<string, string> = {
@@ -45,16 +110,19 @@ const AdminLaunch = () => {
   const [filter, setFilter] = useState<'all' | Status>('requested');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [door, setDoor] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [details, setDetails] = useState<Details | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      const { data, error } = await (supabase as any)
-        .from('launch_registrations').select('*').eq('event', EVENT).order('ticket_no', { ascending: true }).limit(5000);
-      if (error) toast.error(error.message);
-      setRows((data || []) as Reg[]);
-      setLoading(false);
-    })();
-  }, []);
+  const load = async () => {
+    const { data, error } = await (supabase as any)
+      .from('launch_registrations').select('*').eq('event', EVENT).order('ticket_no', { ascending: true }).limit(5000);
+    if (error) toast.error(error.message);
+    setRows((data || []) as Reg[]);
+    setLoading(false);
+  };
+  useEffect(() => { void load(); }, []);
+  const seatsTaken = rows.filter((r) => r.status === 'confirmed' || r.status === 'checked_in').length;
 
   const count = (s: Status) => rows.filter((r) => r.status === s).length;
   const shown = useMemo(() => {
@@ -65,9 +133,12 @@ const AdminLaunch = () => {
   }, [rows, filter, q]);
 
   const setStatus = async (r: Reg, status: Status) => {
+    // Confirming past the room's size is allowed (people drop out) — but never by accident.
+    if (status === 'confirmed' && details?.capacity && seatsTaken >= details.capacity
+        && !window.confirm(`All ${details.capacity} seats are taken. Confirm ${r.full_name} anyway?`)) return;
     setBusy(r.id);
     const { error } = await (supabase as any)
-      .from('launch_registrations').update({ status, updated_at: new Date().toISOString() }).eq('id', r.id);
+      .from('launch_registrations').update({ status, updated_at: new Date().toISOString(), ...(status === 'checked_in' ? { checked_in_at: new Date().toISOString() } : {}) }).eq('id', r.id);
     setBusy(null);
     if (error) { toast.error(error.message); return; }
     setRows((all) => all.map((x) => (x.id === r.id ? { ...x, status } : x)));
@@ -126,6 +197,17 @@ const AdminLaunch = () => {
           <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>
         ) : (
           <>
+            <div className="flex flex-wrap gap-2 mb-3">
+              <Button size="sm" onClick={() => setDoor(true)} className="gap-2"><ScanLine className="w-3.5 h-3.5" /> Door check-in</Button>
+              <Button size="sm" variant="outline" onClick={() => setShowSettings((v) => !v)} className="gap-2"><Settings2 className="w-3.5 h-3.5" /> Event details {details?.published ? '· published' : '· not published'}</Button>
+            </div>
+            <div className={showSettings ? '' : 'hidden'}><LaunchSettings onSaved={setDetails} /></div>
+            {details?.capacity ? (
+              <div className="mb-4">
+                <div className="flex items-baseline justify-between text-[12px]"><span className="text-muted-foreground">Seats confirmed</span><span className="font-mono-data tabular-nums">{seatsTaken} / {details.capacity}</span></div>
+                <div className="mt-1 h-2 rounded-full bg-border overflow-hidden"><div className={`h-full ${seatsTaken >= details.capacity ? 'bg-destructive' : 'bg-gradient-accent'}`} style={{ width: `${Math.min(100, (seatsTaken / details.capacity) * 100)}%` }} /></div>
+              </div>
+            ) : null}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
               {([['Registered', rows.length], ['Requested', count('requested')], ['Confirmed', count('confirmed')], ['Waitlist', count('waitlist')], ['Checked in', count('checked_in')]] as const).map(([label, n]) => (
                 <div key={label} className="surface-1 border hairline rounded-xl p-4">
@@ -171,6 +253,7 @@ const AdminLaunch = () => {
                       <p className="text-[11px] text-muted-foreground mt-0.5">
                         {ROLE_LABEL[r.role] ?? r.role}{r.company ? ` · ${r.company}` : ''} · {r.lang.toUpperCase()}
                         {r.ref ? ` · ref ${r.ref}` : ''} · {new Date(r.created_at).toLocaleString()}
+                        {r.checked_in_at ? ` · in at ${new Date(r.checked_in_at).toLocaleTimeString()}` : ''}
                       </p>
                     </div>
                     <Badge className={`text-[9px] uppercase shrink-0 border-0 ${STATUS_TONE[r.status]}`}>{r.status.replace('_', ' ')}</Badge>
@@ -195,6 +278,13 @@ const AdminLaunch = () => {
           </>
         )}
       </div>
+      {door && (
+        <LaunchDoor
+          guests={rows.map((r) => ({ ticket_no: r.ticket_no, full_name: r.full_name, checkin_code: r.checkin_code, status: r.status }))}
+          onClose={() => setDoor(false)}
+          onChanged={() => void load()}
+        />
+      )}
     </div>
   );
 };

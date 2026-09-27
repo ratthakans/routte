@@ -1741,11 +1741,11 @@
     "limited": "Seats are limited",
     "regEyebrow": "Ticket",
     "regTitle": "Register for your ticket",
-    "regBody": "It takes a minute. Registering requests a seat — because seats are limited, we confirm each guest by email before the night.",
+    "regBody": "It takes a minute. Registering requests a seat — seats are limited, so the team confirms each guest, and your ticket shows where it stands.",
     "steps": {
-      "s1": "Register here and get your ticket number straight away.",
-      "s2": "We confirm your seat by email, with the time and programme.",
-      "s3": "On the night, show your ticket at the door."
+      "s1": "Register here and get your ticket straight away",
+      "s2": "The team confirms your seat — your ticket turns “confirmed” and shows your entry QR",
+      "s3": "On the night, show the QR at the door — straight from your phone"
     },
     "roles": {
       "local": "I live in Chiang Mai",
@@ -1768,18 +1768,31 @@
       "nameErr": "Please add your name.",
       "emailErr": "That email doesn't look right.",
       "failed": "Couldn't register just now — please try again.",
-      "already": "This email is already registered — here's your ticket."
+      "already": "This email is already registered — open the ticket on the device you registered with, or give your name at the door."
     },
     "ticket": {
       "kind": "Launch Night · Chiang Mai",
       "guest": "Guest",
-      "status": "Requested · we'll confirm your seat by email",
+      "status": "Requested · waiting for your seat to be confirmed",
       "save": "Save ticket",
       "invite": "Invite a friend",
       "another": "Register someone else",
       "saved": "Ticket saved",
       "saveFailed": "Couldn't save the ticket — take a screenshot instead.",
-      "linkCopied": "Invitation link copied"
+      "linkCopied": "Invitation link copied",
+      "st": {
+        "requested": "Request received · the team will confirm your seat",
+        "confirmed": "Seat confirmed · show this QR at the door",
+        "waitlist": "On the waitlist · if a seat opens, this ticket turns confirmed",
+        "declined": "Sorry, the room is full · everyone can use Routte from 10 November",
+        "checked_in": "Checked in · welcome"
+      },
+      "qrNote": "This QR is yours alone — please don't share it",
+      "calendar": "Add to calendar",
+      "refresh": "Refresh",
+      "openOther": "Open on another device: copy the ticket link",
+      "linkTicketCopied": "Ticket link copied — it is your ticket, keep it to yourself",
+      "notFound": "No ticket found for this link"
     },
     "shareText": "Routte Launch Night — 7 Nov, One Nimman, Chiang Mai. Register for a ticket:",
     "detailsEyebrow": "The night",
@@ -1791,12 +1804,16 @@
       "dress": "Dress code",
       "travel": "Getting there & parking"
     },
-    "detailsNote": "Registered guests get the full details by email first.",
+    "detailsNote": "Details appear on this page, and on your ticket, as soon as they're set.",
     "afterTitle": "Everyone in Chiang Mai can use Routte from 10 November.",
     "afterBody": "Want in before the night? The Routte 100 use it for real through October.",
     "afterCta": "Join the Routte 100",
     "title1": "Chiang Mai,",
-    "title2": "the night the city starts talking."
+    "title2": "the night the city starts talking.",
+    "at": "{{time}}",
+    "doorsAt": "Doors {{time}}",
+    "startsAt": "Starts {{time}}",
+    "published": "Announced"
   },
   "perksMap": {
     "loading": "Loading perks…",

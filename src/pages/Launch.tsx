@@ -3,7 +3,8 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import * as htmlToImage from 'html-to-image';
 import { toast } from 'sonner';
-import { ArrowDown, ArrowRight, CalendarDays, Clock, Download, Loader2, MapPin, Share2, Shirt, ListOrdered, Car } from 'lucide-react';
+import { ArrowDown, ArrowRight, CalendarDays, CalendarPlus, Clock, Download, Link2, Loader2, MapPin, RefreshCw, Share2, Shirt, ListOrdered, Car } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { setLanguage, setDefaultLanguage } from '@/i18n';
 import { supabase } from '@/integrations/supabase/client';
 import { getStoredRef, captureRef } from '@/lib/referral';
@@ -22,7 +23,40 @@ const EVENT_DATE = new Date('2026-11-07T00:00:00+07:00');
 const STORE_KEY = 'routte_launch_ticket_cm2026';
 const ROLES = ['local', 'guest', 'venue', 'creator', 'press', 'partner'] as const;
 type Role = (typeof ROLES)[number];
-type Ticket = { no: number; name: string };
+// `code` is the private check-in code (launch_registrations.checkin_code).
+// Tickets saved before it existed have none and simply show no QR.
+type Ticket = { no: number; name: string; code?: string };
+type TicketStatus = 'requested' | 'confirmed' | 'waitlist' | 'declined' | 'checked_in';
+// What the team has decided and published in Admin → Launch night.
+export type LaunchDetails = {
+  capacity: number | null; doors_at: string | null; starts_at: string | null;
+  programme: string[]; dress: string | null; travel: string | null; published: boolean;
+};
+
+const ticketUrl = (code: string) => `https://routte.to/launch?t=${code}`;
+const hhmm = (iso: string | null, locale: string) =>
+  iso ? new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }) : null;
+
+/** An .ics for the night — with the real time once it is published, all-day before that. */
+const downloadIcs = (d: LaunchDetails | null, name: string) => {
+  const stamp = (x: Date) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const start = d?.published && (d.doors_at || d.starts_at) ? new Date((d.doors_at || d.starts_at)!) : null;
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Routte//Launch//EN', 'BEGIN:VEVENT',
+    `UID:routte-launch-cm-2026-${Date.now()}@routte.to`, `DTSTAMP:${stamp(new Date())}`,
+    ...(start
+      ? [`DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + 3 * 3600_000))}`]
+      : ['DTSTART;VALUE=DATE:20261107', 'DTEND;VALUE=DATE:20261108']),
+    'SUMMARY:Routte · launch night', 'LOCATION:One Nimman\\, Chiang Mai',
+    `DESCRIPTION:${name} · https://routte.to/launch`, 'END:VEVENT', 'END:VCALENDAR',
+  ];
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'routte-launch.ics';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
 
 const pad = (n: number) => String(n).padStart(4, '0');
 
@@ -58,6 +92,32 @@ const Launch = () => {
 
   const [ticket, setTicket] = useState<Ticket | null>(() => readTicket());
   const formRef = useRef<HTMLElement>(null);
+
+  // Time, programme, dress, travel — once the team publishes them.
+  const [details, setDetails] = useState<LaunchDetails | null>(null);
+  useEffect(() => {
+    (supabase.from as any)('launch_events').select('capacity,doors_at,starts_at,programme,dress,travel,published')
+      .eq('event', EVENT).maybeSingle().then(({ data }: { data: LaunchDetails | null }) => { if (data) setDetails(data); }, () => {});
+  }, []);
+  const live = details?.published ? details : null;
+  const doors = hhmm(live?.doors_at ?? null, locale);
+  const starts = hhmm(live?.starts_at ?? null, locale);
+  const timeLine = doors ? t('launch.doorsAt', { time: doors }) : starts ? t('launch.startsAt', { time: starts }) : t('launch.timeSoon');
+
+  // routte.to/launch?t=<code> opens that ticket on any device (the QR itself,
+  // a copied ticket link, later the email). The code then lives on this device.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('t');
+    if (!code) return;
+    window.history.replaceState(null, '', '/launch');
+    (supabase.rpc as any)('launch_ticket', { p_code: code }).then(({ data }: { data: { ticket_no: number; name: string } | null }) => {
+      if (!data) { toast.error(t('launch.ticket.notFound')); return; }
+      const tk = { no: data.ticket_no, name: data.name, code: code.toLowerCase() };
+      saveTicket(tk); setTicket(tk);
+      setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    }, () => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
@@ -121,7 +181,7 @@ const Launch = () => {
               <div className="bg-background/80 p-4">
                 <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-1.5"><Clock className="w-3 h-3 text-accent" /> {t('launch.countdown')}</p>
                 <p className="mt-1.5 font-display font-bold text-2xl tabular-nums">{left > 0 ? t('launch.daysLeft', { n: left }) : t('launch.tonight')}</p>
-                <p className="text-[12px] text-muted-foreground">{t('launch.timeSoon')}</p>
+                <p className="text-[12px] text-muted-foreground">{timeLine}</p>
               </div>
             </div>
 
@@ -156,7 +216,7 @@ const Launch = () => {
           </div>
 
           {ticket
-            ? <TicketCard ticket={ticket} weekday={weekday} longDate={longDate} onReset={() => { saveTicket(null); setTicket(null); }} />
+            ? <TicketCard ticket={ticket} weekday={weekday} longDate={longDate} timeLine={timeLine} details={live} onReset={() => { saveTicket(null); setTicket(null); }} />
             : <RegisterForm lang={lang} onDone={(tk) => { saveTicket(tk); setTicket(tk); }} />}
         </div>
       </section>
@@ -169,7 +229,7 @@ const Launch = () => {
             <h2 className="mt-3 text-2xl md:text-4xl font-display font-bold">{t('launch.detailsTitle')}</h2>
           </div>
           <span className="inline-flex items-center gap-2 h-8 px-3 rounded-full border border-accent/40 bg-accent/10 text-accent text-[11px] font-mono-data uppercase tracking-[0.2em]">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> {t('launch.comingSoon')}
+            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> {live ? t('launch.published') : t('launch.comingSoon')}
           </span>
         </div>
         <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -179,11 +239,26 @@ const Launch = () => {
             <div key={k} className="rounded-2xl border border-border surface-2 p-5">
               <Icon className="w-4 h-4 text-accent" />
               <p className="mt-3 font-display font-bold">{t(`launch.details.${k}`)}</p>
-              <div className="mt-3 space-y-1.5" aria-label={t('launch.comingSoon')}>
-                <span className="block h-2 w-4/5 rounded-full bg-muted animate-pulse" />
-                <span className="block h-2 w-3/5 rounded-full bg-muted animate-pulse" />
-              </div>
-              <p className="mt-3 text-[12px] font-semibold text-muted-foreground">{t('launch.comingSoon')}</p>
+              {(() => {
+                // A published field shows as written; anything still undecided
+                // keeps the "coming soon" placeholder rather than a guess.
+                const value = !live ? null
+                  : k === 'time' ? ([doors && t('launch.doorsAt', { time: doors }), starts && t('launch.startsAt', { time: starts })].filter(Boolean).join(' · ') || null)
+                  : k === 'programme' ? (live.programme.length ? live.programme : null)
+                  : k === 'dress' ? live.dress : live.travel;
+                if (!value) return (
+                  <>
+                    <div className="mt-3 space-y-1.5" aria-label={t('launch.comingSoon')}>
+                      <span className="block h-2 w-4/5 rounded-full bg-muted animate-pulse" />
+                      <span className="block h-2 w-3/5 rounded-full bg-muted animate-pulse" />
+                    </div>
+                    <p className="mt-3 text-[12px] font-semibold text-muted-foreground">{t('launch.comingSoon')}</p>
+                  </>
+                );
+                return Array.isArray(value)
+                  ? <ol className="mt-2 space-y-1 text-[13px] text-foreground/90 leading-relaxed">{value.map((v, i) => <li key={i}>{v}</li>)}</ol>
+                  : <p className="mt-2 text-[13px] text-foreground/90 leading-relaxed whitespace-pre-line">{value}</p>;
+              })()}
             </div>
           ))}
         </div>
@@ -241,7 +316,7 @@ const RegisterForm = ({ lang, onDone }: { lang: 'th' | 'en'; onDone: (t: Ticket)
     if (data.already) toast(t('launch.form.already'));
     // "We have your request" by email — sent once per registration, never blocks the ticket.
     else void supabase.functions.invoke('launch-email', { body: { mode: 'received', email: email.trim() } }).catch(() => {});
-    onDone({ no: data.ticket_no, name: name.trim() });
+    onDone({ no: data.ticket_no, name: name.trim(), ...(typeof data.code === 'string' ? { code: data.code } : {}) });
   };
 
   const input = 'w-full h-12 px-4 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring/30 placeholder:text-muted-foreground/60';
@@ -290,10 +365,41 @@ const RegisterForm = ({ lang, onDone }: { lang: 'th' | 'en'; onDone: (t: Ticket)
 };
 
 /* ── The ticket ─────────────────────────────────────────────────────── */
-const TicketCard = ({ ticket, weekday, longDate, onReset }: { ticket: Ticket; weekday: string; longDate: string; onReset: () => void }) => {
+const STATUS_TONE: Record<TicketStatus, string> = {
+  requested: 'bg-accent', confirmed: 'bg-emerald-500', waitlist: 'bg-sky-500', declined: 'bg-muted-foreground', checked_in: 'bg-emerald-500',
+};
+
+const TicketCard = ({ ticket, weekday, longDate, timeLine, details, onReset }: {
+  ticket: Ticket; weekday: string; longDate: string; timeLine: string; details: LaunchDetails | null; onReset: () => void;
+}) => {
   const { t } = useTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
+
+  // Where the request stands — read with the ticket's own code, refreshed
+  // whenever the guest comes back to the tab.
+  const [status, setStatus] = useState<TicketStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  const refresh = async () => {
+    if (!ticket.code) return;
+    setChecking(true);
+    const { data } = await (supabase.rpc as any)('launch_ticket', { p_code: ticket.code });
+    setChecking(false);
+    if (data?.status) setStatus(data.status as TicketStatus);
+  };
+  useEffect(() => {
+    void refresh();
+    const onFocus = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onFocus);
+    return () => document.removeEventListener('visibilitychange', onFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ticket.code]);
+  const showQr = !!ticket.code && (status === 'confirmed' || status === 'checked_in');
+
+  const copyTicketLink = async () => {
+    if (!ticket.code) return;
+    try { await navigator.clipboard.writeText(ticketUrl(ticket.code)); toast.success(t('launch.ticket.linkTicketCopied')); } catch { /* nothing to do */ }
+  };
 
   const save = async () => {
     if (!cardRef.current || saving) return;
@@ -347,7 +453,7 @@ const TicketCard = ({ ticket, weekday, longDate, onReset }: { ticket: Ticket; we
           <div>
             <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('launch.when')}</p>
             <p className="mt-1 font-display font-bold">{longDate}</p>
-            <p className="text-[12px] text-muted-foreground">{weekday} · {t('launch.timeSoon')}</p>
+            <p className="text-[12px] text-muted-foreground">{weekday} · {timeLine}</p>
           </div>
           <div>
             <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('launch.where')}</p>
@@ -355,9 +461,22 @@ const TicketCard = ({ ticket, weekday, longDate, onReset }: { ticket: Ticket; we
             <p className="text-[12px] text-muted-foreground">{t('launch.city')}</p>
           </div>
           <div className="col-span-2 flex items-center gap-2 rounded-xl border border-border bg-background/70 px-3 py-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-            <p className="text-[12px]">{t('launch.ticket.status')}</p>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_TONE[status ?? 'requested']} ${status === 'requested' || !status ? 'animate-pulse' : ''}`} />
+            <p className="text-[12px] flex-1">{status ? t(`launch.ticket.st.${status}`) : t('launch.ticket.status')}</p>
+            {ticket.code && status !== 'checked_in' && (
+              <button onClick={refresh} disabled={checking} aria-label={t('launch.ticket.refresh')} className="text-muted-foreground hover:text-foreground">
+                <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} />
+              </button>
+            )}
           </div>
+          {showQr && (
+            <div className="col-span-2 flex flex-col items-center gap-2 pt-1">
+              <div className="rounded-2xl bg-white p-3">
+                <QRCodeSVG value={ticketUrl(ticket.code!)} size={176} level="M" />
+              </div>
+              <p className="text-[11px] text-muted-foreground text-center">{t('launch.ticket.qrNote')}</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -371,6 +490,15 @@ const TicketCard = ({ ticket, weekday, longDate, onReset }: { ticket: Ticket; we
           <Share2 className="w-4 h-4" /> {t('launch.ticket.invite')}
         </button>
       </div>
+      <button onClick={() => downloadIcs(details, ticket.name)}
+        className="mt-2 w-full h-11 rounded-xl border border-border text-sm font-semibold inline-flex items-center justify-center gap-2 hover:border-accent/40 transition-colors">
+        <CalendarPlus className="w-4 h-4" /> {t('launch.ticket.calendar')}
+      </button>
+      {ticket.code && (
+        <button onClick={copyTicketLink} className="mt-3 w-full text-[12px] text-muted-foreground hover:text-foreground inline-flex items-center justify-center gap-1.5">
+          <Link2 className="w-3.5 h-3.5" /> {t('launch.ticket.openOther')}
+        </button>
+      )}
       <button onClick={onReset} className="mt-3 w-full text-[12px] text-muted-foreground hover:text-foreground underline underline-offset-4">
         {t('launch.ticket.another')}
       </button>

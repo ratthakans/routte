@@ -86,8 +86,13 @@ wishlisted · visited · skipped (+ legacy affiliate_click). The app logs all
 seven; `merchant_home_stats()` groups them into discovered / added / arrived /
 saved for the venue.
 
-**Launch** — `early_access_signups` (Routte 100), `launch_registrations`
-(7 Nov), `waitlist`. **Data product** — `snapshot_market_report()` (weekly cron)
+**Launch** — `early_access_signups` (Routte 100), `waitlist`, and launch night:
+`register_launch()` → a ticket with a private `checkin_code` (QR =
+routte.to/launch?t=code) → the guest follows it via `launch_ticket(code)` →
+admin confirms (seats vs `launch_events.capacity`) and publishes time /
+programme / dress / travel in `launch_events` → the door scans with
+`launch_check_in(code)`. Emails (`launch-email`) are built but off until
+RESEND_API_KEY / RESEND_FROM are set. **Data product** — `snapshot_market_report()` (weekly cron)
 → `data_report_snapshots`, served by `data-api` with `data_api_keys`; the raw
 `_market_intelligence_compute()` is service-only.
 
