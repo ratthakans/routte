@@ -38,8 +38,18 @@ Deno.serve(async (req) => {
     const { data: cancelled } = await admin.from('pos_charges')
       .update({ status: 'declined', failure_reason: 'merchant_cancelled' })
       .eq('id', charge.id).eq('poi_id', charge.poi_id).eq('status', 'pending')
+      // A charge that reached Stripe (PaymentIntent recorded, still processing)
+      // can't be called off from the till: the card may already be charged.
+      .is('stripe_payment_intent_id', null)
       .select('id').maybeSingle();
-    if (!cancelled) return json({ error: 'not_pending', message: `Already ${charge.status}` }, 409);
+    if (!cancelled) {
+      const { data: now } = await admin.from('pos_charges')
+        .select('status, stripe_payment_intent_id').eq('id', charge.id).maybeSingle();
+      if (now?.status === 'pending' || now?.status === 'charging') {
+        return json({ error: 'processing', status: now.status, message: 'The payment is already with the card company — wait for the result.' }, 409);
+      }
+      return json({ error: 'not_pending', status: now?.status ?? charge.status, message: `Already ${now?.status ?? charge.status}` }, 409);
+    }
 
     return json({ ok: true });
   } catch (e) {

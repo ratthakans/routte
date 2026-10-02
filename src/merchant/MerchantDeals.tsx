@@ -40,6 +40,9 @@ const MerchantDeals = () => {
   };
 
   const doDelete = async (id: string) => {
+    // One tap next to Submit was enough to wipe a live perk — and its history
+    // with it. Make staff say so.
+    if (!window.confirm(t('merchant.deals.deleteConfirm', { defaultValue: 'Delete this perk? This cannot be undone.' }))) return;
     setBusy(id);
     const res = await deleteDeal(id);
     setBusy(null);

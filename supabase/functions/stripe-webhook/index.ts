@@ -8,19 +8,24 @@ const enc = new TextEncoder();
 
 // Verify Stripe's `Stripe-Signature` header without the SDK (Deno Web Crypto).
 async function verify(payload: string, header: string, secret: string): Promise<boolean> {
-  const parts = Object.fromEntries(header.split(',').map((kv) => kv.split('=')));
-  const t = parts['t']; const v1 = parts['v1'];
-  if (!t || !v1) return false;
+  // A header carries one `t` and one or more `v1` (several while a secret is
+  // being rolled) — any matching v1 is valid.
+  const pairs = header.split(',').map((kv) => kv.trim().split('='));
+  const t = pairs.find(([k]) => k === 't')?.[1];
+  const v1s = pairs.filter(([k]) => k === 'v1').map(([, v]) => v);
+  if (!t || v1s.length === 0) return false;
   // Reject stale signatures (replay protection) — 5-minute tolerance like Stripe's SDK.
   if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${t}.${payload}`));
   const expected = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  // constant-time-ish compare
-  if (expected.length !== v1.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ v1.charCodeAt(i);
-  return diff === 0;
+  return v1s.some((v1) => {
+    // constant-time-ish compare
+    if (expected.length !== v1.length) return false;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ v1.charCodeAt(i);
+    return diff === 0;
+  });
 }
 
 Deno.serve(async (req) => {
@@ -44,10 +49,28 @@ Deno.serve(async (req) => {
     const event = JSON.parse(payload);
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-    // idempotency: skip if we've already processed this event id
+    // idempotency: skip if we've already processed this event id. Only a
+    // unique violation means "seen before" — any other insert error is a real
+    // fault, and answering 200 to it would lose the event for good.
     const { error: dupErr } = await admin.from('billing_events')
       .insert({ provider: 'stripe', event_id: event.id, type: event.type });
-    if (dupErr) return new Response('ok (dup)', { status: 200 });
+    if (dupErr?.code === '23505') return new Response('ok (dup)', { status: 200 });
+    if (dupErr) return new Response('billing_events: ' + dupErr.message, { status: 500 });
+    try {
+      return await handle(event, admin);
+    } catch (e) {
+      // Let Stripe retry: forget the marker so the retry isn't taken for a duplicate.
+      await admin.from('billing_events').delete().eq('provider', 'stripe').eq('event_id', event.id);
+      throw e;
+    }
+  } catch (e) {
+    return new Response((e as Error).message, { status: 500 });
+  }
+});
+
+// deno-lint-ignore no-explicit-any
+async function handle(event: any, admin: any): Promise<Response> {
+  {
 
     const obj = event.data?.object ?? {};
     const meta = obj.metadata ?? {};
@@ -66,7 +89,9 @@ Deno.serve(async (req) => {
       // Only advance a still-open row — never override a succeeded/refunded/declined charge.
       const { data: row } = await admin.from('pos_charges')
         .select('status').eq('id', meta.charge_id).maybeSingle();
-      if (row && row.status === 'pending') {
+      // 'charging' too: confirm-charge may have died between claiming the row and
+      // recording the outcome, and Stripe's answer is the truth.
+      if (row && (row.status === 'pending' || row.status === 'charging')) {
         await admin.from('pos_charges').update({
           status: succeeded ? 'succeeded' : 'failed',
           stripe_payment_intent_id: obj.id ?? null,
@@ -89,6 +114,9 @@ Deno.serve(async (req) => {
         headers: { Authorization: `Bearer ${secret}` },
       });
       const si = await sr.json();
+      // Stripe retries a non-2xx; a card that was saved but not recorded here
+      // would leave the member unable to pay.
+      if (!sr.ok) throw new Error('setup_intent fetch failed: ' + sr.status);
       const pm = si?.payment_method;
       if (sr.ok && pm?.id) {
         await admin.from('profiles').upsert({
@@ -108,6 +136,19 @@ Deno.serve(async (req) => {
     }
 
     const VALID_TIERS = ['pro'];
+
+    // A completed Checkout is only money in hand once it says so (async
+    // payment methods complete first and pay later).
+    if (event.type === 'checkout.session.completed'
+        && !['paid', 'no_payment_required'].includes(String(obj.payment_status ?? 'paid'))) {
+      return new Response('ok (unpaid)', { status: 200 });
+    }
+
+    // A subscription event only ever touches the row it is about. Upgrading
+    // cancels the old subscription below, and its 'deleted' event must not
+    // drop the member who now pays for the new one; nor may a Stripe event
+    // overwrite Pro that comes from Apple, a referral or Routte 100.
+    const sameSub = (q: any) => q.eq('user_id', userId).eq('provider', 'stripe').eq('provider_subscription_id', obj.id);
 
     // Trip Pass — one-time payment, time-limited grant.
     if (event.type === 'checkout.session.completed' && obj.mode === 'payment' && userId && passDays > 0) {
@@ -166,22 +207,19 @@ Deno.serve(async (req) => {
       } else if (subStatus === 'past_due' || subStatus === 'unpaid' || subStatus === 'incomplete') {
         // Payment is failing — stop granting the tier as active, but don't hard
         // cancel (Stripe is still retrying; a successful retry re-activates above).
-        await admin.from('user_subscriptions').update({
+        await sameSub(admin.from('user_subscriptions').update({
           status: subStatus, updated_at: new Date().toISOString(),
-        }).eq('user_id', userId);
+        }));
       } else {
         // canceled / incomplete_expired / unpaid-final → drop to free.
-        await admin.from('user_subscriptions').update({
+        await sameSub(admin.from('user_subscriptions').update({
           tier: 'free', status: 'canceled', updated_at: new Date().toISOString(),
-        }).eq('user_id', userId);
+        }));
       }
     } else if (event.type === 'customer.subscription.deleted' && userId) {
-      await admin.from('user_subscriptions').update({ tier: 'free', status: 'canceled', updated_at: new Date().toISOString() })
-        .eq('user_id', userId);
+      await sameSub(admin.from('user_subscriptions').update({ tier: 'free', status: 'canceled', updated_at: new Date().toISOString() }));
     }
 
     return new Response('ok', { status: 200 });
-  } catch (e) {
-    return new Response((e as Error).message, { status: 500 });
   }
-});
+}

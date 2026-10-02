@@ -22,6 +22,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { BulkUploadDialog } from '@/components/admin/BulkUploadDialog';
+import { fetchAll } from '@/lib/fetchAll';
 import {
   layersOf, layerCount, isRouteReady, LAYERS, LAYER_COUNT, hasExperienceColumns,
   EXPERIENCE_MOODS, BEST_TIMES, SUGGESTED_FOR, GOOD_FOR, NOISE,
@@ -157,14 +158,21 @@ const Admin = () => {
     return () => { cancelled = true; sub.subscription.unsubscribe(); };
   }, [navigate]);
 
+  // Paged: PostgREST stops at 1000 rows whatever the query asks for, and the
+  // POI table and user list are both past that — the overview counts and the
+  // lists were silently truncated.
   const loadPois = async () => {
-    const { data, error } = await supabase.from('pois').select('*').order('created_at', { ascending: false });
+    const { data, error } = await fetchAll(() =>
+      supabase.from('pois').select('*').order('created_at', { ascending: false }).order('id'));
     if (error) toast.error(error.message);
     setPois((data as any) || []);
   };
   const loadUsers = async () => {
-    const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, created_at');
-    const { data: roles } = await supabase.from('user_roles').select('user_id, role');
+    const [{ data: profiles, error }, { data: roles }] = await Promise.all([
+      fetchAll(() => supabase.from('profiles').select('user_id, display_name, created_at').order('user_id')),
+      fetchAll(() => supabase.from('user_roles').select('user_id, role').order('user_id').order('role')),
+    ]);
+    if (error) toast.error(error.message);
     const adminSet = new Set((roles || []).filter((r: any) => r.role === 'admin').map((r: any) => r.user_id));
     setUsers(((profiles as any) || []).map((p: any) => ({ ...p, is_admin: adminSet.has(p.user_id) })));
   };

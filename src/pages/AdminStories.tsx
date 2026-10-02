@@ -329,6 +329,10 @@ const WriteupsTab = () => {
   };
 
   const rewrite = async (w: Writeup) => {
+    // Deleting is the whole action — a locked row is someone's hand edit, and
+    // there's no undo once it's gone.
+    const edited = w.locked ? ' Your edited words will be lost.' : '';
+    if (!window.confirm(`Delete the ${w.lang.toUpperCase()} write-up for ${w.name || 'this place'} and let Routte write a new one?${edited}`)) return;
     setBusy(w.poi_id);
     const { error } = await (supabase as any).from('poi_writeups').delete().eq('poi_id', w.poi_id).eq('lang', w.lang);
     setBusy(null);

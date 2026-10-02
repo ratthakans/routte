@@ -1,8 +1,13 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Each call spends on Google Maps; the public key alone must not be a way
+  // to run up that bill.
+  const rl = await checkRateLimit(req, { name: 'reverse-geocode', userMax: 30, ipMax: 60, windowSec: 60 });
+  if (!rl.ok && rl.response) return rl.response;
   try {
     const { lat, lng } = await req.json();
     if (typeof lat !== 'number' || typeof lng !== 'number') {

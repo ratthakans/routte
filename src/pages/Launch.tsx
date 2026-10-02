@@ -11,6 +11,7 @@ import { getStoredRef, captureRef } from '@/lib/referral';
 import { track } from '@/lib/analytics';
 import { shareContent } from '@/lib/share';
 import { shareImage } from '@/lib/shareImage';
+import { esc, foldLine } from '@/lib/icsExport';
 
 // Launch night invitation — routte.to/launch.
 //
@@ -47,15 +48,22 @@ const downloadIcs = (d: LaunchDetails | null, name: string) => {
     ...(start
       ? [`DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + 3 * 3600_000))}`]
       : ['DTSTART;VALUE=DATE:20261107', 'DTEND;VALUE=DATE:20261108']),
-    'SUMMARY:Routte · launch night', 'LOCATION:One Nimman\\, Chiang Mai',
-    `DESCRIPTION:${name} · https://routte.to/launch`, 'END:VEVENT', 'END:VCALENDAR',
-  ];
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+    // TEXT values escaped and every line folded at 75 octets — the guest's
+    // name is free text (a comma or a Thai name broke the file in some apps).
+    `SUMMARY:${esc('Routte · launch night')}`, `LOCATION:${esc('One Nimman, Chiang Mai')}`,
+    `DESCRIPTION:${esc(`${name} · https://routte.to/launch`)}`, 'END:VEVENT', 'END:VCALENDAR',
+  ].map(foldLine);
+  const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  // Safari ignores a click on a detached anchor, and revoking the URL in the
+  // same tick can cancel the download before it starts.
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = 'routte-launch.ics';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 const pad = (n: number) => String(n).padStart(4, '0');

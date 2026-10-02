@@ -7,7 +7,7 @@
 // line and that line has to be true.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { checkRateLimit, parseOpenStatus } from '../_shared/rate-limit.ts';
+import { bangkokWallClock, checkRateLimit, parseOpenStatus } from '../_shared/rate-limit.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 import { aiJson } from '../_shared/anthropic.ts';
 
@@ -484,11 +484,16 @@ const addMinutes = (hhmm: string, mins: number) => {
   return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
 };
 
+// A city name used as an ILIKE prefix: `%` or `_` typed into it must not
+// widen the match (city="%" used to load every active place).
+const likeSafe = (v: string) => v.replace(/[\\%_]/g, (c) => '\\' + c);
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   const rid = crypto.randomUUID().slice(0, 8);
   const t0 = Date.now();
+  let releaseReservation = () => {};
 
   // Rate limit: 30 req/min/user, 60 req/min/IP
   // Most expensive endpoint (Claude + several Google calls per run) — keep tight.
@@ -529,19 +534,33 @@ Deno.serve(async (req) => {
         });
       }
     }
-    const transport: Transport = (body.transport || 'walk') as Transport;
-    const interests: string[] = Array.isArray(body.interests) ? body.interests : [];
-    const mood: string | null = body.mood ?? null;
-    const daypart: Daypart = (body.daypart || 'morning') as Daypart;
+    // Everything below reaches the writing prompt, and a day written from it can
+    // be cached for everyone asking the same thing (and its place text saved for
+    // every member). So only the app's own vocabulary gets through: short
+    // tokens, no sentences. A traveller's own words travel only as `brief`,
+    // which is never cached or saved.
+    const token = (v: unknown, max = 32): string | null =>
+      typeof v === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} _&'-]*$/u.test(v.trim()) && v.trim().length <= max ? v.trim() : null;
+    const transport: Transport = (body.transport in TRANSPORT_CFG ? body.transport : 'walk') as Transport;
+    const interests: string[] = (Array.isArray(body.interests) ? body.interests : [])
+      .map((v: unknown) => token(v)).filter(Boolean).slice(0, 12) as string[];
+    const mood: string | null = token(body.mood, 24);
+    const daypart: Daypart = (body.daypart in DAYPART_START ? body.daypart : 'morning') as Daypart;
     const energy: number = Math.max(1, Math.min(5, Number(body.energy) || 3));
-    const pickedPoiIds: string[] = Array.isArray(body.pickedPoiIds) ? body.pickedPoiIds : [];
+    const pickedPoiIds: string[] = (Array.isArray(body.pickedPoiIds) ? body.pickedPoiIds : [])
+      .filter((v: unknown) => typeof v === 'string' && /^(db:)?[0-9a-f-]{36}$/i.test(v)).slice(0, 8);
     // Multi-day trip context (day-by-day lazy generation). dayIndex is 0-based.
     const totalDays: number = Math.max(1, Math.min(7, Number(body.totalDays) || 1));
     const dayIndex: number = Math.max(0, Math.min(totalDays - 1, Number(body.dayIndex) || 0));
     const excludeNames: string[] = (Array.isArray(body.excludeNames) ? body.excludeNames : [])
-      .map((n: unknown) => String(n).toLowerCase().trim()).filter(Boolean).slice(0, 60);
-    const previousDaySummary: string = String(body.previousDaySummary || '').slice(0, 600);
-    const lifestyle = (body.lifestyle && typeof body.lifestyle === 'object') ? body.lifestyle : {};
+      .map((n: unknown) => String(n).replace(/[\r\n"`]+/g, ' ').toLowerCase().trim().slice(0, 80)).filter(Boolean).slice(0, 60);
+    const previousDaySummary: string = String(body.previousDaySummary || '').replace(/[\r\n"`]+/g, ' ').slice(0, 600);
+    const rawLifestyle = (body.lifestyle && typeof body.lifestyle === 'object') ? body.lifestyle : {};
+    const lifestyle = Object.fromEntries(
+      ['pace', 'time_of_day', 'social_mode', 'food_role', 'discovery']
+        .map((k) => [k, token(rawLifestyle[k], 24)])
+        .filter(([, v]) => v),
+    );
     // Cache-refresh bypass, used by the refresh_hot_route_cache() cron: without
     // it a re-warm request lands while the entry is STILL valid, hits the cache
     // below, and returns without regenerating — so the entry silently expires
@@ -559,7 +578,7 @@ Deno.serve(async (req) => {
     // How much time the traveller has, as a stop count: 2 hours → 3, half a
     // day → 4, a full day → 6. Older clients send nothing and keep getting 6.
     const stopTarget: number = Math.max(3, Math.min(6, Number(body.stops) || 6));
-    const companions: string | null = typeof body.companions === 'string' ? body.companions.slice(0, 20) : null;
+    const companions: string | null = token(body.companions, 20);
     // "Or tell Routte in your own words" on Home. One line of the traveller's
     // own text, flattened and capped; it shapes the picks and the writing.
     // The app's language. Travellers read the writing, so it follows them.
@@ -700,6 +719,7 @@ Deno.serve(async (req) => {
     let trendingNames: string[] = [];
     let userTier = 'free';
     let overFreeLimit = false;
+    let reservationId: string | null = null;
     let placesMs = 0;
     let dbMs = 0;
     let trendingByPoiId = new Map<string, number>();
@@ -708,6 +728,13 @@ Deno.serve(async (req) => {
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const admin = SUPABASE_URL && SERVICE_ROLE ? createClient(SUPABASE_URL, SERVICE_ROLE) : null;
+    // Hand the free-tier reservation back when no day comes of it.
+    releaseReservation = () => {
+      if (!reservationId || !admin) return;
+      const id = reservationId;
+      reservationId = null;
+      admin.from('route_generations').delete().eq('id', id).then(() => {}, () => {});
+    };
 
     // Verify the caller's JWT (verify_jwt=false at the edge → verify here). A
     // hand-decoded `sub` can be forged to reset another user's meter or skipped
@@ -723,6 +750,17 @@ Deno.serve(async (req) => {
         userId = user?.id ?? null;
       }
     } catch { /* unverified → treat as anonymous */ }
+    // A fresh day costs real money (writing + maps), and the free allowance is
+    // per member — so it is for signed-in members only. (The anon key used to
+    // buy 10 a day per IP, which made the monthly cap optional.) Shared days
+    // already in the cache above are still served to anyone.
+    if (!userId) {
+      const body = { error: 'Sign in to make a Routte.', code: 'sign_in' };
+      return new Response(JSON.stringify(body) + (wantsStream ? '\n' : ''), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': wantsStream ? 'application/x-ndjson' : 'application/json' },
+      });
+    }
 
     let exemplars: any[] = [];
     let dislikedPoiIds = new Set<string>(); // placeId form `db:<uuid>`
@@ -730,40 +768,30 @@ Deno.serve(async (req) => {
     try {
       if (admin) {
         const cityKey = city.split(',')[0].trim();
-        // Free-tier metering runs INSIDE the batch below (it used to be a
-        // sequential extra roundtrip after it). Safe to fire unconditionally:
-        // the logged-in probe is a read-only count, and the anon consume only
-        // fires when there's no user — anon callers are always free-tier.
-        const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
-        const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-        const anonMax = parseInt(Deno.env.get('ANON_DAILY_ROUTES') ?? '10', 10);
         const tDb = Date.now();
-        const [{ data: dbRows }, liveRes, trendsRes, tasteRes, exemplarRes, negFb, subRes, meterRes] = await Promise.all([
+        const [{ data: dbRows }, liveRes, trendsRes, tasteRes, exemplarRes, negFb, subRes] = await Promise.all([
           // '*' rather than a column list: the Experience Object columns
           // (story, host_name, moods…) arrive with a migration, and naming a
           // column that does not exist yet fails the whole select — which
           // would silently drop every catalog POI from every route.
           admin.from('pois')
             .select('*')
-            .eq('is_active', true).ilike('city', `${cityKey}%`),
+            .eq('is_active', true).ilike('city', `${likeSafe(cityKey)}%`),
           admin.from('poi_live_updates').select('poi_id,kind,note').gt('expires_at', new Date().toISOString()).eq('city', cityKey),
           admin.rpc('get_city_trends', { _city: cityKey, _limit: 30 }),
           userId
             ? admin.from('user_taste_profile').select('persona,top_interests,top_categories,top_moods,confidence,disliked_categories,pace,peak_hours').eq('user_id', userId).maybeSingle()
             : Promise.resolve({ data: null } as any),
+          // Admin-curated only (a trigger stops members marking their own).
           admin.from('saved_routes').select('name,payload,quality_score')
-            .eq('is_exemplar', true).ilike('city', `${cityKey}%`).limit(3),
+            .eq('is_exemplar', true).ilike('city', `${likeSafe(cityKey)}%`)
+            .order('quality_score', { ascending: false, nullsFirst: false }).limit(3),
           userId
             ? admin.from('stop_feedback').select('poi_id,visited,rating').eq('user_id', userId).limit(500)
             : Promise.resolve({ data: null } as any),
           userId
             ? admin.from('user_subscriptions').select('tier,status,expires_at').eq('user_id', userId).maybeSingle()
             : Promise.resolve({ data: null } as any),
-          userId
-            ? admin.from('route_generations')
-              .select('*', { count: 'exact', head: true })
-              .eq('user_id', userId).gte('created_at', monthStart.toISOString())
-            : admin.rpc('consume_rate_limit', { _key: `genroute_anon:${ip}`, _max: anonMax, _window_seconds: 86400 }),
         ]);
         dbMs = Date.now() - tDb;
         exemplars = (exemplarRes as any)?.data || [];
@@ -779,20 +807,20 @@ Deno.serve(async (req) => {
         // e.g. a logged-out web preview) is capped hard per-IP per day so the
         // shipped anon key can't be used to burn unlimited Claude+Places spend.
         // (Queries already ran in the batch above; just read the result here.)
-        if (userTier === 'free') {
-          if (userId) {
-            // Must match what the product promises ("10 Routtes a month" on the
-            // plan screen and routte.to since 2026-09-24). The secret
-            // FREE_MONTHLY_ROUTES wins; this only decides what happens when
-            // nobody set one.
-            const limit = parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '10', 10);
-            overFreeLimit = (((meterRes as any)?.count) ?? 0) >= limit;
-          } else {
-            const rl = (meterRes as any)?.data;
-            const row: any = Array.isArray(rl) ? rl[0] : rl;
-            overFreeLimit = row?.allowed === false;
-          }
-        }
+        // Reserve this generation now — counted and recorded in one locked
+        // step, so twenty requests at once can't all see "under the limit".
+        // Pro is recorded too (no limit). The reservation is handed back if
+        // the day can't be made (see releaseReservation).
+        // The limit must match what the product promises ("10 Routtes a
+        // month" on the plan screen and routte.to since 2026-09-24). The
+        // secret FREE_MONTHLY_ROUTES wins; this only decides what happens when
+        // nobody set one.
+        const limit = userTier === 'free' ? parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '10', 10) : null;
+        const { data: rsv, error: rsvErr } = await admin.rpc('reserve_route_generation', { p_user: userId, p_limit: limit });
+        // Metering down → serve (fail open, as before) but say so in the logs.
+        if (rsvErr) console.warn(`[generate-route ${rid}] metering unavailable:`, rsvErr.message);
+        else if ((rsv as any)?.ok) reservationId = (rsv as any).id;
+        else overFreeLimit = true;
 
         // Aggregate per-user negative signals: skipped twice OR rated <=2 twice
         const negCount = new Map<string, number>();
@@ -847,7 +875,8 @@ Deno.serve(async (req) => {
 
         // Anchor "now" to the daypart's start time today so hours rules align with the planned trip
         const [sh, sm] = (startTime || '09:00').split(':').map(Number);
-        const tripStart = new Date(); tripStart.setHours(sh, sm, 0, 0);
+        // Today in Bangkok at the trip's start time (wall clock in UTC fields).
+        const tripStart = bangkokWallClock(); tripStart.setUTCHours(sh, sm, 0, 0);
 
         for (const r of (dbRows || []) as any[]) {
           const placeId = `db:${r.id}`;
@@ -962,6 +991,17 @@ Deno.serve(async (req) => {
       console.warn(`[generate-route ${rid}] db enrichment failed:`, (e as Error).message);
     }
 
+    // Free-tier monthly cap reached → stop here, before any paid Places or
+    // writing call (it used to stop only after the Places top-up).
+    if (overFreeLimit) {
+      const body = { error: "You've used this month's free Routtes.", code: 'free_limit' };
+      // A streaming client reads NDJSON; plain JSON looked like an empty
+      // stream and made it ask a second time.
+      return wantsStream
+        ? new Response(JSON.stringify(body) + '\n', { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } })
+        : new Response(JSON.stringify(body), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     function pinnedFlagFor(rawId: string) {
       return pickedPoiIds.includes(rawId) || pickedPoiIds.includes(`db:${rawId}`);
     }
@@ -1061,6 +1101,7 @@ Deno.serve(async (req) => {
     }
 
     if (publicPois.length + commercialPois.length === 0) {
+      releaseReservation();
       return new Response(
         JSON.stringify({ error: `No POIs found near ${city}. Try a larger city or different transport mode.` }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -1080,16 +1121,6 @@ Deno.serve(async (req) => {
     const notExcluded = (p: PlaceLite) => !excludeNames.includes(p.name.toLowerCase().trim());
     const pubForAI = hoist(publicPois.filter(notExcluded)).slice(0, 12);
     const comForAI = hoist(commercialPois.filter(notExcluded)).slice(0, 12);
-
-    // Free-tier monthly cap reached → stop before the paid AI/Places calls.
-    if (overFreeLimit) {
-      const body = { error: "You've used this month's free Routtes.", code: 'free_limit' };
-      // A streaming client reads NDJSON; plain JSON looked like an empty
-      // stream and made it ask a second time.
-      return wantsStream
-        ? new Response(JSON.stringify(body) + '\n', { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } })
-        : new Response(JSON.stringify(body), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
 
     const tAi = Date.now();
     const ai = await aiPick({
@@ -1118,10 +1149,6 @@ Deno.serve(async (req) => {
     });
     console.log(`[generate-route ${rid}] ai pick done (${Date.now() - t0}ms elapsed)`);
 
-    // Meter this fresh generation (fire-and-forget) — counted against the free cap.
-    if (userId && admin) {
-      admin.from('route_generations').insert({ user_id: userId }).then(() => {}, () => {});
-    }
 
     const poiById = new Map<string, PlaceLite>();
     [...publicPois, ...commercialPois].forEach((p) => poiById.set(p.placeId, p));
@@ -1313,7 +1340,9 @@ Deno.serve(async (req) => {
       }
     }
     const saveWriteups = () => {
-      if (!admin) return;
+      // Text written around someone's own words (`brief`) is theirs; it must
+      // not become the place's text for every member.
+      if (!admin || brief) return;
       const now = new Date().toISOString();
       const rows = baseHydrated
         .filter((st) => st.placeId.startsWith('db:') && !savedText.has(st.placeId))
@@ -1561,9 +1590,12 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
+    releaseReservation();
     const msg = e instanceof Error ? e.message : 'Unknown error';
     console.error(`[generate-route ${rid}] failed in ${Date.now() - t0}ms: ${msg}`);
-    return new Response(JSON.stringify({ error: msg }), {
+    // Internal detail stays in the logs (an upstream error can quote our
+    // request, keys included).
+    return new Response(JSON.stringify({ error: 'Something went wrong making this Routte.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

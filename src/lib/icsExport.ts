@@ -15,19 +15,38 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const fmtLocal = (d: Date) =>
   `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
 
-const esc = (s: string) =>
-  (s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+/** RFC 5545 TEXT escaping: backslash first, then newline, comma, semicolon. */
+export const esc = (s: string) =>
+  (s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 
-const foldLine = (line: string): string => {
-  // RFC 5545: lines should be ≤75 octets, continuations begin with a space
-  if (line.length <= 75) return line;
-  const chunks: string[] = [];
-  let i = 0;
-  while (i < line.length) {
-    chunks.push((i === 0 ? '' : ' ') + line.slice(i, i + 73));
-    i += 73;
+const utf8 = new TextEncoder();
+
+/**
+ * RFC 5545 §3.1: content lines are folded at 75 OCTETS, continuations start
+ * with a single space. Octets, not characters — Thai is 3 bytes per character
+ * in UTF-8, so a 75-character Thai line is 225 bytes and some calendar apps
+ * truncate or reject it. Folds only between code points, never inside one.
+ */
+export const foldLine = (line: string): string => {
+  if (utf8.encode(line).length <= 75) return line;
+  const out: string[] = [];
+  let cur = '';
+  let bytes = 0;
+  // The first line holds 75 octets; continuation lines hold 74 plus the space.
+  let max = 75;
+  for (const ch of line) {
+    const n = utf8.encode(ch).length;
+    if (bytes + n > max) {
+      out.push(cur);
+      cur = '';
+      bytes = 0;
+      max = 74;
+    }
+    cur += ch;
+    bytes += n;
   }
-  return chunks.join('\r\n');
+  out.push(cur);
+  return out.join('\r\n ');
 };
 
 export const generateRouteIcs = (route: GeneratedRoute, startDate?: Date): string => {
@@ -100,7 +119,7 @@ export const downloadRouteIcs = (route: GeneratedRoute) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${route.name.replace(/[^\w\-]+/g, '_').slice(0, 60) || 'routte'}.ics`;
+  a.download = `${route.name.replace(/[^\w-]+/g, '_').slice(0, 60) || 'routte'}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

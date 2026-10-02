@@ -2,6 +2,7 @@
 // Returns up to `limit` items per category (default 24), with photos via the
 // place-photo proxy so browsers can render them without a Google key.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 
@@ -132,6 +133,10 @@ function rank(items: PlaceItem[]): PlaceItem[] {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Each call spends on Google Maps; the public key alone must not be a way
+  // to run up that bill.
+  const rl = await checkRateLimit(req, { name: 'discover-pois', userMax: 20, ipMax: 40, windowSec: 60 });
+  if (!rl.ok && rl.response) return rl.response;
 
   try {
     const body = await req.json();
@@ -214,7 +219,7 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.warn('discover-pois error', String(e));
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : 'unknown', items: [], fallback: true }), {
+    return new Response(JSON.stringify({ error: 'unavailable', items: [], fallback: true }), {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

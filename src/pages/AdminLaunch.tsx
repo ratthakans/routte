@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Loader2, Copy, Download, PartyPopper, ExternalLink, Mail, ScanLine, Settings2 } from 'lucide-react';
 import LaunchDoor from '@/components/LaunchDoor';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAll } from '@/lib/fetchAll';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
@@ -115,8 +116,10 @@ const AdminLaunch = () => {
   const [details, setDetails] = useState<Details | null>(null);
 
   const load = async () => {
-    const { data, error } = await (supabase as any)
-      .from('launch_registrations').select('*').eq('event', EVENT).order('ticket_no', { ascending: true }).limit(5000);
+    // Paged — PostgREST returns at most 1000 rows whatever .limit() says, so
+    // guest 1001 onward was missing from the list and the door search.
+    const { data, error } = await fetchAll(() => (supabase as any)
+      .from('launch_registrations').select('*').eq('event', EVENT).order('ticket_no', { ascending: true }));
     if (error) toast.error(error.message);
     setRows((data || []) as Reg[]);
     setLoading(false);
@@ -136,6 +139,8 @@ const AdminLaunch = () => {
     // Confirming past the room's size is allowed (people drop out) — but never by accident.
     if (status === 'confirmed' && details?.capacity && seatsTaken >= details.capacity
         && !window.confirm(`All ${details.capacity} seats are taken. Confirm ${r.full_name} anyway?`)) return;
+    // Decline sits one button from Confirm and frees the guest's seat.
+    if (status === 'declined' && !window.confirm(`Decline ${r.full_name} (Nº ${pad(r.ticket_no)})?`)) return;
     setBusy(r.id);
     const { error } = await (supabase as any)
       .from('launch_registrations').update({ status, updated_at: new Date().toISOString(), ...(status === 'checked_in' ? { checked_in_at: new Date().toISOString() } : {}) }).eq('id', r.id);

@@ -58,7 +58,7 @@ const Support = () => {
         </div>
 
         <p className="text-xs text-muted-foreground mt-8">
-          {t('legal.seeAlso')}{' '}
+          {t('legal.support.seeAlso')}{' '}
           <button onClick={() => navigate('/privacy')} className="text-accent underline underline-offset-2">{t('legal.privacy.title')}</button>
           {' · '}
           <button onClick={() => navigate('/terms')} className="text-accent underline underline-offset-2">{t('legal.terms.title')}</button>

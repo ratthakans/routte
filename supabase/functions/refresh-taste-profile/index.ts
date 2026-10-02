@@ -37,21 +37,34 @@ function hourToDaypart(h: number): string {
   return 'night';
 }
 
+// Members live on Bangkok time; the edge runtime is UTC.
+const bkkHour = (d: Date) => (d.getUTCHours() + 7) % 24;
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
     const body = await req.json().catch(() => ({}));
-    const userId: string = body.userId;
-    if (!userId) {
-      return new Response(JSON.stringify({ error: 'userId required' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
     const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+
+    // Whose profile: the caller's own, from their token — never a userId in
+    // the body (anyone with the public key could read and rewrite anyone's).
+    // The service role (a cron, an admin tool) may name the user.
+    const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    let userId: string | null = null;
+    if (tok && tok === SERVICE_ROLE) {
+      userId = typeof body.userId === 'string' ? body.userId : null;
+    } else if (tok.split('.').length === 3) {
+      const { data: { user } } = await admin.auth.getUser(tok);
+      userId = user?.id ?? null;
+    }
+    if (!userId) {
+      return new Response(JSON.stringify({ error: 'unauthorized' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     const interests = new Map<string, number>();
     const categories = new Map<string, number>();
@@ -120,7 +133,7 @@ Deno.serve(async (req) => {
       signalEvents += 1;
       if (f.poi_id) stopPoiIds.push(f.poi_id);
       const created = new Date(f.created_at);
-      bump(peakHours, hourToDaypart(created.getHours()));
+      bump(peakHours, hourToDaypart(bkkHour(created)));
       if (f.visited) {
         positiveSignals += 1;
         if (typeof f.rating === 'number' && f.rating <= 2) negativeSignals += 1;
@@ -157,7 +170,7 @@ Deno.serve(async (req) => {
       if (t.overall_rating <= 2) negativeSignals += 2;
       if (t.pace_feedback && paceVotes[t.pace_feedback] !== undefined) paceVotes[t.pace_feedback] += 1;
       const created = new Date(t.created_at);
-      bump(peakHours, hourToDaypart(created.getHours()));
+      bump(peakHours, hourToDaypart(bkkHour(created)));
     }
 
     // ---- 6. Profile-declared interests ----

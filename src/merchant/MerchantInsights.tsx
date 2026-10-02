@@ -1,37 +1,24 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 // Perks are a Tag everywhere, matching the tab bar. Ticket is spoken for — the
 // business landing uses it for the "activity" venue category.
 import { Loader2, TrendingUp, Users, Tag, Eye, MousePointerClick, Footprints, Store, ChevronDown } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { getMyVenues, getVenueInsights, getHomeStats, type Venue, type VenueInsights, type HomeStats } from '@/lib/merchant';
+import { getVenueInsights, getHomeStats, type Venue, type VenueInsights, type HomeStats } from '@/lib/merchant';
 import MerchantNav from './MerchantNav';
+import { useMyVenue } from './useMyVenue';
 
 const WINDOWS = [7, 30, 90] as const;
 
 const MerchantInsights = () => {
-  const navigate = useNavigate();
   const { t } = useTranslation();
-  const [venues, setVenues] = useState<Venue[]>([]);
-  const [venue, setVenue] = useState<Venue | null>(null);
+  // Shared branch selection — the same one the Home and More tabs show.
+  const { venues, venue, setVenue, error: venueError } = useMyVenue();
   const [pickVenue, setPickVenue] = useState(false);
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<VenueInsights | null>(null);
   const [home, setHome] = useState<HomeStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate('/login', { replace: true }); return; }
-      const vs = await getMyVenues(user.id);
-      if (!vs.length) { navigate('/register', { replace: true }); return; }
-      setVenues(vs);
-      setVenue(vs[0]);
-    })();
-  }, [navigate]);
 
   const load = useCallback(async (v: Venue, d: number) => {
     setLoading(true); setErr(null);
@@ -45,6 +32,10 @@ const MerchantInsights = () => {
   }, []);
 
   useEffect(() => { if (venue) load(venue, days); }, [venue, days, load]);
+  // No venue list means nothing will ever load — say so instead of spinning.
+  useEffect(() => {
+    if (venueError) { setErr(t('merchant.insights.couldNotLoad')); setLoading(false); }
+  }, [venueError, t]);
 
   const f = data?.funnel;
   const peakMax = Math.max(1, ...(data?.peakHours.map((h) => h.n) || [1]));

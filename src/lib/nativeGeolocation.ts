@@ -26,9 +26,30 @@ const toPosition = (p: Position): GeolocationPosition => {
   return { coords: { ...coords, toJSON: () => coords }, timestamp: p.timestamp, toJSON: () => ({ coords, timestamp: p.timestamp }) } as GeolocationPosition;
 };
 
-const toError = (e: unknown): GeolocationPositionError => {
-  const message = e instanceof Error ? e.message : String(e ?? 'Location unavailable');
-  const code = /denied|permission|not authorized|disabled/i.test(message) ? 1 : /time ?out/i.test(message) ? 3 : 2;
+// @capacitor/geolocation 8.x rejects with a stable code (README "Errors";
+// ios/.../GeolocationError.swift, android/.../GeolocationErrors.kt). Classify by
+// that, not by the English message, which the plugin is free to reword.
+//   0003 permission denied · 0007 location services off · 0008 restricted
+//   (parental controls / MDM) · 0009 Android: user declined turning location on
+//   · 0017 Android: network and location both off — all "you need Settings".
+//   0010 timed out. Everything else (0002 position unavailable, bad input,
+//   Play Services) is POSITION_UNAVAILABLE: worth retrying.
+const PERMISSION_CODES = new Set(['OS-PLUG-GLOC-0003', 'OS-PLUG-GLOC-0007', 'OS-PLUG-GLOC-0008', 'OS-PLUG-GLOC-0009', 'OS-PLUG-GLOC-0017']);
+const TIMEOUT_CODES = new Set(['OS-PLUG-GLOC-0010']);
+
+export const toError = (e: unknown): GeolocationPositionError => {
+  // A rejected call is a CapacitorException (an Error with .code); a watch
+  // callback hands back a plain { message, code } object.
+  const raw = (e ?? {}) as { message?: unknown; code?: unknown };
+  const message = typeof raw.message === 'string' ? raw.message : typeof e === 'string' ? e : 'Location unavailable';
+  const pluginCode = typeof raw.code === 'string' ? raw.code : '';
+  const code = PERMISSION_CODES.has(pluginCode) ? 1
+    : TIMEOUT_CODES.has(pluginCode) ? 3
+    : pluginCode ? 2
+    // No code (an older plugin, or the web fallback): the message is all there is.
+    : /denied|permission|not authorized|disabled|restricted/i.test(message) ? 1
+    : /time ?out|in time/i.test(message) ? 3
+    : 2;
   return { code, message, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError;
 };
 

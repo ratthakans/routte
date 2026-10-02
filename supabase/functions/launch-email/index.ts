@@ -40,14 +40,14 @@ function received(r: Reg) {
         subject: `Your Routte launch ticket ${no(r.ticket_no)}`,
         html: layout(`We have your request, ${name}.`, [
           `Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · Saturday 7 November 2026 · One Nimman, Chiang Mai.`,
-          'Seats are limited, so we confirm each guest by email before the night — with the time and programme.',
+          'Seats are limited, so we confirm each guest before the night. Your ticket shows where your request stands, and the time and programme once they are announced.',
         ], 'See your ticket', `https://routte.to/launch?t=${r.checkin_code}`),
       }
     : {
         subject: `บัตรคืนเปิดตัว Routte ${no(r.ticket_no)}`,
         html: layout(`ได้รับการลงทะเบียนแล้ว คุณ${name}`, [
           `บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่`,
-          'ที่นั่งมีจำนวนจำกัด เราจะยืนยันที่นั่งกับแขกแต่ละท่านทางอีเมลอีกครั้งก่อนวันงาน พร้อมเวลาและกำหนดการ',
+          'ที่นั่งมีจำนวนจำกัด เราจะยืนยันที่นั่งกับแขกแต่ละท่านก่อนวันงาน ดูสถานะ เวลา และกำหนดการได้ที่บัตรของคุณ',
         ], 'ดูบัตรของคุณ', `https://routte.to/launch?t=${r.checkin_code}`),
       };
 }
@@ -59,7 +59,7 @@ function confirmed(r: Reg) {
         subject: `Your seat is confirmed — Routte launch night ${no(r.ticket_no)}`,
         html: layout(`See you on 7 November, ${name}.`, [
           `Your seat is confirmed. Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b>.`,
-          'Saturday 7 November 2026 · One Nimman, Chiang Mai. The time and programme follow in the next email.',
+          'Saturday 7 November 2026 · One Nimman, Chiang Mai. Your ticket shows the time and programme as soon as they are announced.',
           'Show your ticket at the door — on your phone is fine.',
         ], 'Open your ticket', `https://routte.to/launch?t=${r.checkin_code}`),
       }
@@ -67,7 +67,7 @@ function confirmed(r: Reg) {
         subject: `ยืนยันที่นั่งแล้ว · คืนเปิดตัว Routte ${no(r.ticket_no)}`,
         html: layout(`เจอกันวันที่ 7 พฤศจิกายน คุณ${name}`, [
           `ยืนยันที่นั่งของคุณแล้ว บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b>`,
-          'วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่ เวลาและกำหนดการจะส่งตามมาในอีเมลถัดไป',
+          'วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่ เวลาและกำหนดการจะขึ้นบนบัตรของคุณทันทีที่ประกาศ',
           'แสดงบัตรนี้ที่หน้างาน เปิดจากมือถือได้เลย',
         ], 'เปิดบัตรของคุณ', `https://routte.to/launch?t=${r.checkin_code}`),
       };
@@ -101,11 +101,13 @@ Deno.serve(async (req) => {
     };
 
     if (mode === 'received') {
+      // register_launch stores the address lowercased, so an exact match is
+      // right (ilike would read `_` and `%` in an address as wildcards).
       const email = String(body?.email || '').trim().toLowerCase();
       if (!email) return json({ error: 'missing_email' }, 400);
       if (!key || !from) return json({ sent: false, reason: 'not_configured' });
       const { data: r } = await svc.from('launch_registrations')
-        .select('id,ticket_no,full_name,email,lang,status,checkin_code').eq('event', 'cm-2026').ilike('email', email)
+        .select('id,ticket_no,full_name,email,lang,status,checkin_code').eq('event', 'cm-2026').eq('email', email)
         .is('received_email_at', null).maybeSingle();
       if (!r) return json({ sent: false, reason: 'nothing_owed' });
       return json({ sent: await send(r as Reg, 'received') });
@@ -121,6 +123,12 @@ Deno.serve(async (req) => {
       if (!key || !from) return json({ sent: 0, failed: 0, reason: 'not_configured' });
 
       let sent = 0, failed = 0;
+      // Resend allows a few requests a second; a flush of hundreds would
+      // otherwise fail half-way on 429s. Whatever doesn't fit in this run's time
+      // is still owed and goes out on the next flush.
+      const started = Date.now();
+      const pace = () => new Promise((r) => setTimeout(r, 300));
+      const outOfTime = () => Date.now() - started > 100_000;
       const { data: owedReceived } = await svc.from('launch_registrations')
         .select('id,ticket_no,full_name,email,lang,status,checkin_code').eq('event', 'cm-2026').is('received_email_at', null).limit(200);
       const { data: owedConfirmed } = await svc.from('launch_registrations')
@@ -129,18 +137,25 @@ Deno.serve(async (req) => {
       // be noise on top of it, so it is marked done without sending.
       const confirmedIds = new Set((owedConfirmed || []).map((r: any) => r.id));
       for (const r of (owedReceived || []) as Reg[]) {
+        if (outOfTime()) break;
         if (confirmedIds.has(r.id)) {
           await svc.from('launch_registrations').update({ received_email_at: new Date().toISOString() }).eq('id', r.id);
           continue;
         }
         (await send(r, 'received')) ? sent++ : failed++;
+        await pace();
       }
-      for (const r of (owedConfirmed || []) as Reg[]) (await send(r, 'confirmed')) ? sent++ : failed++;
-      return json({ sent, failed });
+      for (const r of (owedConfirmed || []) as Reg[]) {
+        if (outOfTime()) break;
+        (await send(r, 'confirmed')) ? sent++ : failed++;
+        await pace();
+      }
+      return json({ sent, failed, more: outOfTime() });
     }
 
     return json({ error: 'unknown_mode' }, 400);
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    console.error('launch-email', e);
+    return json({ error: 'failed' }, 500);
   }
 });

@@ -28,7 +28,9 @@ Deno.serve(async (req) => {
     // No minimum any more. The point of the product is that scanning always
     // works — a ฿60 coffee is the common case in Nimman, and a floor that
     // excluded it made the whole feature unusable at exactly the venues we have.
-    const MIN_CHARGE = Number(Deno.env.get('POS_MIN_CHARGE') ?? '1');
+    // Stripe won't charge less than ฿10 in THB; a smaller bill would only fail
+    // after the member had approved it.
+    const MIN_CHARGE = Math.max(10, Number(Deno.env.get('POS_MIN_CHARGE') ?? '10'));
     const MAX_CHARGE = Number(Deno.env.get('POS_MAX_CHARGE') ?? '100000');
     if (!(bill >= MIN_CHARGE && bill <= MAX_CHARGE)) {
       return json({ error: 'amount_out_of_range', message: `Amount must be ฿${MIN_CHARGE}–฿${MAX_CHARGE.toLocaleString()}` }, 400);
@@ -99,7 +101,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           user_id: memberId,
           title: `Approve ฿${charged.toLocaleString()}?`,
-          body: `${poi?.name || 'A venue'} — ฿${bill.toLocaleString()} bill, ฿${discount.toLocaleString()} member discount. Open Routte to confirm.`,
+          body: `${poi?.name || 'A venue'} — open Routte to confirm.`,
         }),
       }).catch(() => {});
     }

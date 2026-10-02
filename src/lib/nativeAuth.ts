@@ -32,6 +32,7 @@ export function authRedirectUrl(path: string): string {
  * Given an incoming deep-link URL (routte://home#access_token=...), establish
  * the Supabase session if auth tokens are present, then return the in-app
  * route to navigate to (e.g. "/home"). Returns null if it isn't an auth link.
+ * Throws if the link carried a code the server would not exchange.
  */
 export async function completeSessionFromUrl(url: string): Promise<string | null> {
   let parsed: URL;
@@ -50,7 +51,12 @@ export async function completeSessionFromUrl(url: string): Promise<string | null
   // silently sign the victim into an attacker's session.
   const code = parsed.searchParams.get('code');
   if (code) {
-    await supabase.auth.exchangeCodeForSession(code);
+    // An expired or already-used link answers with an error rather than a
+    // throw. Ignoring it routed the member on to a screen that bounced them
+    // straight back to sign-in with no word as to why; throwing lets the
+    // deep-link handler say so.
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) throw error;
     return route;
   }
 

@@ -53,17 +53,21 @@ Deno.serve(async (req) => {
 
   // Time series: recent weekly snapshots (the Trends subscription).
   if (history > 0) {
+    // Only snapshots computed at or above this key's k-anonymity floor. Those
+    // taken before 2026-10-02 used k=1 (no floor) and are never served.
     const { data: snaps, error: sErr } = await admin
       .from('data_report_snapshots')
       .select('window_days, created_at, payload')
+      .not('payload->k', 'is', null)
       .order('created_at', { ascending: false })
-      .limit(history);
-    if (sErr) return json({ error: 'history_failed', detail: sErr.message }, 500);
-    return json({ ok: true, plan: keyRow.plan, query: { history }, snapshots: snaps });
+      .limit(200);
+    if (sErr) return json({ error: 'history_failed' }, 500);
+    const atFloor = (snaps || []).filter((s: any) => Number(s.payload?.k) >= floor).slice(0, history);
+    return json({ ok: true, plan: keyRow.plan, query: { history }, snapshots: atFloor });
   }
 
   const { data: report, error } = await admin.rpc('_market_intelligence_compute', { p_days: days, p_k: k });
-  if (error) return json({ error: 'compute_failed', detail: error.message }, 500);
+  if (error) return json({ error: 'compute_failed' }, 500);
 
   return json({ ok: true, plan: keyRow.plan, query: { days, k }, report });
 });

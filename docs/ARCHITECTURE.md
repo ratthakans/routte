@@ -108,6 +108,31 @@ RESEND_API_KEY / RESEND_FROM are set. **Data product** — `snapshot_market_repo
   functions run as owner/service role.
 - Never `supabase db push` (see README): apply one file with
   `db query --linked -f`, then record it in `supabase_migrations.schema_migrations`.
+  Regenerate `src/integrations/supabase/types.ts` (`supabase gen types
+  typescript --linked --schema public`) after every schema change.
+- Members read only their own `profiles` row. The card fields
+  (`stripe_customer_id`, `stripe_default_pm_id`, `stripe_card_last4`) are set
+  only by the service role (trigger `guard_profile_billing_fields`):
+  `confirm-charge` charges whatever card the member's row names.
+- `saved_routes.is_exemplar` / `quality_score` feed every member's prompt, so
+  only admins and the service role set them (trigger
+  `guard_saved_route_curation`). Text that reaches the writing prompt is the
+  app's vocabulary only; a traveller's own words travel as `brief`, which is
+  never cached and never saved as place text.
+- Fresh Routtes are for signed-in members. `reserve_route_generation()` counts
+  and records a generation under a per-member lock before any paid call, and
+  the engine deletes the reservation if no day comes of it.
+- Money: a charge that reached Stripe (`stripe_payment_intent_id` set) is never
+  cancelled or expired from the till — reconcile / the webhook settle it. A
+  refund claims its charge (`refunding`) before calling Stripe, so a payout
+  can't transfer the same money. Stripe/Apple webhooks only change the
+  subscription row they are about (`provider` + `provider_subscription_id`).
+- User data cascades with the account (FKs to `auth.users`); money records
+  (`pos_charges`) keep the row with `member_id` set to null, and a venue with
+  charges or payouts can't be deleted.
+- Security headers for all three sites live in the root `vercel.json` (each
+  Vercel project builds from the repo root; a `vercel.json` inside `dist*/` is
+  ignored and was being served publicly). The admin host also gets a CSP.
 
 ## 5. Archive
 
@@ -145,6 +170,12 @@ What keeps a made-up place from being taken for a real one:
 - `vibe_performance` no longer receives data (its writer belonged to a removed
   screen); the admin chart shows history only.
 - A refund after payout needs a transfer reversal — refused for now, handled by
-  hand.
+  hand. A payout whose transfer call failed mid-flight keeps its charges and
+  says "unknown outcome" in `failure_reason`: check Stripe (metadata
+  `payout_id`) before marking it.
+- Market snapshots before 2026-10-02 were computed with k=1 and are never
+  served; history restarts from the first k=5 snapshot.
+- Launch registration is limited per network (20 new per 10 minutes); the
+  `already: true` answer still says an address is registered.
 - `pois` still has `verified` (admin-set trust flag, used in ranking) and
   `priority_score` (unused, always 0).

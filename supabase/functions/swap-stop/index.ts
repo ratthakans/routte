@@ -1,5 +1,6 @@
 // swap-stop — finds replacement POIs of the same type near a given point
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 
 const TYPE_GROUPS: Record<string, string[]> = {
@@ -15,6 +16,10 @@ const TRANSPORT_RADIUS: Record<string, number> = {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Each call spends on Google Maps; the public key alone must not be a way
+  // to run up that bill.
+  const rl = await checkRateLimit(req, { name: 'swap-stop', userMax: 20, ipMax: 40, windowSec: 60 });
+  if (!rl.ok && rl.response) return rl.response;
 
   try {
     const { lat, lng, type, excludeIds = [], transport = 'walk' } = await req.json();
@@ -75,7 +80,7 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : 'unknown' }), {
+    return new Response(JSON.stringify({ error: 'unavailable' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

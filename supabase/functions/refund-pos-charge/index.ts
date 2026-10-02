@@ -35,7 +35,9 @@ Deno.serve(async (req) => {
       .select('id, poi_id, member_id, amount, status, stripe_payment_intent_id, payout_id')
       .eq('id', charge_id).maybeSingle();
     if (!charge) return json({ error: 'not_found' }, 404);
-    if (charge.status !== 'succeeded') return json({ error: 'not_refundable', message: `Charge is ${charge.status}` }, 400);
+    // 'refunding' = an earlier attempt claimed it and didn't finish; retrying is
+    // safe because the Stripe refund is idempotency-keyed on the charge.
+    if (charge.status !== 'succeeded' && charge.status !== 'refunding') return json({ error: 'not_refundable', message: `Charge is ${charge.status}` }, 400);
 
     // Settled charges cannot be refunded from here. payout-merchants stamps
     // payout_id but deliberately leaves status 'succeeded', so without this
@@ -58,6 +60,14 @@ Deno.serve(async (req) => {
     ]);
     if (poi?.claimed_by !== user.id && !role) return json({ error: 'not_your_venue' }, 403);
 
+    // Claim the charge before touching Stripe. Payouts only pick 'succeeded'
+    // rows with no payout_id, so once this is 'refunding' the nightly payout
+    // can't transfer it to the venue while the member is being repaid — and a
+    // second refund tap finds nothing to claim.
+    const { data: claimed } = await admin.from('pos_charges').update({ status: 'refunding' })
+      .eq('id', charge.id).in('status', ['succeeded', 'refunding']).is('payout_id', null).select('id').maybeSingle();
+    if (!claimed) return json({ error: 'not_refundable', message: 'This charge is being settled or was already refunded.' }, 409);
+
     // Platform charge → platform refund. No Stripe-Account header (the
     // PaymentIntent lives on the ØRIONS account) and no refund_application_fee
     // (there is none on a platform charge). A venue without Stripe Connect can
@@ -73,10 +83,14 @@ Deno.serve(async (req) => {
       },
       body: rf.toString(),
     });
-    const refund = await rr.json();
-    if (!rr.ok) return json({ error: refund?.error?.message || 'refund_failed' }, 400);
+    const refund = await rr.json().catch(() => ({}));
+    if (!rr.ok) {
+      await admin.from('pos_charges').update({ status: 'succeeded' }).eq('id', charge.id).eq('status', 'refunding');
+      return json({ error: refund?.error?.message || 'refund_failed' }, 400);
+    }
 
-    await admin.from('pos_charges').update({ status: 'refunded' }).eq('id', charge.id);
+    const { error: upErr } = await admin.from('pos_charges').update({ status: 'refunded' }).eq('id', charge.id);
+    if (upErr) console.error('refund recorded at Stripe but not here', charge.id, upErr.message);
 
     // Tell the member their money is coming back (best-effort).
     const push = Deno.env.get('PUSH_SECRET');

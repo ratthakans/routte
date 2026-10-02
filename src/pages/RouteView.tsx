@@ -93,9 +93,22 @@ const RouteView = () => {
         retries: 1,
       });
       if (seq !== recomputeSeq.current) return; // a newer edit already won
+      // Folded into the route as it is now, not the one this edit started
+      // from: the writing streams in while this call is out, and spreading the
+      // render-time copy back over it erased the prose and left the shimmer
+      // (_writing) on for good. Only the stops' times and distances — what
+      // recompute is for — come from the answer; the function echoes each stop
+      // back whole, and that echo predates any prose that has landed since.
+      const live = useRouteStore.getState().currentRoute;
+      if (!live) return; // cleared meanwhile — nothing to put the answer on
       const updated: GeneratedRoute = {
-        ...optimistic,
-        stops: data.stops.map((s: any, i: number) => ({ ...stops[i], ...s })),
+        ...live,
+        stops: data.stops.map((s: any, i: number) => ({
+          ...(live.stops.find((x) => x.id === stops[i]?.id) ?? stops[i]),
+          time: s.time,
+          distance: s.distance,
+          dwellMinutes: s.dwellMinutes,
+        })),
         totalDistance: data.totalDistance,
       };
       setCurrentRoute(updated);

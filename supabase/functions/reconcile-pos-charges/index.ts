@@ -26,13 +26,17 @@ Deno.serve(async (req) => {
     // to have plausibly settled (give async capture a couple of minutes).
     // Filter the age in code (can't coalesce() two columns in a PostgREST filter).
     const { data: pending } = await admin.from('pos_charges')
-      .select('id, poi_id, stripe_payment_intent_id, requested_at, created_at')
-      .eq('status', 'pending')
+      .select('id, poi_id, status, stripe_payment_intent_id, requested_at, created_at')
+      // 'charging' too: confirm-charge can die after Stripe answered and
+      // before it wrote the outcome. Give those longer, so a live confirm is
+      // never raced.
+      .in('status', ['pending', 'charging'])
       .not('stripe_payment_intent_id', 'is', null)
       .limit(200);
-    const due = (pending || []).filter((r) => {
+    const due = (pending || []).filter((r: any) => {
       const ts = new Date(r.requested_at || r.created_at || 0).getTime();
-      return ts && ts < Date.now() - 2 * 60 * 1000;
+      const wait = r.status === 'charging' ? 10 : 2;
+      return ts && ts < Date.now() - wait * 60 * 1000;
     });
     if (due.length === 0) return json({ ok: true, checked: 0, updated: [] });
 
@@ -46,10 +50,10 @@ Deno.serve(async (req) => {
       if (!pr.ok) continue;
       const st = pr.body?.status;
       if (st === 'succeeded') {
-        await admin.from('pos_charges').update({ status: 'succeeded', failure_reason: null }).eq('id', r.id).eq('status', 'pending');
+        await admin.from('pos_charges').update({ status: 'succeeded', failure_reason: null }).eq('id', r.id).in('status', ['pending', 'charging']);
         updated.push({ id: r.id, to: 'succeeded' });
       } else if (['canceled', 'requires_payment_method'].includes(st)) {
-        await admin.from('pos_charges').update({ status: 'failed', commission_amount: 0, net_amount: 0, failure_reason: pr.body?.last_payment_error?.message || st }).eq('id', r.id).eq('status', 'pending');
+        await admin.from('pos_charges').update({ status: 'failed', commission_amount: 0, net_amount: 0, failure_reason: pr.body?.last_payment_error?.message || st }).eq('id', r.id).in('status', ['pending', 'charging']);
         updated.push({ id: r.id, to: 'failed', reason: st });
       }
       // else still 'processing'/'requires_action' → leave for the next run.

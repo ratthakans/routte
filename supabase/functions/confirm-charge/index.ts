@@ -13,7 +13,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   // Hoisted so the catch can release a row we claimed before crashing.
   let claimedId: string | null = null;
-  let adminForRecovery: ReturnType<typeof createClient> | null = null;
+  // deno-lint-ignore no-explicit-any
+  let adminForRecovery: any = null;
   try {
     const secret = Deno.env.get('STRIPE_SECRET_KEY');
     if (!secret) return json({ configured: false });
@@ -43,7 +44,12 @@ Deno.serve(async (req) => {
     // client's 3-min freshness window with a small margin.
     const requestedMs = new Date(charge.requested_at || charge.created_at || 0).getTime();
     if (requestedMs && Date.now() - requestedMs > 5 * 60 * 1000) {
-      await admin.from('pos_charges').update({ status: 'declined', failure_reason: 'expired' }).eq('id', charge.id);
+      // Never expire a charge that already reached Stripe ('processing' keeps
+      // the row pending with its PaymentIntent) — the money may still capture,
+      // and reconcile / the webhook settle it.
+      const { data: exp } = await admin.from('pos_charges').update({ status: 'declined', failure_reason: 'expired' })
+        .eq('id', charge.id).eq('status', 'pending').is('stripe_payment_intent_id', null).select('id').maybeSingle();
+      if (!exp) return json({ ok: false, processing: true, message: 'Payment is processing — you\'ll get a confirmation shortly.' }, 202);
       return json({ error: 'expired', message: 'This charge request expired — ask the venue to scan again.' }, 400);
     }
 
@@ -51,7 +57,7 @@ Deno.serve(async (req) => {
     // confirm that's already charging.
     if (action === 'decline') {
       const { data: d } = await admin.from('pos_charges').update({ status: 'declined' })
-        .eq('id', charge.id).eq('status', 'pending').select('id').maybeSingle();
+        .eq('id', charge.id).eq('status', 'pending').is('stripe_payment_intent_id', null).select('id').maybeSingle();
       if (!d) return json({ error: 'not_pending', message: 'This charge was already handled.' }, 409);
       return json({ ok: true, declined: true });
     }

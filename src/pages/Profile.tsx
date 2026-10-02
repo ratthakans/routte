@@ -31,7 +31,7 @@ const Profile = () => {
   const navigate = useNavigate();
   const {
     interests: storedInterests, setInterests, mood, setMood, transport, energy, setEnergy,
-    clearCurrentRoute, savedRoutes, wishlist, toggleWishlist, removeSavedRoute, setCurrentRoute,
+    resetForSignOut, savedRoutes, wishlist, toggleWishlist, removeSavedRoute, setCurrentRoute,
   } = useRouteStore();
   useTheme();
   const [saved, setSaved] = useState(false);
@@ -127,8 +127,11 @@ const Profile = () => {
   const handleLogout = async () => {
     // Drop this account's push tokens so a shared device stops its notifications.
     try { await (supabase.rpc as any)('unregister_my_push_tokens'); } catch { /* best-effort */ }
-    await supabase.auth.signOut();
-    clearCurrentRoute();
+    // The SIGNED_OUT listener (useAuthSession) clears this member's routes,
+    // wishlist, trip and prefs. A sign-out that failed (offline) left the
+    // session — and so the data — theirs; say so instead of pretending.
+    const { error } = await supabase.auth.signOut();
+    if (error) { toast.error(t('profile.signOutFailed')); return; }
     navigate('/');
   };
 
@@ -139,8 +142,12 @@ const Profile = () => {
     try {
       const { error } = await (supabase.rpc as any)('delete_account');
       if (error) throw error;
-      await supabase.auth.signOut();
-      clearCurrentRoute();
+      // The account is gone, so nothing on this phone is anyone's any more:
+      // drop the session locally even if the server call can't be made, and
+      // clear the data whether or not a SIGNED_OUT event follows.
+      const { error: outErr } = await supabase.auth.signOut();
+      if (outErr) await supabase.auth.signOut({ scope: 'local' });
+      resetForSignOut();
       navigate('/');
     } catch (e) {
       setDeleting(false);

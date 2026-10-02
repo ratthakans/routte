@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       achievements: {
@@ -99,6 +74,27 @@ export type Database = {
           props?: Json
           session_id?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      app_flags: {
+        Row: {
+          enabled: boolean
+          key: string
+          note: string | null
+          updated_at: string
+        }
+        Insert: {
+          enabled?: boolean
+          key: string
+          note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          key?: string
+          note?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -459,17 +455,58 @@ export type Database = {
         }
         Relationships: []
       }
+      launch_events: {
+        Row: {
+          capacity: number | null
+          doors_at: string | null
+          dress: string | null
+          event: string
+          programme: string[]
+          published: boolean
+          starts_at: string | null
+          travel: string | null
+          updated_at: string
+        }
+        Insert: {
+          capacity?: number | null
+          doors_at?: string | null
+          dress?: string | null
+          event: string
+          programme?: string[]
+          published?: boolean
+          starts_at?: string | null
+          travel?: string | null
+          updated_at?: string
+        }
+        Update: {
+          capacity?: number | null
+          doors_at?: string | null
+          dress?: string | null
+          event?: string
+          programme?: string[]
+          published?: boolean
+          starts_at?: string | null
+          travel?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       launch_registrations: {
         Row: {
           admin_note: string | null
+          checked_in_at: string | null
+          checkin_code: string
           company: string | null
+          confirmed_email_at: string | null
           created_at: string
           email: string
+          email_error: string | null
           event: string
           full_name: string
           id: string
           lang: string
           phone: string | null
+          received_email_at: string | null
           ref: string | null
           role: string
           status: string
@@ -478,14 +515,19 @@ export type Database = {
         }
         Insert: {
           admin_note?: string | null
+          checked_in_at?: string | null
+          checkin_code?: string
           company?: string | null
+          confirmed_email_at?: string | null
           created_at?: string
           email: string
+          email_error?: string | null
           event?: string
           full_name: string
           id?: string
           lang?: string
           phone?: string | null
+          received_email_at?: string | null
           ref?: string | null
           role?: string
           status?: string
@@ -494,14 +536,19 @@ export type Database = {
         }
         Update: {
           admin_note?: string | null
+          checked_in_at?: string | null
+          checkin_code?: string
           company?: string | null
+          confirmed_email_at?: string | null
           created_at?: string
           email?: string
+          email_error?: string | null
           event?: string
           full_name?: string
           id?: string
           lang?: string
           phone?: string | null
+          received_email_at?: string | null
           ref?: string | null
           role?: string
           status?: string
@@ -866,6 +913,8 @@ export type Database = {
           avoid_when: string | null
           best_moment: string | null
           best_time: string[]
+          checked_at: string | null
+          checked_by: string | null
           created_at: string
           good_for: string[]
           host_name: string | null
@@ -875,6 +924,7 @@ export type Database = {
           moods: string[]
           order_this: string | null
           poi_id: string
+          previous: Json | null
           review_note: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -887,6 +937,8 @@ export type Database = {
           avoid_when?: string | null
           best_moment?: string | null
           best_time?: string[]
+          checked_at?: string | null
+          checked_by?: string | null
           created_at?: string
           good_for?: string[]
           host_name?: string | null
@@ -896,6 +948,7 @@ export type Database = {
           moods?: string[]
           order_this?: string | null
           poi_id: string
+          previous?: Json | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -908,6 +961,8 @@ export type Database = {
           avoid_when?: string | null
           best_moment?: string | null
           best_time?: string[]
+          checked_at?: string | null
+          checked_by?: string | null
           created_at?: string
           good_for?: string[]
           host_name?: string | null
@@ -917,6 +972,7 @@ export type Database = {
           moods?: string[]
           order_this?: string | null
           poi_id?: string
+          previous?: Json | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -935,6 +991,60 @@ export type Database = {
           },
           {
             foreignKeyName: "poi_story_submissions_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "pois"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      poi_writeups: {
+        Row: {
+          activity: string | null
+          basis: string | null
+          description: string | null
+          highlights: string[]
+          lang: string
+          locked: boolean
+          poi_id: string
+          source: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          activity?: string | null
+          basis?: string | null
+          description?: string | null
+          highlights?: string[]
+          lang: string
+          locked?: boolean
+          poi_id: string
+          source?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          activity?: string | null
+          basis?: string | null
+          description?: string | null
+          highlights?: string[]
+          lang?: string
+          locked?: boolean
+          poi_id?: string
+          source?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poi_writeups_poi_id_fkey"
+            columns: ["poi_id"]
+            isOneToOne: false
+            referencedRelation: "poi_quality"
+            referencedColumns: ["poi_id"]
+          },
+          {
+            foreignKeyName: "poi_writeups_poi_id_fkey"
             columns: ["poi_id"]
             isOneToOne: false
             referencedRelation: "pois"
@@ -994,6 +1104,8 @@ export type Database = {
           province: string | null
           rating: number | null
           reviews: number | null
+          routte_daily_cap: number | null
+          routte_paused_on: string | null
           since_year: number | null
           social_url: string | null
           source: string | null
@@ -1060,6 +1172,8 @@ export type Database = {
           province?: string | null
           rating?: number | null
           reviews?: number | null
+          routte_daily_cap?: number | null
+          routte_paused_on?: string | null
           since_year?: number | null
           social_url?: string | null
           source?: string | null
@@ -1126,6 +1240,8 @@ export type Database = {
           province?: string | null
           rating?: number | null
           reviews?: number | null
+          routte_daily_cap?: number | null
+          routte_paused_on?: string | null
           since_year?: number | null
           social_url?: string | null
           source?: string | null
@@ -2226,6 +2342,7 @@ export type Database = {
       }
       award_achievements: { Args: never; Returns: Json }
       can_see_demo: { Args: never; Returns: boolean }
+      check_poi_story: { Args: { p_submission_id: string }; Returns: undefined }
       clear_live_update: { Args: { p_id: string }; Returns: undefined }
       confirm_redemption: {
         Args: { p_amount?: number; p_redemption_id: string }
@@ -2291,6 +2408,11 @@ export type Database = {
         Args: { p_email: string; p_platform?: string; p_ref?: string }
         Returns: Json
       }
+      launch_check_in: {
+        Args: { p_code: string; p_force?: boolean }
+        Returns: Json
+      }
+      launch_ticket: { Args: { p_code: string }; Returns: Json }
       list_data_access_requests: {
         Args: never
         Returns: {
@@ -2403,6 +2525,8 @@ export type Database = {
         Returns: Json
       }
       my_referral: { Args: never; Returns: Json }
+      my_routte_allowance: { Args: never; Returns: Json }
+      my_routte_capacity: { Args: { p_poi_id: string }; Returns: Json }
       network_stats: { Args: { p_city?: string }; Returns: Json }
       passport_progress: { Args: never; Returns: Json }
       poi_confirmations: {
@@ -2486,6 +2610,10 @@ export type Database = {
         Args: { p_poi_id: string; p_token: string }
         Returns: Json
       }
+      revert_poi_story: {
+        Args: { p_note?: string; p_submission_id: string }
+        Returns: undefined
+      }
       review_deal: {
         Args: { p_action: string; p_deal_id: string; p_reason?: string }
         Returns: Json
@@ -2500,6 +2628,17 @@ export type Database = {
         Returns: undefined
       }
       revoke_data_api_key: { Args: { p_id: string }; Returns: Json }
+      routte_exposure: {
+        Args: { p_ids: string[] }
+        Returns: {
+          cap: number
+          is_full: boolean
+          paused: boolean
+          poi_id: string
+          today: number
+          week: number
+        }[]
+      }
       set_badge_design: {
         Args: {
           p_badge_id: string
@@ -2510,6 +2649,10 @@ export type Database = {
         Returns: undefined
       }
       set_data_consent: { Args: { p_opted_out: boolean }; Returns: Json }
+      set_routte_capacity: {
+        Args: { p_cap: number; p_pause_today: boolean; p_poi_id: string }
+        Returns: undefined
+      }
       share_route: {
         Args: { p_city: string; p_name: string; p_payload: Json }
         Returns: Json
@@ -2677,9 +2820,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       app_role: ["admin", "user", "demo"],

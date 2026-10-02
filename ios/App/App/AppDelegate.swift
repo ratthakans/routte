@@ -78,55 +78,192 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 // design — the handlers must never become a crash of their own, so every
 // failure is ignored. RoutteSupabaseURL / RoutteSupabaseAnonKey in Info.plist
 // are the public values the web bundle already ships.
+//
+// The signal handler runs on a corrupted process — Swift strings, Date,
+// Bundle, UIDevice, Thread.callStackSymbols and Foundation file writes can all
+// allocate or take locks and deadlock or re-crash there. So everything it
+// needs is prepared in install(): the file is already open, the header is
+// already bytes, and the handler only calls write(), backtrace(),
+// backtrace_symbols_fd(), time() and raise(). An uncaught NSException runs
+// first on a healthy-enough thread, writes its name and reason, then abort()
+// raises SIGABRT — the signal handler appends to that report instead of
+// replacing it.
 enum CrashRecorder {
-    static var fileURL: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("last-crash.txt")
+    private static var dir: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
     }
+    /// This session's report. Opened (and emptied) at install; non-empty at
+    /// the next launch only if we crashed.
+    private static var liveURL: URL { dir.appendingPathComponent("last-crash.txt") }
+    /// Reports waiting to be uploaded. Each is deleted only after the server
+    /// accepts it, so a crash before the upload finishes doesn't lose it.
+    private static var pendingDir: URL { dir.appendingPathComponent("crash-reports", isDirectory: true) }
+    private static let keepPending = 5
 
-    static func header(_ kind: String) -> String {
+    // Set once in install(), read by the handlers. Plain values / raw memory:
+    // nothing here allocates or locks when read from a signal handler.
+    private static var fd: Int32 = -1
+    private static var header: UnsafeMutablePointer<UInt8>? = nil
+    private static var headerCount = 0
+    private static var scratch: UnsafeMutablePointer<UInt8>? = nil       // digit formatting
+    private static var frames: UnsafeMutablePointer<UnsafeMutableRawPointer?>? = nil
+    private static let maxFrames: Int32 = 128
+    private static var exceptionRecorded = false
+    private static var handling = false
+
+    static func install() {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: pendingDir, withIntermediateDirectories: true)
+
+        // Last session's report (if it crashed) moves to the queue before the
+        // live file is truncated for this session.
+        if let size = (try? fm.attributesOfItem(atPath: liveURL.path))?[.size] as? NSNumber, size.intValue > 0 {
+            let name = "crash-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(8)).txt"
+            try? fm.moveItem(at: liveURL, to: pendingDir.appendingPathComponent(name))
+        }
+        prunePending()
+
+        fd = open(liveURL.path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        guard fd >= 0 else { return }
+
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
-        return "kind=\(kind)\nversion=\(version) (\(build))\nios=\(UIDevice.current.systemVersion)\ntime=\(Date())\n"
-    }
+        let text = "version=\(version) (\(build))\nios=\(UIDevice.current.systemVersion)\nlaunched=\(Date())\n"
+        let bytes = Array(text.utf8)
+        let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: bytes.count)
+        buf.initialize(from: bytes, count: bytes.count)
+        header = buf
+        headerCount = bytes.count
+        scratch = UnsafeMutablePointer<UInt8>.allocate(capacity: 32)
+        frames = UnsafeMutablePointer<UnsafeMutableRawPointer?>.allocate(capacity: Int(maxFrames))
 
-    static func write(_ text: String) {
-        try? text.write(to: fileURL, atomically: true, encoding: .utf8)
-    }
-
-    static func install() {
         NSSetUncaughtExceptionHandler { exception in
+            // Not a signal context yet — Foundation is fine here.
             let stack = exception.callStackSymbols.joined(separator: "\n")
-            CrashRecorder.write(CrashRecorder.header("exception") + "name=\(exception.name.rawValue)\nreason=\(exception.reason ?? "")\n\n" + stack)
+            let text = "kind=exception\n" + CrashRecorder.headerString()
+                + "time=\(Date())\nname=\(exception.name.rawValue)\nreason=\(exception.reason ?? "")\n\n" + stack + "\n"
+            CrashRecorder.exceptionRecorded = true
+            let bytes = Array(text.utf8)
+            bytes.withUnsafeBufferPointer { CrashRecorder.put($0.baseAddress!, $0.count) }
         }
+
+        // A stack-overflow SIGSEGV has no stack left to run the handler on;
+        // give it its own. sigaltstack is per thread — this covers the main
+        // thread, which is where the webview bridge recurses.
+        let altSize = Int(SIGSTKSZ)
+        var ss = stack_t()
+        ss.ss_sp = UnsafeMutableRawPointer.allocate(byteCount: altSize, alignment: 16)
+        ss.ss_size = altSize
+        ss.ss_flags = 0
+        sigaltstack(&ss, nil)
+
         for sig in [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE] {
-            signal(sig) { s in
-                CrashRecorder.write(CrashRecorder.header("signal \(s)") + "\n" + Thread.callStackSymbols.joined(separator: "\n"))
-                signal(s, SIG_DFL)
-                raise(s)
+            var action = sigaction()
+            action.__sigaction_u.__sa_handler = { s in CrashRecorder.onSignal(s) }
+            sigemptyset(&action.sa_mask)
+            // SA_RESETHAND: the handler is one-shot, so the raise() at the end
+            // (or a fault inside the handler) gets the default action.
+            action.sa_flags = SA_ONSTACK | SA_RESETHAND
+            sigaction(sig, &action, nil)
+        }
+    }
+
+    private static func headerString() -> String {
+        guard let header = header else { return "" }
+        return String(decoding: UnsafeBufferPointer(start: header, count: headerCount), as: UTF8.self)
+    }
+
+    // MARK: async-signal-safe section — write(), backtrace*, time(), raise() only.
+
+    private static func onSignal(_ s: Int32) {
+        if !handling, fd >= 0 {
+            handling = true
+            if exceptionRecorded {
+                putStatic("\n--- then signal ")
+            } else {
+                putStatic("kind=signal\n")
+                if let header = header { put(header, headerCount) }
+                putStatic("signal ")
+            }
+            putNumber(Int(s))
+            putStatic("\ncrashed_epoch=")
+            putNumber(Int(time(nil)))
+            putStatic("\n\n")
+            if let frames = frames {
+                let n = backtrace(frames, maxFrames)
+                backtrace_symbols_fd(frames, n, fd)
             }
         }
+        signal(s, SIG_DFL)
+        raise(s)
     }
 
-    /// Sends the previous launch's crash, if there was one, then forgets it.
+    private static func put(_ p: UnsafePointer<UInt8>, _ count: Int) {
+        var off = 0
+        while off < count {
+            let w = write(fd, p + off, count - off)
+            if w <= 0 { return }
+            off += w
+        }
+    }
+
+    private static func putStatic(_ s: StaticString) {
+        put(s.utf8Start, s.utf8CodeUnitCount)
+    }
+
+    private static func putNumber(_ value: Int) {
+        guard let buf = scratch else { return }
+        var v = value < 0 ? -value : value
+        var i = 31
+        repeat {
+            buf[i] = UInt8(48 + v % 10)
+            v /= 10
+            i -= 1
+        } while v > 0 && i > 0
+        if value < 0 { buf[i] = 45; i -= 1 } // "-"
+        put(buf + i + 1, 31 - i)
+    }
+
+    // MARK: upload
+
+    private static func prunePending() {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(at: pendingDir, includingPropertiesForKeys: nil) else { return }
+        let sorted = files.filter { $0.pathExtension == "txt" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+        for old in sorted.dropFirst(keepPending) { try? fm.removeItem(at: old) }
+    }
+
+    /// Sends every queued crash report. Each file is deleted only once the
+    /// server answers 2xx — a failed or interrupted upload is retried next launch.
     static func sendPending() {
-        guard let text = try? String(contentsOf: fileURL, encoding: .utf8), !text.isEmpty else { return }
-        try? FileManager.default.removeItem(at: fileURL)
         let info = Bundle.main.infoDictionary ?? [:]
         guard let base = info["RoutteSupabaseURL"] as? String,
               let key = info["RoutteSupabaseAnonKey"] as? String,
-              let url = URL(string: base + "/rest/v1/analytics_events") else { return }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue(key, forHTTPHeaderField: "apikey")
-        req.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
-        let payload: [String: Any] = [
-            "event": "client_error",
-            "session_id": "native",
-            "props": ["context": "native_crash", "message": String(text.prefix(12000))],
-        ]
-        req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
-        URLSession.shared.dataTask(with: req).resume()
+              let url = URL(string: base + "/rest/v1/analytics_events"),
+              let files = try? FileManager.default.contentsOfDirectory(at: pendingDir, includingPropertiesForKeys: nil)
+        else { return }
+        for file in files where file.pathExtension == "txt" {
+            guard let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty else {
+                try? FileManager.default.removeItem(at: file)
+                continue
+            }
+            var req = URLRequest(url: url)
+            req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue(key, forHTTPHeaderField: "apikey")
+            req.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+            let payload: [String: Any] = [
+                "event": "client_error",
+                "session_id": "native",
+                "props": ["context": "native_crash", "message": String(text.prefix(12000))],
+            ]
+            req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+            URLSession.shared.dataTask(with: req) { _, response, error in
+                guard error == nil, let http = response as? HTTPURLResponse,
+                      (200..<300).contains(http.statusCode) else { return }
+                try? FileManager.default.removeItem(at: file)
+            }.resume()
+        }
     }
 }

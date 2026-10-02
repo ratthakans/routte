@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Copy, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAll } from '@/lib/fetchAll';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
@@ -44,8 +45,9 @@ const AdminEarlyAccess = () => {
   };
 
   const load = async () => {
-    const { data, error } = await (supabase as any)
-      .from('early_access_signups').select('*').order('created_at', { ascending: true }).limit(2000);
+    // Paged — PostgREST caps every response at 1000 rows, .limit(2000) or not.
+    const { data, error } = await fetchAll(() => (supabase as any)
+      .from('early_access_signups').select('*').order('created_at', { ascending: true }).order('id'));
     if (error) {
       if (/does not exist|could not find/i.test(error.message)) {
         setMissingTable(true);

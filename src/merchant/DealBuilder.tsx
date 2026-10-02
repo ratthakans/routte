@@ -3,17 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2, Plus, X, Store } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyVenues, getBadgeCatalog, createDeal,
-  type Venue, type BadgeOption, type OverrideDraft,
+  getBadgeCatalog, createDeal,
+  type BadgeOption, type OverrideDraft,
 } from '@/lib/merchant';
+import { useMyVenue } from './useMyVenue';
 
 const DealBuilder = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [venues, setVenues] = useState<Venue[]>([]);
-  const [poiId, setPoiId] = useState('');
+  // The deal goes to the branch selected app-wide; switching here switches it
+  // everywhere, so the Deals list this returns to shows the new deal.
+  const { venues, venue, setVenue } = useMyVenue();
+  const poiId = venue?.id ?? '';
   const [badges, setBadges] = useState<BadgeOption[]>([]);
 
   const [title, setTitle] = useState('');
@@ -25,15 +27,7 @@ const DealBuilder = () => {
   const [overrides, setOverrides] = useState<OverrideDraft[]>([]);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate('/login', { replace: true }); return; }
-      const [vs, bs] = await Promise.all([getMyVenues(user.id), getBadgeCatalog()]);
-      if (!vs.length) { navigate('/register', { replace: true }); return; }
-      setVenues(vs); setPoiId(vs[0].id); setBadges(bs);
-    })();
-  }, [navigate]);
+  useEffect(() => { getBadgeCatalog().then(setBadges).catch(() => {}); }, []);
 
   const toggleRequired = (id: string) =>
     setRequired((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
@@ -51,6 +45,7 @@ const DealBuilder = () => {
   const save = async (submit: boolean) => {
     if (kind === 'percent' && (!pct || +pct <= 0 || +pct > 100)) { toast.error(t('merchant.dealBuilder.validDiscount')); return; }
     if (kind === 'freebie' && !item.trim()) { toast.error(t('merchant.dealBuilder.nameFreeItem')); return; }
+    if (!poiId) return;
     setSaving(true);
     const res = await createDeal({
       poiId, title, kind,
@@ -82,7 +77,7 @@ const DealBuilder = () => {
             <Field label={t('merchant.dealBuilder.venue')}>
               <div className="relative">
                 <Store className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <select value={poiId} onChange={(e) => setPoiId(e.target.value)} className="w-full h-12 rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground appearance-none">
+                <select value={poiId} onChange={(e) => { const v = venues.find((x) => x.id === e.target.value); if (v) setVenue(v); }} className="w-full h-12 rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground appearance-none">
                   {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                 </select>
               </div>
@@ -173,11 +168,11 @@ const DealBuilder = () => {
           </Field>
 
           <div className="flex gap-2 pt-2">
-            <button onClick={() => save(false)} disabled={saving}
+            <button onClick={() => save(false)} disabled={saving || !poiId}
               className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm disabled:opacity-50">
               {t('merchant.dealBuilder.saveDraft')}
             </button>
-            <button onClick={() => save(true)} disabled={saving}
+            <button onClick={() => save(true)} disabled={saving || !poiId}
               className="flex-[2] h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('merchant.common.submitForApproval')}
             </button>

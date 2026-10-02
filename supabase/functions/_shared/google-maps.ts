@@ -44,5 +44,11 @@ export async function gmapsFetch(
     url = `https://maps.googleapis.com${path}${sep}key=${key}`;
   }
 
-  return fetch(url, { ...init, headers });
+  try {
+    return await fetch(url, { signal: AbortSignal.timeout(15000), ...init, headers });
+  } catch (e) {
+    // A network error's message includes the URL — and legacy endpoints carry
+    // the key in it. Never let that reach a response or a log.
+    throw new Error(String((e as Error)?.message ?? e).split(key).join('<key>'));
+  }
 }

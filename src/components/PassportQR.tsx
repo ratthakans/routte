@@ -27,32 +27,63 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
   const [remaining, setRemaining] = useState(WINDOW_SEC);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Retry is held back for a moment after a failure, longer each time.
+  const [coolingDown, setCoolingDown] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval>>();
+  const cooldownTimer = useRef<ReturnType<typeof setTimeout>>();
+  // One mint at a time. The countdown ticks every 250ms and used to call mint
+  // on every tick once the window lapsed — four requests a second until one
+  // answered, and on a failure (expiresAt left stale) for as long as the sheet
+  // stayed open, which is exactly what keeps a member rate-limited.
+  const inFlight = useRef(false);
+  const failures = useRef(0);
 
   const mint = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     setError(null);
-    const res = await issueToken();
-    setLoading(false);
-    if ('error' in res) {
-      setError(
-        res.error === 'rate_limited'
-          ? t('passportQr.rateLimited')
-          : res.error === 'unauthenticated'
-          ? t('passportQr.signInAgain')
-          // Offline is the common case at a counter, and it needs different
-          // advice than a server fault: ask the venue for wifi, don't retry.
-          : !navigator.onLine
-          ? t('passportQr.offline')
-          : t('passportQr.failed'),
-      );
-      setToken(null);
-      return;
+    try {
+      const res = await issueToken();
+      if ('error' in res) {
+        // Stop the auto-refresh: with no live window the countdown effect
+        // unwinds, and the next attempt is the member's own tap on retry.
+        setExpiresAt(0);
+        setToken(null);
+        failures.current += 1;
+        // 2s, 4s, 8s… capped at 30s; a rate limit gets at least 10s, since
+        // tapping straight back into it only extends it.
+        const backoff = Math.min(30_000, 2000 * 2 ** (failures.current - 1));
+        const wait = res.error === 'rate_limited' ? Math.max(10_000, backoff) : backoff;
+        setCoolingDown(true);
+        clearTimeout(cooldownTimer.current);
+        cooldownTimer.current = setTimeout(() => setCoolingDown(false), wait);
+        setError(
+          res.error === 'rate_limited'
+            ? t('passportQr.rateLimited')
+            : res.error === 'unauthenticated'
+            ? t('passportQr.signInAgain')
+            // Offline is the common case at a counter, and it needs different
+            // advice than a server fault: ask the venue for wifi, don't retry.
+            : !navigator.onLine
+            ? t('passportQr.offline')
+            : t('passportQr.failed'),
+        );
+        return;
+      }
+      failures.current = 0;
+      setToken(res.token);
+      // The server's 60s, measured on this phone's clock. A phone whose clock
+      // runs ahead would otherwise see every fresh token as already expired and
+      // mint again at once — the same loop by another route.
+      const ttl = res.expiresAt - Date.now();
+      setExpiresAt(Date.now() + (ttl > 5000 && ttl <= WINDOW_SEC * 1000 ? ttl : WINDOW_SEC * 1000));
+      haptic('light');
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
     }
-    setToken(res.token);
-    setExpiresAt(res.expiresAt);
-    haptic('light');
-  }, []);
+  }, [t]);
 
   // Mint on open, clear on close.
   useEffect(() => {
@@ -60,8 +91,17 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
     else {
       setToken(null);
       setError(null);
+      setExpiresAt(0);
+      failures.current = 0;
+      clearTimeout(cooldownTimer.current);
+      setCoolingDown(false);
     }
-  }, [open, mint]);
+    // `mint` is left out on purpose: it changes with the language, and a
+    // language switch must not mint a second code under the open sheet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => () => clearTimeout(cooldownTimer.current), []);
 
   // Countdown + auto-refresh when the window lapses.
   useEffect(() => {
@@ -127,10 +167,11 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
                   <div className="text-center px-5">
                     <p className="text-xs text-neutral-600 mb-3">{error}</p>
                     <button
-                      onClick={mint}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold"
+                      onClick={() => void mint()}
+                      disabled={loading || coolingDown}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold disabled:opacity-50"
                     >
-                      <RefreshCw className="w-3 h-3" /> {t('common.retry')}
+                      {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />} {t('common.retry')}
                     </button>
                   </div>
                 ) : (

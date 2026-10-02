@@ -77,7 +77,7 @@ const normalize = (r: RawRow, i: number): NormRow => {
       category: n.category?.trim() || (rawType || 'attraction'),
       lat: hasCoords ? latNum : null,
       lng: hasCoords ? lngNum : null,
-      explore_category: n.explore_category?.trim() || 'places',
+      explore_category: n.explore_category?.trim() || null,
       district: n.district?.trim() || null,
       province: n.province?.trim() || null,
       address: n.address?.trim() || null,
@@ -88,7 +88,7 @@ const normalize = (r: RawRow, i: number): NormRow => {
       description: n.description?.trim() || null,
       mood: n.mood?.trim() || null,
       opening_hours: n.opening_hours?.trim() || null,
-      dwell_minutes: parseInt(n.dwell_minutes) || 50,
+      dwell_minutes: parseInt(n.dwell_minutes) || null,
       crowd_level: n.crowd_level?.trim() || null,
       photo_url: n.photo_url?.trim() || null,
       tags: arr(n.tags),
@@ -238,14 +238,32 @@ Deno.serve(async (req) => {
         .from('pois').select('place_id').in('place_id', placeIds);
       const existSet = new Set((existing || []).map((e: any) => e.place_id));
 
-      const { data, error } = await admin
-        .from('pois')
-        .upsert(batch as any, { onConflict: 'place_id', ignoreDuplicates: false })
-        .select('id, place_id');
+      // New places go in whole. A place already in the catalogue only takes
+      // the cells the sheet actually fills: an empty cell must not wipe what
+      // its owner wrote, and a re-import must not switch a hidden place back on.
+      const fresh = batch.filter((r: any) => !existSet.has(r.place_id))
+        .map((r: any) => ({ ...r, dwell_minutes: r.dwell_minutes ?? 50, explore_category: r.explore_category ?? 'places' }));
+      const known = batch.filter((r: any) => existSet.has(r.place_id));
+      const rowsRet: Array<{ id: string; place_id: string }> = [];
+      let error: { message: string } | null = null;
+      if (fresh.length) {
+        const ins = await admin.from('pois').insert(fresh as any).select('id, place_id');
+        if (ins.error) error = ins.error; else rowsRet.push(...(ins.data || []));
+      }
+      for (const r of known as any[]) {
+        const patch: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(r)) {
+          if (k === 'is_active' || k === 'created_by' || k === 'place_id') continue;
+          if (v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) continue;
+          patch[k] = v;
+        }
+        const up = await admin.from('pois').update(patch).eq('place_id', r.place_id).select('id, place_id');
+        if (up.error) { error = up.error; break; }
+        rowsRet.push(...(up.data || []));
+      }
       if (error) {
         errs.push({ row: 0, msg: `upsert batch failed: ${error.message}` });
       } else {
-        const rowsRet = (data || []) as Array<{ id: string; place_id: string }>;
         inserted += rowsRet.filter((row) => !existSet.has(row.place_id)).length;
         updated += rowsRet.filter((row) => existSet.has(row.place_id)).length;
         const idByPlace = new Map(rowsRet.map((row) => [row.place_id, row.id]));
@@ -276,7 +294,10 @@ Deno.serve(async (req) => {
       }
 
       for (let i = 0; i < fresh.length; i += CHUNK) {
-        const batch = fresh.slice(i, i + CHUNK).map((r) => ({ ...r.payload, created_by: user.id }));
+        const batch = fresh.slice(i, i + CHUNK).map((r) => ({
+          ...r.payload, created_by: user.id,
+          dwell_minutes: r.payload.dwell_minutes ?? 50, explore_category: r.payload.explore_category ?? 'places',
+        }));
         const { data, error } = await admin
           .from('pois')
           .insert(batch as any)

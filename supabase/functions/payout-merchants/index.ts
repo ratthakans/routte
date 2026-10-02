@@ -124,16 +124,31 @@ Deno.serve(async (req) => {
       pf.set('destination', acct.stripe_account_id);
       pf.set('metadata[payout_id]', payout.id);
       pf.set('metadata[poi_id]', poiId);
-      const pr = await fetch('https://api.stripe.com/v1/transfers', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${secret}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Idempotency-Key': `payout_${payout.id}`,
-        },
-        body: pf.toString(),
-      });
-      const payoutObj = await pr.json();
+      let pr: Response;
+      let payoutObj: any;
+      try {
+        pr = await fetch('https://api.stripe.com/v1/transfers', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${secret}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Idempotency-Key': `payout_${payout.id}`,
+          },
+          body: pf.toString(),
+          signal: AbortSignal.timeout(20000),
+        });
+        payoutObj = await pr.json();
+      } catch (e) {
+        // We don't know whether Stripe made the transfer. Releasing the claim
+        // could pay the venue twice next run, so the charges stay with this
+        // payout and it is flagged for a person to check in Stripe (search the
+        // transfer by metadata payout_id). The run carries on with other venues.
+        await admin.from('merchant_payouts')
+          .update({ failure_reason: `unknown outcome — check Stripe for payout_id ${payout.id}: ${(e as Error).message}`.slice(0, 300) })
+          .eq('id', payout.id);
+        results.push({ poi_id: poiId, error: 'transfer_outcome_unknown', payout_id: payout.id });
+        continue;
+      }
 
       if (pr.ok) {
         await admin.from('merchant_payouts')

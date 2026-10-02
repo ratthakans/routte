@@ -70,7 +70,8 @@
     "passwordsDontMatch": "Passwords don't match",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "otherWays": "← Continue with Google or Apple instead"
+    "otherWays": "← Continue with Google or Apple instead",
+    "linkFailed": "This sign-in link didn't work — it may have expired or already been used. Request a new one and try again."
   },
   "onboarding": {
     "interests": {
@@ -321,7 +322,8 @@
     "statPlaces": "Places kept",
     "tripGone": "Done",
     "tripNotYet": "Not yet",
-    "routteRemoved": "Removed"
+    "routteRemoved": "Removed",
+    "signOutFailed": "Couldn't sign out — check your connection and try again."
   },
   "passport": {
     "showMy": "Show my passport",
@@ -457,7 +459,9 @@
     "skippedName": "Skipped {{name}}",
     "stopFallback": "stop",
     "resumed": "Picking up where you left off — stop {{n}}",
-    "walkAround": "Walk Mode — an hour around here"
+    "walkAround": "Walk Mode — an hour around here",
+    "gpsPermissionDenied": "Location permission is off — turn it on in Settings.",
+    "gpsUnavailable": "Can't get a location fix yet — trying again."
   },
   "pay": {
     "eyebrow": "Approve payment",
@@ -555,7 +559,8 @@
         "rate_limited": "Too many scans in a row — wait a moment and try again.",
         "no_card": "This member hasn't saved a card — ask them to add one in Routte → Passport.",
         "invalid_token": "That isn't a valid Routte code."
-      }
+      },
+      "voidFailed": "Couldn't release that perk — it will clear on its own shortly."
     },
     "dashboard": {
       "synced_one": "Synced {{count}} offline redemption",
@@ -591,7 +596,8 @@
       "badgesRequired_one": "· {{count}} badge required",
       "badgesRequired_other": "· {{count}} badges required",
       "rejectedNote": "Rejected: {{note}}",
-      "delete": "Delete"
+      "delete": "Delete",
+      "deleteConfirm": "Delete this perk? This cannot be undone."
     },
     "dealBuilder": {
       "validDiscount": "Enter a valid discount %.",
@@ -1423,7 +1429,8 @@
     "heroAlt": "Trip highlight",
     "notYetTitle": "Another day, then",
     "notYetBody": "You haven't stopped anywhere yet. Keep “{{name}}” and come back to it any time.",
-    "distancePlanned": "Planned distance"
+    "distancePlanned": "Planned distance",
+    "shareText": "Just lived {{name}} on ROUTTE — plan yours at {{url}}"
   },
   "system": {
     "offline": "Offline — some features are unavailable",
@@ -1818,7 +1825,11 @@
   "perksMap": {
     "loading": "Loading perks…",
     "count_one": "{{count}} perk near you",
-    "count_other": "{{count}} perks near you"
+    "count_other": "{{count}} perks near you",
+    "memberPerk": "Member perk",
+    "directions": "Directions",
+    "youAreHere": "You are here",
+    "empty": "No mappable perks yet — new partners are added weekly. Check the perks list on your Passport."
   },
   "routeMap": {
     "stops": "Stops",

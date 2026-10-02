@@ -10,5 +10,23 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
+      # The root tsconfig only holds references (files: []), so a bare
+      # `tsc --noEmit` checked zero files. Check the app project itself.
+      - run: npx tsc -p tsconfig.app.json --noEmit
       - run: npx vitest run
+      # ~260 existing `any`s keep lint red; report it without failing the build
+      # until that is paid down.
+      - run: npx eslint src --quiet
+        continue-on-error: true
+  functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: |
+          for f in supabase/functions/*/index.ts; do
+            echo "deno check $f"
+            deno check --quiet "$f"
+          done

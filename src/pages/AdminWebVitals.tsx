@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Activity } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAll } from '@/lib/fetchAll';
 import { Button } from '@/components/ui/button';
 
 type Row = { metric_name: string; p50: number; p75: number; p95: number; count: number };
@@ -40,12 +41,14 @@ export default function AdminWebVitals() {
     (async () => {
       setLoading(true);
       const since = new Date(Date.now() - days * 86400_000).toISOString();
-      const { data, error } = await supabase
+      // Paged — .limit(10000) still came back as 1000 rows (PostgREST's cap),
+      // so the percentiles were computed from the newest 1000 samples only.
+      const { data, error } = await fetchAll(() => supabase
         .from('web_vitals')
         .select('metric_name, metric_value')
         .gte('created_at', since)
         .order('created_at', { ascending: false })
-        .limit(10000);
+        .order('id'), { maxRows: 50_000 });
       if (cancelled) return;
       if (error || !data) { setRows([]); setLoading(false); return; }
       const groups = new Map<string, number[]>();

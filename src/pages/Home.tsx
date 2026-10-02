@@ -90,7 +90,8 @@ const Home = () => {
             body: { lat: pos.coords.latitude, lng: pos.coords.longitude },
           });
           if (error || !data?.label) throw new Error('lookup failed');
-          setLastLocation(data.label);
+          // Asked for by tap — GPS is in charge of the city again.
+          setLastLocation(data.label, 'gps');
           toast.success(`📍 ${data.label}`);
           setShowLocationDialog(false);
         } catch {

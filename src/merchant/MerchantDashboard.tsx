@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet, Settings, Radio } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyVenues, getVenueDeals, getTodayRedemptions, getPayState, flushQueue, queueSize,
+  getVenueDeals, getTodayRedemptions, getPayState, flushQueue, queueSize,
   getHomeStats, getLiveUpdates,
   type Venue, type DealRow, type TodayRow, type PayState, type HomeStats, type LiveUpdate,
 } from '@/lib/merchant';
@@ -13,43 +12,24 @@ import MerchantScan from './MerchantScan';
 import ManualEntry from './ManualEntry';
 import MerchantNav from './MerchantNav';
 import CapacityCard from './CapacityCard';
+import { useMyVenue } from './useMyVenue';
 
 const MerchantDashboard = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [venues, setVenues] = useState<Venue[]>([]);
-  const [venue, setVenue] = useState<Venue | null>(null);
+  // The selected branch is shared with every other tab (useMyVenue), so a
+  // group that picks branch B here sees branch B in Insights and More too.
+  const { venues, venue, setVenue, error: loadError, loading, retry } = useMyVenue();
   const [deals, setDeals] = useState<DealRow[]>([]);
   const [today, setToday] = useState<TodayRow[]>([]);
   const [stats, setStats] = useState<HomeStats | null>(null);
   const [statDays, setStatDays] = useState<1 | 7>(1);
   const [live, setLive] = useState<LiveUpdate[]>([]);
-  const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [manual, setManual] = useState(false);
   const [pickVenue, setPickVenue] = useState(false);
   const [pending, setPending] = useState(0);
-  const [loadError, setLoadError] = useState(false);
-  const [retryTick, setRetryTick] = useState(0);
   const [payState, setPayState] = useState<PayState | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate('/login', { replace: true }); return; }
-      try {
-        // Only a SUCCESSFUL empty result means "no venues" — a network failure
-        // must not bounce an existing merchant to /register.
-        const vs = await getMyVenues(user.id);
-        if (!vs.length) { navigate('/register', { replace: true }); return; }
-        setVenues(vs);
-        setVenue(vs[0]);
-      } catch {
-        setLoadError(true);
-      }
-      setLoading(false);
-    })();
-  }, [navigate, retryTick]);
 
   const refresh = useCallback(async (v: Venue, days: 1 | 7 = 1) => {
     // On a flaky network keep whatever is on screen instead of blanking it.
@@ -95,7 +75,7 @@ const MerchantDashboard = () => {
         <CloudOff className="w-10 h-10 text-muted-foreground" />
         <p className="text-sm text-muted-foreground mt-3 max-w-xs">{t('merchant.dashboard.loadError')}</p>
         <button
-          onClick={() => { setLoadError(false); setLoading(true); setRetryTick((n) => n + 1); }}
+          onClick={retry}
           className="mt-5 px-6 h-11 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm"
         >
           {t('merchant.dashboard.retry')}

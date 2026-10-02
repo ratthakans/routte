@@ -64,6 +64,7 @@ const GlobalRedemptionWin = () => {
         // can now fire on a screen that never loaded the member's stamps.
         let totalSaved: number | undefined;
         try { totalSaved = (await getStamps(user.id)).savedTotal; } catch { /* the sheet works without it */ }
+        if (!alive) return;
 
         window.dispatchEvent(new CustomEvent(REDEMPTION_EVENT, { detail: { amount, totalSaved } }));
         setWin({
@@ -96,19 +97,25 @@ const GlobalRedemptionWin = () => {
         void celebrate(data as Record<string, unknown>);
       };
 
-      await sweep();
-
-      try {
-        const { App } = await import('@capacitor/app');
-        const handle = await App.addListener('appStateChange', ({ isActive }) => { if (isActive) void sweep(); });
-        removeAppListener = () => handle.remove();
-      } catch { /* web build — a focused tab keeps its socket */ }
-
+      // Subscribe first, sweep second. The other way round, a confirmation
+      // landing between the sweep's read and the subscribe was in neither —
+      // and `seen` already makes one arriving through both count once.
       channel = supabase
         .channel(`redemption-win:${user.id}`)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'redemptions', filter: `user_id=eq.${user.id}` }, (p) => void celebrate(p.new))
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'redemptions', filter: `user_id=eq.${user.id}` }, (p) => void celebrate(p.new))
         .subscribe();
+
+      try {
+        const { App } = await import('@capacitor/app');
+        const handle = await App.addListener('appStateChange', ({ isActive }) => { if (isActive) void sweep(); });
+        // Unmounted while the listener was being added: the cleanup already
+        // ran, so this one would never be removed.
+        if (!alive) void handle.remove();
+        else removeAppListener = () => handle.remove();
+      } catch { /* web build — a focused tab keeps its socket */ }
+
+      if (alive) await sweep();
     })();
 
     return () => {

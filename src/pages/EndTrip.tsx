@@ -163,7 +163,7 @@ const EndTrip = () => {
         blob,
         filename: `routte-${route.id}.png`,
         title: route.name,
-        text: `Just lived ${route.name} on ROUTTE — plan yours at https://routte.to`,
+        text: t('endTrip.shareText', { name: route.name, url: 'https://routte.to' }),
       });
       if (res === 'failed') { toast.error(t('endTrip.shareFailed')); return; }
       if (res === 'cancelled') return;

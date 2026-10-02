@@ -9,6 +9,11 @@ const FLAG = 'routte-autoloc-asked';
  * update `lastLocation`. Only prompts the user once per session, and only
  * when permission is already granted or unset. Fails silently — never
  * blocks UI.
+ *
+ * Never over a city the member picked themselves: GPS used to replace a
+ * CityPicker choice every time Home mounted, so planning tomorrow in Lampang
+ * from a sofa in Chiang Mai was impossible. "Use my location" hands control
+ * back to GPS.
  */
 export const useAutoLocation = () => {
   const setLastLocation = useRouteStore((s) => s.setLastLocation);
@@ -18,20 +23,24 @@ export const useAutoLocation = () => {
     // Demo mode picked a city on purpose; GPS must not quietly switch it back
     // to the real one mid-presentation.
     if (/^demo\s/i.test(useRouteStore.getState().lastLocation)) return;
+    const pickedByHand = () => useRouteStore.getState().locationSource === 'manual';
+    if (pickedByHand()) return;
     let cancelled = false;
 
     const detect = () => {
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
-          if (cancelled) return;
+          if (cancelled || pickedByHand()) return;
           try {
             const { data, error } = await supabase.functions.invoke('reverse-geocode', {
               body: { lat: pos.coords.latitude, lng: pos.coords.longitude },
             });
             // Skip 'Unknown' / empty labels so we never overwrite a good city
             const label: string | undefined = data?.label;
-            if (!cancelled && !error && label && label.toLowerCase() !== 'unknown') {
-              setLastLocation(label);
+            // Re-checked on arrival: the geocode can take seconds, and a city
+            // picked while it was out must win over the slower answer.
+            if (!cancelled && !error && label && label.toLowerCase() !== 'unknown' && !pickedByHand()) {
+              setLastLocation(label, 'gps');
             }
           } catch { /* silent */ }
         },

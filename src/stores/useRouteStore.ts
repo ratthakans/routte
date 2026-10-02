@@ -51,6 +51,9 @@ export const autoDaypart = (): Daypart => {
   return 'night';
 };
 
+/** Who chose `lastLocation`: the member (CityPicker) or a GPS fix. */
+export type LocationSource = 'manual' | 'gps';
+
 export interface SavedRoute extends GeneratedRoute {
   completedAt?: string;
   savedAt: string;
@@ -89,6 +92,22 @@ interface RouteStore {
   userId: string | null;
   setUserId: (id: string | null) => void;
   hydrateFromDb: (data: { savedRoutes: SavedRoute[]; wishlist: RouteStop[]; picks: RouteStop[] }) => void;
+  /**
+   * The account the persisted data below belongs to. Persisted, unlike userId,
+   * so a different member signing in on this phone — even with no SIGNED_OUT
+   * event in between (session expired while the app was closed) — is caught
+   * and starts clean instead of inheriting someone else's day.
+   */
+  ownerId: string | null;
+  /**
+   * False until the signed-in member's `profiles` row has been read (or the
+   * read failed). Not persisted. HomeGate waits on it so a returning member,
+   * whose onboarding flag sign-out cleared, isn't bounced to /onboarding in
+   * the moment before their profile says they already did it.
+   */
+  profileLoaded: boolean;
+  /** Clear everything that belongs to the member; keep what belongs to the phone. */
+  resetForSignOut: () => void;
 
   currentRoute: GeneratedRoute | null;
   setCurrentRoute: (route: GeneratedRoute) => void;
@@ -107,7 +126,11 @@ interface RouteStore {
   removeStop: (stopId: string) => void;
 
   lastLocation: string;
-  setLastLocation: (location: string) => void;
+  /** Pass `source` when a person or a GPS fix chose the city; omit for remaps. */
+  setLastLocation: (location: string, source?: LocationSource) => void;
+  /** Null until anything chose a city. 'manual' turns Home's auto-detect off. */
+  locationSource: LocationSource | null;
+  setLocationSource: (v: LocationSource) => void;
   /** The member turned the sample catalogue off and wants real places only. */
   previewOptOut: boolean;
   setPreviewOptOut: (v: boolean) => void;
@@ -176,25 +199,82 @@ const mergeUnique = <T extends { id: string }>(primary: T[], local: T[]): T[] =>
   return [...primary, ...local.filter((l) => !ids.has(l.id))];
 };
 
+const dedupeById = <T extends { id: string }>(items: T[]): T[] =>
+  items.filter((x, i, arr) => arr.findIndex((y) => y.id === x.id) === i);
+
+/**
+ * The saved_routes row a generated route was written to. Generated ids are
+ * `r_<timestamp>`, not uuids, so without this every save inserted a new row:
+ * "save for later" then "finish trip" left two copies of the same day. It sits
+ * beside `id` rather than replacing it because the streamed prose and the
+ * running trip both find the route by its generated id.
+ */
+export const savedIdOf = (r: GeneratedRoute): string | undefined =>
+  (r as GeneratedRoute & { savedId?: string }).savedId;
+
+// One upsert per generated route at a time: a second save made before the
+// first returned would otherwise also go out without the row id, and insert.
+const inflightSaves = new Map<string, Promise<string | undefined>>();
+
+/**
+ * Everything that belongs to the member rather than the phone, at its default.
+ * The single list both the initial state and resetForSignOut read, so a field
+ * added later can't be left out of the reset by accident.
+ *
+ * Deliberately not here (device-level, kept across sign-out): lastLocation and
+ * locationSource — where the phone is, not who holds it; voiceCues — whether
+ * this phone talks out loud; previewOptOut — a viewing choice about sample
+ * places, which nobody's data is in, and which has no server copy to come back
+ * from if it were wiped.
+ */
+const MEMBER_DEFAULTS = {
+  ownerId: null as string | null,
+  currentRoute: null as GeneratedRoute | null,
+  activeTrip: null as ActiveTripState | null,
+  hasCompletedOnboarding: false,
+  interests: [] as string[],
+  mood: null as string | null,
+  transport: 'walk' as TransportMode,
+  daypart: 'morning' as Daypart,
+  energy: 3,
+  pace: null as Pace | null,
+  timeOfDay: null as TimeOfDay | null,
+  socialMode: null as SocialMode | null,
+  foodRole: null as FoodRole | null,
+  discovery: null as Discovery | null,
+  timeBudget: 'half' as TimeBudget,
+  feeling: null as Feeling | null,
+  savedRoutes: [] as SavedRoute[],
+  pickedPOIs: [] as RouteStop[],
+  wishlist: [] as RouteStop[],
+};
+
 
 export const useRouteStore = create<RouteStore>()(
   persist(
     (set, get) => ({
+      ...MEMBER_DEFAULTS,
+
       userId: null,
       setUserId: (userId) => set({ userId }),
       hydrateFromDb: ({ savedRoutes, wishlist, picks }) =>
-        set((s) => ({
+        set((s) => (s.userId ? {
           // DB is source of truth once authenticated; merge local mock-POIs that lack uuid
           savedRoutes,
           wishlist: mergeUnique(wishlist, s.wishlist),
           pickedPOIs: mergeUnique(picks, s.pickedPOIs),
-        })),
+        // Signed out while the load was in flight — the rows are not ours to show.
+        } : s)),
 
-      currentRoute: null,
+      profileLoaded: false,
+      resetForSignOut: () => {
+        inflightSaves.clear();
+        set({ ...MEMBER_DEFAULTS, userId: null, profileLoaded: false });
+      },
+
       setCurrentRoute: (route) => set({ currentRoute: route }),
       clearCurrentRoute: () => set({ currentRoute: null, activeTrip: null }),
 
-      activeTrip: null,
       beginActiveTrip: (routeId) => {
         const fresh = resumeOrFresh(get().activeTrip, routeId);
         set({ activeTrip: fresh });
@@ -233,69 +313,71 @@ export const useRouteStore = create<RouteStore>()(
         }),
 
       lastLocation: 'Chiang Mai, Thailand', // the launch city — GPS replaces it on first open
-      setLastLocation: (location) => set({ lastLocation: location }),
+      setLastLocation: (location, source) =>
+        set(source ? { lastLocation: location, locationSource: source } : { lastLocation: location }),
+      locationSource: null,
+      setLocationSource: (locationSource) => set({ locationSource }),
       previewOptOut: false,
       setPreviewOptOut: (previewOptOut) => set({ previewOptOut }),
 
-      hasCompletedOnboarding: false,
       setOnboardingComplete: () => set({ hasCompletedOnboarding: true }),
 
-      interests: [],
       setInterests: (interests) => set({ interests }),
 
-      mood: null,
       setMood: (mood) => set({ mood }),
 
-      transport: 'walk',
       setTransport: (transport) => set({ transport }),
 
-      daypart: 'morning',
       setDaypart: (daypart) => set({ daypart }),
 
-      energy: 3,
       setEnergy: (energy) => set({ energy: Math.max(1, Math.min(5, energy)) }),
 
       voiceCues: false,
       setVoiceCues: (voiceCues) => set({ voiceCues }),
 
-      pace: null,
       setPace: (pace) => set({ pace }),
-      timeOfDay: null,
       setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
-      socialMode: null,
       setSocialMode: (socialMode) => set({ socialMode }),
-      foodRole: null,
       setFoodRole: (foodRole) => set({ foodRole }),
-      discovery: null,
       setDiscovery: (discovery) => set({ discovery }),
 
-      timeBudget: 'half',
       setTimeBudget: (timeBudget) => set({ timeBudget }),
-      feeling: null,
       setFeeling: (feeling) => set({ feeling }),
 
-      savedRoutes: [],
       addSavedRoute: (r, completed) => {
         const uid = get().userId;
         const savedAt = new Date().toISOString();
         const completedAt = completed ? savedAt : undefined;
+        // Once a route has a row, its local copy is filed under the row id —
+        // the same id the DB load uses — so a re-save replaces, never adds.
+        const localId = savedIdOf(r) || r.id;
         // Optimistic local update
         set((s) => ({
           savedRoutes: [
-            { ...r, savedAt, completedAt },
-            ...s.savedRoutes.filter((x) => x.id !== r.id),
+            { ...r, id: localId, savedAt, completedAt },
+            ...s.savedRoutes.filter((x) => x.id !== localId && x.id !== r.id),
           ].slice(0, 50),
         }));
         if (uid) {
-          dbUpsertSavedRoute(uid, r, completed).then((newId) => {
-            if (newId && newId !== r.id) {
+          const prior = inflightSaves.get(r.id);
+          const run = (prior ?? Promise.resolve(undefined))
+            .catch(() => undefined)
+            .then((priorId) => dbUpsertSavedRoute(uid, priorId ? { ...r, savedId: priorId } as GeneratedRoute : r, completed));
+          inflightSaves.set(r.id, run);
+          void run.then((newId) => {
+            if (inflightSaves.get(r.id) === run) inflightSaves.delete(r.id);
+            if (!newId || get().userId !== uid) return;
+            set((s) => ({
               // patch id in local state to match DB row
-              set((s) => ({
-                savedRoutes: s.savedRoutes.map((x) =>
-                  x.savedAt === savedAt ? { ...x, id: newId } : x,
-                ),
-              }));
-            }
+              savedRoutes: dedupeById(s.savedRoutes.map((x) => (x.id === r.id ? { ...x, id: newId } : x))),
+              // …and remember the row on the live route, so the next save of
+              // this same day (finishing it, after "save for later") updates it.
+              currentRoute: s.currentRoute && s.currentRoute.id === r.id && savedIdOf(s.currentRoute) !== newId
+                ? ({ ...s.currentRoute, savedId: newId } as GeneratedRoute)
+                : s.currentRoute,
+            }));
+          }, () => {
+            if (inflightSaves.get(r.id) === run) inflightSaves.delete(r.id);
           });
         }
       },
@@ -307,7 +389,6 @@ export const useRouteStore = create<RouteStore>()(
 
 
 
-      pickedPOIs: [],
       togglePick: (poi) => {
         const uid = get().userId;
         const exists = get().pickedPOIs.some((p) => p.id === poi.id);
@@ -328,7 +409,6 @@ export const useRouteStore = create<RouteStore>()(
         if (uid) ids.forEach((id) => dbRemoveFromBucket(uid, 'picks', id));
       },
 
-      wishlist: [],
       toggleWishlist: (poi) => {
         const uid = get().userId;
         const exists = get().wishlist.some((p) => p.id === poi.id);
@@ -370,6 +450,8 @@ export const useRouteStore = create<RouteStore>()(
       name: 'routte-store',
       // Only persist user-meaningful prefs/state; skip session-only data
       partialize: (s) => ({
+        ownerId: s.ownerId,
+        locationSource: s.locationSource,
         hasCompletedOnboarding: s.hasCompletedOnboarding,
         interests: s.interests,
         mood: s.mood,

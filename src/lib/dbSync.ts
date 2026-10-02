@@ -23,7 +23,11 @@ export async function dbLoadSavedRoutes(userId: string): Promise<SavedRoute[]> {
 }
 
 export async function dbUpsertSavedRoute(userId: string, route: GeneratedRoute, completed?: boolean) {
-  const id = isUuid(route.id) ? route.id : undefined;
+  // A generated route (`r_<timestamp>`) carries its row id in `savedId` after
+  // the first save (see savedIdOf in the store); one opened from the saved
+  // list already has the row id as its own. Either way, update — don't insert.
+  const rowId = (route as GeneratedRoute & { savedId?: string }).savedId || route.id;
+  const id = isUuid(rowId) ? rowId : undefined;
   const payload: any = {
     user_id: userId,
     name: route.name,

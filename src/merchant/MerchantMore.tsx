@@ -7,18 +7,19 @@ import { LogOut, ChevronRight, Store, Headset, Wallet, Languages, ArrowLeft } fr
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  getMyVenues, getPayState, startConnectOnboarding, syncConnectStatus,
+  getPayState, startConnectOnboarding, syncConnectStatus,
   getRecentCharges, refundPosCharge,
-  type Venue, type PayState, type PosChargeRow,
+  type PayState, type PosChargeRow,
 } from '@/lib/merchant';
 import SupportChat from '@/components/SupportChat';
+import { useMyVenue } from './useMyVenue';
 
 const MerchantMore = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [venue, setVenue] = useState<Venue | null>(null);
-  const [email, setEmail] = useState('');
+  // The branch selected app-wide — payments and refunds below are that branch's.
+  const { venue, email } = useMyVenue();
   const [supportOpen, setSupportOpen] = useState(false);
   const [pay, setPay] = useState<PayState | null>(null);
   const [payBusy, setPayBusy] = useState(false);
@@ -28,31 +29,24 @@ const MerchantMore = () => {
   const [lang, setLang] = useState<'th' | 'en'>(i18n.language === 'en' ? 'en' : 'th');
 
   useEffect(() => {
+    if (!venue) return;
+    const v = venue;
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate('/login', { replace: true }); return; }
-      setEmail(user.email ?? '');
-      const vs = await getMyVenues(user.id);
-      if (!vs.length) { navigate('/register', { replace: true }); return; }
-      const v = vs[0] ?? null;
-      setVenue(v);
-      if (v) {
-        // Returning from Stripe onboarding → re-sync enabled flags first.
-        if (searchParams.get('connect') === 'ok') {
-          const st = await syncConnectStatus(v.id);
-          if (st.payouts_enabled) toast.success(t('merchant.more.paymentsEnabled'));
-          else toast(t('merchant.more.onboardingReceived'));
-          searchParams.delete('connect');
-          setSearchParams(searchParams, { replace: true });
-        }
-        // Surface a failed read instead of rendering a confident ฿0 — a venue
-        // that is live and owed money must never be shown "Set up payments".
-        getPayState(v.id).then((s) => { setPay(s); setPayError(false); }).catch(() => setPayError(true));
-        getRecentCharges(v.id).then(setCharges).catch(() => setPayError(true));
+      // Returning from Stripe onboarding → re-sync enabled flags first.
+      if (searchParams.get('connect') === 'ok') {
+        const st = await syncConnectStatus(v.id);
+        if (st.payouts_enabled) toast.success(t('merchant.more.paymentsEnabled'));
+        else toast(t('merchant.more.onboardingReceived'));
+        searchParams.delete('connect');
+        setSearchParams(searchParams, { replace: true });
       }
+      // Surface a failed read instead of rendering a confident ฿0 — a venue
+      // that is live and owed money must never be shown "Set up payments".
+      getPayState(v.id).then((s) => { setPay(s); setPayError(false); }).catch(() => setPayError(true));
+      getRecentCharges(v.id).then(setCharges).catch(() => setPayError(true));
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
+  }, [venue?.id]);
 
   const doRefund = async (c: PosChargeRow) => {
     if (!window.confirm(t('merchant.more.refundConfirm', { amount: Number(c.amount).toLocaleString() }))) return;

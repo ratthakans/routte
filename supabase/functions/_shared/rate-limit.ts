@@ -105,7 +105,11 @@ const expandDayRange = (raw: string): Set<number> => {
 
 export interface HoursCheck { openNow: boolean; closesInMin: number | null; isUnknown: boolean }
 
-export function parseOpenStatus(opening: string | null | undefined, atDate: Date = new Date()): HoursCheck {
+// The edge runtime is UTC and members are on Bangkok time. `atDate` is a
+// Bangkok wall-clock time carried in the UTC fields (see bangkokWallClock).
+export const bangkokWallClock = (d: Date = new Date()) => new Date(d.getTime() + 7 * 3600_000);
+
+export function parseOpenStatus(opening: string | null | undefined, atDate: Date = bangkokWallClock()): HoursCheck {
   if (!opening) return { openNow: true, closesInMin: null, isUnknown: true };
   const txt = opening.trim().toLowerCase();
   if (!txt) return { openNow: true, closesInMin: null, isUnknown: true };
@@ -113,8 +117,8 @@ export function parseOpenStatus(opening: string | null | undefined, atDate: Date
     return { openNow: true, closesInMin: null, isUnknown: false };
   if (/closed/.test(txt) && !/\d/.test(txt)) return { openNow: false, closesInMin: 0, isUnknown: false };
 
-  const dow = atDate.getDay();
-  const nowMin = atDate.getHours() * 60 + atDate.getMinutes();
+  const dow = atDate.getUTCDay();
+  const nowMin = atDate.getUTCHours() * 60 + atDate.getUTCMinutes();
   const blocks = txt.split(/;|\|/).map((s) => s.trim()).filter(Boolean);
 
   for (const block of blocks) {

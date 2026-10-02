@@ -28,6 +28,9 @@ const pin = (accent = false) =>
 
 // Directions to the venue's own coordinates. A name search (the old link)
 // answered with a list of nearby competitors, star ratings and all.
+// Popups are HTML strings; strip what could open a tag or close an attribute.
+const safe = (s: string) => s.replace(/[<>&"]/g, '');
+
 const directions = (p: MemberPerk) =>
   `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
@@ -67,21 +70,24 @@ export default function PerksMap() {
     }).addTo(map);
     // Leaflet caches container size at init; if that ran before layout settled
     // the tiles only fill a corner. Recompute once painted, and on any resize.
-    const fix = () => map.invalidateSize();
-    requestAnimationFrame(fix);
-    setTimeout(fix, 250);
+    // `disposed` because every one of these can outlive the map: leaving the
+    // screen inside 250ms, or before the GPS answers, ran them against a map
+    // already removed — and Leaflet throws a TypeError on that.
+    let disposed = false;
+    const fix = () => { if (!disposed) map.invalidateSize(); };
+    const raf = requestAnimationFrame(fix);
+    const settle = setTimeout(fix, 250);
     window.addEventListener('resize', fix);
 
     const bounds: [number, number][] = [];
     withGeo.forEach((p) => {
       const m = L.marker([p.lat!, p.lng!], { icon: pin(true) }).addTo(map);
-      const safe = (s: string) => s.replace(/[<>&"]/g, '');
       m.bindPopup(
         `<div style="font-family:system-ui;min-width:150px">
           <div style="font-weight:700;font-size:13px;margin-bottom:2px">${safe(p.poiName)}</div>
-          <div style="font-size:11px;color:#666;margin-bottom:6px">${safe(p.valueDesc || p.title || 'Member perk')}</div>
+          <div style="font-size:11px;color:#666;margin-bottom:6px">${safe(p.valueDesc || p.title || t('perksMap.memberPerk'))}</div>
           <button type="button" data-directions="${directions(p)}"
-            style="display:inline-block;font-size:11px;font-weight:700;color:#f97316;background:none;border:0;padding:0;cursor:pointer">Directions ↗</button>
+            style="display:inline-block;font-size:11px;font-weight:700;color:#f97316;background:none;border:0;padding:0;cursor:pointer">${safe(t('perksMap.directions'))} ↗</button>
         </div>`,
         { closeButton: false },
       );
@@ -104,15 +110,25 @@ export default function PerksMap() {
     // Center on the member when we can — foreground, best-effort, non-blocking.
     navigator.geolocation?.getCurrentPosition(
       (pos) => {
+        if (disposed) return;
         const here: [number, number] = [pos.coords.latitude, pos.coords.longitude];
-        L.marker(here, { icon: pin(false) }).addTo(map).bindPopup('You are here');
+        L.marker(here, { icon: pin(false) }).addTo(map).bindPopup(safe(t('perksMap.youAreHere')));
         if (!bounds.length) map.setView(here, 14);
       },
       () => {},
       { enableHighAccuracy: false, timeout: 5000 },
     );
 
-    return () => { window.removeEventListener('resize', fix); map.remove(); mapRef.current = null; };
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(settle);
+      window.removeEventListener('resize', fix);
+      map.remove();
+      mapRef.current = null;
+    };
+    // `t` left out: a language switch must not tear the map down and rebuild it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, perks]);
 
   return (
@@ -122,7 +138,7 @@ export default function PerksMap() {
       {/* Header — floats over the map, safe-area aware */}
       <div className="absolute top-0 left-0 right-0 z-[1000] flex items-center gap-3 px-4"
         style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))', paddingBottom: '0.75rem' }}>
-        <button onClick={() => navigate(-1)} aria-label="Back"
+        <button onClick={() => navigate(-1)} aria-label={t('common.back')}
           className="w-10 h-10 rounded-full surface-1 border hairline flex items-center justify-center text-foreground shadow-elevated">
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -149,7 +165,7 @@ export default function PerksMap() {
             <Navigation className="w-6 h-6 text-muted-foreground" />
           </div>
           <p className="text-sm text-muted-foreground max-w-[240px]">
-            No mappable perks yet — new partners are added weekly. Check the perks list on your Passport.
+            {t('perksMap.empty')}
           </p>
         </div>
       )}

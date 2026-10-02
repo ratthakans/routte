@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { MapPin, Lock } from 'lucide-react';
 import { LIVE_CITIES, COMING_CITIES } from '@/lib/cities';
+import { useRouteStore } from '@/stores/useRouteStore';
 
 /**
  * The cities list inside the location sheets on Home and Explore. Open cities
@@ -10,10 +11,16 @@ import { LIVE_CITIES, COMING_CITIES } from '@/lib/cities';
 const CityPicker = ({ onPick }: { onPick: (label: string) => void }) => {
   const { t, i18n } = useTranslation();
   const name = (c: { label: string; th: string }) => (i18n.language === 'th' ? c.th : c.label.split(',')[0]);
+  // A city chosen here is the member's call, not a guess: marked before the
+  // caller stores it, so Home's GPS auto-detect leaves it alone from now on.
+  const pick = (label: string) => {
+    useRouteStore.getState().setLocationSource('manual');
+    onPick(label);
+  };
   return (
     <div className="space-y-1">
       {LIVE_CITIES.map((c) => (
-        <button key={c.key} onClick={() => onPick(c.label)}
+        <button key={c.key} onClick={() => pick(c.label)}
           className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/50 transition-colors text-left">
           <MapPin className="w-4 h-4 text-accent" />
           <span className="text-sm text-foreground flex-1">{name(c)}</span>

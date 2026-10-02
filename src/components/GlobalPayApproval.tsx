@@ -51,6 +51,7 @@ export default function GlobalPayApproval() {
       };
 
       await sweep();
+      if (cancelled) return;
 
       // Re-sweep on foreground. This is the case that actually happens at a
       // counter: the member's phone is asleep or the app is backgrounded while
@@ -61,7 +62,10 @@ export default function GlobalPayApproval() {
       try {
         const { App } = await import('@capacitor/app');
         const handle = await App.addListener('appStateChange', ({ isActive }) => { if (isActive) sweep(); });
-        removeAppListener = () => handle.remove();
+        // Unmounted (signed out) while the listener was being added: the
+        // cleanup has already run and would never remove this one.
+        if (cancelled) void handle.remove();
+        else removeAppListener = () => handle.remove();
       } catch { /* web build — the tab regaining focus keeps the socket alive */ }
     })();
 

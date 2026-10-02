@@ -1,5 +1,6 @@
 // recompute-route — Routes API distances + cumulative times after stop swap
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 
 const TRAVEL_MODE: Record<string, string> = { walk: 'WALK', motorbike: 'TWO_WHEELER', car: 'DRIVE' };
@@ -19,10 +20,15 @@ const addMinutes = (hhmm: string, mins: number) => {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Each call spends on Google Maps; the public key alone must not be a way
+  // to run up that bill.
+  const rl = await checkRateLimit(req, { name: 'recompute-route', userMax: 20, ipMax: 60, windowSec: 60 });
+  if (!rl.ok && rl.response) return rl.response;
 
   try {
     const { center, stops, transport = 'walk', startTime = '08:00' } = await req.json();
-    if (!center || !Array.isArray(stops)) {
+    // One Routes call per leg — a day has at most a dozen stops.
+    if (!center || !Array.isArray(stops) || stops.length > 12) {
       return new Response(JSON.stringify({ error: 'center & stops required' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -85,7 +91,7 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   } catch (e) {
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : 'unknown' }), {
+    return new Response(JSON.stringify({ error: 'unavailable' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

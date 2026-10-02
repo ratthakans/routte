@@ -40,7 +40,9 @@ Deno.serve(async (req) => {
       } catch { /* noop */ }
     }
 
-    if (!photoPath || !/^places\/[^/]+\/photos\/[^/]+/.test(photoPath)) {
+    // Exactly one photo resource: no `..`, query or fragment can turn this
+    // proxy into a Place Details call on our key.
+    if (!photoPath || !/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(photoPath)) {
       return new Response(JSON.stringify({ error: 'invalid photo reference' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

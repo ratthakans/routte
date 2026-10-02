@@ -388,11 +388,21 @@ export async function requestVenue(
 
 // Void a still-'verified' (previewed, not confirmed) redemption — used when the
 // merchant cancels/closes the scan before applying it.
-export async function voidRedemption(redemptionId: string): Promise<void> {
-  // Best-effort: the row auto-voids via the stale sweep. Still log it — until
-  // the sweep runs the redemption counts against the member's daily limit.
-  try { await (supabase.rpc as any)('void_redemption', { p_redemption_id: redemptionId }); }
-  catch (e) { console.error('voidRedemption failed', String(e)); }
+export async function voidRedemption(redemptionId: string): Promise<{ ok: boolean; error?: string }> {
+  // The row auto-voids via the stale sweep, but until it runs the redemption
+  // counts against the member's daily limit — so the caller has to be able to
+  // tell staff it didn't land, rather than this swallowing it. supabase.rpc
+  // reports failure in `error`, and the function itself answers {ok:false,
+  // reason} for a row it won't void; both used to vanish in an empty catch.
+  try {
+    const { data, error } = await (supabase.rpc as any)('void_redemption', { p_redemption_id: redemptionId });
+    if (error) return { ok: false, error: error.message };
+    if (data && data.ok === false) return { ok: false, error: data.reason || 'failed' };
+    return { ok: true };
+  } catch (e) {
+    console.error('voidRedemption failed', String(e));
+    return { ok: false, error: String(e) };
+  }
 }
 
 // ---------- Scan-to-pay (charge the member's saved card) ----------
@@ -470,10 +480,26 @@ export async function requestCharge(token: string, poiId: string, amount: number
 
 // Merchant abandons a still-pending charge (closed the sheet before the member
 // approved) — voids it server-side so the member can't approve it later.
+//
+// Never throws — check `ok`. A 409 carries the reason the row couldn't be
+// cancelled ('not_pending': the member already acted; 'processing': Stripe
+// already has it), and the caller must re-read the charge rather than assume
+// it's dead. functions.invoke hides that body behind a generic non-2xx
+// message, so dig it out the same way requestCharge does.
 export async function cancelCharge(chargeId: string): Promise<{ ok: boolean; error?: string }> {
-  const { data, error } = await supabase.functions.invoke('cancel-charge', { body: { charge_id: chargeId } });
-  if (error) return { ok: false, error: error.message };
-  return data as { ok: boolean; error?: string };
+  try {
+    const { data, error } = await supabase.functions.invoke('cancel-charge', { body: { charge_id: chargeId } });
+    if (error) {
+      try {
+        const body = await (error as { context?: Response }).context?.json?.();
+        if (body?.error) return { ok: false, error: body.error };
+      } catch { /* fall through */ }
+      return { ok: false, error: error.message };
+    }
+    return (data as { ok: boolean; error?: string }) ?? { ok: false, error: 'empty_response' };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
 }
 
 // Wait for the member's decision on a pending charge — realtime first, with a
@@ -497,7 +523,9 @@ export async function awaitChargeResult(
     // taps Pay, before Stripe has been called. Treating it as terminal resolved
     // this promise immediately, and MerchantScan has no case for it, so staff
     // were told "Card was declined" on every successful payment.
-    const PENDING_STATUSES = new Set(['pending', 'charging']);
+    // 'processing' (Stripe holds a PaymentIntent, outcome not back yet) is
+    // likewise not an answer.
+    const PENDING_STATUSES = new Set(['pending', 'charging', 'processing']);
     const check = (row: any) => {
       if (row && row.status && !PENDING_STATUSES.has(row.status)) {
         finish({ status: row.status, failure_reason: row.failure_reason });

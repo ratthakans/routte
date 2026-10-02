@@ -2,7 +2,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import AppOnlyWall from "@/components/AppOnlyWall";
 import UpdateRequiredWall from "@/components/UpdateRequiredWall";
@@ -123,9 +123,25 @@ const Protected = ({ children, session, loading, redirectTo = '/auth' }: { child
   return <>{children}</>;
 };
 
+// How long Home waits on the profile read before deciding "new member".
+const PROFILE_WAIT_MS = 5000;
+
 const HomeGate = () => {
   const done = useRouteStore((s) => s.hasCompletedOnboarding);
-  return done ? <Home /> : <Navigate to="/onboarding" replace />;
+  const profileLoaded = useRouteStore((s) => s.profileLoaded);
+  // Sign-out clears the onboarding flag with everything else, so a returning
+  // member arrives here with `done` false until their profile row is read. Wait
+  // for that answer rather than sending someone who onboarded months ago back
+  // through it — but not forever: offline, the read never comes back.
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (done || profileLoaded) return;
+    const id = setTimeout(() => setGaveUp(true), PROFILE_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [done, profileLoaded]);
+  if (done) return <Home />;
+  if (!profileLoaded && !gaveUp) return <RouteFallback />;
+  return <Navigate to="/onboarding" replace />;
 };
 
 const ShellSwitch = () => {

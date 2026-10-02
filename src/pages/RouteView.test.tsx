@@ -101,6 +101,48 @@ describe('RouteView', () => {
     expect(screen.queryByText(/Delta/)).not.toBeInTheDocument();
   });
 
+  it('keeps writing that streamed in while a recompute was out', async () => {
+    // The recompute used to write back the route as it was when the edit
+    // started. Prose that landed in between was overwritten — the words gone
+    // and the shimmer (_writing) left on for good.
+    let answer!: () => void;
+    invokeFn.mockImplementation((_name: string, opts: { body: { stops: RouteStop[] } }) => {
+      const sent = opts.body.stops;
+      return new Promise((res) => {
+        answer = () => res({ stops: sent.map((s, i) => ({ ...s, time: `1${i}:00`, distance: `${i} km` })), totalDistance: '4 km' });
+      });
+    });
+    useRouteStore.setState({
+      currentRoute: { ...route([stop('a', 'Alpha'), stop('b', 'Bravo'), stop('c', 'Charlie'), stop('d', 'Delta')]), _writing: true } as GeneratedRoute,
+    });
+
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole('button', { name: /remove stop/i })[3]); // Delta
+    await waitFor(() => expect(invokeFn).toHaveBeenCalledTimes(1));
+
+    // The writing arrives (what Generating's applyProse does) while it's out.
+    act(() => {
+      const cur = useRouteStore.getState().currentRoute!;
+      useRouteStore.getState().setCurrentRoute({
+        ...cur,
+        name: 'Lanna Mornings',
+        _writing: false,
+        stops: cur.stops.map((s) => (s.id === 'b' ? { ...s, why: 'Brewed the old way since 1972.' } : s)),
+      } as GeneratedRoute);
+    });
+    await act(async () => { answer(); });
+
+    const after = useRouteStore.getState().currentRoute!;
+    expect(after.name).toBe('Lanna Mornings');
+    expect((after as GeneratedRoute & { _writing?: boolean })._writing).toBe(false);
+    expect((after.stops.find((s) => s.id === 'b') as RouteStop & { why?: string }).why).toBe('Brewed the old way since 1972.');
+    // …and the recompute still did its job.
+    expect(after.stops.map((s) => s.id)).toEqual(['a', 'b', 'c']);
+    expect(after.stops[1].time).toBe('11:00');
+    expect(after.totalDistance).toBe('4 km');
+  });
+
   it('shows why each stop was picked', () => {
     useRouteStore.setState({
       currentRoute: route([{ ...stop('a', 'Alpha'), why: 'Family recipe since 1989. Best before 2 PM.' } as RouteStop, stop('b', 'Bravo')]),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { getMyVenues, type Venue } from '@/lib/merchant';
@@ -15,14 +15,20 @@ export function useMyVenue() {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [venue, setVenueState] = useState<Venue | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { navigate('/login', { replace: true }); return; }
       setUserId(user.id);
+      setEmail(user.email ?? '');
       try {
+        // Only a SUCCESSFUL empty result means "no venues" — a network failure
+        // must not bounce an existing merchant to /register.
         const vs = await getMyVenues(user.id);
         if (!vs.length) { navigate('/register', { replace: true }); return; }
         setVenues(vs);
@@ -32,13 +38,17 @@ export function useMyVenue() {
       } catch {
         setError(true);
       }
+      setLoading(false);
     })();
-  }, [navigate]);
+  }, [navigate, tick]);
 
-  const setVenue = (v: Venue) => {
+  const setVenue = useCallback((v: Venue) => {
     setVenueState(v);
     try { localStorage.setItem(KEY, v.id); } catch { /* private mode */ }
-  };
+  }, []);
 
-  return { venues, venue, setVenue, userId, error };
+  /** Re-run the load after a failure (the error screen's Retry). */
+  const retry = useCallback(() => { setError(false); setLoading(true); setTick((n) => n + 1); }, []);
+
+  return { venues, venue, setVenue, userId, email, error, loading, retry };
 }

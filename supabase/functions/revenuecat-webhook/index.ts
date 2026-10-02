@@ -64,9 +64,13 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
     // idempotency: skip if we've already processed this event id
+    // Only a unique violation means "seen before"; any other error is a fault
+    // RevenueCat should retry.
     const { error: dupErr } = await admin.from('billing_events')
       .insert({ provider: 'apple', event_id: eventId, type });
-    if (dupErr) return new Response('ok (dup)', { status: 200 });
+    if (dupErr?.code === '23505') return new Response('ok (dup)', { status: 200 });
+    if (dupErr) throw new Error('billing_events: ' + dupErr.message);
+    try {
 
     // A RevenueCat app_user_id is whatever the client passed to configure(),
     // so it is only trustworthy as a lookup key — confirm it is a real user
@@ -75,6 +79,14 @@ Deno.serve(async (req) => {
     if (!authUser?.user) return new Response('ok (unknown user)', { status: 200 });
 
     if (REVOKES.has(type)) {
+      // Expiry of the Apple subscription only ends Apple-granted Pro — never a
+      // Stripe subscription, a referral pass or a Routte 100 invite that the
+      // member holds now.
+      const { data: current } = await admin.from('user_subscriptions')
+        .select('provider,status,tier').eq('user_id', userId).maybeSingle();
+      if (current && current.provider !== 'apple' && current.status === 'active' && current.tier !== 'free') {
+        return new Response('ok (other provider)', { status: 200 });
+      }
       await admin.from('user_subscriptions').upsert({
         user_id: userId,
         tier: 'free',
@@ -119,6 +131,11 @@ Deno.serve(async (req) => {
     }, { onConflict: 'user_id' });
 
     return new Response('ok', { status: 200 });
+    } catch (e) {
+      // Forget the marker so RevenueCat's retry isn't taken for a duplicate.
+      await admin.from('billing_events').delete().eq('provider', 'apple').eq('event_id', eventId);
+      throw e;
+    }
   } catch (e) {
     // A 500 makes RevenueCat retry, which is what we want for a transient fault.
     return new Response(`error: ${(e as Error).message}`, { status: 500 });

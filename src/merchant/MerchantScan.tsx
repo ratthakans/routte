@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { X, Loader2, CheckCircle2, XCircle, ScanLine, Check } from 'lucide-react';
-import { useQrScanner } from './useQrScanner';
+import { toast } from 'sonner';
+import { X, Loader2, CheckCircle2, XCircle, ScanLine, Check, AlertTriangle } from 'lucide-react';
+import { useQrScanner } from '@/hooks/useQrScanner';
 import {
   parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, getChargeStatus, reasonText,
   type Verdict, type Venue,
@@ -21,6 +22,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 // counter.
 type Phase = 'scanning' | 'amount' | 'verifying' | 'verdict' | 'confirming' | 'done' | 'paydone' | 'awaiting';
 type Mode = 'perk' | 'pay';
+type Outcome = { status: 'succeeded' | 'declined' | 'failed' | 'timeout' | 'unknown' | (string & {}); failure_reason?: string };
 
 interface Props {
   venue: Venue;
@@ -42,7 +44,9 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   // 'pay'; the perk (scan-to-save) path stays in code but is unreachable.
   const [mode] = useState<Mode>('pay');
   const [payAmount, setPayAmount] = useState('');
-  const [payResult, setPayResult] = useState<{ ok: boolean; amount?: number; member_name?: string; card_last4?: string; message?: string } | null>(null);
+  // unknown: the terminal couldn't establish whether the card was charged. The
+  // charge id is kept so staff can re-check instead of charging again.
+  const [payResult, setPayResult] = useState<{ ok: boolean; unknown?: boolean; amount?: number; member_name?: string; card_last4?: string; message?: string } | null>(null);
 
   // Refs so the (stable) scanner callback always sees the current values.
   const modeRef = useRef<Mode>('pay');
@@ -52,9 +56,22 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   // The charge we're waiting on — must be voided server-side if staff bail out.
   const chargeIdRef = useRef<string | null>(null);
 
+  // Who/what the pending charge is for, so a re-check can still name them.
+  const chargeInfoRef = useRef<{ amount: number; member_name?: string }>({ amount: 0 });
+
+  const noteTimer = useRef<ReturnType<typeof setTimeout>>();
+  const flashNote = useCallback((msg: string, ms: number) => {
+    clearTimeout(noteTimer.current);
+    setNote(msg);
+    noteTimer.current = setTimeout(() => setNote(null), ms);
+  }, []);
+  useEffect(() => () => clearTimeout(noteTimer.current), []);
+
   const handleResult = useCallback(async (raw: string) => {
+    // Foreign codes are filtered by the scanner (accept below) and never reach
+    // here; this is only a guard.
     const token = parseToken(raw);
-    if (!token) { setNote(t('merchant.scan.notCode')); setTimeout(() => setNote(null), 1500); start(); return; }
+    if (!token) return;
 
     if (modeRef.current === 'pay') {
       // Scan first, bill second. The token is good for three minutes, which is
@@ -69,8 +86,66 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
     const v = await verifyRedemption(token, venue.id);
     setVerdict(v);
     setPhase('verdict');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [venue.id]);
+
+  /**
+   * The terminal stopped waiting on a charge: cancel it, then report what the
+   * row actually says. cancel-charge refuses (409) a charge the member already
+   * acted on ('not_pending') or that Stripe already holds ('processing'), and a
+   * network failure tells us nothing — in every one of those cases the charge
+   * may still be live, so read it back rather than calling it dead. Reporting
+   * "timed out" for a charge that is still payable is how a customer gets
+   * charged twice.
+   */
+  const settleAbandoned = async (chargeId: string): Promise<Outcome> => {
+    const cancel = await cancelCharge(chargeId);
+    // Our cancel landed: pending → declined by us. Nothing can charge it now.
+    if (cancel.ok) return { status: 'timeout' };
+    const row = await getChargeStatus(chargeId);
+    if (!row) return { status: 'unknown' };
+    if (row.status === 'succeeded') return { status: 'succeeded' };
+    if (row.status === 'failed') return { status: 'failed', failure_reason: row.failure_reason ?? undefined };
+    if (row.status === 'declined') {
+      // An earlier cancel of ours may have landed with its reply lost.
+      return row.failure_reason === 'merchant_cancelled' ? { status: 'timeout' } : { status: 'declined' };
+    }
+    // pending / charging / processing (or anything new): still in flight.
+    return { status: 'unknown' };
+  };
+
+  const showOutcome = (o: Outcome) => {
+    const { amount: chargedAmt, member_name } = chargeInfoRef.current;
+    if (o.status === 'unknown') {
+      // Keep chargeIdRef: Retry re-checks it, and closing still cancels it.
+      setPayResult({ ok: false, unknown: true, amount: chargedAmt, member_name, message: t('merchant.scan.statusUnknown') });
+      setPhase('paydone');
+      return;
+    }
+    chargeIdRef.current = null;
+    if (o.status === 'succeeded') {
+      setPayResult({ ok: true, amount: chargedAmt, member_name });
+    } else {
+      // Never fall back to "card declined" for a status we don't recognise —
+      // that sends staff to charge the customer a second time. Say plainly
+      // that the outcome is unknown instead.
+      const msg = o.status === 'declined' ? t('merchant.scan.memberDeclined')
+        : o.status === 'timeout' ? t('merchant.scan.timedOut')
+        : o.status === 'failed' ? (o.failure_reason || t('merchant.scan.cardDeclined'))
+        : t('merchant.scan.statusUnknown');
+      setPayResult({ ok: false, message: msg });
+    }
+    setPhase('paydone');
+  };
+
+  /** "Outcome unknown" → Retry: try the cancel again and re-read the row. */
+  const recheckCharge = async () => {
+    const id = chargeIdRef.current;
+    if (!id) return;
+    setPhase('verifying');
+    const o = await settleAbandoned(id);
+    if (chargeIdRef.current !== id) return;
+    showOutcome(o);
+  };
 
   /** Send the charge request for the passport we already scanned. */
   const submitCharge = async () => {
@@ -78,10 +153,10 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
     if (!token) { setPhase('scanning'); start(); return; }
     const amt = parseFloat(payAmount);
     if (!Number.isFinite(amt) || amt <= 0) {
-      setNote(t('merchant.scan.enterBillFirst')); setTimeout(() => setNote(null), 1800); return;
+      flashNote(t('merchant.scan.enterBillFirst'), 1800); return;
     }
     if (amt > MAX_CHARGE) {
-      setNote(t('merchant.scan.amountTooHigh')); setTimeout(() => setNote(null), 1800); return;
+      flashNote(t('merchant.scan.amountTooHigh'), 1800); return;
     }
     {
       setPhase('verifying');
@@ -104,37 +179,12 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
       const chargedAmt = Number((req as any).amount ?? charged);
       setPayResult({ ok: false, member_name: req.member_name, amount: chargedAmt, message: 'awaiting' });
       setPhase('awaiting');
-      let result = await awaitChargeResult(req.charge_id);
-      if (result.status === 'timeout') {
-        // Leave the ref set until the cancel lands, otherwise closeScan skips it
-        // and the charge stays approvable — the member could pay a request the
-        // terminal already called dead, and staff would charge them again.
-        try { await cancelCharge(req.charge_id); } catch { /* re-read below */ }
-        // The member may have approved in the moments before we gave up. Read
-        // the row back rather than trusting our own clock: reporting "declined"
-        // for a card that was charged is the worst answer this screen can give.
-        const settled = await getChargeStatus(req.charge_id);
-        if (settled && settled.status !== 'pending' && settled.status !== 'charging') {
-          result = {
-            status: settled.status as typeof result.status,
-            failure_reason: settled.failure_reason,
-          };
-        }
-      }
-      chargeIdRef.current = null;
-      if (result.status === 'succeeded') {
-        setPayResult({ ok: true, amount: chargedAmt, member_name: req.member_name });
-      } else {
-        // Never fall back to "card declined" for a status we don't recognise —
-        // that sends staff to charge the customer a second time. Say plainly
-        // that the outcome is unknown instead.
-        const msg = result.status === 'declined' ? t('merchant.scan.memberDeclined')
-          : result.status === 'timeout' ? t('merchant.scan.timedOut')
-          : result.status === 'failed' ? (result.failure_reason || t('merchant.scan.cardDeclined'))
-          : t('merchant.scan.statusUnknown');
-        setPayResult({ ok: false, message: msg });
-      }
-      setPhase('paydone');
+      chargeInfoRef.current = { amount: chargedAmt, member_name: req.member_name };
+      let outcome: Outcome = await awaitChargeResult(req.charge_id);
+      // Staff closed the scanner while we waited — closeScan already cancelled.
+      if (chargeIdRef.current !== req.charge_id) return;
+      if (outcome.status === 'timeout') outcome = await settleAbandoned(req.charge_id);
+      showOutcome(outcome);
     }
   };
 
@@ -147,22 +197,35 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   const fee = billValid && feeKnown ? round2(bill * commissionPct! / 100) : 0;
   const payout = billValid && feeKnown ? round2(bill - fee) : 0;
 
-  const { videoRef, canvasRef, start, stop, state, error } = useQrScanner(handleResult);
+  // A foreign QR (a menu, a Wi-Fi code) is ignored with the camera still
+  // running — restarting getUserMedia for it looped for as long as the code
+  // stayed in frame.
+  const { videoRef, canvasRef, start, stop, state, error } = useQrScanner(handleResult, {
+    accept: (raw) => !!parseToken(raw),
+    onReject: () => flashNote(t('merchant.scan.notCode'), 1500),
+  });
 
   useEffect(() => { start(); return () => stop(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // A previewed-but-not-confirmed redemption ('verdict' phase) is 'verified' in
   // the DB — void it so it stops counting against the member's daily limit.
+  // A failed void leaves the perk counting against the member's daily limit
+  // until the stale sweep — staff should know, since the member may ask why.
+  // A toast, because closeScan unmounts this screen before the RPC returns.
   const dropPending = () => {
-    if (phase === 'verdict' && verdict?.ok && verdict.redemption_id) voidRedemption(verdict.redemption_id);
+    if (phase === 'verdict' && verdict?.ok && verdict.redemption_id) {
+      void voidRedemption(verdict.redemption_id).then((r) => {
+        if (!r.ok) toast.error(t('merchant.scan.voidFailed', { defaultValue: "Couldn't release that perk — it will clear on its own shortly." }));
+      });
+    }
   };
   const rescan = () => { dropPending(); setVerdict(null); setAmount(''); setPhase('scanning'); start(); };
   const closeScan = () => {
     dropPending();
     // Awaiting-approval charge: void it server-side so the member can't approve
     // a bill the shop already abandoned (best-effort; expires server-side too).
-    if (chargeIdRef.current) { cancelCharge(chargeIdRef.current).catch(() => {}); chargeIdRef.current = null; }
+    if (chargeIdRef.current) { void cancelCharge(chargeIdRef.current); chargeIdRef.current = null; }
     stop(); onClose();
   };
 
@@ -352,6 +415,16 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
               </p>
               <p className="text-[11px] text-muted-foreground mt-2">{t('merchant.scan.stripeBalance')}</p>
             </div>
+          ) : payResult.unknown ? (
+            // Not "Charge failed": it may well have gone through. Amber, the
+            // amount and who it was for, and no New charge button until it's
+            // resolved — only Retry.
+            <div className="flex flex-col items-center py-2 text-center">
+              <AlertTriangle className="w-12 h-12 text-amber-400" />
+              <p className="text-3xl font-display font-bold text-foreground mt-3 tabular-nums">฿{(payResult.amount || 0).toLocaleString()}</p>
+              {payResult.member_name && <p className="text-sm text-muted-foreground mt-1">{payResult.member_name}</p>}
+              <p className="text-sm text-foreground mt-3 max-w-[300px]">{payResult.message}</p>
+            </div>
           ) : (
             <div className="flex flex-col items-center py-2 text-center">
               <XCircle className="w-12 h-12 text-red-400" />
@@ -360,10 +433,17 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
             </div>
           )}
           <div className="flex gap-2 mt-5">
-            <button onClick={() => { setPayResult(null); setPayAmount(''); setPhase('scanning'); start(); }}
-              className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm">
-              {t('merchant.scan.newCharge')}
-            </button>
+            {payResult.unknown ? (
+              <button onClick={recheckCharge}
+                className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm">
+                {t('common.retry')}
+              </button>
+            ) : (
+              <button onClick={() => { setPayResult(null); setPayAmount(''); setPhase('scanning'); start(); }}
+                className="flex-1 h-12 rounded-xl border border-border text-foreground font-semibold text-sm">
+                {t('merchant.scan.newCharge')}
+              </button>
+            )}
             <button onClick={closeScan} className="flex-1 h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm">
               {t('merchant.common.done')}
             </button>
