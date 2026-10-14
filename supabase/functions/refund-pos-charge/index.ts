@@ -8,6 +8,7 @@
 // Config: STRIPE_SECRET_KEY
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { isAdmin } from '../_shared/auth.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -54,11 +55,11 @@ Deno.serve(async (req) => {
     }
 
     // Venue owner or admin only.
-    const [{ data: poi }, { data: role }] = await Promise.all([
+    const [{ data: poi }, admin_] = await Promise.all([
       admin.from('pois').select('name, claimed_by').eq('id', charge.poi_id).maybeSingle(),
-      admin.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'admin').maybeSingle(),
+      isAdmin(admin, user.id),
     ]);
-    if (poi?.claimed_by !== user.id && !role) return json({ error: 'not_your_venue' }, 403);
+    if (poi?.claimed_by !== user.id && !admin_) return json({ error: 'not_your_venue' }, 403);
 
     // Claim the charge before touching Stripe. Payouts only pick 'succeeded'
     // rows with no payout_id, so once this is 'refunding' the nightly payout
@@ -86,7 +87,8 @@ Deno.serve(async (req) => {
     const refund = await rr.json().catch(() => ({}));
     if (!rr.ok) {
       await admin.from('pos_charges').update({ status: 'succeeded' }).eq('id', charge.id).eq('status', 'refunding');
-      return json({ error: refund?.error?.message || 'refund_failed' }, 400);
+      console.error('refund-pos-charge: stripe refused', charge.id, refund?.error?.message);
+      return json({ error: 'refund_failed', message: 'The refund did not go through — try again or contact support.' }, 400);
     }
 
     const { error: upErr } = await admin.from('pos_charges').update({ status: 'refunded' }).eq('id', charge.id);
@@ -108,6 +110,7 @@ Deno.serve(async (req) => {
 
     return json({ ok: true, refund_id: refund.id, amount: Number(charge.amount) });
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    console.error('refund-pos-charge failed', String((e as Error)?.message ?? e).slice(0, 300));
+    return json({ error: 'server_error', message: 'Something went wrong — try again.' }, 500);
   }
 });

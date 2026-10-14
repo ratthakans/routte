@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { AlertTriangle, X } from 'lucide-react';
 import { useState } from 'react';
 import { useMapsStatus } from '@/hooks/useMapsStatus';
@@ -14,7 +13,7 @@ export default function MapsStatusBanner() {
   if (!status || dismissed) return null;
   // Only a confirmed problem with Maps is worth a red bar in a traveller's
   // face. 'degraded' (one probe slow) and 'unknown' (probe unreachable) are
-  // ours to watch on /system-status, not theirs.
+  // ours to watch, not theirs. Mounted by App only on in-app routes.
   if (status.overall !== 'blocked' && status.overall !== 'missing_credentials') return null;
 
   const isBlocked = status.overall === 'blocked';
@@ -24,16 +23,10 @@ export default function MapsStatusBanner() {
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 text-sm">
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <div className="flex-1 truncate">
-          {isBlocked
-            ? t('system.mapsBlocked')
-            : status.message}
+          {/* Our own words in the member's language — never the probe's raw
+              English message. */}
+          {isBlocked ? t('system.mapsBlocked') : t('system.mapsUnavailable')}
         </div>
-        <Link
-          to="/system-status"
-          className="rounded-full bg-background/20 px-3 py-1 text-xs font-medium hover:bg-background/30"
-        >
-          {t('system.details')}
-        </Link>
         <button
           onClick={() => { sessionStorage.setItem(DISMISS_KEY, '1'); setDismissed(true); }}
           className="rounded-full p-1 hover:bg-background/20"

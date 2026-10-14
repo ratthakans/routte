@@ -55,7 +55,10 @@ Deno.serve(async (req) => {
     const { error: dupErr } = await admin.from('billing_events')
       .insert({ provider: 'stripe', event_id: event.id, type: event.type });
     if (dupErr?.code === '23505') return new Response('ok (dup)', { status: 200 });
-    if (dupErr) return new Response('billing_events: ' + dupErr.message, { status: 500 });
+    if (dupErr) {
+      console.error('stripe-webhook billing_events insert failed', dupErr.message);
+      return new Response('error', { status: 500 });
+    }
     try {
       return await handle(event, admin);
     } catch (e) {
@@ -64,7 +67,9 @@ Deno.serve(async (req) => {
       throw e;
     }
   } catch (e) {
-    return new Response((e as Error).message, { status: 500 });
+    // Detail in the logs; Stripe only needs the status to retry.
+    console.error('stripe-webhook failed', String((e as Error)?.message ?? e).slice(0, 300));
+    return new Response('error', { status: 500 });
   }
 });
 
@@ -86,19 +91,72 @@ async function handle(event: any, admin: any): Promise<Response> {
     if (meta.kind === 'pos_charge' && meta.charge_id &&
         ['payment_intent.succeeded', 'payment_intent.payment_failed', 'payment_intent.canceled'].includes(event.type)) {
       const succeeded = event.type === 'payment_intent.succeeded';
-      // Only advance a still-open row — never override a succeeded/refunded/declined charge.
       const { data: row } = await admin.from('pos_charges')
-        .select('status').eq('id', meta.charge_id).maybeSingle();
-      // 'charging' too: confirm-charge may have died between claiming the row and
-      // recording the outcome, and Stripe's answer is the truth.
-      if (row && (row.status === 'pending' || row.status === 'charging')) {
-        await admin.from('pos_charges').update({
+        .select('status, amount, bill_amount, discount_amount, commission_pct').eq('id', meta.charge_id).maybeSingle();
+      if (!row) return new Response('ok (no row)', { status: 200 });
+      // Open rows ('pending' / 'charging' — confirm-charge may have died
+      // between claiming the row and recording the outcome) take Stripe's
+      // answer either way. A success is also the truth for a row we already
+      // wrote off as failed/declined (an unclear answer, an expired request):
+      // the money moved, so the venue is owed it. Never a refunded or disputed
+      // row, and a failure never overrides anything settled.
+      const open = row.status === 'pending' || row.status === 'charging';
+      const revive = succeeded && (row.status === 'failed' || row.status === 'declined');
+      if (open || revive) {
+        // A failed row had its amounts zeroed — work them out again from the
+        // BILL, exactly as request-charge did (both percentages come off the
+        // bill; `amount` is what the card was charged, after any discount).
+        const bill = Number(row.bill_amount ?? row.amount);
+        const discount = Number(row.discount_amount ?? 0);
+        const commission = Math.round(bill * Number(row.commission_pct ?? 10)) / 100;
+        const net = Math.round((bill - discount - commission) * 100) / 100;
+        const { error: upErr } = await admin.from('pos_charges').update({
           status: succeeded ? 'succeeded' : 'failed',
           stripe_payment_intent_id: obj.id ?? null,
-          ...(succeeded ? {} : { commission_amount: 0, net_amount: 0 }),
-          failure_reason: succeeded ? null : (obj.last_payment_error?.message || event.type),
-        }).eq('id', meta.charge_id);
+          ...(succeeded
+            ? (revive ? { commission_amount: commission, net_amount: net } : {})
+            : { commission_amount: 0, net_amount: 0 }),
+          failure_reason: succeeded ? null : (obj.last_payment_error?.code || event.type),
+        }).eq('id', meta.charge_id).eq('status', row.status);
+        // Throw so the billing_events marker is dropped and Stripe redelivers.
+        if (upErr) throw new Error('pos_charge update failed: ' + upErr.message);
+        if (revive) console.warn('stripe-webhook: pos_charge revived to succeeded', meta.charge_id, 'was', row.status);
       }
+      return new Response('ok', { status: 200 });
+    }
+
+    // Money taken back after a scan-to-pay charge: a refund made in the Stripe
+    // dashboard (refund-pos-charge's own refunds land here too), or a dispute
+    // the member opened with their bank. The venue is owed nothing for it, so
+    // the row stops being 'succeeded' and payout-merchants never sweeps it.
+    // If it was ALREADY paid out, the venue has the money: the row keeps its
+    // amounts as the record of what was transferred and is flagged for a
+    // person (needs_review) — nothing claws a transfer back automatically.
+    if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created') {
+      const piId = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id;
+      if (!piId) return new Response('ok (no pi)', { status: 200 });
+      const { data: row } = await admin.from('pos_charges')
+        .select('id, status, payout_id').eq('stripe_payment_intent_id', piId).maybeSingle();
+      if (!row) return new Response('ok (not a pos charge)', { status: 200 });
+      const dispute = event.type === 'charge.dispute.created';
+      // charge.refunded also fires for a PARTIAL refund; that leaves the row
+      // succeeded but a person has to settle the difference.
+      const full = dispute || obj.refunded === true;
+      const paidOut = !!row.payout_id;
+      const target = dispute ? 'disputed' : 'refunded';
+      if (row.status === target) return new Response('ok', { status: 200 });
+      const reason = dispute ? `dispute: ${obj.reason || 'opened'}` : (full ? 'refunded in Stripe' : 'partial refund in Stripe');
+      // A dispute is always a person's job: it can still be won, and then the
+      // venue is owed its share again (nothing here handles dispute.closed).
+      const review = dispute || paidOut || !full;
+      const { error: upErr } = await admin.from('pos_charges').update({
+        ...(full ? { status: target } : {}),
+        ...(full && !paidOut ? { commission_amount: 0, net_amount: 0 } : {}),
+        ...(review ? { needs_review: true } : {}),
+        failure_reason: paidOut ? `${reason} after payout ${row.payout_id}` : reason,
+      }).eq('id', row.id);
+      if (upErr) throw new Error('pos_charge update failed: ' + upErr.message);
+      if (review) console.error('stripe-webhook: pos_charge needs review', row.id, reason, paidOut ? `payout ${row.payout_id}` : '');
       return new Response('ok', { status: 200 });
     }
 
@@ -153,13 +211,16 @@ async function handle(event: any, admin: any): Promise<Response> {
     // Trip Pass — one-time payment, time-limited grant.
     if (event.type === 'checkout.session.completed' && obj.mode === 'payment' && userId && passDays > 0) {
       const passTier = VALID_TIERS.includes(tier) ? tier : 'pro';
-      // Don't clobber an ongoing (no-expiry) subscription — a Trip Pass may only lift free users.
+      // A pass never shortens what the member already has: an active Pro row
+      // with no expiry, or one that runs past this pass, stays exactly as it
+      // is (expiry AND provider — a Routte 100 / Apple / referral grant keeps
+      // ownership, so its own provider's events still find it).
+      const expires = new Date(Date.now() + passDays * 86400_000).toISOString();
       const { data: existing } = await admin.from('user_subscriptions')
         .select('tier,status,expires_at').eq('user_id', userId).maybeSingle();
-      const hasOngoing = !!existing && existing.status === 'active' && !existing.expires_at
-        && VALID_TIERS.includes(existing.tier);
-      if (!hasOngoing) {
-        const expires = new Date(Date.now() + passDays * 86400_000).toISOString();
+      const keepsLonger = !!existing && existing.status === 'active' && VALID_TIERS.includes(existing.tier)
+        && (!existing.expires_at || new Date(existing.expires_at).getTime() >= new Date(expires).getTime());
+      if (!keepsLonger) {
         await admin.from('user_subscriptions').upsert({
           user_id: userId,
           tier: passTier,

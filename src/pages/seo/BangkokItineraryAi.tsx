@@ -1,43 +1,31 @@
 import SeoLandingShell from '@/components/seo/SeoLandingShell';
+import { PLANS_LINE, WHERE_LINE } from '@/components/seo/copy';
 
+// Routte isn't in Bangkok yet — this page says so rather than promising days
+// the app can't make.
 const BangkokItineraryAi = () => (
   <SeoLandingShell
     path="/bangkok-itinerary-ai"
-    title="Bangkok Itinerary by AI — Personalized Day Plans | ROUTTE"
-    description="Get a Bangkok itinerary written by AI in seconds. Temples, street food, rooftops — sequenced around your pace and taste, free with ROUTTE."
-    h1="Your Bangkok day, written by AI in 10 seconds."
+    title="Bangkok with Routte — not yet, and why | Routte"
+    description="Routte makes days from local stories, one city at a time. It starts in Chiang Mai; Bangkok opens when its places are ready."
+    h1="Bangkok is coming — when its places are ready."
     intro={
       <>
         <p>
-          Bangkok rewards a planned day. The right ferry, the right hour at Wat Arun, the rooftop with the actual view —
-          Routte puts them in the order that turns a long list into a great day.
+          Routte turns local stories — told by the people behind each place — into a route you can actually go and do.
+          That only works once a city's places have been chosen by hand and their stories told, so Routte opens one
+          city at a time.
         </p>
         <p>
-          Pick your vibe (chill, foodie, hidden gems, night owl) and your time window. We do the rest, as a story.
+          We start in Chiang Mai. Bangkok comes after that, when it's ready rather than when it's convenient. Join the
+          Routte 100 to hear first.
         </p>
       </>
     }
-    stories={[
-      {
-        title: 'Old Bangkok in one elegant arc',
-        intro: 'Grand Palace → Wat Pho → ferry → Wat Arun → riverside dinner.',
-        stops: ['Grand Palace · 9:00', 'Wat Pho · 11:30', 'Cross-river ferry · 14:00', 'Wat Arun · 14:30', 'Riverside dinner · 18:30'],
-      },
-      {
-        title: 'Street food crawl, locals-only',
-        intro: 'Chinatown to Bang Rak, with the stalls that don\'t make the lists.',
-        stops: ['Yaowarat warm-up · 18:00', 'Hidden noodle stall · 19:00', 'Skewers alley · 20:00', 'Mango sticky rice · 21:30'],
-      },
-      {
-        title: 'Sunset to skyline',
-        intro: 'A slow afternoon that ends 50 floors up.',
-        stops: ['Lumpini Park stroll · 17:00', 'Coffee at Sathorn · 18:00', 'Rooftop bar · 19:30', 'Late-night Thai · 22:00'],
-      },
-    ]}
     faqs={[
-      { q: 'How long does it take to plan?', a: 'Under 15 seconds. Routte writes a full story-shaped day with bridges between stops.' },
-      { q: 'Will it avoid tourist traps?', a: 'Choose the "hidden gems" lifestyle option in onboarding and ROUTTE prioritizes local picks over crowd magnets.' },
-      { q: 'Can I save trips for offline use?', a: 'Yes — saved trips work in low-signal mode and resume on any device.' },
+      { q: 'Can Routte plan a Bangkok day today?', a: 'Not yet. ' + WHERE_LINE },
+      { q: 'Why not just cover every city?', a: 'Every word Routte says about a place comes from a local. A city without those stories would be another list of pins.' },
+      { q: 'How much will it cost?', a: PLANS_LINE },
     ]}
   />
 );

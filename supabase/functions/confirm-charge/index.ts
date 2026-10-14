@@ -6,6 +6,8 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+const PROCESSING = { ok: false, processing: true, message: 'Payment is processing — you\'ll get a confirmation shortly.' };
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
@@ -15,6 +17,7 @@ Deno.serve(async (req) => {
   let claimedId: string | null = null;
   // deno-lint-ignore no-explicit-any
   let adminForRecovery: any = null;
+  let stripeCalled = false;
   try {
     const secret = Deno.env.get('STRIPE_SECRET_KEY');
     if (!secret) return json({ configured: false });
@@ -49,7 +52,7 @@ Deno.serve(async (req) => {
       // and reconcile / the webhook settle it.
       const { data: exp } = await admin.from('pos_charges').update({ status: 'declined', failure_reason: 'expired' })
         .eq('id', charge.id).eq('status', 'pending').is('stripe_payment_intent_id', null).select('id').maybeSingle();
-      if (!exp) return json({ ok: false, processing: true, message: 'Payment is processing — you\'ll get a confirmation shortly.' }, 202);
+      if (!exp) return json(PROCESSING, 202);
       return json({ error: 'expired', message: 'This charge request expired — ask the venue to scan again.' }, 400);
     }
 
@@ -97,56 +100,96 @@ Deno.serve(async (req) => {
     pf.set('metadata[charge_id]', charge.id);
     pf.set('metadata[poi_id]', charge.poi_id);
     // Idempotency-keyed on the pending row so a double-tap can't double-charge.
-    const pr = await fetch('https://api.stripe.com/v1/payment_intents', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded',
-        'Idempotency-Key': `poscharge_${charge.id}`,
-      },
-      body: pf.toString(),
-    }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
-    const piStatus: string = pr.body?.status ?? '';
+    // From here on the card may have been charged: a crash or an unclear answer
+    // must leave the row 'charging' for reconcile-pos-charges (which finds the
+    // PaymentIntent by metadata charge_id), never put it back to 'pending'
+    // where the stale-charge cron could expire money that actually moved.
+    stripeCalled = true;
+    let pr: { status: number; ok: boolean; body: any };
+    try {
+      pr = await fetch('https://api.stripe.com/v1/payment_intents', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded',
+          'Idempotency-Key': `poscharge_${charge.id}`,
+        },
+        body: pf.toString(),
+        signal: AbortSignal.timeout(25000),
+      }).then(async (r) => ({ status: r.status, ok: r.ok, body: await r.json().catch(() => ({})) }));
+    } catch (e) {
+      console.error('confirm-charge: stripe call outcome unknown', charge.id, String(e).slice(0, 200));
+      return json(PROCESSING, 202);
+    }
+    // Stripe's PaymentIntent, whether it came back as the result or inside a
+    // card error (402 carries `error.payment_intent`).
+    const pi = pr.ok ? pr.body : (pr.body?.error?.payment_intent ?? null);
+    const piStatus: string = pi?.status ?? '';
     const succeeded = pr.ok && piStatus === 'succeeded';
 
     // 'processing' = funds may still capture asynchronously. Do NOT mark failed
     // (that would tell the member "declined" while the charge later succeeds).
-    // Keep the row pending with the PaymentIntent recorded; reconciliation to
-    // 'succeeded' should come from a payment_intent.succeeded webhook on the
-    // connected account. 'requires_action' cannot complete off-session, so it
-    // is a genuine failure and falls through to the failed branch below.
+    // Release the claim back to 'pending' with the PaymentIntent recorded so
+    // reconcile-pos-charges / the payment_intent.* webhook finalize it.
     if (pr.ok && piStatus === 'processing') {
-      // Money is now in Stripe's async settlement — release the claim back to
-      // 'pending' (PI recorded) so reconcile-pos-charges, which polls pending
-      // rows that carry a PaymentIntent, can finalize it. Leaving it 'charging'
-      // would strand it forever.
-      await admin.from('pos_charges').update({ status: 'pending', stripe_payment_intent_id: pr.body?.id ?? null }).eq('id', charge.id);
-      return json({ ok: false, processing: true, message: 'Payment is processing — you\'ll get a confirmation shortly.' }, 202);
+      await admin.from('pos_charges').update({ status: 'pending', stripe_payment_intent_id: pi?.id ?? null }).eq('id', charge.id);
+      return json(PROCESSING, 202);
     }
 
+    if (succeeded) {
+      await admin.from('pos_charges').update({
+        status: 'succeeded',
+        stripe_payment_intent_id: pi?.id ?? null,
+        // Read straight off the claimed row. A bare `commission` used to live
+        // here; its declaration was removed with application_fee_amount in the
+        // platform-balance pivot, so this line threw a ReferenceError *after*
+        // the card had already been charged — every live charge was taken and
+        // then disowned.
+        commission_amount: Number(charge.commission_amount),
+        net_amount: Number(charge.net_amount),
+        failure_reason: null,
+      }).eq('id', charge.id);
+      return json({ ok: true, amount: amt, card_last4: prof.stripe_card_last4, venue: charge.poi_name });
+    }
+
+    // Only a DEFINITE "no" is a failure:
+    //   · a PaymentIntent in a terminal failed state (off-session can't do
+    //     3DS, so requires_action is one), or
+    //   · a card error (402) / invalid request (400, 404) — Stripe charged nothing.
+    // Everything else — 409 (an idempotent request still in flight), 429, 5xx,
+    // an unreadable answer — is "we don't know": leave the row 'charging'.
+    const terminalPi = ['requires_payment_method', 'requires_action', 'canceled'].includes(piStatus);
+    const definiteNo = terminalPi || [400, 402, 404].includes(pr.status);
+    if (!definiteNo) {
+      // Keep the PaymentIntent we were handed so reconcile can look it up
+      // directly instead of searching Stripe for it.
+      if (pi?.id) {
+        await admin.from('pos_charges').update({ stripe_payment_intent_id: pi.id })
+          .eq('id', charge.id).eq('status', 'charging').is('stripe_payment_intent_id', null);
+      }
+      console.error('confirm-charge: unclear stripe answer, left charging', charge.id, pr.status, pr.body?.error?.code ?? piStatus);
+      return json(PROCESSING, 202);
+    }
+
+    const reason = pr.body?.error?.decline_code || pr.body?.error?.code || piStatus || 'declined';
     await admin.from('pos_charges').update({
-      status: succeeded ? 'succeeded' : 'failed',
-      stripe_payment_intent_id: pr.body?.id ?? null,
-      // Read straight off the claimed row. A bare `commission` used to live here;
-      // its declaration was removed with application_fee_amount in the
-      // platform-balance pivot, so this line threw a ReferenceError *after* the
-      // card had already been charged — the update never ran, the PaymentIntent
-      // id was never stored, and the stale-charge cron later marked the row
-      // expired. Every live charge was taken and then disowned.
-      commission_amount: succeeded ? Number(charge.commission_amount) : 0,
-      net_amount: succeeded ? Number(charge.net_amount) : 0,
-      failure_reason: succeeded ? null : (pr.body?.error?.message || pr.body?.status || 'declined'),
-    }).eq('id', charge.id);
-
-    if (!succeeded) return json({ ok: false, error: 'charge_failed', message: pr.body?.error?.message || 'Card was declined' }, 402);
-
-    return json({ ok: true, amount: amt, card_last4: prof.stripe_card_last4, venue: charge.poi_name });
+      status: 'failed',
+      stripe_payment_intent_id: pi?.id ?? null,
+      commission_amount: 0,
+      net_amount: 0,
+      failure_reason: String(reason).slice(0, 120),
+    }).eq('id', charge.id).eq('status', 'charging');
+    // Stripe's own wording stays in the logs; the member gets a plain answer.
+    console.warn('confirm-charge: declined', charge.id, pr.status, pr.body?.error?.message ?? piStatus);
+    return json({ ok: false, error: 'charge_failed', message: 'Card was declined' }, 402);
   } catch (e) {
-    // If we claimed the row (charging) but threw before writing a terminal
-    // status, release it back to pending so it isn't stuck. A retry re-runs the
-    // same Idempotency-Keyed PaymentIntent, so this cannot double-charge.
-    if (claimedId && adminForRecovery) {
+    console.error('confirm-charge failed', String(e).slice(0, 300));
+    // Claimed but crashed BEFORE Stripe was called → no money moved; release
+    // it so the member can try again. After the call → leave it 'charging'
+    // for reconcile (see above).
+    if (claimedId && adminForRecovery && !stripeCalled) {
       try { await adminForRecovery.from('pos_charges').update({ status: 'pending' }).eq('id', claimedId).eq('status', 'charging'); } catch { /* best effort */ }
     }
-    return json({ error: (e as Error).message }, 500);
+    if (stripeCalled) return json(PROCESSING, 202);
+    return json({ error: 'server_error', message: 'Something went wrong — try again.' }, 500);
   }
 });

@@ -238,6 +238,8 @@ const RouteView = () => {
   const lockedStart = () => { haptic('light'); toast(t('sample.startLocked')); };
   const shareRoute = async () => {
     haptic('light');
+    // A sample Routte is made-up places — it stays in the app, never on a public link.
+    if (sample) { toast(t('sample.shareLocked')); return; }
     // Mint a real public link (viewable without an account). Falls back to
     // the marketing site if the share RPC is unavailable.
     const url = (await createRouteShareLink(currentRoute)) || 'https://routte.to';

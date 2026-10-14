@@ -25,7 +25,7 @@ export default function GlobalPayApproval() {
       const uid = user.id;
 
       const onPending = (row: any) => {
-        if (!row || row.status !== 'pending' || row.member_id !== uid) return;
+        if (!row || row.status !== 'pending' || row.member_id !== uid || row.stripe_payment_intent_id) return;
         haptic('medium');
         setPendingCharge({ id: row.id, amount: Number(row.amount) || 0, poiName: row.poi_name, cardLast4: null, billAmount: Number(row.bill_amount) || null, discountAmount: Number(row.discount_amount) || null });
       };
@@ -42,6 +42,9 @@ export default function GlobalPayApproval() {
         const freshCutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString();
         const { data: pc, error } = await (supabase.from as any)('pos_charges')
           .select('id, amount, poi_name, bill_amount, discount_amount').eq('member_id', uid).eq('status', 'pending')
+          // Already confirmed — the charge is running and only its status
+          // update is outstanding. Asking again would invite a second tap.
+          .is('stripe_payment_intent_id', null)
           .gt('created_at', freshCutoff)
           .order('created_at', { ascending: false }).limit(1).maybeSingle();
         if (error) { console.error('pending-charge sweep failed', error.message); return; }

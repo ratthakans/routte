@@ -1,44 +1,41 @@
 import SeoLandingShell from '@/components/seo/SeoLandingShell';
+import { PLANS_LINE, WHERE_LINE } from '@/components/seo/copy';
 
 const ChiangMaiDayTripAi = () => (
   <SeoLandingShell
     path="/chiang-mai-day-trip-ai"
-    title="Chiang Mai Day Trip by AI — Personalized Itineraries | ROUTTE"
-    description="Plan a Chiang Mai day trip with AI. ROUTTE writes a story-shaped day around your lifestyle — temples, cafés, night markets, hidden gems. Free."
-    h1="A Chiang Mai day trip, told as a story."
+    title="A Chiang Mai day, from the people who know it | Routte"
+    description="Tell Routte how much time you have in Chiang Mai. It turns local stories — told by the people behind each place — into a route you can actually go and do."
+    h1="A Chiang Mai day, from the people who know it."
     intro={
       <>
         <p>
-          Chiang Mai's magic is in the pacing. ROUTTE matches its rhythm to yours — slow mornings in the Old City, café
-          breaks when you need them, and a sunset spot that actually delivers.
+          Chiang Mai is Routte's first city. We're choosing its places by hand, each with a story from the person
+          behind it — the potter, the coffee roaster, the family that has run the same noodle shop for decades.
         </p>
         <p>
-          Routte mixes the temples you came for with the corners locals love, then ties them together with bridges
-          that read like a friend texting you the plan.
+          Tell Routte how much time you have and how you feel, and it makes a route from those places: where to go, in
+          what order, and why each stop is there — in the words of someone who knows it.
         </p>
       </>
     }
     stories={[
       {
-        title: 'Old City temple loop',
-        intro: 'Three temples, two coffees, one perfect khao soi.',
-        stops: ['Coffee in a wooden house · 8:30', 'Wat Phra Singh · 10:00', 'Wat Chedi Luang · 11:00', 'Khao soi lunch · 12:30', 'Wat Suan Dok sunset · 18:00'],
+        title: 'An Old City morning',
+        intro: 'Coffee, two temples and a long lunch, at a walking pace.',
+        stops: ['Coffee in a wooden house · 8:30', 'A temple most people walk past · 10:00', 'A craft workshop · 11:15', 'Khao soi lunch · 12:30'],
       },
       {
-        title: 'Nimman café crawl',
-        intro: 'For the slow foodie who treats coffee as research.',
-        stops: ['Roaster #1 · 9:30', 'Bookstore stop · 11:00', 'Lunch at a hidden noodle shop · 12:30', 'Roaster #2 · 15:00', 'Sunset bar · 18:30'],
-      },
-      {
-        title: 'Doi Suthep + night market',
-        intro: 'A classic Chiang Mai day, well-sequenced.',
-        stops: ['Brunch · 10:00', 'Doi Suthep · 13:00', 'Bhubing Palace gardens · 15:00', 'Sunday Walking Street · 19:00'],
+        title: 'An afternoon of making things',
+        intro: 'For people who like to see how things are made.',
+        stops: ['A potter at the wheel · 13:30', 'A weaver\'s shop · 15:00', 'A roaster on a side street · 16:15', 'A viewpoint for sunset · 18:00'],
       },
     ]}
     faqs={[
-      { q: 'How many stops fit in a day?', a: 'ROUTTE recommends 4–6 stops based on your pace setting — chill, balanced, or packed.' },
-      { q: 'Can it handle Doi Suthep transport?', a: 'Yes — pick "car" or "motorbike" as your transport and AI factors in drive times.' },
-      { q: 'Does it work for solo travelers?', a: 'Yes — set "solo" as your social mode and we lean toward calmer, walkable picks.' },
+      { q: 'Where does Routte work?', a: WHERE_LINE },
+      { q: 'Where do the descriptions come from?', a: 'From the people behind each place. If a place has no story from a local, Routte shows no description rather than inventing one.' },
+      { q: 'Can a venue pay to be included?', a: 'No. Money buys venues tools, never people — there are no ads, sponsored spots or boost packages. The full rules are at routte.to/how-routte-chooses.' },
+      { q: 'How much does it cost?', a: PLANS_LINE },
     ]}
   />
 );

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+import { escHtml, invokeErrorMessage } from '@/admin/util';
 
 interface DealRow {
   id: string;
@@ -31,6 +32,10 @@ const describe = (v: any): string => {
     if ('item' in v) return `Free ${v.item}`;
   }
   return 'perk';
+};
+
+const DONE: Record<'approve' | 'reject' | 'pause' | 'unpause', string> = {
+  approve: 'approved', reject: 'rejected', pause: 'paused', unpause: 'unpaused',
 };
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
@@ -64,15 +69,27 @@ const AdminDeals = () => {
     setBusyId(null);
     if (error) { toast.error(error.message); return; }
     if (data?.ok === false) { toast.error(data.reason || 'Failed'); return; }
-    toast.success(`Deal ${action}d`);
+    toast.success(`Deal ${DONE[action]}`);
     // Notify the merchant on approve/reject (no-ops until RESEND_API_KEY is set).
     if ((action === 'approve' || action === 'reject') && data?.email) {
       const live = action === 'approve';
       const subject = live ? 'Your Routte perk is live 🎉' : 'Update on your Routte perk';
+      // Title, venue and note are typed by merchants/admins — escape before
+      // they go into the HTML.
+      const title = escHtml(data.title);
+      const venue = data.venue ? escHtml(data.venue) : '';
+      const note = notes[d.id] ? escHtml(notes[d.id]) : '';
       const html = live
-        ? `<p>Good news — your perk <b>${data.title}</b>${data.venue ? ` at ${data.venue}` : ''} is now live for Routte members and will start appearing in the app.</p><p>— Routte</p>`
-        : `<p>Your perk <b>${data.title}</b> wasn't approved this time${notes[d.id] ? `: <i>${notes[d.id]}</i>` : '.'}</p><p>You can edit and resubmit it from the partner app.</p><p>— Routte</p>`;
-      supabase.functions.invoke('send-email', { body: { to: data.email, subject, html } }).catch(() => {});
+        ? `<p>Good news — your perk <b>${title}</b>${venue ? ` at ${venue}` : ''} is now live for Routte members and will start appearing in the app.</p><p>— Routte</p>`
+        : `<p>Your perk <b>${title}</b> wasn't approved this time${note ? `: <i>${note}</i>` : '.'}</p><p>You can edit and resubmit it from the partner app.</p><p>— Routte</p>`;
+      // invoke resolves with { error } rather than throwing — check it, or a
+      // failed merchant email is never noticed.
+      void supabase.functions.invoke('send-email', { body: { to: data.email, subject, html } })
+        .then(async ({ data: res, error: err }) => {
+          const msg = await invokeErrorMessage(err, res);
+          if (msg) toast.error(`Merchant email not sent: ${msg}`);
+          else if (res?.sent === false) toast.error(`Merchant email not sent${res.reason === 'not_configured' ? ' — email is not switched on (RESEND_API_KEY)' : ''}`);
+        }, (e) => toast.error(`Merchant email not sent: ${e?.message || e}`));
     }
     load();
   };

@@ -31,11 +31,19 @@ const MerchantDashboard = () => {
   const [pending, setPending] = useState(0);
   const [payState, setPayState] = useState<PayState | null>(null);
 
+  // The branch on screen right now. A refresh started for another branch (a
+  // group switching A → B on a slow network) must not land its numbers — or
+  // its commission rate, which the scanner shows as the fee — on B.
+  const venueIdRef = useRef<string | null>(venue?.id ?? null);
+  venueIdRef.current = venue?.id ?? null;
+
   const refresh = useCallback(async (v: Venue, days: 1 | 7 = 1) => {
     // On a flaky network keep whatever is on screen instead of blanking it.
     const [d, t, s, p, l] = await Promise.allSettled([
       getVenueDeals(v.id), getTodayRedemptions(v.id), getHomeStats(v.id, days), getPayState(v.id), getLiveUpdates(v.id),
     ]);
+    const n = await queueSize();
+    if (venueIdRef.current !== v.id) return;
     if (d.status === 'fulfilled') setDeals(d.value);
     if (t.status === 'fulfilled') setToday(t.value);
     if (s.status === 'fulfilled') setStats(s.value);
@@ -44,10 +52,22 @@ const MerchantDashboard = () => {
     // hides the split rather than showing the platform default as if it were
     // this venue's rate.
     if (p.status === 'fulfilled') setPayState(p.value);
-    setPending(queueSize());
+    setPending(n);
   }, []);
 
-  useEffect(() => { if (venue) refresh(venue, statDays); }, [venue, statDays, refresh]);
+  // A new branch starts blank rather than showing the previous branch's
+  // figures (and fee) until its own arrive.
+  const shownVenueRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!venue) return;
+    if (shownVenueRef.current !== venue.id) {
+      if (shownVenueRef.current !== null) {
+        setDeals([]); setToday([]); setStats(null); setLive([]); setPayState(null);
+      }
+      shownVenueRef.current = venue.id;
+    }
+    refresh(venue, statDays);
+  }, [venue, statDays, refresh]);
 
   // The sync below outlives a toggle of the Today/7-day switch; read the
   // current window from a ref so a late sync doesn't flip the numbers back.
@@ -60,7 +80,7 @@ const MerchantDashboard = () => {
     const sync = async () => {
       const n = await flushQueue();
       if (n > 0) { toast.success(t('merchant.dashboard.synced', { count: n })); refresh(venue, statDaysRef.current); }
-      else setPending(queueSize());
+      else { const left = await queueSize(); if (venueIdRef.current === venue.id) setPending(left); }
     };
     sync();
     window.addEventListener('online', sync);

@@ -9,6 +9,7 @@
 // and columns the Stripe webhook writes, so a member who paid on the web and a
 // member who paid through the App Store are indistinguishable downstream.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { safeEqual } from '../_shared/auth.ts';
 
 const VALID_TIERS = ['pro'];
 
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('REVENUECAT_WEBHOOK_SECRET');
   if (!secret) return new Response('not configured', { status: 500 });
   // RevenueCat sends the value verbatim in Authorization.
-  if (req.headers.get('Authorization') !== secret) return new Response('unauthorized', { status: 401 });
+  if (!safeEqual(req.headers.get('Authorization'), secret)) return new Response('unauthorized', { status: 401 });
 
   try {
     const body = await req.json();
@@ -110,14 +111,22 @@ Deno.serve(async (req) => {
     const expiresMs = Number(event.expiration_at_ms ?? 0);
     const expiresAt = expiresMs > 0 ? new Date(expiresMs).toISOString() : null;
 
-    // Don't let a 14-day pass shorten an ongoing subscription that has no
-    // expiry — the Stripe side guards the same way.
-    if (type === 'NON_RENEWING_PURCHASE') {
+    // A grant never shortens what the member already has. An active Pro row
+    // with no expiry, or one running past this grant's expiry, stays exactly
+    // as it is — expiry and provider both — so a 14-day pass can't cut short
+    // a Stripe subscription, a Routte 100 invite or a referral. Only the pass
+    // is held back: an Apple subscription purchase or RENEWAL always lands, or
+    // a member who subscribes on top of a longer grant would be billed by
+    // Apple while their row still pointed at the grant — and lose Pro when it
+    // lapsed, with no Apple row to show them where to cancel. (Routte 100
+    // grants are kept by the protect_granted_pro trigger either way.)
+    {
       const { data: existing } = await admin.from('user_subscriptions')
-        .select('tier,status,expires_at').eq('user_id', userId).maybeSingle();
-      const hasOngoing = !!existing && existing.status === 'active' && !existing.expires_at
-        && VALID_TIERS.includes(existing.tier);
-      if (hasOngoing) return new Response('ok (kept ongoing)', { status: 200 });
+        .select('tier,status,expires_at,provider').eq('user_id', userId).maybeSingle();
+      const activePro = !!existing && existing.status === 'active' && VALID_TIERS.includes(existing.tier);
+      const runsLonger = activePro && (!existing.expires_at
+        || (expiresAt !== null && new Date(existing.expires_at).getTime() >= new Date(expiresAt).getTime()));
+      if (runsLonger && type === 'NON_RENEWING_PURCHASE') return new Response('ok (kept longer grant)', { status: 200 });
     }
 
     await admin.from('user_subscriptions').upsert({
@@ -138,6 +147,7 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     // A 500 makes RevenueCat retry, which is what we want for a transient fault.
-    return new Response(`error: ${(e as Error).message}`, { status: 500 });
+    console.error('revenuecat-webhook failed', String((e as Error)?.message ?? e).slice(0, 300));
+    return new Response('error', { status: 500 });
   }
 });

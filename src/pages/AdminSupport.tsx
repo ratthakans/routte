@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Loader2, Send, Store, User as UserIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import {
-  listSupportThreads, getMessages, adminReplySupport, markSupportRead,
+  getMessages, adminReplySupport, markSupportRead,
   type SupportThread, type SupportMsg,
 } from '@/lib/support';
+
+const THREADS_PAGE = 200;
 
 const AdminSupport = () => {
   const [threads, setThreads] = useState<SupportThread[]>([]);
@@ -13,10 +16,22 @@ const AdminSupport = () => {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [threadTotal, setThreadTotal] = useState<number | null>(null);
+  const [threadLimit, setThreadLimit] = useState(THREADS_PAGE);
   const endRef = useRef<HTMLDivElement>(null);
+  // The thread the admin is looking at right now — a slow getMessages for a
+  // thread they've already clicked away from must not overwrite this one.
+  const activeIdRef = useRef<string | null>(null);
   const scrollDown = () => setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 40);
 
-  const loadThreads = useCallback(async () => { setThreads(await listSupportThreads()); setLoading(false); }, []);
+  // Newest first, a page at a time, with the true total so a capped list says so.
+  const loadThreads = useCallback(async () => {
+    const { data, error, count } = await (supabase.from as any)('support_threads').select('*', { count: 'exact' })
+      .order('last_message_at', { ascending: false }).limit(threadLimit);
+    if (error) toast.error(error.message);
+    else { setThreads((data as SupportThread[]) || []); setThreadTotal(count ?? null); }
+    setLoading(false);
+  }, [threadLimit]);
   useEffect(() => { loadThreads(); }, [loadThreads]);
 
   // Any new message anywhere → refresh the thread list ordering/unread badges.
@@ -29,7 +44,11 @@ const AdminSupport = () => {
 
   const openThread = async (t: SupportThread) => {
     setActive(t);
-    setMsgs(await getMessages(t.id));
+    activeIdRef.current = t.id;
+    setMsgs([]);
+    const m = await getMessages(t.id);
+    if (activeIdRef.current !== t.id) return;
+    setMsgs(m);
     markSupportRead(t.id).catch(() => {});
     setThreads((prev) => prev.map((x) => x.id === t.id ? { ...x, unread_admin: false } : x));
     scrollDown();
@@ -51,8 +70,15 @@ const AdminSupport = () => {
     setSending(true); setText('');
     setMsgs((m) => [...m, { id: `tmp-${Date.now()}`, thread_id: active.id, from_admin: true, body, created_at: new Date().toISOString() }]);
     scrollDown();
-    await adminReplySupport(active.id, body);
-    setMsgs(await getMessages(active.id));
+    const threadId = active.id;
+    const ok = await adminReplySupport(threadId, body);
+    if (!ok) {
+      toast.error('Reply not sent — try again');
+      // Give the draft back unless they've already started typing something new.
+      setText((cur) => (cur.trim() ? cur : body));
+    }
+    const fresh = await getMessages(threadId);
+    if (activeIdRef.current === threadId) setMsgs(fresh);
     setSending(false);
   };
 
@@ -87,6 +113,12 @@ const AdminSupport = () => {
                 {t.unread_admin && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               </button>
             ))}
+            {threadTotal !== null && threadTotal > threads.length && (
+              <div className="px-4 py-3 text-[11px] text-muted-foreground flex items-center justify-between gap-2">
+                <span>Showing {threads.length} of {threadTotal}</span>
+                <button onClick={() => setThreadLimit((n) => n + THREADS_PAGE)} className="font-semibold text-accent">Load more</button>
+              </div>
+            )}
           </div>
 
           {/* Conversation */}

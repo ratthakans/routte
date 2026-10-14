@@ -85,10 +85,11 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
         id: `cand_${i}`,
         name: c.name,
         time: stop.time,
-        category: c.category,
+        category: c.category || c.primaryType || 'Place',
         mood: stop.mood,
         distance: '—',
-        rating: c.rating ?? 4.3,
+        // A Routte venue may carry no Google rating — never invent one.
+        rating: c.rating ?? 0,
         reviews: c.reviews ?? 0,
         description: '',
         highlights: [],

@@ -16,7 +16,9 @@ export interface CheckoutResult { url?: string; configured: boolean; error?: str
 
 export async function createCheckout(tier: PaidTier, plan: BillingPlan = 'monthly'): Promise<CheckoutResult> {
   const { data, error } = await supabase.functions.invoke('create-checkout', { body: { tier, plan } });
-  if (error) return { configured: false, error: error.message };
+  // A failed call is a failed checkout, not "payments aren't set up" — only the
+  // function itself says configured:false.
+  if (error) return { configured: true, error: error.message };
   return data as CheckoutResult;
 }
 

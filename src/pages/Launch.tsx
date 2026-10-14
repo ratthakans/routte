@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import PageMeta from '@/components/seo/PageMeta';
 import { useTranslation } from 'react-i18next';
 import * as htmlToImage from 'html-to-image';
 import { toast } from 'sonner';
@@ -51,7 +51,7 @@ const downloadIcs = (d: LaunchDetails | null, name: string) => {
     // TEXT values escaped and every line folded at 75 octets — the guest's
     // name is free text (a comma or a Thai name broke the file in some apps).
     `SUMMARY:${esc('Routte · launch night')}`, `LOCATION:${esc('One Nimman, Chiang Mai')}`,
-    `DESCRIPTION:${esc(`${name} · https://routte.to/launch`)}`, 'END:VEVENT', 'END:VCALENDAR',
+    `DESCRIPTION:${esc(`${name ? `${name} · ` : ''}https://routte.to/launch`)}`, 'END:VEVENT', 'END:VCALENDAR',
   ].map(foldLine);
   const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -129,13 +129,7 @@ const Launch = () => {
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
-      <Helmet>
-        <title>{t('launch.metaTitle')}</title>
-        <meta name="description" content={t('launch.metaDesc')} />
-        <meta property="og:title" content={t('launch.metaTitle')} />
-        <meta property="og:description" content={t('launch.metaDesc')} />
-        <meta property="og:url" content="https://routte.to/launch" />
-      </Helmet>
+      <PageMeta path="/launch" title={t('launch.metaTitle')} description={t('launch.metaDesc')} />
 
       <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/70 border-b border-border/50 safe-area-top">
         <div className="max-w-5xl mx-auto flex items-center justify-between px-5 h-14">
@@ -306,6 +300,7 @@ const RegisterForm = ({ lang, onDone }: { lang: 'th' | 'en'; onDone: (t: Ticket)
   const [role, setRole] = useState<Role>('local');
   const [company, setCompany] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resentTo, setResentTo] = useState<string | null>(null);
   const needsCompany = role === 'venue' || role === 'press' || role === 'partner' || role === 'creator';
 
   const submit = async (e: React.FormEvent) => {
@@ -319,15 +314,37 @@ const RegisterForm = ({ lang, onDone }: { lang: 'th' | 'en'; onDone: (t: Ticket)
       p_company: needsCompany ? company.trim() || null : null, p_lang: lang, p_ref: getStoredRef() || null, p_event: EVENT,
     });
     setBusy(false);
+    if (!error && data?.already) {
+      // Someone (maybe this person, maybe not) already registered this email.
+      // register_launch returns no ticket for it: the ticket link goes to that
+      // inbox (launch-email 'resend', same reply whatever it finds), never to
+      // this screen — and no name is shown, neither the stored one nor the
+      // one just typed.
+      track('launch_registered', { role, already: true });
+      void supabase.functions.invoke('launch-email', { body: { mode: 'resend', email: email.trim() } }).catch(() => {});
+      setResentTo(email.trim());
+      return;
+    }
     if (error || typeof data?.ticket_no !== 'number') { toast.error(t('launch.form.failed')); return; }
-    track('launch_registered', { role, already: !!data.already });
-    if (data.already) toast(t('launch.form.already'));
+    track('launch_registered', { role, already: false });
     // "We have your request" by email — sent once per registration, never blocks the ticket.
-    else void supabase.functions.invoke('launch-email', { body: { mode: 'received', email: email.trim() } }).catch(() => {});
+    void supabase.functions.invoke('launch-email', { body: { mode: 'received', email: email.trim() } }).catch(() => {});
     onDone({ no: data.ticket_no, name: name.trim(), ...(typeof data.code === 'string' ? { code: data.code } : {}) });
   };
 
   const input = 'w-full h-12 px-4 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring/30 placeholder:text-muted-foreground/60';
+
+  if (resentTo) return (
+    <div role="status" className="rounded-3xl border border-accent/40 bg-accent/10 p-5 md:p-7 space-y-3">
+      <p className="font-display font-bold text-lg">{t('site.launch.alreadyTitle')}</p>
+      <p className="text-sm text-muted-foreground leading-relaxed">{t('site.launch.alreadyResent')}</p>
+      <p className="text-[13px] font-mono-data break-all">{resentTo}</p>
+      <button type="button" onClick={() => { setResentTo(null); setEmail(''); }}
+        className="text-[12px] text-muted-foreground hover:text-foreground underline underline-offset-4">
+        {t('site.launch.otherEmail')}
+      </button>
+    </div>
+  );
 
   return (
     <form onSubmit={submit} className="rounded-3xl border border-border surface-2 p-5 md:p-7 space-y-4">
@@ -383,6 +400,9 @@ const TicketCard = ({ ticket, weekday, longDate, timeLine, details, onReset }: {
   const { t } = useTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
+  // While the card is being turned into an image the check-in QR is swapped
+  // for a note: a saved or shared picture must never be a working entry pass.
+  const [exporting, setExporting] = useState(false);
 
   // Where the request stands — read with the ticket's own code, refreshed
   // whenever the guest comes back to the tab.
@@ -412,8 +432,12 @@ const TicketCard = ({ ticket, weekday, longDate, timeLine, details, onReset }: {
   const save = async () => {
     if (!cardRef.current || saving) return;
     setSaving(true);
+    setExporting(true);
     try {
+      // Let React paint the QR-less card before it is captured.
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       const dataUrl = await htmlToImage.toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
+      setExporting(false);
       const blob = await (await fetch(dataUrl)).blob();
       const res = await shareImage({ blob, filename: `routte-launch-${pad(ticket.no)}.png`, title: t('launch.metaTitle'), text: t('launch.shareText') });
       if (res === 'downloaded') toast.success(t('launch.ticket.saved'));
@@ -421,6 +445,7 @@ const TicketCard = ({ ticket, weekday, longDate, timeLine, details, onReset }: {
     } catch {
       toast.error(t('launch.ticket.saveFailed'));
     } finally {
+      setExporting(false);
       setSaving(false);
     }
   };
@@ -446,8 +471,12 @@ const TicketCard = ({ ticket, weekday, longDate, timeLine, details, onReset }: {
             </div>
             <p className="font-mono-data text-sm text-muted-foreground tabular-nums">Nº {pad(ticket.no)}</p>
           </div>
-          <p className="mt-6 text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('launch.ticket.guest')}</p>
-          <p className="mt-1 font-display font-bold text-2xl leading-tight break-words">{ticket.name}</p>
+          {ticket.name && (
+            <>
+              <p className="mt-6 text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('launch.ticket.guest')}</p>
+              <p className="mt-1 font-display font-bold text-2xl leading-tight break-words">{ticket.name}</p>
+            </>
+          )}
         </div>
 
         {/* Perforation */}
@@ -477,12 +506,16 @@ const TicketCard = ({ ticket, weekday, longDate, timeLine, details, onReset }: {
               </button>
             )}
           </div>
-          {showQr && (
+          {showQr && exporting && (
+            <p className="col-span-2 pt-1 text-[11px] text-muted-foreground text-center">{t('site.launch.qrNotInImage')}</p>
+          )}
+          {showQr && !exporting && (
             <div className="col-span-2 flex flex-col items-center gap-2 pt-1">
               <div className="rounded-2xl bg-white p-3">
                 <QRCodeSVG value={ticketUrl(ticket.code!)} size={176} level="M" />
               </div>
               <p className="text-[11px] text-muted-foreground text-center">{t('launch.ticket.qrNote')}</p>
+              <p className="text-[11px] text-muted-foreground/80 text-center">{t('site.launch.qrNotInImage')}</p>
             </div>
           )}
         </div>

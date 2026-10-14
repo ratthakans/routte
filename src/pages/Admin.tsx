@@ -377,6 +377,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
   const [typeFilter, setTypeFilter] = useState<'all' | 'public' | 'commercial'>('all');
   const [storyFilter, setStoryFilter] = useState<'all' | 'missing' | 'has' | 'ready'>('all');
   const expCols = hasExperienceColumns(pois);
+  const v2Cols = pois.some((p) => 'good_for' in p);
 
   useEffect(() => {
     if (storyPreset) {
@@ -469,7 +470,11 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
         pairs_with: form.pairs_with || [],
         ...(storyChanged ? { story_updated_at: new Date().toISOString() } : {}),
       });
-      if ('good_for' in (prev || form)) {
+      // v2 experience fields (good_for, the moment, tips…) are written whenever
+      // the table has them — judged from the loaded rows' schema, not from the
+      // form, because a new POI's form never carries good_for until a chip is
+      // picked, which silently dropped every other v2 field on create.
+      if (v2Cols) {
         Object.assign(payload, {
           best_moment: form.best_moment?.trim() || null,
           good_for: form.good_for || [],
@@ -1079,6 +1084,10 @@ const UsersView = ({ users, reload, loading, selfId }: { users: ProfileRow[]; re
       const { error } = await supabase.from('user_roles').delete().eq('user_id', r.user_id).eq('role', 'admin');
       if (error) return toast.error(error.message);
     } else {
+      // Profiles carry no email client-side, so name the user by display name
+      // and id — enough to catch a click on the wrong row.
+      const who = `${r.display_name || 'Unnamed user'} (${r.user_id.slice(0, 8)})`;
+      if (!confirm(`Make ${who} an admin? They will get full back-office access.`)) return;
       const { error } = await supabase.from('user_roles').insert({ user_id: r.user_id, role: 'admin' } as any);
       if (error) return toast.error(error.message);
     }

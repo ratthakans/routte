@@ -6,6 +6,7 @@ import { LocateFixed, ArrowRight } from 'lucide-react';
 import { useRouteStore } from '@/stores/useRouteStore';
 import { supabase } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
+import { markOnboardingComplete } from '@/hooks/useAuthSession';
 
 /**
  * One screen, one ask: where you are. Everything Routte used to ask up front
@@ -21,9 +22,16 @@ const Onboarding = () => {
 
   if (hasCompletedOnboarding) return <Navigate to="/home" replace />;
 
-  const enter = (how: 'located' | 'denied' | 'later') => {
+  const enter = async (how: 'located' | 'denied' | 'later') => {
     setOnboardingComplete();
     track('onboarding_completed', { location: how });
+    // Write it to the profile row too, or the next auth event reads "not
+    // onboarded" back. A failure still lets them in — the next profile read
+    // sees the local flag and writes it again.
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) await markOnboardingComplete(session.user.id);
+    } catch { /* retried on the next profile read */ }
     navigate('/home', { replace: true });
   };
 

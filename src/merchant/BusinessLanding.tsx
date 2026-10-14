@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { QrCode, TrendingUp, Check, ArrowRight, Store, Users, Ticket, MapPin, UtensilsCrossed, BookOpen, Radio, Ban } from 'lucide-react';
@@ -42,9 +43,29 @@ const NEWS = ['story', 'live', 'whoFound'] as const;
 
 const TERMS = ['freeToList', 'storyReview', 'youSetPerk', 'honor', 'fairData', 'billing'] as const;
 
+/** partner.routte.to has no HelmetProvider — set the page's own title and
+ *  description directly, and put the app's title back on the way out. */
+const useBusinessMeta = (title: string, description: string) => {
+  useEffect(() => {
+    const prev = document.title;
+    document.title = title;
+    const set = (attr: 'name' | 'property', key: string, value: string) => {
+      let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+      if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
+      el.content = value;
+    };
+    set('name', 'description', description);
+    set('property', 'og:title', title);
+    set('property', 'og:description', description);
+    set('property', 'og:url', 'https://partner.routte.to/');
+    return () => { document.title = prev; };
+  }, [title, description]);
+};
+
 const BusinessLanding = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  useBusinessMeta(t('site.business.metaTitle'), t('merchant.landing.heroDesc'));
   const start = () => navigate('/login');
   // New merchants land on the type picker — /#register deep-links here too (e.g. from routte.to).
   const goRegister = () => document.getElementById('register')?.scrollIntoView({ behavior: 'smooth' });

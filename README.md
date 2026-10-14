@@ -183,13 +183,15 @@ npx supabase db query --linked "insert into supabase_migrations.schema_migration
 ### The free allowance
 
 `FREE_MONTHLY_ROUTES` caps AI route generation for members on the free tier. It
-defaults to **3**, which is the number the product promises in `lib/billing.ts`
-and on both pricing pages — those three strings and this default have to agree.
+defaults to **10**, which is the number the product promises on the plan screen
+(`upgrade.features.free1`), on the pricing pages and in `my_routte_allowance()`
+— the copy, the counter and this default have to agree.
 
 It defaulted to 30 until 2026-08. An environment that never set the secret was
-therefore handing out ten times the advertised allowance: the paywall almost
-never fired, and each free member cost ten times as much in Claude and Places
-calls as the pricing assumed. If you raise it, raise the copy with it.
+therefore handing out ten times the allowance advertised then (3): the paywall
+almost never fired, and each free member cost ten times as much in Claude and
+Places calls as the pricing assumed. If you change it, change the copy and the
+counter with it.
 
 ## Stack
 

@@ -1,6 +1,7 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Mail, CreditCard, MapPin, UserX } from 'lucide-react';
+import PageMeta from '@/components/seo/PageMeta';
 
 // Public support page — the App Store "Support URL" points here, so it must
 // work signed-out on the open web (listed in WEB_OK) and load standalone.
@@ -19,6 +20,7 @@ const Support = () => {
   const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-background text-foreground safe-area-top">
+      <PageMeta path="/support" title={`${t('legal.support.title')} | Routte`} description={t('site.meta.supportDesc')} />
       <div className="mx-auto max-w-2xl px-5 py-8">
         <button
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
@@ -59,9 +61,9 @@ const Support = () => {
 
         <p className="text-xs text-muted-foreground mt-8">
           {t('legal.support.seeAlso')}{' '}
-          <button onClick={() => navigate('/privacy')} className="text-accent underline underline-offset-2">{t('legal.privacy.title')}</button>
+          <Link to="/privacy" className="text-accent underline underline-offset-2">{t('legal.privacy.title')}</Link>
           {' · '}
-          <button onClick={() => navigate('/terms')} className="text-accent underline underline-offset-2">{t('legal.terms.title')}</button>
+          <Link to="/terms" className="text-accent underline underline-offset-2">{t('legal.terms.title')}</Link>
         </p>
       </div>
     </div>

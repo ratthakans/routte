@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+import { isHttpUrl } from '@/admin/util';
 import { EXPERIENCE_MOODS, BEST_TIMES, SUGGESTED_FOR, GOOD_FOR, NOISE, layerCount, LAYER_COUNT } from '@/lib/experience';
 
 const ZONES = ['Nimman', 'Old City', 'Santitham', 'Riverside', 'Night Bazaar', 'Wua Lai', 'Suthep'] as const;
@@ -64,14 +65,37 @@ const AdminCurate = () => {
   const [f, setF] = useState<Poi | null>(null);
   const [busy, setBusy] = useState(false);
   const [counts, setCounts] = useState<{ ready: number; candidate: number }>({ ready: 0, candidate: 0 });
+  const [matched, setMatched] = useState<number | null>(null);
 
   const load = async () => {
     setLoading(true);
-    let q = (supabase as any).from('pois').select('*').ilike('city', 'Chiang Mai%').eq('curation_status', 'candidate');
-    if (zone !== 'all') q = q.eq('district', zone);
-    const { data, error } = await q.limit(500);
+    const base = () => {
+      let q = (supabase as any).from('pois').select('*', { count: 'exact' }).ilike('city', 'Chiang Mai%').eq('curation_status', 'candidate');
+      if (zone !== 'all') q = q.eq('district', zone);
+      return q;
+    };
+    let data: Poi[] | null = null;
+    let error: { message: string } | null = null;
+    let count: number | null = null;
+    if (here) {
+      // "Near me": filter to a box around the curator in the database, widening
+      // until there is enough to work with — a plain .limit(500) over the whole
+      // city returned an arbitrary 500, often none of them nearby.
+      for (const km of [1.5, 4, 10, 30]) {
+        const dLat = km / 111;
+        const dLng = km / (111 * Math.max(0.1, Math.cos((here.lat * Math.PI) / 180)));
+        ({ data, error, count } = await base()
+          .gte('lat', here.lat - dLat).lte('lat', here.lat + dLat)
+          .gte('lng', here.lng - dLng).lte('lng', here.lng + dLng)
+          .limit(500));
+        if (error || (count ?? 0) >= 40) break;
+      }
+    } else {
+      ({ data, error, count } = await base().order('category').order('id').limit(500));
+    }
     if (error) toast.error(error.message);
     setRows((data || []) as Poi[]);
+    setMatched(error ? null : count);
     const [{ count: ready }, { count: candidate }] = await Promise.all([
       (supabase as any).from('pois').select('id', { count: 'exact', head: true }).ilike('city', 'Chiang Mai%').eq('curation_status', 'ready'),
       (supabase as any).from('pois').select('id', { count: 'exact', head: true }).ilike('city', 'Chiang Mai%').eq('curation_status', 'candidate'),
@@ -79,7 +103,7 @@ const AdminCurate = () => {
     setCounts({ ready: ready || 0, candidate: candidate || 0 });
     setLoading(false);
   };
-  useEffect(() => { load(); }, [zone]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [zone, here]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nearMe = () => {
     navigator.geolocation?.getCurrentPosition(
@@ -142,7 +166,8 @@ const AdminCurate = () => {
         <p className="text-xs text-muted-foreground mt-1">{open.category} · {open.district || 'Chiang Mai'} · {layerCount(f)}/{LAYER_COUNT} layers</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a href={`https://www.google.com/maps/dir/?api=1&destination=${open.lat},${open.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border hairline text-sm"><Navigation className="w-4 h-4" /> Go there</a>
-          {open.website && <a href={open.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border hairline text-sm"><ExternalLink className="w-4 h-4" /> Website</a>}
+          {isHttpUrl(open.website) ? <a href={open.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border hairline text-sm"><ExternalLink className="w-4 h-4" /> Website</a>
+          : open.website ? <span className="inline-flex items-center h-9 px-3 text-sm text-muted-foreground break-all">{open.website}</span> : null}
           {open.phone && <a href={`tel:${open.phone}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border hairline text-sm">{open.phone}</a>}
         </div>
         {(hint.cuisine || hint.description) && <p className="mt-2 text-xs text-muted-foreground">OpenStreetMap: {[hint.cuisine, hint.description].filter(Boolean).join(' · ')}</p>}
@@ -232,6 +257,9 @@ const AdminCurate = () => {
             </button>
           ))}
         </div>
+      )}
+      {!loading && matched !== null && matched > list.length && (
+        <p className="mt-2 text-[11px] text-muted-foreground">Showing {list.length} of {matched}{here ? ' — nearest first' : ''}. Mark some ready or passed to see more.</p>
       )}
       <p className="mt-4 text-[11px] text-muted-foreground">Candidate places © OpenStreetMap contributors (ODbL).</p>
     </div>

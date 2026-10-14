@@ -44,6 +44,20 @@ export default function PayApprovalSheet({ charge, onDone }: { charge: PendingCh
       onDone();
       return;
     }
+    // The charge is over: declined by the bank, already handled (another tap,
+    // another device) or expired. Pay can't succeed now, so close and say why
+    // — the venue scans again for a new attempt.
+    const terminal: Record<string, string> = {
+      charge_failed: 'pay.declined',
+      not_pending: 'pay.alreadyHandled',
+      expired: 'pay.expired',
+      not_found: 'pay.alreadyHandled',
+    };
+    if (res.error && terminal[res.error]) {
+      toast.error(t(terminal[res.error]));
+      onDone();
+      return;
+    }
     // A genuine confirm failure: keep the sheet open so Pay can be retried
     // (dismissing would strand a still-pending charge with no way back to it).
     toast.error(res.message || t('pay.couldNotComplete'));

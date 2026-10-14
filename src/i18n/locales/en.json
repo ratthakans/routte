@@ -399,6 +399,11 @@
     "privacyLink": "Privacy Policy",
     "plansLoading": "Checking the App Store…",
     "plansUnavailable": "Plans can’t be loaded right now. Please try again in a moment.",
+    "paymentsSettingUp": "Payments are being set up — you’re on the Founding list.",
+    "checkoutFailed": "Couldn’t start checkout. Please try again.",
+    "tripPassCta": "Get a Trip Pass",
+    "manageStripe": "Your plan is billed by card. To change or cancel it, contact Routte support from your Account page.",
+    "currentMarked": "Your current plan is marked above.",
     "manage": "Manage or cancel subscription",
     "features": {
       "free1": "10 Routtes a month",
@@ -474,7 +479,10 @@
     "paid": "Paid ฿{{amount}} ✓",
     "couldNotComplete": "Could not complete",
     "processing": "Payment is processing…",
-    "youSaved": "You saved ฿{{amount}}"
+    "youSaved": "You saved ฿{{amount}}",
+    "declined": "Your card was declined — nothing was charged. Ask the venue to scan again.",
+    "alreadyHandled": "This payment was already handled.",
+    "expired": "This payment request expired — ask the venue to scan again."
   },
   "merchant": {
     "common": {
@@ -510,7 +518,12 @@
       "verified": "verified",
       "succeeded": "succeeded",
       "refunded": "refunded",
-      "cancelled": "cancelled"
+      "cancelled": "cancelled",
+      "declined": "declined",
+      "failed": "failed",
+      "refunding": "refunding",
+      "voided": "voided",
+      "disputed": "disputed"
     },
     "scan": {
       "notCode": "Not a Routte passport code.",
@@ -528,6 +541,8 @@
       "stripeBalance": "Charged. Settles to your account tonight, after commission.",
       "chargeFailed": "Charge failed",
       "newCharge": "New charge",
+      "chargeCancelled": "Charge cancelled",
+      "nothingCharged": "Nothing was charged to the member's card.",
       "perkApplied": "Perk applied",
       "apply": "Apply",
       "bill": "Bill ฿",
@@ -558,7 +573,8 @@
         "expired": "This redemption expired before it was confirmed.",
         "rate_limited": "Too many scans in a row — wait a moment and try again.",
         "no_card": "This member hasn't saved a card — ask them to add one in Routte → Passport.",
-        "invalid_token": "That isn't a valid Routte code."
+        "invalid_token": "That isn't a valid Routte code.",
+        "amount_out_of_range": "Minimum ฿10."
       },
       "voidFailed": "Couldn't release that perk — it will clear on its own shortly."
     },
@@ -591,6 +607,7 @@
     "deals": {
       "myPerks": "My perks",
       "deleted": "Deleted",
+      "deleteRefused": "This perk can't be deleted — it may already be with Routte for review.",
       "noPerksYet": "No perks yet.",
       "createFirstPerk": "Create your first perk",
       "badgesRequired_one": "· {{count}} badge required",
@@ -692,6 +709,10 @@
       "setUp": "Set up",
       "netToYou": "Net to you",
       "refund": "Refund",
+      "retryRefund": "Retry refund",
+      "paidOutRow": "Paid out · ask support",
+      "paidOutContactSupport": "This charge has already been paid out to you, so it can't be refunded here. Contact support and we'll arrange it.",
+      "unsyncedSignOut": "{{count}} perk(s) recorded offline haven't synced yet. They'll sync the next time this account signs in on this device. Sign out anyway?",
       "contactSupport": "Contact support",
       "contactSupportSub": "Questions about your venue, perks or payouts",
       "payUnavailable": "Can't load your payout details right now — check your connection.",
@@ -1321,6 +1342,8 @@
     "limitBrowse": "Browse places instead",
     "failedTitle": "Couldn’t create your Routte",
     "noPoisHint": " — try a bigger city nearby or a different transport mode.",
+    "dailyLimit": "That's a lot of Routtes for one day — you've reached today's limit. It resets tomorrow.",
+    "retryLater": "Routte couldn't start your day just now. Please try again in a moment.",
     "changeCity": "Change city",
     "tryAgain": "Try again",
     "backHome": "Back to Home",
@@ -1434,7 +1457,7 @@
   },
   "system": {
     "offline": "Offline — some features are unavailable",
-    "mapsBlocked": "Google Maps key is blocked (403). Photos & location may use fallbacks.",
+    "mapsBlocked": "Maps are having trouble right now — photos and directions may be limited.",
     "details": "Details",
     "dismiss": "Dismiss",
     "loading": "Loading",
@@ -1446,7 +1469,8 @@
     "tryAgain": "Try again",
     "backHome": "Back to Home",
     "notFound": "Oops! Page not found",
-    "returnHome": "Return to Home"
+    "returnHome": "Return to Home",
+    "mapsUnavailable": "Maps aren't available right now — photos and directions may be limited."
   },
   "recap": {
     "path": "The Path",
@@ -1615,6 +1639,19 @@
           ]
         },
         {
+          "title": "Forms on routte.to",
+          "p": [
+            "The website has a few forms of its own. What you type into each is used only for that purpose, and you can ask us to delete it at any time:"
+          ],
+          "ul": [
+            "Launch night registration (routte.to/launch) — your name, email and, if you give them, phone number, role and company. Used to manage seats, send your ticket and news about the night, and check you in at the door.",
+            "Routte 100 application — your name, email, the city you'll be in and anything you tell us about the days you love. Used to choose and contact the founding explorers.",
+            "App waitlist — your email, the kind of device you're on (read from your browser) and any referral code. Used only to tell you when Routte is available for you.",
+            "Data access requests (routte.to/data) — your organisation, work email, contact name, use case and plan. Used to reply to your request.",
+            "We don't add these addresses to unrelated marketing, and we never sell them."
+          ]
+        },
+        {
           "title": "How we use it",
           "p": [
             "To make and personalise your routes, remember your saved places and preferences, and understand which features work. We do not sell your personal data, and we do not show third-party advertising."
@@ -1634,8 +1671,11 @@
           "ul": [
             "Supabase — database, authentication and backend hosting.",
             "Anthropic (Claude) — writes the text of each route. Requests include what you asked for (time, feeling, company, your own words) and the places chosen, not your email or identity.",
-            "Google Maps Platform — place search, geocoding, photos and travel times.",
-            "Stripe — payment processing and card storage. Card details are collected and held by Stripe under their own privacy policy; we never see the full number."
+            "Google Maps Platform — place photos, search, travel times, and details for places in areas Routte hasn't curated yet. Your device loads place photos directly from Google.",
+            "OpenStreetMap — the maps in the app load their tiles from OpenStreetMap's servers, which see your IP address and the area being viewed. Many places' basic details (name, position, opening hours) start from OpenStreetMap data (© OpenStreetMap contributors, ODbL).",
+            "Stripe — payment processing and card storage. Card details are collected and held by Stripe under their own privacy policy; we never see the full number.",
+            "RevenueCat — manages App Store subscriptions to Routte Pro. Receives your Routte account ID and your App Store purchase records; Apple handles the payment itself.",
+            "Resend — sends our emails, such as your launch-night ticket and updates. Receives your email address and the message."
           ]
         },
         {
@@ -1658,7 +1698,8 @@
             "If this policy changes materially, we will update the date above and note it in the app."
           ]
         }
-      ]
+      ],
+      "updated": "Last updated: 14 October 2026"
     }
   },
   "live": {
@@ -1843,12 +1884,14 @@
     "body": {
       "home": "Chiang Mai's first 300 real places are on their way. Until then, see what Routte will be like — these places and their stories are made up, so you can't visit them.",
       "explore": "Every place here is made up — a preview of how it will look when the real ones arrive. The first 300 real places are on their way.",
-      "route": "This Routte is built from made-up places — a preview of a real day. You can set off on one once the real places are here."
+      "route": "This Routte is built from made-up places — a preview of a real day. You can set off on one once the real places are here.",
+      "shared": "This Routte was made from made-up places — a preview of what Routte will be. They don't exist, so you can't visit them."
     },
     "useReal": "Use real places instead",
     "switchedReal": "Switched to real places",
     "chip": "Sample",
     "startLocked": "Sample Routte — you can go once real places arrive",
+    "shareLocked": "Sample Routte — you can share one once real places arrive",
     "noDirections": "This is a sample place — it doesn't exist, so there are no directions",
     "makeReal": "Make one from real places"
   },
@@ -1908,5 +1951,37 @@
     "moneyNote": "Money buys tools, never people — no ads, no sponsored spots, no boost packages.",
     "updated": "Last updated 25 September 2026",
     "link": "How Routte chooses"
+  },
+  "site": {
+    "meta": {
+      "landingTitle": "Routte — Don't search the city. Experience it.",
+      "landingDesc": "Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Tell it how much time you have. Starting in Chiang Mai.",
+      "privacyDesc": "What Routte collects, why, who processes it for us, and how to get a copy or delete it.",
+      "termsDesc": "The terms for using Routte — the app, Routte Pro, local perks and paying at a venue.",
+      "supportDesc": "Get help with Routte — payments, places, and your account."
+    },
+    "wall": {
+      "body": "Your Routtes, Passport and perks live in the Routte app — not in the browser. Get the app and pick up where you left off.",
+      "soon": "soon",
+      "back": "Back to routte.to"
+    },
+    "pay": {
+      "okTitle": "Done",
+      "okSub": "All set — close this page and head back to the Routte app.",
+      "cancelTitle": "Cancelled",
+      "cancelSub": "Nothing was charged. Go back to the app to try again.",
+      "back": "Back to Routte",
+      "secure": "Routte · Secure checkout by Stripe"
+    },
+    "launch": {
+      "alreadyResent": "This email is already registered for the night — we've re-sent the ticket link to it. Open it from that email to see your ticket.",
+      "qrNotInImage": "The check-in QR shows only on your ticket page and in the Routte app.",
+      "alreadyTitle": "You're already registered",
+      "otherEmail": "Register a different email"
+    },
+    "googleCredit": "Photos, travel times and some places: Google Maps.",
+    "business": {
+      "metaTitle": "Routte for local business — be found for what makes your place special"
+    }
   }
 }

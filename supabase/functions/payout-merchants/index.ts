@@ -6,11 +6,15 @@
 // once and can no longer be refunded from the merchant app. Venues without a
 // connected account yet are skipped and keep accruing.
 //
-// Callers: pg_cron nightly (x-maint-secret) or an admin from the dashboard
-// (their JWT, has_role admin). {dry_run:true} previews without moving money.
-// Config: STRIPE_SECRET_KEY, PUSH_SECRET (shared internal secret)
+// Callers: pg_cron nightly (x-payout-secret) or an admin from the dashboard
+// (their JWT, user_roles admin). {dry_run:true} previews without moving money.
+// Config: STRIPE_SECRET_KEY, PAYOUT_SECRET (its own secret: the one that moves
+// money is not shared with push/maintenance). Until PAYOUT_SECRET is set the
+// old shared PUSH_SECRET in x-maint-secret is still accepted, with a warning,
+// so the nightly run doesn't stop the day this ships.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { hasSecret, isAdmin } from '../_shared/auth.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -24,8 +28,13 @@ Deno.serve(async (req) => {
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
     // Auth: internal secret (cron) OR an admin user (dashboard button).
-    const maint = Deno.env.get('PUSH_SECRET') ?? '';
-    let authorized = !!maint && req.headers.get('x-maint-secret') === maint;
+    let authorized = false;
+    if (Deno.env.get('PAYOUT_SECRET')) {
+      authorized = hasSecret(req, 'x-payout-secret', 'PAYOUT_SECRET');
+    } else if (hasSecret(req, 'x-maint-secret', 'PUSH_SECRET')) {
+      console.warn('payout-merchants: authorized with the shared PUSH_SECRET — set PAYOUT_SECRET (env + vault payout_secret) to retire it');
+      authorized = true;
+    }
     if (!authorized) {
       const authHeader = req.headers.get('Authorization');
       if (authHeader) {
@@ -34,9 +43,7 @@ Deno.serve(async (req) => {
         });
         const { data: { user } } = await userClient.auth.getUser();
         if (user) {
-          const { data: role } = await admin.from('user_roles')
-            .select('role').eq('user_id', user.id).eq('role', 'admin').maybeSingle();
-          authorized = !!role;
+          authorized = await isAdmin(admin, user.id);
         }
       }
     }
@@ -49,7 +56,9 @@ Deno.serve(async (req) => {
     // net share FROM ØRIONS TO the venue's connected account, on ØRIONS's cycle.
     const { data: charges } = await admin.from('pos_charges')
       .select('id, poi_id, amount, commission_amount, net_amount, created_at')
-      .eq('status', 'succeeded').is('payout_id', null);
+      // Refunded / disputed rows have left 'succeeded'; a partial refund
+      // stays succeeded but is flagged and waits for a person.
+      .eq('status', 'succeeded').is('payout_id', null).eq('needs_review', false);
     const byPoi = new Map<string, NonNullable<typeof charges>>();
     (charges || []).forEach((c) => {
       const list = byPoi.get(c.poi_id) || [];
@@ -88,7 +97,8 @@ Deno.serve(async (req) => {
         gross_amount: gross, commission_amount: commission, net_amount: net, status: 'pending',
       }).select('id').single();
       if (insErr || !payout) {
-        results.push({ poi_id: poiId, error: insErr?.message || 'insert_failed' });
+        console.error('payout-merchants: payout insert failed', poiId, insErr?.message);
+        results.push({ poi_id: poiId, error: 'insert_failed' });
         continue;
       }
 
@@ -98,7 +108,7 @@ Deno.serve(async (req) => {
       // one batch of charges being paid to the bank twice.
       const { data: claimed } = await admin.from('pos_charges')
         .update({ payout_id: payout.id })
-        .eq('poi_id', poiId).eq('status', 'succeeded').is('payout_id', null)
+        .eq('poi_id', poiId).eq('status', 'succeeded').is('payout_id', null).eq('needs_review', false)
         .select('id, amount, commission_amount, net_amount');
       if (!claimed || claimed.length === 0) {
         await admin.from('merchant_payouts').delete().eq('id', payout.id);
@@ -159,12 +169,14 @@ Deno.serve(async (req) => {
         await admin.from('pos_charges').update({ payout_id: null }).in('id', claimed.map((c) => c.id));
         await admin.from('merchant_payouts')
           .update({ status: 'failed', failure_reason: payoutObj?.error?.message || 'transfer_failed' }).eq('id', payout.id);
-        results.push({ poi_id: poiId, error: payoutObj?.error?.message || 'transfer_failed' });
+        console.error('payout-merchants: transfer failed', poiId, payoutObj?.error?.message);
+        results.push({ poi_id: poiId, error: 'transfer_failed' });
       }
     }
 
     return json({ ok: true, payouts: results });
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    console.error('payout-merchants failed', String((e as Error)?.message ?? e).slice(0, 300));
+    return json({ error: 'server_error' }, 500);
   }
 });

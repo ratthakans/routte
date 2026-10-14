@@ -4,6 +4,11 @@
 //       registration: "we have your request, here is your ticket number".
 //       Sends once per registration (received_email_at), so calling it again,
 //       or for someone else's address, can't be used to spam anyone.
+//   { mode: 'resend', email }    — public, "I lost my ticket": sends the
+//       ticket link again, ONLY to the address stored on the registration.
+//       The answer is always { ok: true } — whether or not the address is
+//       registered — and never carries the ticket number or code. Rate
+//       limited per network (5 / 10 min) and per address (3 / hour).
 //   { mode: 'flush' }            — admin only: sends everything owed — the
 //       "received" note to anyone who registered before email was on, and the
 //       seat confirmation to everyone marked confirmed who hasn't had it.
@@ -12,6 +17,8 @@
 // them it sends nothing and records nothing, so a later flush catches up.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { checkRateLimit } from '../_shared/rate-limit.ts';
+import { isAdmin } from '../_shared/auth.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -113,13 +120,49 @@ Deno.serve(async (req) => {
       return json({ sent: await send(r as Reg, 'received') });
     }
 
+    if (mode === 'resend') {
+      // Same answer for every outcome below (sent, unknown address, limited,
+      // email switched off) so the endpoint can't be used to find out who
+      // registered. Only a missing/garbled address is told apart.
+      const done = () => json({ ok: true });
+      const email = String(body?.email || '').trim().toLowerCase();
+      if (!email || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'missing_email' }, 400);
+      const rl = await checkRateLimit(req, { name: 'launch-resend', ipMax: 5, windowSec: 600 });
+      if (!rl.ok) return done();
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email));
+      const tag = [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+      const { data: lim } = await svc.rpc('consume_rate_limit', { _key: `launch-resend:email:${tag}`, _max: 3, _window_seconds: 3600 });
+      if ((Array.isArray(lim) ? lim[0] : lim)?.allowed === false) return done();
+      if (!key || !from) return done();
+      const { data: r } = await svc.from('launch_registrations')
+        .select('id,ticket_no,full_name,email,lang,status,checkin_code').eq('event', 'cm-2026').eq('email', email).maybeSingle();
+      if (!r) return done();
+      // The ticket as it stands: a confirmed guest gets the confirmation, anyone
+      // else the "we have your request" note — both link to their own ticket.
+      // Sent after the answer where the runtime allows, so a registered and an
+      // unregistered address take the same time to answer.
+      const m = (r as Reg).status === 'confirmed' ? confirmed(r as Reg) : received(r as Reg);
+      const sending = fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: (r as Reg).email, subject: m.subject, html: m.html }),
+      }).then(async (res) => {
+        if (!res.ok) console.error('launch-email resend failed', res.status, String((await res.json().catch(() => ({})))?.message ?? '').slice(0, 200));
+      }, (e) => console.error('launch-email resend threw', String(e).slice(0, 200)));
+      // deno-lint-ignore no-explicit-any
+      const rt = (globalThis as any).EdgeRuntime;
+      if (rt?.waitUntil) rt.waitUntil(sending); else await sending;
+      return done();
+    }
+
     if (mode === 'flush') {
       const authHeader = req.headers.get('Authorization') || '';
       const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: authHeader } } });
       const { data: { user } } = await userClient.auth.getUser();
       if (!user) return json({ error: 'unauthorized' }, 401);
-      const { data: isAdmin } = await svc.rpc('has_role', { _user_id: user.id, _role: 'admin' });
-      if (isAdmin !== true) return json({ error: 'forbidden' }, 403);
+      // has_role() pins _user_id to auth.uid(), which the service client
+      // doesn't have — it refused every admin. Read user_roles directly.
+      if (!(await isAdmin(svc, user.id))) return json({ error: 'forbidden' }, 403);
       if (!key || !from) return json({ sent: 0, failed: 0, reason: 'not_configured' });
 
       let sent = 0, failed = 0;

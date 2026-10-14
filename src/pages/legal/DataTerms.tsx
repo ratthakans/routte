@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import PageMeta from '@/components/seo/PageMeta';
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="space-y-2">
@@ -12,6 +13,11 @@ const DataTerms = () => {
   const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-background text-foreground safe-area-top">
+      <PageMeta
+        path="/data-terms"
+        title="How Routte uses data | Routte"
+        description="How Routte turns trips into anonymised, aggregate market intelligence — what goes in, how identity is protected, and how to opt out."
+      />
       <div className="mx-auto max-w-2xl px-5 py-8">
         <button
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}

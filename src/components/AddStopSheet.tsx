@@ -39,10 +39,11 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
         id: `add_${Date.now()}_${i}`,
         name: c.name,
         time: '',
-        category: c.category,
+        category: c.category || c.primaryType || 'Place',
         mood: 'curious',
         distance: '—',
-        rating: c.rating ?? 4.3,
+        // A Routte venue may carry no Google rating — never invent one.
+        rating: c.rating ?? 0,
         reviews: c.reviews ?? 0,
         description: '',
         highlights: [],

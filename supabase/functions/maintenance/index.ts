@@ -1,15 +1,19 @@
-// Maintenance jobs: refresh materialized views + cleanup stale cache.
-// Invoked internally (a future pg_cron job must pass the shared secret header).
-// Guarded so the public endpoint can't be used to spam matview refreshes /
-// cache flushes (DB-load abuse). Reuses the internal PUSH_SECRET.
+// Maintenance jobs: refresh materialized views + clear out expired rows.
+// Run daily by pg_cron (`maintenance-daily`, see the review_fixes migration)
+// with the internal secret in x-maint-secret. Guarded so the public endpoint
+// can't be used to spam matview refreshes / deletes (DB-load abuse).
+// Reuses the internal PUSH_SECRET.
+//   ?job=all (default) | poi_quality | trends | cache_cleanup
+// cache_cleanup: expired route_cache and discover_cache, rate_limits idle
+// for a day, and member QR tokens (redemption_tokens) a day past expiry.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { hasSecret } from '../_shared/auth.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
-  const secret = Deno.env.get('PUSH_SECRET') ?? '';
-  if (!secret || req.headers.get('x-maint-secret') !== secret) {
+  if (!hasSecret(req, 'x-maint-secret', 'PUSH_SECRET')) {
     return new Response('forbidden', { status: 403, headers: corsHeaders });
   }
 
@@ -39,11 +43,18 @@ Deno.serve(async (req) => {
       ran.trends = error ? `skipped: ${error.message}` : 'ok';
     }
     if (job === 'all' || job === 'cache_cleanup') {
-      const { error, count } = await admin
-        .from('route_cache')
-        .delete({ count: 'exact' })
-        .lt('expires_at', new Date().toISOString());
-      ran.cache_cleanup = error ? `error: ${error.message}` : `deleted ${count ?? 0}`;
+      const now = new Date().toISOString();
+      const dayAgo = new Date(Date.now() - 86400_000).toISOString();
+      const del = async (table: string, col: string, before: string) => {
+        const { error, count } = await admin.from(table).delete({ count: 'exact' }).lt(col, before);
+        return error ? `error: ${error.message}` : `deleted ${count ?? 0}`;
+      };
+      ran.cache_cleanup = await del('route_cache', 'expires_at', now);
+      ran.discover_cache = await del('discover_cache', 'expires_at', now);
+      // A window older than a day can't still be limiting anyone.
+      ran.rate_limits = await del('rate_limits', 'window_start', dayAgo);
+      // Single-use QR tokens live minutes; a day past expiry they are only noise.
+      ran.redemption_tokens = await del('redemption_tokens', 'expires_at', dayAgo);
     }
   } catch (e) {
     ran.fatal = (e as Error).message;

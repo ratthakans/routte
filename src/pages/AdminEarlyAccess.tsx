@@ -67,6 +67,10 @@ const AdminEarlyAccess = () => {
   const shown = useMemo(() => (filter === 'all' ? rows : rows.filter((r) => r.status === filter)), [rows, filter]);
 
   const setStatus = async (r: Signup, status: Signup['status']) => {
+    // "Not now" on someone already invited isn't a soft no — it takes back the
+    // Routte 100 Pro they were given.
+    if (r.status === 'invited' && status === 'declined'
+        && !window.confirm(`${r.name || r.email} is already invited. Moving them to "Not now" revokes their Routte 100 Pro access. Continue?`)) return;
     setBusy(r.id);
     const { error } = await (supabase as any).from('early_access_signups').update({ status }).eq('id', r.id);
     setBusy(null);

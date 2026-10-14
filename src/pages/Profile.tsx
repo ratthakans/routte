@@ -65,14 +65,26 @@ const Profile = () => {
     return last4;
   };
 
-  // Web: Stripe redirects back to /profile?card=ok in the same tab.
+  // Card setup returns to /pay-return, not here, and on device it finishes in a
+  // sheet the app doesn't hear from. So whenever the member comes back to the
+  // app (tab focus, app resume), re-read the card — the webhook will have
+  // written it by then.
   useEffect(() => {
-    const usp = new URLSearchParams(window.location.search);
-    if (usp.get('card') !== 'ok') return;
-    toast.success(t('profile.cardSaved'));
-    window.history.replaceState({}, '', window.location.pathname);
-    const timer = setTimeout(refetchCard, 2500);
-    return () => clearTimeout(timer);
+    let removeAppListener: (() => void) | undefined;
+    let gone = false;
+    const onBack = () => { if (document.visibilityState === 'visible') void refetchCard().catch(() => {}); };
+    window.addEventListener('focus', onBack);
+    document.addEventListener('visibilitychange', onBack);
+    import('@capacitor/app')
+      .then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (isActive) onBack(); }))
+      .then((h) => { if (gone) void h.remove(); else removeAppListener = () => void h.remove(); })
+      .catch(() => { /* web build — focus covers it */ });
+    return () => {
+      gone = true;
+      window.removeEventListener('focus', onBack);
+      document.removeEventListener('visibilitychange', onBack);
+      removeAppListener?.();
+    };
   }, []);
 
   useEffect(() => {

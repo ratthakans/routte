@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import PageMeta from '@/components/seo/PageMeta';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
 
@@ -56,6 +57,11 @@ const DataProduct = () => {
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
+      <PageMeta
+        path="/data"
+        title="Routte Data — where Thailand actually moves"
+        description="Anonymised, aggregate travel demand for Thailand — city demand, category trends, spend signal and time-of-day flow — for tourism boards, hospitality and research."
+      />
       {/* Nav */}
       <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/70 border-b border-border/50 safe-area-top">
         <div className="max-w-6xl mx-auto flex items-center justify-between px-5 h-14">

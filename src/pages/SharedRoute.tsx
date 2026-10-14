@@ -6,7 +6,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { MapPin, Clock, Sparkles, Loader2, ArrowRight } from 'lucide-react';
-import { fetchSharedRoute, type SharedRouteView } from '@/lib/shareRoute';
+import { fetchSharedRoute, trustedPhotoUrl, type SharedRouteView } from '@/lib/shareRoute';
+import { isSampleLocation } from '@/lib/cities';
+import { SampleBanner, SampleChip } from '@/components/SampleNotice';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
 import { track } from '@/lib/analytics';
@@ -53,6 +55,8 @@ const SharedRoute = () => {
   }
 
   const route = shared.payload;
+  // Sharing a sample Routte is refused now, but older links may still be one.
+  const sample = isSampleLocation(route.city) || isSampleLocation(shared.city);
 
   return (
     <div className="min-h-screen bg-background safe-area-top pb-16">
@@ -77,6 +81,8 @@ const SharedRoute = () => {
           </p>
         </motion.div>
 
+        {sample && <SampleBanner variant="shared" className="mt-4" />}
+
         {/* Stops timeline */}
         <div className="mt-6 space-y-3">
           {route.stops.map((s, i) => (
@@ -91,13 +97,16 @@ const SharedRoute = () => {
                 </p>
               )}
               <div className="flex gap-3 p-4 pt-2.5">
-                <img
-                  src={(s as any).photoUrl || getStopImage(s.imageQuery, s.id, s.name)}
-                  alt={s.name}
-                  onError={handleImgFallback(s.imageQuery, s.id, s.name)}
-                  className="w-16 h-16 rounded-xl object-cover shrink-0"
-                  loading="lazy"
-                />
+                <div className="relative shrink-0">
+                  <img
+                    src={trustedPhotoUrl(s.photoUrl) || getStopImage(s.imageQuery, s.id, s.name)}
+                    alt={s.name}
+                    onError={handleImgFallback(s.imageQuery, s.id, s.name)}
+                    className="w-16 h-16 rounded-xl object-cover"
+                    loading="lazy"
+                  />
+                  {sample && <SampleChip className="absolute -bottom-1 left-1/2 -translate-x-1/2" />}
+                </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono-data">
                     {s.time && <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{s.time}</span>}

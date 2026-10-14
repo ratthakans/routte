@@ -10,6 +10,7 @@ import {
 } from '@/lib/merchant';
 
 const MAX_CHARGE = 100000; // ฿ — mirrors POS_MAX_CHARGE in request-charge
+const MIN_CHARGE = 10;     // ฿ — mirrors MIN_CHARGE in request-charge (never below 10)
 // A venue gives up one thing on a bill paid through Routte: the 10% GP
 // (decided 2026-09-26). There is no automatic member discount — a perk is the
 // venue's own choice, set in Perks. The fee arrives as a prop because
@@ -46,7 +47,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   const [payAmount, setPayAmount] = useState('');
   // unknown: the terminal couldn't establish whether the card was charged. The
   // charge id is kept so staff can re-check instead of charging again.
-  const [payResult, setPayResult] = useState<{ ok: boolean; unknown?: boolean; amount?: number; member_name?: string; card_last4?: string; message?: string } | null>(null);
+  const [payResult, setPayResult] = useState<{ ok: boolean; unknown?: boolean; cancelled?: boolean; amount?: number; member_name?: string; card_last4?: string; message?: string } | null>(null);
 
   // Refs so the (stable) scanner callback always sees the current values.
   const modeRef = useRef<Mode>('pay');
@@ -55,6 +56,12 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   const scannedTokenRef = useRef<string | null>(null);
   // The charge we're waiting on — must be voided server-side if staff bail out.
   const chargeIdRef = useRef<string | null>(null);
+  // The charge submitCharge is still waiting on. Cleared when staff cancel, so
+  // the wait's late answer (our own cancel landing) doesn't overwrite the
+  // outcome the cancel already reported.
+  const awaitingIdRef = useRef<string | null>(null);
+  // Staff tapped Cancel: a cancel that lands is "cancelled", not "timed out".
+  const staffCancelledRef = useRef(false);
 
   // Who/what the pending charge is for, so a re-check can still name them.
   const chargeInfoRef = useRef<{ amount: number; member_name?: string }>({ amount: 0 });
@@ -124,6 +131,8 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
     chargeIdRef.current = null;
     if (o.status === 'succeeded') {
       setPayResult({ ok: true, amount: chargedAmt, member_name });
+    } else if (o.status === 'timeout' && staffCancelledRef.current) {
+      setPayResult({ ok: false, cancelled: true, amount: chargedAmt, member_name, message: t('merchant.scan.nothingCharged') });
     } else {
       // Never fall back to "card declined" for a status we don't recognise —
       // that sends staff to charge the customer a second time. Say plainly
@@ -147,6 +156,19 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
     showOutcome(o);
   };
 
+  /** Cancel on the waiting screen: cancel the charge, then report what really
+   *  happened — the member may have approved a moment before the tap. */
+  const cancelAwaiting = async () => {
+    const id = chargeIdRef.current;
+    if (!id) { closeScan(); return; }
+    awaitingIdRef.current = null;
+    staffCancelledRef.current = true;
+    setPhase('verifying');
+    const o = await settleAbandoned(id);
+    if (chargeIdRef.current !== id) return; // closed meanwhile
+    showOutcome(o);
+  };
+
   /** Send the charge request for the passport we already scanned. */
   const submitCharge = async () => {
     const token = scannedTokenRef.current;
@@ -154,6 +176,9 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
     const amt = parseFloat(payAmount);
     if (!Number.isFinite(amt) || amt <= 0) {
       flashNote(t('merchant.scan.enterBillFirst'), 1800); return;
+    }
+    if (amt < MIN_CHARGE) {
+      flashNote(t('merchant.scan.reason.amount_out_of_range'), 1800); return;
     }
     if (amt > MAX_CHARGE) {
       flashNote(t('merchant.scan.amountTooHigh'), 1800); return;
@@ -166,13 +191,16 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
         // was rendering literals like "expired_or_used" at the counter. The
         // friendly strings already existed — they were only wired into the perk
         // path.
-        const raw = req.message || '';
-        setPayResult({ ok: false, message: reasonText(t, raw) || t('merchant.scan.couldNotStartCharge') });
+        // The code (req.error) first: req.message is English prose for the
+        // codes that carry one (no_card, amount_out_of_range).
+        setPayResult({ ok: false, message: reasonText(t, req.error) || reasonText(t, req.message) || t('merchant.scan.couldNotStartCharge') });
         setPhase('paydone');
         return;
       }
       // Money doesn't move until the member approves on their phone.
       chargeIdRef.current = req.charge_id;
+      awaitingIdRef.current = req.charge_id;
+      staffCancelledRef.current = false;
       // Show what the card is actually charged, and take it from the server's
       // reply rather than re-deriving it here — the server rounds, and staff
       // should never read a figure that differs from the member's screen.
@@ -181,8 +209,10 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
       setPhase('awaiting');
       chargeInfoRef.current = { amount: chargedAmt, member_name: req.member_name };
       let outcome: Outcome = await awaitChargeResult(req.charge_id);
-      // Staff closed the scanner while we waited — closeScan already cancelled.
-      if (chargeIdRef.current !== req.charge_id) return;
+      // Staff closed the scanner while we waited — closeScan already cancelled —
+      // or tapped Cancel, which reports its own outcome.
+      if (chargeIdRef.current !== req.charge_id || awaitingIdRef.current !== req.charge_id) return;
+      awaitingIdRef.current = null;
       if (outcome.status === 'timeout') outcome = await settleAbandoned(req.charge_id);
       showOutcome(outcome);
     }
@@ -191,7 +221,8 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   // Same arithmetic as request-charge: the member pays the bill, the venue
   // receives the bill less Routte's fee.
   const bill = parseFloat(payAmount);
-  const billValid = Number.isFinite(bill) && bill > 0 && bill <= MAX_CHARGE;
+  const billValid = Number.isFinite(bill) && bill >= MIN_CHARGE && bill <= MAX_CHARGE;
+  const billTooLow = Number.isFinite(bill) && bill > 0 && bill < MIN_CHARGE;
   const charged = billValid ? round2(bill) : 0;
   const feeKnown = typeof commissionPct === 'number';
   const fee = billValid && feeKnown ? round2(bill * commissionPct! / 100) : 0;
@@ -259,7 +290,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
         )}
 
         <button
-          onClick={closeScan}
+          onClick={phase === 'awaiting' ? cancelAwaiting : closeScan}
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
           className="absolute right-4 w-10 h-10 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white"
           aria-label={phase === 'awaiting' ? t('merchant.scan.cancelCharge') : t('merchant.common.close')}
@@ -338,6 +369,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
               </div>
             )}
 
+            {billTooLow && !note && <p className="text-[12px] text-muted-foreground mt-3">{t('merchant.scan.reason.amount_out_of_range')}</p>}
             {note && <p className="text-[12px] text-destructive mt-3">{note}</p>}
 
             <div className="mt-auto flex flex-col gap-2">
@@ -373,7 +405,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
             <Loader2 className="w-9 h-9 animate-spin text-accent" />
             <p className="text-white font-display font-bold text-lg mt-4">{t('merchant.scan.waiting', { name: payResult?.member_name || t('merchant.scan.theMember') })}</p>
             <p className="text-white/70 text-sm mt-1">{t('merchant.scan.confirming', { amount: (payResult?.amount || 0).toLocaleString() })}</p>
-            <button onClick={closeScan} className="mt-6 px-6 h-11 rounded-xl border border-white/30 text-white font-semibold text-sm">
+            <button onClick={cancelAwaiting} className="mt-6 px-6 h-11 rounded-xl border border-white/30 text-white font-semibold text-sm">
               {t('merchant.scan.cancelCharge')}
             </button>
           </div>
@@ -424,6 +456,12 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
               <p className="text-3xl font-display font-bold text-foreground mt-3 tabular-nums">฿{(payResult.amount || 0).toLocaleString()}</p>
               {payResult.member_name && <p className="text-sm text-muted-foreground mt-1">{payResult.member_name}</p>}
               <p className="text-sm text-foreground mt-3 max-w-[300px]">{payResult.message}</p>
+            </div>
+          ) : payResult.cancelled ? (
+            <div className="flex flex-col items-center py-2 text-center">
+              <XCircle className="w-12 h-12 text-muted-foreground" />
+              <p className="text-base font-display font-bold text-foreground mt-3">{t('merchant.scan.chargeCancelled')}</p>
+              <p className="text-sm text-muted-foreground mt-1">{payResult.message}</p>
             </div>
           ) : (
             <div className="flex flex-col items-center py-2 text-center">

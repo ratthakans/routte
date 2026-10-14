@@ -15,6 +15,7 @@
 //         FCM_SERVICE_ACCOUNT  — Android
 //         APNS_KEY_ID, APNS_TEAM_ID, APNS_PRIVATE_KEY, APNS_BUNDLE_ID — iOS
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { hasSecret } from '../_shared/auth.ts';
 
 const b64url = (buf: ArrayBuffer | Uint8Array) => {
   const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
@@ -113,7 +114,9 @@ async function apnsSend(
 
 Deno.serve(async (req) => {
   try {
-    if (req.headers.get('x-push-secret') !== Deno.env.get('PUSH_SECRET')) {
+    // Fails closed: an unset PUSH_SECRET rejects (it used to accept a request
+    // with no header when both sides were undefined).
+    if (!hasSecret(req, 'x-push-secret', 'PUSH_SECRET')) {
       return new Response('forbidden', { status: 403 });
     }
 
@@ -179,6 +182,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ sent, stale: stale.length }), { status: 200 });
   } catch (e) {
     console.error('send-push threw', String(e));
-    return new Response((e as Error).message, { status: 500 });
+    return new Response('error', { status: 500 });
   }
 });

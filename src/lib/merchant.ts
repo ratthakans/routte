@@ -42,35 +42,66 @@ export function parseToken(raw: string): string | null {
 // Server reason codes → staff-facing text, in the app's language (they were
 // English-only, read out at a Thai counter). Unknown codes fall through to the
 // caller's generic message instead of showing a raw code.
-const REASON_CODES = ['expired_or_used', 'no_deal_for_badges', 'limit_reached', 'monthly_limit', 'not_your_venue', 'unauthenticated', 'not_found', 'already_confirmed', 'expired', 'rate_limited', 'no_card', 'invalid_token'] as const;
+const REASON_CODES = ['expired_or_used', 'no_deal_for_badges', 'limit_reached', 'monthly_limit', 'not_your_venue', 'unauthenticated', 'not_found', 'already_confirmed', 'expired', 'rate_limited', 'no_card', 'invalid_token', 'amount_out_of_range'] as const;
 export const reasonText = (t: (k: string) => string, code?: string | null): string | null =>
   code && (REASON_CODES as readonly string[]).includes(code) ? t(`merchant.scan.reason.${code}`) : null;
-
-export interface VenueStats { confirmed: number; total: number; saved: number; daily: { d: string; c: number }[] }
-
-function savedFrom(valueDesc: string | null, amount: number | null): number {
-  if (!amount || amount <= 0) return 0;
-  const pct = valueDesc?.match(/(\d+(?:\.\d+)?)\s*%/);
-  if (pct) return Math.round(amount * (parseFloat(pct[1]) / 100));
-  if (valueDesc && /free/i.test(valueDesc)) return Math.round(amount);
-  return 0;
-}
 
 // ---------------------------------------------------------------------------
 // Offline manual entry: when the network is down, staff honor the perk and we
 // queue a manual_entry (idempotent via client_key) to sync when back online.
 // ---------------------------------------------------------------------------
-const QUEUE_KEY = 'routte_merchant_queue';
+// Keyed by the signed-in user: a shared till signs out and someone else signs
+// in, and the queue must neither be replayed under their account (rejected and
+// silently dropped) nor be lost. Each user's entries wait for that user.
+const LEGACY_QUEUE_KEY = 'routte_merchant_queue';
+const queueKey = (userId: string) => `${LEGACY_QUEUE_KEY}:${userId}`;
 
 interface QueuedRedemption { clientKey: string; poiId: string; dealId: string; amount: number | null }
 
-function loadQueue(): QueuedRedemption[] {
-  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; }
+/** The signed-in user, from the local session (no network). */
+async function sessionUserId(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch { return null; }
 }
-function saveQueue(q: QueuedRedemption[]) {
-  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch { /* ignore */ }
+
+function readQueue(key: string): QueuedRedemption[] {
+  try {
+    const q = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(q) ? q : [];
+  } catch { return []; }
 }
-export function queueSize(): number { return loadQueue().length; }
+
+function loadQueue(userId: string): QueuedRedemption[] {
+  const q = readQueue(queueKey(userId));
+  // One-time migration from the old shared key: entries written before the
+  // queue was per-user belong to whoever signs in first, which on a terminal
+  // is nearly always the account that queued them. Ownership is re-checked by
+  // record_manual_redemption, so a wrong guess is rejected, never misfiled.
+  try {
+    const legacy = readQueue(LEGACY_QUEUE_KEY);
+    if (legacy.length) {
+      const seen = new Set(q.map((i) => i.clientKey));
+      const merged = [...q, ...legacy.filter((i) => !seen.has(i.clientKey))];
+      localStorage.setItem(queueKey(userId), JSON.stringify(merged));
+      localStorage.removeItem(LEGACY_QUEUE_KEY);
+      return merged;
+    }
+  } catch { /* ignore */ }
+  return q;
+}
+function saveQueue(userId: string, q: QueuedRedemption[]) {
+  try {
+    if (q.length) localStorage.setItem(queueKey(userId), JSON.stringify(q));
+    else localStorage.removeItem(queueKey(userId));
+  } catch { /* ignore */ }
+}
+/** Entries the signed-in user recorded offline that haven't synced yet. */
+export async function queueSize(): Promise<number> {
+  const uid = await sessionUserId();
+  return uid ? loadQueue(uid).length : 0;
+}
 
 function newKey(): string {
   try { return crypto.randomUUID(); } catch { return `k_${Date.now()}_${Math.round(performance.now())}`; }
@@ -103,14 +134,18 @@ export async function recordManual(
   const res = navigator.onLine ? await postManual(item) : { status: 'network' as const };
   if (res.status === 'ok') return { queued: false };
   if (res.status === 'rejected') return { queued: false, rejected: true, reason: res.reason };
-  const q = loadQueue(); q.push(item); saveQueue(q);
+  const uid = await sessionUserId();
+  if (!uid) return { queued: false, rejected: true, reason: 'unauthenticated' };
+  const q = loadQueue(uid); q.push(item); saveQueue(uid, q);
   return { queued: true };
 }
 
-/** Retry queued manual entries; returns how many synced. */
+/** Retry the signed-in user's queued manual entries; returns how many synced. */
 export async function flushQueue(): Promise<number> {
   if (!navigator.onLine) return 0;
-  const q = loadQueue();
+  const uid = await sessionUserId();
+  if (!uid) return 0;
+  const q = loadQueue(uid);
   if (!q.length) return 0;
   const remaining: QueuedRedemption[] = [];
   let flushed = 0;
@@ -120,41 +155,10 @@ export async function flushQueue(): Promise<number> {
     else if (res.status === 'network') remaining.push(item);
     // 'rejected' items are dropped — the server will never accept them.
   }
-  saveQueue(remaining);
+  // Merge with anything queued while this flush was in flight.
+  const sent = new Set(q.map((i) => i.clientKey));
+  saveQueue(uid, [...remaining, ...loadQueue(uid).filter((i) => !sent.has(i.clientKey))]);
   return flushed;
-}
-
-export async function getVenueStats(poiId: string, days: number): Promise<VenueStats> {
-  const since = new Date(Date.now() - days * 86400000); since.setHours(0, 0, 0, 0);
-  const { data, error } = await from('redemptions')
-    .select('value_desc,amount,status,created_at')
-    .eq('poi_id', poiId)
-    .gte('created_at', since.toISOString())
-    .limit(2000);
-  if (error) throw new Error(error.message);
-  const rows = (data || []) as any[];
-  const confirmed = rows.filter((r) => r.status === 'confirmed');
-
-  // bucket confirmed by day for the last `days`
-  const buckets: Record<string, number> = {};
-  for (let i = 0; i < days; i++) {
-    const d = new Date(Date.now() - i * 86400000);
-    buckets[d.toISOString().slice(0, 10)] = 0;
-  }
-  confirmed.forEach((r) => {
-    const key = new Date(r.created_at).toISOString().slice(0, 10);
-    if (key in buckets) buckets[key] += 1;
-  });
-  const daily = Object.entries(buckets)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([d, c]) => ({ d, c }));
-
-  return {
-    confirmed: confirmed.length,
-    total: rows.length,
-    saved: confirmed.reduce((s, r) => s + savedFrom(r.value_desc, r.amount), 0),
-    daily,
-  };
 }
 
 // ── Venue insights (data product) — backed by merchant_poi_analytics RPC ────
@@ -292,24 +296,47 @@ export async function createDeal(d: DealDraft, submit = false): Promise<{ ok: bo
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Not signed in.' };
 
+  // An emptied % box arrives as 0 (or NaN), which valueOf would store as a
+  // "0% off" perk. Refuse it here as well as in the builder.
+  const validValue = (kind: 'percent' | 'freebie', pct?: number, item?: string) =>
+    kind === 'percent'
+      ? typeof pct === 'number' && Number.isFinite(pct) && pct > 0 && pct <= 100
+      : !!item?.trim();
+  if (!validValue(d.kind, d.pct, d.item)) return { ok: false, error: 'invalid_value' };
+  if (d.overrides.some((o) => !validValue(o.kind, o.pct, o.item))) return { ok: false, error: 'invalid_override' };
+
+  // With overrides, insert as a draft and submit only once they've landed: a
+  // failed override insert can then be rolled back (the delete policy covers
+  // drafts, not 'pending'), so the merchant's retry doesn't leave a duplicate
+  // perk — one of them without its badge values — in the admin queue.
+  const twoStep = submit && d.overrides.length > 0;
   const { data: row, error } = await from('deals').insert({
     poi_id: d.poiId,
     created_by: user.id,
     title: d.title || null,
     kind: d.kind,
-    base_value: valueOf(d.kind, d.pct, d.item),
+    base_value: valueOf(d.kind, d.pct, d.item?.trim()),
     required_badges: d.requiredBadges,
     limit_per_day: d.limitPerDay,
-    status: submit ? 'pending' : 'draft', // "Submit for approval" → admin queue
+    status: submit && !twoStep ? 'pending' : 'draft', // "Submit for approval" → admin queue
   }).select('id').single();
   if (error) return { ok: false, error: error.message };
 
+  const rollback = async () => {
+    const { data: gone, error: e3 } = await from('deals').delete().eq('id', row.id).select('id');
+    if (e3 || !gone?.length) console.error('createDeal rollback failed', row.id, e3?.message ?? 'no row deleted');
+  };
+
   if (d.overrides.length) {
     const rows = d.overrides.map((o) => ({
-      deal_id: row.id, badge_id: o.badgeId, value: valueOf(o.kind, o.pct, o.item),
+      deal_id: row.id, badge_id: o.badgeId, value: valueOf(o.kind, o.pct, o.item?.trim()),
     }));
     const { error: e2 } = await from('deal_badge_overrides').insert(rows);
-    if (e2) return { ok: false, error: e2.message };
+    if (e2) { await rollback(); return { ok: false, error: e2.message }; }
+  }
+  if (twoStep) {
+    const { error: e4 } = await from('deals').update({ status: 'pending' }).eq('id', row.id);
+    if (e4) { await rollback(); return { ok: false, error: e4.message }; }
   }
   return { ok: true };
 }
@@ -320,8 +347,12 @@ export async function submitDeal(id: string): Promise<{ ok: boolean; error?: str
 }
 
 export async function deleteDeal(id: string): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await from('deals').delete().eq('id', id);
-  return error ? { ok: false, error: error.message } : { ok: true };
+  // RLS turns a refused delete into "0 rows, no error" — which was reported as
+  // "Deleted" while the perk stayed. Ask for the rows back and count them.
+  const { data, error } = await from('deals').delete().eq('id', id).select('id');
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: 'not_deleted' };
+  return { ok: true };
 }
 
 export async function getMyDeals(userId: string): Promise<MyDeal[]> {
@@ -419,10 +450,27 @@ export interface PayState {
 export async function getPayState(poiId: string): Promise<PayState> {
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
   const anyFrom = (t: string) => (supabase as any).from(t);
+  // Every succeeded charge, page by page: a cap (it was 500) silently dropped
+  // the oldest unpaid charges from "net to you" on a busy venue. Paid-out rows
+  // only matter for today's gross, so the scan is limited to rows that are
+  // unpaid or from today.
+  const PAGE = 1000;
+  const loadCharges = async (): Promise<{ rows: any[]; error: { message: string } | null }> => {
+    const rows: any[] = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const { data, error } = await anyFrom('pos_charges').select('id, amount, net_amount, created_at, payout_id')
+        .eq('poi_id', poiId).eq('status', 'succeeded')
+        .or(`payout_id.is.null,created_at.gte."${dayStart.toISOString()}"`)
+        .order('created_at', { ascending: false }).order('id', { ascending: true })
+        .range(offset, offset + PAGE - 1);
+      if (error) return { rows, error };
+      rows.push(...(data || []));
+      if (!data || data.length < PAGE) return { rows, error: null };
+    }
+  };
   const [msaRes, chargesRes] = await Promise.all([
     anyFrom('merchant_stripe_accounts').select('payouts_enabled, commission_pct').eq('poi_id', poiId).maybeSingle(),
-    anyFrom('pos_charges').select('amount, net_amount, created_at, payout_id, status')
-      .eq('poi_id', poiId).eq('status', 'succeeded').order('created_at', { ascending: false }).limit(500),
+    loadCharges(),
   ]);
   // Throw rather than fall back to zeros. Returning optedIn:false / ฿0 owed on a
   // failed read is indistinguishable from a genuinely un-onboarded venue with no
@@ -434,7 +482,7 @@ export async function getPayState(poiId: string): Promise<PayState> {
     throw new Error(err.message);
   }
   const msa = msaRes.data;
-  const rows = (chargesRes.data || []) as any[];
+  const rows = chargesRes.rows;
   return {
     optedIn: !!msa,
     payoutsEnabled: !!msa?.payouts_enabled,
@@ -546,6 +594,8 @@ export async function awaitChargeResult(
 // Recent scan-to-pay charges for the venue (refund surface).
 export interface PosChargeRow {
   id: string; amount: number; net_amount: number; status: string; created_at: string;
+  /** Set once the nightly payout transferred it — no longer refundable here. */
+  payout_id: string | null;
 }
 /** Read a charge's current status — used when the terminal's own wait expires
  *  and it must not guess. */
@@ -558,7 +608,7 @@ export async function getChargeStatus(chargeId: string): Promise<{ status: strin
 
 export async function getRecentCharges(poiId: string, limit = 10): Promise<PosChargeRow[]> {
   const { data, error } = await (supabase as any).from('pos_charges')
-    .select('id, amount, net_amount, status, created_at')
+    .select('id, amount, net_amount, status, created_at, payout_id')
     .eq('poi_id', poiId).order('created_at', { ascending: false }).limit(limit);
   // An empty list silently hides the refund buttons, so a venue that just
   // mis-charged a customer would have no way to undo it and no idea why.
@@ -570,12 +620,13 @@ export async function getRecentCharges(poiId: string, limit = 10): Promise<PosCh
 }
 
 // Full refund of a mistaken charge — commission returns too; member made whole.
-export async function refundPosCharge(chargeId: string): Promise<{ ok: boolean; error?: string }> {
+export async function refundPosCharge(chargeId: string): Promise<{ ok: boolean; error?: string; code?: string }> {
   const { data, error } = await supabase.functions.invoke('refund-pos-charge', { body: { charge_id: chargeId } });
   if (error) {
     try {
       const body = await (error as any).context?.json?.();
-      if (body) return { ok: false, error: body.message || body.error };
+      // code: 'already_settled' (paid out — support handles it), 'not_refundable', …
+      if (body) return { ok: false, error: body.message || body.error, code: body.error };
     } catch { /* fall through */ }
     return { ok: false, error: error.message };
   }

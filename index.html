@@ -2,12 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- maximum-scale/user-scalable stop the pinch-and-drift that made the app
-         feel like a web page. index.css already assumed these were here. Note
-         they do NOT stop iOS auto-zooming into a focused input — that needs the
-         input's own font-size to be >= 16px, which is why the auth fields are
-         text-base rather than text-sm. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <!-- No maximum-scale / user-scalable=no: pinch-zoom is an accessibility
+         need (WCAG 1.4.4), and iOS ignores those in Safari anyway. iOS
+         auto-zooming into a focused input is stopped by the input's own
+         font-size being >= 16px (the auth fields are text-base, not text-sm). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0a0a" />
     <meta name="color-scheme" content="dark light" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -17,19 +16,21 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <title>Routte — Don&#39;t search the city. Experience it.</title>
-    <meta name="description" content="Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Tell it how much time you have. Starting in Chiang Mai." />
+    <meta data-rh="true" name="description" content="Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Tell it how much time you have. Starting in Chiang Mai." />
     <meta name="author" content="ROUTTE" />
+    <!-- data-rh: each public page's <PageMeta> (react-helmet-async) replaces
+         these for its own route instead of appending a second set. -->
 
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://routte.to/" />
-    <meta property="og:title" content="Routte — Don&#39;t search the city. Experience it." />
-    <meta property="og:description" content="Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Tell it how much time you have. Starting in Chiang Mai." />
-    <meta property="og:image" content="https://routte.to/og-image.png" />
+    <meta data-rh="true" property="og:type" content="website" />
+    <meta data-rh="true" property="og:url" content="https://routte.to/" />
+    <meta data-rh="true" property="og:title" content="Routte — Don&#39;t search the city. Experience it." />
+    <meta data-rh="true" property="og:description" content="Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Tell it how much time you have. Starting in Chiang Mai." />
+    <meta data-rh="true" property="og:image" content="https://routte.to/og-image.png" />
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Routte — Don&#39;t search the city. Experience it." />
-    <meta name="twitter:description" content="Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Tell it how much time you have. Starting in Chiang Mai." />
-    <meta name="twitter:image" content="https://routte.to/og-image.png" />
+    <meta data-rh="true" name="twitter:card" content="summary_large_image" />
+    <meta data-rh="true" name="twitter:title" content="Routte — Don&#39;t search the city. Experience it." />
+    <meta data-rh="true" name="twitter:description" content="Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Tell it how much time you have. Starting in Chiang Mai." />
+    <meta data-rh="true" name="twitter:image" content="https://routte.to/og-image.png" />
 
     <link rel="preconnect" href="https://hykhcatdsydtdhtgwrrb.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://maps.googleapis.com" />
@@ -43,13 +44,20 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
+        "@type": "MobileApplication",
         "name": "Routte",
-        "description": "Routte turns local stories — told by the people behind each place — into a route you can actually go and do.",
+        "description": "Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Starting in Chiang Mai.",
         "url": "https://routte.to/",
         "applicationCategory": "TravelApplication",
-        "operatingSystem": "Web",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        "operatingSystem": "iOS",
+        "offers": [
+          { "@type": "Offer", "name": "Routte (Free)", "description": "10 Routtes and 1 perk a month", "price": "0", "priceCurrency": "THB" },
+          {
+            "@type": "Offer", "name": "Routte Pro", "description": "Unlimited Routtes, Walk Mode and perks",
+            "price": "249", "priceCurrency": "THB",
+            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "249", "priceCurrency": "THB", "unitCode": "MON" }
+          }
+        ]
       }
     </script>
   </head>

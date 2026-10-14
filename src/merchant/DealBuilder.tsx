@@ -45,6 +45,11 @@ const DealBuilder = () => {
   const save = async (submit: boolean) => {
     if (kind === 'percent' && (!pct || +pct <= 0 || +pct > 100)) { toast.error(t('merchant.dealBuilder.validDiscount')); return; }
     if (kind === 'freebie' && !item.trim()) { toast.error(t('merchant.dealBuilder.nameFreeItem')); return; }
+    // Badge overrides get the same check: an emptied box used to save as "0% off".
+    for (const o of overrides) {
+      if (o.kind === 'percent' && !(typeof o.pct === 'number' && Number.isFinite(o.pct) && o.pct > 0 && o.pct <= 100)) { toast.error(t('merchant.dealBuilder.validDiscount')); return; }
+      if (o.kind === 'freebie' && !o.item?.trim()) { toast.error(t('merchant.dealBuilder.nameFreeItem')); return; }
+    }
     if (!poiId) return;
     setSaving(true);
     const res = await createDeal({
@@ -148,7 +153,7 @@ const DealBuilder = () => {
                     <option value="freebie">{t('merchant.dealBuilder.free')}</option>
                   </select>
                   {o.kind === 'percent' ? (
-                    <input type="number" value={o.pct ?? ''} onChange={(e) => setOverride(i, { pct: +e.target.value })}
+                    <input type="number" value={o.pct ?? ''} onChange={(e) => setOverride(i, { pct: e.target.value === '' ? undefined : +e.target.value })}
                       className="w-16 h-10 rounded-lg border border-border bg-background px-2 text-base text-foreground" />
                   ) : (
                     <input value={o.item ?? ''} onChange={(e) => setOverride(i, { item: e.target.value })} placeholder={t('merchant.dealBuilder.itemPlaceholder')}

@@ -12,8 +12,13 @@ export const useAuthSession = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // The member whose profile row has already been applied this session. Auth
+    // events keep coming (token refresh, user updated); after the first read
+    // they must not put back prefs the member changed since.
+    let hydratedFor: string | null = null;
     const hydrate = (s: Session | null) => {
       if (!s) {
+        hydratedFor = null;
         useRouteStore.setState({ hasCompletedOnboarding: false });
         return;
       }
@@ -26,7 +31,8 @@ export const useAuthSession = () => {
         st.resetForSignOut();
         useRouteStore.setState({ userId: s.user.id });
       }
-      useRouteStore.setState({ ownerId: s.user.id, profileLoaded: false });
+      const first = hydratedFor !== s.user.id;
+      useRouteStore.setState(first ? { ownerId: s.user.id, profileLoaded: false } : { ownerId: s.user.id });
       // Defer DB fetch to avoid blocking the auth callback
       setTimeout(async () => {
         // Only a definite answer — a row, or a clean "no row" — counts as loaded.
@@ -44,8 +50,19 @@ export const useAuthSession = () => {
           if (!data) return;
           // Signed out, or someone else signed in, while this was loading.
           if (useRouteStore.getState().ownerId !== s.user.id) return;
+          // Onboarding only ever moves forward: a local "done" the row hasn't
+          // caught up with (the write in Onboarding failed) is kept, and
+          // written again now.
+          const localDone = useRouteStore.getState().hasCompletedOnboarding;
+          const done = localDone || !!data.has_completed_onboarding;
+          if (localDone && !data.has_completed_onboarding) void markOnboardingComplete(s.user.id);
+          if (!first) {
+            useRouteStore.setState({ hasCompletedOnboarding: done });
+            return;
+          }
+          hydratedFor = s.user.id;
           useRouteStore.setState({
-            hasCompletedOnboarding: !!data.has_completed_onboarding,
+            hasCompletedOnboarding: done,
             interests: data.interests ?? [],
             mood: data.mood ?? null,
             transport: ((data.transport as TransportMode) || 'walk'),
@@ -79,6 +96,18 @@ export const useAuthSession = () => {
   }, []);
 
   return { session, loading };
+};
+
+/** Record onboarding as done on the member's row. Resolves false on failure. */
+export const markOnboardingComplete = async (userId: string): Promise<boolean> => {
+  try {
+    const { error } = await supabase
+      .from('profiles')
+      .upsert({ user_id: userId, has_completed_onboarding: true } as any, { onConflict: 'user_id' });
+    return !error;
+  } catch {
+    return false;
+  }
 };
 
 /** Persist current store prefs to the user's profile row. */
