@@ -1,45 +1,41 @@
 import SeoLandingShell from '@/components/seo/SeoLandingShell';
+import { PLANS_LINE, WHERE_LINE } from '@/components/seo/copy';
 
 const AiTripPlannerThailand = () => (
   <SeoLandingShell
     path="/ai-trip-planner-thailand"
-    title="AI Trip Planner for Thailand — Personalized Day Plans | ROUTTE"
-    description="Free AI trip planner for Thailand. ROUTTE designs day-by-day stories across Chiang Mai, Bangkok, Lampang and beyond — tuned to your lifestyle, pace, and taste."
-    h1="AI trip planner for Thailand — built by locals, told as a story."
+    title="Routte — a day in Thailand, made from local stories | Routte"
+    description="Routte turns local stories — told by the people behind each place — into a route you can actually go and do. Starting in Chiang Mai."
+    h1="Don't search the city. Experience it."
     intro={
       <>
         <p>
-          Thailand isn't a checklist country. The temple matters more after the right breakfast. The night market hits
-          different after the sunset spot. Routte knows the order — and writes your day like a story, not
-          a spreadsheet.
+          Most trip planners hand you a list of pins. Routte starts from what the people behind each place know — why
+          the shop is there, what to order, when to go — and turns it into a route that fits the time you have.
         </p>
         <p>
-          Tell us a city and a vibe. We'll combine verified local POIs with the hidden gems travelers usually miss, and
-          pace the day to match your energy. Free, instant, mobile-first.
+          The words come from locals; Routte puts the day in order. We open one city at a time, with places chosen by
+          hand, and only when the city is ready.
         </p>
       </>
     }
+    storiesNote="Chiang Mai, where Routte starts. Illustrations of the shape of a day, not real Routtes."
     stories={[
       {
-        title: 'Chiang Mai · the slow temple morning',
-        intro: 'Old City wander with coffee, two temples, and a long lunch.',
-        stops: ['Specialty coffee · 8:30', 'Wat Phra Singh · 10:00', 'Wat Chedi Luang · 11:00', 'Khao soi lunch · 12:30'],
+        title: 'Chiang Mai · a slow morning',
+        intro: 'Coffee, a quiet temple and a long lunch.',
+        stops: ['Coffee in a wooden house · 8:30', 'A backstreet temple · 10:00', 'Khao soi lunch · 12:30'],
       },
       {
-        title: 'Bangkok · river to rooftop',
-        intro: 'A foodie day that crosses the city by boat and ends above it.',
-        stops: ['Chinatown dim sum · 11:00', 'Wat Arun · 14:00', 'Chao Phraya ferry · 17:00', 'Rooftop bar · 19:30'],
-      },
-      {
-        title: 'Lampang · horse-cart heritage',
-        intro: 'Small-town Thailand at its most cinematic.',
-        stops: ['Old market breakfast · 8:00', 'Wat Phra That Lampang Luang · 10:30', 'Ceramic studio · 13:00', 'Wang River sunset · 18:00'],
+        title: 'Chiang Mai · an afternoon of craft',
+        intro: 'Workshops, a roaster, a sunset.',
+        stops: ['A potter at the wheel · 13:30', 'A roaster on a side street · 16:00', 'A viewpoint for sunset · 18:00'],
       },
     ]}
     faqs={[
-      { q: 'How accurate are the places?', a: 'POIs are sourced from Google Places and verified by our local team. Hours and addresses are live.' },
-      { q: 'Can I do multi-day trips?', a: 'Yes — generate a story per day, save each one to your trip, and follow them with GPS.' },
-      { q: 'Is it really free?', a: 'Yes. ROUTTE is free for travelers — we partner with verified local businesses instead of charging users.' },
+      { q: 'Which cities does Routte cover?', a: WHERE_LINE },
+      { q: 'How are places chosen?', a: 'By hand, each with a story from the person behind it. Venues can\'t pay for position; among equally good fits, places Routte sent fewer people to this week come first.' },
+      { q: 'Is it free?', a: PLANS_LINE },
     ]}
   />
 );

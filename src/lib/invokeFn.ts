@@ -78,9 +78,9 @@ export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {})
  */
 export async function streamFn(
   name: string,
-  opts: { body?: unknown; timeoutMs?: number; onChunk: (chunk: any) => void },
+  opts: { body?: unknown; timeoutMs?: number; onChunk: (chunk: any) => void; onOpen?: () => void },
 ): Promise<number> {
-  const { body, timeoutMs = 75_000, onChunk } = opts;
+  const { body, timeoutMs = 75_000, onChunk, onOpen } = opts;
   const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${name}`;
   const anon = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   const { data: { session } } = await supabase.auth.getSession();
@@ -107,6 +107,9 @@ export async function streamFn(
       err.code = payload?.code;
       throw err;
     }
+    // The server has accepted the request and is working on it — from here a
+    // retry is a second run, not a reconnection.
+    onOpen?.();
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();

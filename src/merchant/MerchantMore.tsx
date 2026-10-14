@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
   getPayState, startConnectOnboarding, syncConnectStatus,
-  getRecentCharges, refundPosCharge,
+  getRecentCharges, refundPosCharge, flushQueue, queueSize,
   type PayState, type PosChargeRow,
 } from '@/lib/merchant';
 import SupportChat from '@/components/SupportChat';
@@ -31,20 +31,51 @@ const MerchantMore = () => {
   useEffect(() => {
     if (!venue) return;
     const v = venue;
+    let alive = true;
     (async () => {
-      // Returning from Stripe onboarding → re-sync enabled flags first.
-      if (searchParams.get('connect') === 'ok') {
-        const st = await syncConnectStatus(v.id);
-        if (st.payouts_enabled) toast.success(t('merchant.more.paymentsEnabled'));
-        else toast(t('merchant.more.onboardingReceived'));
-        searchParams.delete('connect');
-        setSearchParams(searchParams, { replace: true });
+      // Back from Stripe onboarding. HashRouter: the param lives in the hash
+      // route (/#/more?connect=ok); older return URLs put it before the hash
+      // (/more?connect=ok), so read both and clear both.
+      const pageParams = new URLSearchParams(window.location.search);
+      const connect = searchParams.get('connect') || pageParams.get('connect');
+      if (connect) {
+        if (pageParams.has('connect')) {
+          pageParams.delete('connect');
+          const qs = pageParams.toString();
+          window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+        }
+        if (searchParams.has('connect')) {
+          const next = new URLSearchParams(searchParams);
+          next.delete('connect');
+          setSearchParams(next, { replace: true });
+        }
       }
+      getRecentCharges(v.id).then((c) => { if (alive) setCharges(c); }).catch(() => { if (alive) setPayError(true); });
+
       // Surface a failed read instead of rendering a confident ฿0 — a venue
       // that is live and owed money must never be shown "Set up payments".
-      getPayState(v.id).then((s) => { setPay(s); setPayError(false); }).catch(() => setPayError(true));
-      getRecentCharges(v.id).then(setCharges).catch(() => setPayError(true));
+      let s: PayState | null = null;
+      try { s = await getPayState(v.id); } catch { if (alive) setPayError(true); }
+      if (s && alive) { setPay(s); setPayError(false); }
+
+      // Stripe's link expired or the venue backed out: start onboarding again
+      // rather than leaving them on "Continue" with no idea why.
+      if (connect === 'retry') { if (alive) void setupPayments(); return; }
+
+      // Re-sync from Stripe whenever onboarding is unfinished, not only on the
+      // return URL: on device and on a lost redirect, the return never comes,
+      // and the venue would sit on "Continue" after Stripe already enabled it.
+      if (connect === 'ok' || (s?.optedIn && !s.payoutsEnabled)) {
+        const st = await syncConnectStatus(v.id);
+        if (!alive) return;
+        if (st.payouts_enabled) toast.success(t('merchant.more.paymentsEnabled'));
+        else if (connect === 'ok') toast(t('merchant.more.onboardingReceived'));
+        if (st.payouts_enabled) {
+          getPayState(v.id).then((p) => { if (alive) { setPay(p); setPayError(false); } }).catch(() => {});
+        }
+      }
     })();
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [venue?.id]);
 
@@ -53,11 +84,13 @@ const MerchantMore = () => {
     setRefunding(c.id);
     const res = await refundPosCharge(c.id);
     setRefunding(null);
-    if (res.ok) {
-      toast.success(t('merchant.more.refunded'));
-      if (venue) { getRecentCharges(venue.id).then(setCharges); getPayState(venue.id).then(setPay); }
-    } else {
-      toast.error(res.error || t('merchant.more.refundFailed'));
+    if (res.ok) toast.success(t('merchant.more.refunded'));
+    else if (res.code === 'already_settled') toast.error(t('merchant.more.paidOutContactSupport'));
+    else toast.error(res.error || t('merchant.more.refundFailed'));
+    // Either way the row may have moved (refunded, back to succeeded, paid out).
+    if (venue) {
+      getRecentCharges(venue.id).then(setCharges).catch(() => {});
+      getPayState(venue.id).then(setPay).catch(() => {});
     }
   };
 
@@ -101,7 +134,15 @@ const MerchantMore = () => {
     await Browser.open({ url: res.url });
   };
 
-  const logout = async () => { await supabase.auth.signOut(); navigate('/login', { replace: true }); };
+  // Perks recorded offline are kept per account and sync the next time this
+  // account signs in here — but say so before signing out, and try once more.
+  const logout = async () => {
+    await flushQueue().catch(() => 0);
+    const left = await queueSize();
+    if (left > 0 && !window.confirm(t('merchant.more.unsyncedSignOut', { count: left }))) return;
+    await supabase.auth.signOut();
+    navigate('/login', { replace: true });
+  };
 
   const Row = ({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) => (
     <button onClick={onClick} className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left">
@@ -183,10 +224,19 @@ const MerchantMore = () => {
                   <span className="text-[10px] text-muted-foreground flex-1">
                     {new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
-                  {c.status === 'succeeded' ? (
+                  {c.status === 'succeeded' && c.payout_id ? (
+                    // Already transferred to the venue — refund-pos-charge
+                    // refuses it; support arranges these by hand.
+                    <button onClick={() => setSupportOpen(true)}
+                      className="text-[10px] font-semibold text-muted-foreground px-2 py-1 rounded-lg border border-border hover:bg-secondary/60">
+                      {t('merchant.more.paidOutRow')}
+                    </button>
+                  ) : c.status === 'succeeded' || c.status === 'refunding' ? (
+                    // 'refunding' = an earlier refund didn't finish; retrying is
+                    // safe (the Stripe refund is idempotency-keyed per charge).
                     <button onClick={() => doRefund(c)} disabled={refunding === c.id}
                       className="text-[11px] font-bold text-destructive px-2 py-1 rounded-lg border border-destructive/30 hover:bg-destructive/10 disabled:opacity-50">
-                      {refunding === c.id ? '…' : t('merchant.more.refund')}
+                      {refunding === c.id ? '…' : c.status === 'refunding' ? t('merchant.more.retryRefund') : t('merchant.more.refund')}
                     </button>
                   ) : (
                     <span className={`text-[10px] font-bold uppercase ${c.status === 'refunded' ? 'text-muted-foreground' : 'text-red-400'}`}>{t('merchant.status.' + c.status, c.status)}</span>

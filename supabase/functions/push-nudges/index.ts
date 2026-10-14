@@ -7,6 +7,7 @@
 // Fan-out goes through the existing send-push function so FCM auth lives in
 // exactly one place.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { hasSecret } from '../_shared/auth.ts';
 
 const PUSH_URL = `${Deno.env.get('SUPABASE_URL')}/functions/v1/send-push`;
 
@@ -22,10 +23,10 @@ async function push(secret: string, user_id: string, title: string, body: string
 
 Deno.serve(async (req) => {
   // Fail closed: an unset PUSH_SECRET must reject (not accept an empty header).
-  const secret = Deno.env.get('PUSH_SECRET');
-  if (!secret || req.headers.get('x-push-secret') !== secret) {
+  if (!hasSecret(req, 'x-push-secret', 'PUSH_SECRET')) {
     return new Response('forbidden', { status: 403 });
   }
+  const secret = Deno.env.get('PUSH_SECRET')!;
 
   const { mode } = await req.json().catch(() => ({ mode: '' }));
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);

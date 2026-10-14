@@ -39,13 +39,37 @@ const queryClient = new QueryClient({
 const Protected = ({ children }: { children: ReactNode }) => {
   const { session, loading } = useAuthSession();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  // A failed role check (network, expired token) is not the same as "not an
+  // admin" — offer a retry instead of telling an admin they have no access.
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!session) { setIsAdmin(null); return; }
+    if (!session) { setIsAdmin(null); setCheckFailed(false); return; }
+    let live = true;
+    setCheckFailed(false);
     supabase.rpc('has_role', { _user_id: session.user.id, _role: 'admin' })
-      .then(({ data }) => setIsAdmin(!!data), () => setIsAdmin(false));
-  }, [session]);
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) { setCheckFailed(true); return; }
+        setIsAdmin(data === true);
+      }, () => { if (live) setCheckFailed(true); });
+    return () => { live = false; };
+  }, [session, attempt]);
 
+  if (!loading && !session) return <Navigate to="/admin/login" replace />;
+  // (A failed re-check after a token refresh keeps an already-confirmed admin in.)
+  if (session && checkFailed && isAdmin !== true) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 px-8 text-center">
+        <p className="text-sm text-muted-foreground">Couldn't check admin access. Check your connection and try again.</p>
+        <div className="flex gap-4">
+          <button onClick={() => setAttempt((n) => n + 1)} className="text-xs font-semibold text-accent">Retry</button>
+          <button onClick={() => supabase.auth.signOut()} className="text-xs font-semibold text-muted-foreground">Sign out</button>
+        </div>
+      </div>
+    );
+  }
   if (loading || (session && isAdmin === null)) return <div className="min-h-screen bg-background" />;
   if (!session) return <Navigate to="/admin/login" replace />;
   if (!isAdmin) {

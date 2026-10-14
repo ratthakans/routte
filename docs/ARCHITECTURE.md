@@ -1,6 +1,6 @@
 # Routte — backend, data and how the four products fit
 
-*Last reviewed 2026-09-26. When a change touches data, check it against the rules
+*Last reviewed 2026-10-14. When a change touches data, check it against the rules
 in §1 and the flows in §4; update this file in the same commit.*
 
 ## 1. The rules everything must keep
@@ -10,9 +10,9 @@ in §1 and the flows in §4; update this file in the same commit.*
 | **A venue gives up exactly 10%** — Routte's GP, only on a bill a Routte guest pays through the app. No member discount is taken from the venue; walk-ins and perk redemptions carry no fee. | `request-charge` (`discount_pct = 0`, `commission_pct` from `merchant_stripe_accounts`, fallback **10**); merchant scan screen shows bill → fee → you receive. |
 | **Nothing a venue pays for affects where it appears — "money buys tools, never people".** | No paid tiers exist (`poi_subscriptions` archived); `poi_quality` scores story/host, never money; the engine's rank has no partner (`claimed`) or trending term; Explore has no sponsored rail. A future venue plan may sell tools only (insights, photography), never reach. |
 | **Guests are spread, not sold.** Each venue sets its own daily Routte-guest cap or pauses today (free, no paid way around it); among equal fits, places Routte sent fewer people to this week come first. Public rule: routte.to/how-routte-chooses. | `pois.routte_daily_cap` / `routte_paused_on`, `routte_exposure()` (distinct members who started a Routte including the venue, Bangkok day); engine skips full venues and any cached day containing one; merchant Home → "แขก Routte วันนี้". |
-| **Routte's own places only** (Google only tops up thin areas until curated; `OWN_POIS_ONLY=1` turns it off). | `generate-route` step 2; Explore reads `pois` only. |
+| **Routte's own places only** (Google only tops up thin areas until curated; `OWN_POIS_ONLY=1` turns it off). | `generate-route` step 2; `swap-stop` (own `ready` pois near the stop first, Google only below 4 results; a sample Routte gets sample venues only, a real one never does); Explore reads `pois` only. |
 | **Every descriptive word about a place comes from a local.** No story/host/live signal → the app shows no description and the engine is told not to write one. | `hasLocalKnowledge()` in the app; per-stop marker in the prose prompt. |
-| **Free: 10 Routtes and 1 perk a month. Pro: unlimited.** | `FREE_MONTHLY_ROUTES` (secret, default 10) in `generate-route`; `verify_redemption` → `monthly_limit`; tier via `member_tier()` (respects `expires_at`). |
+| **Free: 10 Routtes and 1 perk a month. Pro: unlimited** (to a person: a server-side ceiling of `PRO_DAILY_ROUTES`, default 60 a Bangkok day, answers `code: 'daily_limit'`). | `FREE_MONTHLY_ROUTES` (secret, default 10) in `generate-route`; `verify_redemption` → `monthly_limit`; tier via `member_tier()` (respects `expires_at`). If metering can't run, a free member gets a retryable 503 (`code: 'retry'`) — never an uncounted day. |
 | **A sample venue is never presented as a real one.** Members may see the sample catalogue while it is open, but always labelled, never with directions, never as a day to set off on. | §6. |
 
 ## 2. Products and what they touch
@@ -22,7 +22,7 @@ in §1 and the flows in §4; update this file in the same commit.*
 | **Routte app** (`src/`, iOS `ios/`) | `pois`, `poi_live_updates`, `deals` via `member_perks()`, own `user_subscriptions`, `network_stats()`, `poi_confirmations()` | `poi_interactions`, `saved_routes`, `stop_feedback`, `trip_feedback`, `story_feedback`, `wishlist`/`picks`, `redemption_tokens` (via `issue_redemption_token`), `pos_charges` approval (via `confirm-charge`) |
 | **Merchant app** (`src/merchant/`, iOS `ios-merchant/`, partner.routte.to) | own venue, `merchant_home_stats()`, `merchant_poi_analytics()`, own `deals`, `pos_charges` | `poi_story_submissions`, `update_my_place()`, `post_live_update()`, `deals` (pending), `verify/confirm/void_redemption()`, `request-charge`, `poi_claims` |
 | **Admin** (admin.routte.to) | everything via `has_role(admin)` policies and `admin_*()` RPCs | curation (`pois`), `review_poi_story()`, `review_deal()`, claims, `early_access_signups`, `launch_registrations` |
-| **routte.to** (Landing, /launch) | `network_stats()` | `early_access_signups` (insert only), `register_launch()`, `join_waitlist()` |
+| **routte.to** (Landing, /launch) | `network_stats()` | `join_early_access()` (no direct insert), `register_launch()`, `join_waitlist()`, `launch-email` (`received`, `resend`) |
 
 The engine (`generate-route`) runs as the service role and is the only writer of
 `route_cache` / `route_generations`.
@@ -53,10 +53,14 @@ words (why, chapter, bridge) are still written per Routte. `poi_live_updates` ex
 (crowd 2h, others 8h; sold-out removes the venue from new routes).
 `story_feedback` (did it match?) → `poi_confirmations()` → "confirmed by N".
 
-**Routes** — `generate-route` → `route_cache` (shared, keyed by city/transport/
-daypart/interests/stops/live signals; skipped for own words, Walk Mode,
-"Make another") and `route_generations` (metering). Saved in `saved_routes`,
-shared via `share_route()`/`get_shared_route()`.
+**Routes** — `generate-route` → `route_cache` (shared, keyed
+`v5:city::transport::daypart::interests::mood::lang::stops[::live:…]`; skipped
+for own words, Walk Mode, "Make another") and `route_generations` (metering).
+`refresh_hot_route_cache()` (hourly cron) re-warms popular v5 keys, proving
+itself with `x-maint-secret` from the vault; it is the only caller allowed a
+fresh day without a member. Saved in `saved_routes`, shared via
+`share_route()` (strips private fields server-side, refuses sample cities) /
+`get_shared_route()`.
 
 **Members** — `profiles`, `user_roles` (admin · user · demo),
 `user_subscriptions` (tier `free|pro`, provider apple · stripe · routte100 ·
@@ -80,6 +84,16 @@ connected account and stamps `payout_id` → `merchant_payouts`. Refunds
 (`refund-pos-charge`) only before payout. `reconcile-pos-charges` and
 `expire-stale-pos-charges` (cron) clean up stuck rows. Stripe's processing fee
 is paid by Routte out of its 10%.
+`confirm-charge` marks a row `failed` only on a definite no (a PaymentIntent in
+`requires_payment_method` / `requires_action` / `canceled`, or a 400/402/404);
+a 409, 5xx, timeout or crash after the call leaves it `charging`, and reconcile
+finds the PaymentIntent by `metadata['charge_id']` (written off as
+`no_payment_intent` after 30 min if Stripe has none). `payment_intent.succeeded`
+also revives a `failed`/`declined` row (never refunded/disputed).
+`charge.refunded` / `charge.dispute.created` → `refunded` / `disputed` with net 0;
+already paid out (or a partial refund) → amounts kept and `needs_review = true`,
+which payout-merchants skips. The Stripe webhook endpoint must subscribe to
+both events.
 
 **Signals** — `poi_interactions.action`: shown · viewed · routed · picked ·
 wishlisted · visited · skipped (+ legacy affiliate_click). The app logs all
@@ -92,7 +106,10 @@ routte.to/launch?t=code) → the guest follows it via `launch_ticket(code)` →
 admin confirms (seats vs `launch_events.capacity`) and publishes time /
 programme / dress / travel in `launch_events` → the door scans with
 `launch_check_in(code)`. Emails (`launch-email`) are built but off until
-RESEND_API_KEY / RESEND_FROM are set. **Data product** — `snapshot_market_report()` (weekly cron)
+RESEND_API_KEY / RESEND_FROM are set. `register_launch` is rate limited before
+anything else and answers an existing address with `{ok, already:true}` only;
+the ticket link goes to the stored address via `launch-email` `resend`.
+**Data product** — `snapshot_market_report()` (weekly cron)
 → `data_report_snapshots`, served by `data-api` with `data_api_keys`; the raw
 `_market_intelligence_compute()` is service-only.
 
@@ -122,6 +139,19 @@ RESEND_API_KEY / RESEND_FROM are set. **Data product** — `snapshot_market_repo
 - Fresh Routtes are for signed-in members. `reserve_route_generation()` counts
   and records a generation under a per-member lock before any paid call, and
   the engine deletes the reservation if no day comes of it.
+- Internal secrets are compared in constant time (`_shared/auth.ts`).
+  `PUSH_SECRET` guards send-push, push-nudges, maintenance and reconcile;
+  `payout-merchants` has its own `PAYOUT_SECRET` (header `x-payout-secret`,
+  vault `payout_secret` for the cron) and accepts the shared one only while
+  `PAYOUT_SECRET` is unset. Admin checks from a service-role client read
+  `user_roles` (`has_role()` pins `_user_id` to `auth.uid()`).
+- Every Google-backed function (generate-route fresh days, swap-stop,
+  discover-pois, recompute-route, geocode-address, reverse-geocode) needs a
+  verified signed-in user (`auth.getUser`), not just the shipped anon key.
+  Rate limits key users by that verified id and IPs by `cf-connecting-ip`
+  (`_shared/rate-limit.ts`, `_request_ip()` in SQL). Venue-written text reaches
+  the writing prompt only inside `<venue_text>` delimiters, capped.
+- Errors returned to callers are fixed codes/messages; detail goes to the logs.
 - Money: a charge that reached Stripe (`stripe_payment_intent_id` set) is never
   cancelled or expired from the till — reconcile / the webhook settle it. A
   refund claims its charge (`refunding`) before calling Stripe, so a payout
@@ -175,7 +205,11 @@ What keeps a made-up place from being taken for a real one:
   `payout_id`) before marking it.
 - Market snapshots before 2026-10-02 were computed with k=1 and are never
   served; history restarts from the first k=5 snapshot.
-- Launch registration is limited per network (20 new per 10 minutes); the
-  `already: true` answer still says an address is registered.
+- Launch registration is limited per network (20 per 10 minutes, counted
+  before the lookup); the `already: true` answer still says an address is
+  registered (it no longer carries the ticket number).
+- `maintenance` runs daily (cron `maintenance-daily`, 03:30 Bangkok): expired
+  route/discover cache, rate_limits older than a day, redemption_tokens a day
+  past expiry, plus the poi_quality / trends refreshes.
 - `pois` still has `verified` (admin-set trust flag, used in ranking) and
   `priority_score` (unused, always 0).

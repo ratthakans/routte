@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -20,6 +20,9 @@ const Upgrade = () => {
   // Pro given with a Routte 100 invitation (not bought): its end date, or null.
   const [grantedUntil, setGrantedUntil] = useState<Date | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // Who bills the current plan: only an App Store subscription can be managed
+  // from here (Apple's settings); a Stripe one is handled through support.
+  const [provider, setProvider] = useState<string | null>(null);
   const [plan, setPlan] = useState<Exclude<BillingPlan, 'trip'>>('monthly');
   const native = isNative();
   // On device the tiers are sold through Apple. Guideline 3.1.1 leaves no other
@@ -62,6 +65,7 @@ const Upgrade = () => {
       }
       (supabase as any).from('user_subscriptions').select('provider,expires_at').eq('user_id', user.id).maybeSingle()
         .then(({ data }: { data: { provider: string | null; expires_at: string | null } | null }) => {
+          setProvider(data?.provider ?? null);
           if (data?.provider === 'routte100' && data.expires_at && new Date(data.expires_at) > new Date()) setGrantedUntil(new Date(data.expires_at));
         }, () => { /* decoration only */ });
 
@@ -101,10 +105,21 @@ const Upgrade = () => {
   const tripPlan = iapPlans?.find((p) => p.tier === 'trip');
 
   // Apple credits the purchase, then RevenueCat's webhook writes the tier. That
-  // round trip is not instant, so re-read rather than trusting the client.
+  // round trip is not instant: StoreKit has already said the entitlement is
+  // active, so show Pro now (buy buttons gone — no second purchase) and keep
+  // re-reading until the server agrees. Never step back to Free meanwhile.
+  const pollRef = useRef(0);
+  useEffect(() => () => { pollRef.current++; }, []);
   const afterPurchase = async () => {
+    setCurrent('pro');
+    setProvider((p) => p ?? 'apple');
+    const run = ++pollRef.current;
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) { try { setCurrent(await getTier(user.id)); } catch { /* eventual */ } }
+    if (!user) return;
+    for (let i = 0; i < 20 && pollRef.current === run; i++) {
+      try { if ((await getTier(user.id)) === 'pro') return; } catch { /* keep waiting */ }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
   };
 
   const buyNative = async (label: string, p: IapPlan | undefined) => {
@@ -131,7 +146,7 @@ const Upgrade = () => {
       toast.error(res.error || 'Purchase failed.');
       return;
     }
-    await afterPurchase();
+    void afterPurchase();
     toast.success(t('upgrade.purchaseDone'));
   };
 
@@ -141,7 +156,7 @@ const Upgrade = () => {
     const res = await restoreIap();
     setBusy(null);
     if (!res.ok) { toast(res.error || t('upgrade.restoreNone')); return; }
-    await afterPurchase();
+    void afterPurchase();
     toast.success(t('upgrade.restoreDone'));
   };
 
@@ -156,8 +171,9 @@ const Upgrade = () => {
     const res = await run();
     setBusy(null);
     if (res.url) { window.location.href = res.url; return; }
-    if (!res.configured) { toast.success("Payments are being set up — you're on the Founding list."); return; }
-    toast.error(res.error || 'Could not start checkout.');
+    if (!res.configured) { toast.success(t('upgrade.paymentsSettingUp')); return; }
+    reportError('checkout.start_failed', res.error ?? 'no url', { label });
+    toast.error(t('upgrade.checkoutFailed'));
   };
 
   const upgrade = (tier: PaidTier) => {
@@ -220,7 +236,7 @@ const Upgrade = () => {
                 onClick={iapOn ? () => buyNative('trip', tripPlan) : tripPass}
                 disabled={busy === 'trip'}
                 className="mt-4 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60">
-                {busy === 'trip' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Ticket className="w-4 h-4" /> Get a Trip Pass</>}
+                {busy === 'trip' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Ticket className="w-4 h-4" /> {t('upgrade.tripPassCta')}</>}
               </button>
             </motion.div>
           )}
@@ -321,13 +337,16 @@ const Upgrade = () => {
               settings — no app is allowed to do it, and a member who cannot
               find the way out reasonably concludes there isn't one. The scheme
               is handed to iOS by the webview, which opens Settings directly. */}
-          {iapOn && current === 'pro' && !grantedUntil && (
+          {iapOn && current === 'pro' && !grantedUntil && provider === 'apple' && (
             <button
               onClick={() => { haptic('light'); window.location.href = 'itms-apps://apps.apple.com/account/subscriptions'; }}
               className="mt-2.5 w-full h-11 rounded-2xl border border-border text-muted-foreground font-semibold text-sm flex items-center justify-center gap-2"
             >
               {t('upgrade.manage')}
             </button>
+          )}
+          {current === 'pro' && provider === 'stripe' && (
+            <p className="mt-2.5 text-[11px] text-muted-foreground text-center">{t('upgrade.manageStripe')}</p>
           )}
 
           {/* Length, renewal behaviour and how to cancel, plus the two links —
@@ -363,7 +382,7 @@ const Upgrade = () => {
           ) : (
             <p className="text-[11px] text-muted-foreground text-center mt-5">
               {native
-                ? 'Your current plan is marked above.'
+                ? t('upgrade.currentMarked')
                 : t('upgrade.webFinePrint')}
             </p>
           )}

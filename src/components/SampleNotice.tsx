@@ -9,7 +9,8 @@ import { haptic } from '@/lib/haptic';
 // "not real, can't go" — because a member who walks to a made-up address has
 // been misled, however good the preview looked.
 
-export const SampleBanner = ({ variant = 'home', className = '' }: { variant?: 'home' | 'explore' | 'route'; className?: string }) => {
+// `shared` is the public link page: no account, no store, so no "use real" switch.
+export const SampleBanner = ({ variant = 'home', className = '' }: { variant?: 'home' | 'explore' | 'route' | 'shared'; className?: string }) => {
   const { t } = useTranslation();
   const setOptOut = useRouteStore((s) => s.setPreviewOptOut);
   const useReal = () => {
@@ -24,9 +25,11 @@ export const SampleBanner = ({ variant = 'home', className = '' }: { variant?: '
         <FlaskConical className="w-3.5 h-3.5" /> {t('sample.title')}
       </div>
       <p className="mt-1 text-[12px] leading-relaxed text-foreground/90">{t(`sample.body.${variant}`)}</p>
-      <button onClick={useReal} className="mt-1.5 text-[12px] font-bold text-accent underline underline-offset-2">
-        {t('sample.useReal')}
-      </button>
+      {variant !== 'shared' && (
+        <button onClick={useReal} className="mt-1.5 text-[12px] font-bold text-accent underline underline-offset-2">
+          {t('sample.useReal')}
+        </button>
+      )}
     </div>
   );
 };

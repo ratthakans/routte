@@ -332,8 +332,10 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'unknown error';
-    return new Response(JSON.stringify({ error: msg }), {
+    // Detail stays in the logs (and on the import row's errors); the caller
+    // gets a fixed message.
+    console.error('poi-import failed', e instanceof Error ? e.message : String(e));
+    return new Response(JSON.stringify({ error: 'Import failed — see the function logs.' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

@@ -26,8 +26,10 @@ type Candidate = {
   category: string;
   lat: number;
   lng: number;
-  rating: number;
-  reviews: number;
+  // Routte's own venues (placeId 'db:…') come first and may have no Google
+  // rating; nothing on screen shows one, so absent is fine.
+  rating?: number | null;
+  reviews?: number | null;
   address?: string;
   photoUrl?: string;
 };
@@ -71,8 +73,8 @@ const SwapStopSheet = ({ open, onClose, currentStop, onReplace, onSkip, transpor
       category: c.category || 'Place',
       mood: currentStop?.mood ?? 'Curated',
       distance: '—',
-      rating: c.rating,
-      reviews: c.reviews,
+      rating: c.rating ?? 0,
+      reviews: c.reviews ?? 0,
       description: c.address || c.name,
       highlights: [],
       openingHours: '—',
@@ -85,7 +87,8 @@ const SwapStopSheet = ({ open, onClose, currentStop, onReplace, onSkip, transpor
       photoUrl: c.photoUrl,
       address: c.address,
       primaryType: c.primaryType,
-      trustLevel: 'discovered',
+      // 'discovered' is a Google find; a Routte venue's trust comes from the catalogue.
+      ...(c.placeId?.startsWith('db:') ? {} : { trustLevel: 'discovered' as const }),
     };
     onReplace(next);
     onClose();

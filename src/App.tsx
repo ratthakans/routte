@@ -1,7 +1,7 @@
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, matchPath } from "react-router-dom";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import AppOnlyWall from "@/components/AppOnlyWall";
@@ -9,15 +9,26 @@ import UpdateRequiredWall from "@/components/UpdateRequiredWall";
 import { useMinVersionGate } from "@/hooks/useMinVersionGate";
 import StatusBarScrim from "@/components/StatusBarScrim";
 import { MotionConfig } from "framer-motion";
-import Auth from "./pages/Auth";
-// Hot-path pages — statically imported so nav between them is instant.
-import Home from "./pages/Home";
-import Profile from "./pages/Profile";
-import RouteView from "./pages/RouteView";
-import RouteMap from "./pages/RouteMap";
-import ActiveTrip from "./pages/ActiveTrip";
-import EndTrip from "./pages/EndTrip";
-import Explore from "./pages/Explore";
+// App pages are lazy so routte.to's public pages don't download the whole app.
+// In the app itself they are fetched right after the first paint (see
+// preloadAppPages below), so moving between them stays instant.
+const loadAuth = () => import("./pages/Auth");
+const loadHome = () => import("./pages/Home");
+const loadProfile = () => import("./pages/Profile");
+const loadRouteView = () => import("./pages/RouteView");
+const loadRouteMap = () => import("./pages/RouteMap");
+const loadActiveTrip = () => import("./pages/ActiveTrip");
+const loadEndTrip = () => import("./pages/EndTrip");
+const loadExplore = () => import("./pages/Explore");
+const Auth = lazy(loadAuth);
+const Home = lazy(loadHome);
+const Profile = lazy(loadProfile);
+const RouteView = lazy(loadRouteView);
+const RouteMap = lazy(loadRouteMap);
+const ActiveTrip = lazy(loadActiveTrip);
+const EndTrip = lazy(loadEndTrip);
+const Explore = lazy(loadExplore);
+const HOT_PAGES = [loadAuth, loadHome, loadProfile, loadRouteView, loadRouteMap, loadActiveTrip, loadEndTrip, loadExplore];
 import { useRouteStore } from "./stores/useRouteStore";
 import AppShell from "./components/AppShell";
 import { useAuthSession } from "./hooks/useAuthSession";
@@ -94,7 +105,7 @@ const queryClient = new QueryClient({
 // shell's own min-h-dvh + the page's min-h-dvh stack into something taller than
 // the viewport (making a "loading" screen scrollable) and the BottomNav renders
 // over a step the user can't navigate away from anyway.
-const FULL_BLEED = new Set(['/', '/auth', '/auth/recovery', '/welcome', '/end-trip', '/onboarding', '/generating', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/walk', '/launch', '/privacy', '/terms', '/support', '/how-routte-chooses', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
+const FULL_BLEED = new Set(['/', '/pay-return', '/auth', '/auth/recovery', '/welcome', '/end-trip', '/onboarding', '/generating', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/walk', '/launch', '/privacy', '/terms', '/support', '/how-routte-chooses', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 // /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
 const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname);
@@ -103,6 +114,12 @@ const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRo
 // marketing/legal pages are reachable — every in-app screen shows the download wall.
 const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/support', '/how-routte-chooses', '/demo', '/data', '/data-terms', '/pay-return', '/launch', '/chiang-mai-live', ...SEO_PATHS]);
 const isWebOkPath = (pathname: string) => WEB_OK.has(pathname) || isSharedRoutePath(pathname);
+
+// Every in-app route (keep in step with <Routes> below). On the web these show
+// the download wall; any path that is neither this nor WEB_OK is a real 404.
+const APP_PATHS = new Set(['/auth', '/auth/recovery', '/onboarding', '/home', '/profile', '/passport', '/perks-map', '/communities', '/events', '/upgrade', '/preferences', '/concierge', '/walk', '/history', '/saved', '/explore', '/generating', '/route', '/route-map', '/active-trip', '/end-trip']);
+const isAppPath = (pathname: string) => APP_PATHS.has(pathname) || !!matchPath('/claim/:id', pathname);
+const isKnownPath = (pathname: string) => isAppPath(pathname) || isWebOkPath(pathname);
 
 // Tester escape hatch: opening any link with `?preview` unlocks the full web app
 // for that browser (stored so it survives later visits). The public still hits
@@ -116,6 +133,22 @@ const webPreviewUnlocked = (() => {
   } catch { return false; }
 })();
 const isWebBrowser = !Capacitor.isNativePlatform() && !webPreviewUnlocked;
+
+// In the app (native, or a web preview), fetch the hot pages once the first
+// screen is up, so the lazy split costs nothing when moving between them.
+const preloadAppPages = () => {
+  const run = () => HOT_PAGES.forEach((load) => { load().catch(() => {}); });
+  const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: { timeout: number }) => void) | undefined;
+  if (ric) ric(run, { timeout: 2000 }); else setTimeout(run, 300);
+};
+
+// The Maps health bar belongs to the app, never to routte.to's marketing,
+// legal or launch pages — and off those pages the probe isn't run at all.
+const AppMapsStatusBanner = () => {
+  const { pathname } = useLocation();
+  if (isWebBrowser || isWebOkPath(pathname) || !isAppPath(pathname)) return null;
+  return <MapsStatusBanner />;
+};
 
 const Protected = ({ children, session, loading, redirectTo = '/auth' }: { children: ReactNode; session: any; loading: boolean; redirectTo?: string }) => {
   if (loading) return <div className="min-h-screen bg-background" />;
@@ -159,12 +192,18 @@ const ShellSwitch = () => {
   // Chiang Mai opens on the labelled sample catalogue while it is on.
   useSampleCatalogue(session?.user?.id ?? null);
 
+  useEffect(() => { if (!isWebBrowser) preloadAppPages(); }, []);
+
+  // A path that isn't a route at all renders NotFound on its own — not the
+  // download wall, and not inside the app shell.
+  const known = isKnownPath(pathname);
+
   // Block the app experience in a web browser — app only.
   // NOTE: must come AFTER every hook — an early return above a hook makes the
   // hook count differ between public and walled paths and crashes React with
   // "Rendered fewer hooks than expected" when a web visitor navigates across
   // the boundary (e.g. landing → /auth).
-  if (isWebBrowser && !isWebOkPath(pathname)) return <AppOnlyWall />;
+  if (isWebBrowser && isAppPath(pathname)) return <AppOnlyWall />;
 
   // Retired build — same placement rule as the wall above: after every hook.
   if (versionGate.blocked) {
@@ -264,6 +303,7 @@ const ShellSwitch = () => {
   // route, trip, concierge…) render in the same centered ~480px column as the
   // shell, so the browser looks like the app. Public marketing/legal pages
   // (the WEB_OK set: landing, privacy, terms, data…) stay full-width.
+  if (!known) return routes;
   if (fullBleed) {
     return WEB_OK.has(pathname)
       ? routes
@@ -288,7 +328,7 @@ const App = () => (
                 ShellSwitch so the full-bleed trip screens — which carry no
                 bottom nav — can raise the QR too. */}
             <PassportQRProvider>
-              <MapsStatusBanner />
+              <AppMapsStatusBanner />
               <ScrollToTop />
               <DbSyncBridge />
               <DeepLinkBridge />

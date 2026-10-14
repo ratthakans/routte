@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { setLanguage, setDefaultLanguage } from '@/i18n';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getStoredRef, captureRef } from '@/lib/referral';
 import { track } from '@/lib/analytics';
+import PageMeta from '@/components/seo/PageMeta';
 // Real photographs of Chiang Mai (CC0 / public domain, the same set as the
 // launch keynote; credits on /how-routte-chooses). They replaced generated
 // images whose shop signs carried made-up Thai, and an elephant-camp tile.
@@ -36,6 +37,7 @@ const WaitlistForm = () => {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const emailId = useId();
 
   const submit = async () => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error(t('landing.download.invalidEmail')); return; }
@@ -57,7 +59,9 @@ const WaitlistForm = () => {
 
   return (
     <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 max-w-md mx-auto">
+      <label htmlFor={emailId} className="sr-only">{t('landing.download.email')}</label>
       <input
+        id={emailId} autoComplete="email"
         value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder={t('landing.download.email')}
         onKeyDown={(e) => e.key === 'Enter' && submit()}
         className="w-full sm:flex-1 h-12 px-4 rounded-2xl border border-border surface-2 text-sm text-foreground outline-none focus:border-accent"
@@ -71,41 +75,44 @@ const WaitlistForm = () => {
 };
 
 /**
- * Routte 100 — the founding explorers. Writes to early_access_signups; until
- * that table exists it falls back to the general waitlist tagged 'routte100',
- * so nobody who signs up in the meantime is lost.
+ * Routte 100 — the founding explorers. Signs up through join_early_access()
+ * (rate limited, same answer for a new or a known address, so it can't be used
+ * to test emails). If that call fails outright — e.g. before the function is
+ * deployed — it falls back to the general waitlist tagged 'routte100', so
+ * nobody who signs up in the meantime is lost.
  */
 const Routte100Form = () => {
   const { t } = useTranslation();
   const [form, setForm] = useState({ name: '', email: '', city: 'Chiang Mai', why: '' });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<'new' | 'already' | null>(null);
+  const fid = useId();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const email = form.email.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error(t('landing.download.invalidEmail')); return; }
     setBusy(true);
-    const { error } = await (supabase as any).from('early_access_signups').insert({
-      email,
-      name: form.name.trim() || null,
-      city: form.city.trim() || null,
-      why: form.why.trim() || null,
-      source: 'routte.to',
+    const { data, error } = await (supabase.rpc as any)('join_early_access', {
+      p_email: email,
+      p_name: form.name.trim() || null,
+      p_city: form.city.trim() || null,
+      p_why: form.why.trim() || null,
+      p_source: 'routte.to',
     });
-    if (error && (error.code === '23505' || /duplicate/i.test(error.message))) {
-      setBusy(false); setDone('already'); return;
-    }
-    if (error) {
-      const { data, error: e2 } = await (supabase.rpc as any)('join_waitlist', { p_email: email, p_platform: 'web', p_ref: 'routte100' });
+    if (!error && data?.ok) {
       setBusy(false);
-      if (e2 || !data?.ok) { toast.error(t('landing.download.failed')); return; }
-      track('early_access_signup', { via: 'waitlist' });
+      track('early_access_signup', { via: 'early_access' });
       setDone('new');
       return;
     }
+    if (!error && data?.reason === 'rate_limited') {
+      setBusy(false); toast.error(t('landing.download.failed')); return;
+    }
+    const { data: d2, error: e2 } = await (supabase.rpc as any)('join_waitlist', { p_email: email, p_platform: 'web', p_ref: 'routte100' });
     setBusy(false);
-    track('early_access_signup', { via: 'early_access' });
+    if (e2 || !d2?.ok) { toast.error(t('landing.download.failed')); return; }
+    track('early_access_signup', { via: 'waitlist' });
     setDone('new');
   };
 
@@ -120,11 +127,15 @@ const Routte100Form = () => {
   return (
     <form onSubmit={submit} className="space-y-2.5">
       <div className="grid sm:grid-cols-2 gap-2.5">
-        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('landing.r100.name')} maxLength={120} className={input} />
-        <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" required placeholder={t('landing.download.email')} maxLength={254} className={input} />
+        <label htmlFor={`${fid}-name`} className="sr-only">{t('landing.r100.name')}</label>
+        <input id={`${fid}-name`} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('landing.r100.name')} maxLength={120} className={input} />
+        <label htmlFor={`${fid}-email`} className="sr-only">{t('landing.download.email')}</label>
+        <input id={`${fid}-email`} autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" required placeholder={t('landing.download.email')} maxLength={254} className={input} />
       </div>
-      <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={t('landing.r100.city')} maxLength={80} className={input} />
-      <textarea value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} placeholder={t('landing.r100.why')} maxLength={500} rows={3}
+      <label htmlFor={`${fid}-city`} className="sr-only">{t('landing.r100.city')}</label>
+      <input id={`${fid}-city`} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={t('landing.r100.city')} maxLength={80} className={input} />
+      <label htmlFor={`${fid}-why`} className="sr-only">{t('landing.r100.why')}</label>
+      <textarea id={`${fid}-why`} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} placeholder={t('landing.r100.why')} maxLength={500} rows={3}
         className="w-full px-4 py-3 rounded-2xl border border-border surface-2 text-sm text-foreground outline-none focus:border-accent resize-none" />
       <button type="submit" disabled={busy}
         className="w-full h-[52px] rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent active:scale-[0.99] transition-transform disabled:opacity-60">
@@ -267,16 +278,24 @@ const Eyebrow = ({ children }: { children: ReactNode }) => (
 );
 
 const Landing = () => {
-  const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   // Thai first here, unlike the app: everyone this page is written for is
   // standing in Thailand. An explicit choice still wins, and persists.
   useEffect(() => { setDefaultLanguage('th'); }, []);
   const lang = i18n.language === 'th' ? 'th' : 'en';
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  // routte.to/#routte-100 from another page (/launch, the SEO pages): this page
+  // is lazy, so the browser's own jump to the anchor has already missed it.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const timer = setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
+      <PageMeta path="/" title={t('site.meta.landingTitle')} description={t('site.meta.landingDesc')} />
       {/* Nav */}
       <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/70 border-b border-border/50 safe-area-top">
         <div className="max-w-6xl mx-auto flex items-center justify-between px-5 h-14">
@@ -286,7 +305,7 @@ const Landing = () => {
             <a href={BUSINESS} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.business')}</a>
             {/* Routte Data is a priced product with its own buyers (tourism
                 boards, chains), so it keeps a place in the nav. */}
-            <button onClick={() => navigate('/data')} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.data')}</button>
+            <Link to="/data" className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.data')}</Link>
             <div className="flex items-center gap-0.5 p-0.5 rounded-full border border-border surface-2">
               {(['th', 'en'] as const).map((lng) => (
                 <button key={lng} onClick={() => setLanguage(lng)}
@@ -342,9 +361,9 @@ const Landing = () => {
                   <Users className="w-4 h-4" /> {t('landing.hero.cta')}
                 </button>
               )}
-              <button onClick={() => navigate('/demo')} className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
+              <Link to="/demo" className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-accent" /> {t('landing.hero.r100')}
-              </button>
+              </Link>
             </div>
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}>
@@ -561,9 +580,9 @@ const Landing = () => {
             </div>
           ))}
         </div>
-        <button onClick={() => navigate('/how-routte-chooses')} className="mt-4 text-[13px] font-bold text-accent inline-flex items-center gap-1">
+        <Link to="/how-routte-chooses" className="mt-4 text-[13px] font-bold text-accent inline-flex items-center gap-1">
           {t('landing.turn.rules')} <ChevronRight className="w-3.5 h-3.5" />
-        </button>
+        </Link>
 
         {/* Routte for Venues — tools, never reach */}
         <div className="mt-10 rounded-3xl border border-border bg-card p-6 md:p-10">
@@ -687,16 +706,19 @@ const Landing = () => {
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground flex-wrap justify-center">
             <a href={BUSINESS} className="hover:text-foreground">{t('landing.nav.business')}</a>
             <a href="/launch" className="hover:text-foreground">{t('launch.eyebrow')}</a>
-            <button onClick={() => navigate('/how-routte-chooses')} className="hover:text-foreground">{t('howChooses.link')}</button>
-            <button onClick={() => navigate('/data')} className="hover:text-foreground">{t('landing.footer.data')}</button>
-            <button onClick={() => navigate('/privacy')} className="hover:text-foreground">{t('landing.footer.privacy')}</button>
-            <button onClick={() => navigate('/terms')} className="hover:text-foreground">{t('landing.footer.terms')}</button>
+            <Link to="/how-routte-chooses" className="hover:text-foreground">{t('howChooses.link')}</Link>
+            <Link to="/data" className="hover:text-foreground">{t('landing.footer.data')}</Link>
+            <Link to="/support" className="hover:text-foreground">{t('legal.support.title')}</Link>
+            <Link to="/privacy" className="hover:text-foreground">{t('landing.footer.privacy')}</Link>
+            <Link to="/terms" className="hover:text-foreground">{t('landing.footer.terms')}</Link>
           </div>
           <span className="text-[11px] text-muted-foreground">{t('landing.footer.rights')}</span>
         </div>
-        {/* ODbL: place outlines (name, position, hours) start from OSM. */}
+        {/* ODbL: place outlines (name, position, hours) start from OSM; photos,
+            travel times and thin-area top-ups come from Google (see /privacy). */}
         <p className="max-w-6xl mx-auto px-5 pb-6 text-[10px] text-muted-foreground/70 text-center sm:text-left">
           {t('common.osm')} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline hover:text-foreground">© OpenStreetMap contributors</a>
+          {' · '}{t('site.googleCredit')}
         </p>
       </footer>
     </div>

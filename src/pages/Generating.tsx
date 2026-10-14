@@ -202,11 +202,18 @@ const Generating = () => {
       let data: (GeneratedRoute & { stops: any[]; error?: string }) | null = null;
       // A server state that arrives as a stream line (free_limit, no_pois).
       let serverCode: string | null = null;
+      // Whether the server ever took the request: once it has, it is generating
+      // (and counting) a day, so a second, buffered request would be a second
+      // paid generation. Only a stream that never opened may fall back.
+      let opened = false;
+      let received = 0;
       try {
         const chunks = await streamFn('generate-route', {
           body: { ...payload, stream: true },
           timeoutMs: 75_000,
+          onOpen: () => { opened = true; },
           onChunk: (c) => {
+            received++;
             if (userCancelled.current) return;
             if (c?.code && !c?.route) { serverCode = String(c.code); return; }
             if (c?.type === 'route' && c.route) {
@@ -245,7 +252,11 @@ const Generating = () => {
         if (data) return;
         const code = (e as { code?: string })?.code;
         if (code) throw e; // free_limit / no_pois — same handling as before
-        console.warn('stream failed, falling back to buffered invoke', e);
+        // The server took it and then the stream broke: show the error screen
+        // (its Try Again is the member's choice) rather than silently paying
+        // for a second day.
+        if (opened || received > 0) throw e;
+        console.warn('stream never opened, falling back to buffered invoke', e);
       }
 
       data = await invokeFn<GeneratedRoute & { stops: any[]; error?: string }>('generate-route', {
@@ -267,13 +278,14 @@ const Generating = () => {
       // invokeFn throws for the expected server states too, preserving `code`
       // (free_limit / no_pois) — surface the tailored screen, not a generic error.
       const code = (e as { code?: string })?.code;
-      if (code !== 'free_limit' && code !== 'no_pois') console.error('generate-route failed', e);
+      const expected = code === 'free_limit' || code === 'no_pois' || code === 'daily_limit';
+      if (!expected) console.error('generate-route failed', e);
       // Recorded, not just shown. This is the app's core feature and it was the
       // only path with no telemetry at all: a member hitting a failure here
       // left nothing behind to read afterwards, so "it broke after generating"
       // could not be told from a slow network or an empty city. free_limit and
       // no_pois are expected outcomes, not faults — they stay out of the log.
-      if (code !== 'free_limit' && code !== 'no_pois') {
+      if (!expected) {
         reportError('route.generate_failed', e, {
           code: code ?? null,
           city: state.location ?? null,
@@ -341,6 +353,13 @@ const Generating = () => {
     }
 
     const noPois = errCode === 'no_pois';
+    // Pro's daily ceiling won't lift on a retry today; a metering hiccup will.
+    const dailyLimit = errCode === 'daily_limit';
+    const message = dailyLimit
+      ? t('generating.dailyLimit')
+      : errCode === 'retry'
+        ? t('generating.retryLater')
+        : `${error}${noPois ? t('generating.noPoisHint') : ''}`;
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center bg-background safe-area-top px-6 text-center">
         <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
@@ -348,15 +367,17 @@ const Generating = () => {
         </div>
         <h1 className="text-lg font-display font-bold text-foreground mb-1">{t('generating.failedTitle')}</h1>
         <p className="text-xs text-muted-foreground mb-6 max-w-xs">
-          {error}{noPois ? t('generating.noPoisHint') : ''}
+          {message}
         </p>
         <div className="flex flex-col gap-2 w-full max-w-[200px]">
+          {!dailyLimit && (
           <button
             onClick={() => (noPois ? navigate('/home', { replace: true }) : setAttempt((a) => a + 1))}
             className="h-11 px-6 rounded-xl bg-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2"
           >
             {noPois ? t('generating.changeCity') : <><RotateCw className="w-4 h-4" /> {t('generating.tryAgain')}</>}
           </button>
+          )}
           <button
             onClick={() => navigate('/home', { replace: true })}
             className="h-11 px-6 rounded-xl border border-border surface-2 text-foreground font-medium text-xs"

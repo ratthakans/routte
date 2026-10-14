@@ -25,8 +25,18 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: |
+      # The repo root has a package.json (the Vite apps) and a deno.lock, so
+      # Deno 2 treated npm: imports as coming from a node_modules folder this
+      # job never installs ("Could not find @supabase/supabase-js in a
+      # node_modules folder"). The edge runtime never sees that package.json —
+      # it resolves npm: specifiers from its own cache — so check the same way:
+      # ignore package.json, no node_modules, and leave the root lock alone.
+      # CI-only; nothing here changes how Supabase bundles the functions.
+      - env:
+          DENO_NO_PACKAGE_JSON: '1'
+        run: |
+          set -e
           for f in supabase/functions/*/index.ts; do
             echo "deno check $f"
-            deno check --quiet "$f"
+            deno check --quiet --node-modules-dir=none --no-lock "$f"
           done

@@ -57,7 +57,12 @@ Deno.serve(async (req) => {
 
     // Resolve + burn the scanned token (as the merchant → enforces venue ownership).
     const { data: resolved, error: rpcErr } = await userClient.rpc('resolve_pay_token', { p_token: token, p_poi_id: poi_id });
-    if (rpcErr) return json({ error: rpcErr.message }, 400);
+    // resolve_pay_token raises short codes (not_your_venue, …) — pass those
+    // through; anything else is an internal message and stays in the logs.
+    if (rpcErr) {
+      console.warn('request-charge: resolve_pay_token failed', rpcErr.message);
+      return json({ error: /^[a-z_]{3,40}$/.test(rpcErr.message) ? rpcErr.message : 'invalid_token' }, 400);
+    }
     if (!resolved?.ok) return json({ error: resolved?.reason || 'invalid_token' }, 400);
     const memberId: string = resolved.member_id;
 
@@ -91,7 +96,10 @@ Deno.serve(async (req) => {
       commission_pct: commissionPct, commission_amount: commission, net_amount: net,
       requested_at: new Date().toISOString(),
     }).select('id').single();
-    if (insErr || !row) return json({ error: insErr?.message || 'insert_failed' }, 400);
+    if (insErr || !row) {
+      console.error('request-charge: insert failed', insErr?.message);
+      return json({ error: 'insert_failed', message: 'Could not start the charge — try again.' }, 400);
+    }
 
     // Nudge the member (best-effort) in case the app is backgrounded.
     const push = Deno.env.get('PUSH_SECRET');
@@ -112,6 +120,7 @@ Deno.serve(async (req) => {
       member_name: resolved.member_name,
     });
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    console.error('request-charge failed', String((e as Error)?.message ?? e).slice(0, 300));
+    return json({ error: 'server_error', message: 'Something went wrong — try again.' }, 500);
   }
 });

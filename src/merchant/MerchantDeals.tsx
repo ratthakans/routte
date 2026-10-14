@@ -46,7 +46,11 @@ const MerchantDeals = () => {
     setBusy(id);
     const res = await deleteDeal(id);
     setBusy(null);
-    if (!res.ok) { toast.error(res.error || t('merchant.common.failed')); return; }
+    // not_deleted: the server kept it (e.g. it was already sent for approval).
+    if (!res.ok) {
+      toast.error(res.error === 'not_deleted' ? t('merchant.deals.deleteRefused') : (res.error || t('merchant.common.failed')));
+      load(); return;
+    }
     toast.success(t('merchant.deals.deleted')); load();
   };
 

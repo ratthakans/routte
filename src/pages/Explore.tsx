@@ -29,6 +29,7 @@ import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
 import { ALL_INTERESTS } from '@/components/InterestsSheet';
 import { poiMatchesInterests, poiMatchesPrice, poiIsOpenNow } from '@/lib/interestMatch';
 import { toast } from 'sonner';
+import { openPlace } from '@/lib/openMaps';
 
 
 const tabDefs: { id: ExploreCategory; icon: any }[] = [
@@ -649,7 +650,12 @@ const Explore = () => {
                     {pickedIds.has(selected.id) ? <><Check className="w-4 h-4" /> {t('explore.pickedLabel')}</> : <><Plus className="w-4 h-4" /> {t('explore.pick')}</>}
                   </button>
                   <button
-                    onClick={() => { setSelected(null); navigate('/route-map'); }}
+                    onClick={() => {
+                      // The route map shows a Routte, not one place — open this
+                      // place in Maps. A sample venue has nowhere to open.
+                      if (sample) { toast(t('sample.noDirections')); return; }
+                      openPlace({ placeId: selected.placeId, name: selected.name, lat: selected.lat, lng: selected.lng });
+                    }}
                     className="h-11 rounded-xl border hairline surface-2 text-sm font-medium text-foreground"
                   >
                     {t('explore.viewOnMap')}

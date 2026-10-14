@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import * as htmlToImage from 'html-to-image';
-import confetti from 'canvas-confetti';
 import { Settings, QrCode, Sparkles, Ticket, TrendingUp, ChevronRight, CalendarDays, Gift, Share2, Download, X, Camera, MapPin, Pencil, Check, User, Navigation } from 'lucide-react';
 import { realLocation } from '@/lib/cities';
 import { chosenName } from '@/lib/memberName';
@@ -17,7 +16,6 @@ import { haptic } from '@/lib/haptic';
 import PassportQR from '@/components/PassportQR';
 import PassportShareCard from '@/components/PassportShareCard';
 import { REDEMPTION_EVENT } from '@/components/GlobalRedemptionWin';
-import PayApprovalSheet, { type PendingCharge } from '@/components/PayApprovalSheet';
 import { getJourney, type JourneyCity } from '@/lib/journey';
 import { uploadAvatar } from '@/lib/storage';
 import {
@@ -31,7 +29,6 @@ import { shareImage } from '@/lib/shareImage';
 const Passport = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('Member');
   const [hasCustomName, setHasCustomName] = useState(true);
@@ -53,25 +50,11 @@ const Passport = () => {
   const [progress, setProgress] = useState<PassportProgress | null>(null);
   const [cities, setCities] = useState<JourneyCity[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
-  const [pendingCharge, setPendingCharge] = useState<PendingCharge | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [uid, setUid] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
-
-  // Post-checkout celebration.
-  useEffect(() => {
-    if (searchParams.get('upgraded') !== '1') return;
-    haptic('success');
-    toast.success(t('passport.welcomeAboard'));
-    const colors = ['#f97316', '#fdba74', '#ffffff'];
-    setTimeout(() => confetti({ particleCount: 90, spread: 70, origin: { y: 0.35 }, colors }), 250);
-    track('upgrade_confirmed');
-    searchParams.delete('upgraded');
-    setSearchParams(searchParams, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Realtime: the instant a merchant confirms, celebrate on the member's phone.
   useEffect(() => {

@@ -5,9 +5,10 @@
 // translation, said so on the page, because a Thai-first app that only explains
 // its terms in English is not really explaining them. Both live as structured
 // data rather than JSX so the two languages sit side by side and cannot drift.
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
+import PageMeta from '@/components/seo/PageMeta';
 
 interface Block { title: string; p?: string[]; ul?: string[] }
 
@@ -24,6 +25,11 @@ const LegalDoc = ({ doc, backTo = '/' }: { doc: 'terms' | 'privacy'; backTo?: st
 
   return (
     <div className="min-h-screen bg-background text-foreground safe-area-top">
+      <PageMeta
+        path={`/${doc}`}
+        title={`${t(`legal.${doc}.title`)} | Routte`}
+        description={t(doc === 'privacy' ? 'site.meta.privacyDesc' : 'site.meta.termsDesc')}
+      />
       <div className="mx-auto max-w-2xl px-5 py-8">
         <button
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(backTo))}
@@ -33,7 +39,7 @@ const LegalDoc = ({ doc, backTo = '/' }: { doc: 'terms' | 'privacy'; backTo?: st
         </button>
 
         <h1 className="text-2xl font-display font-bold mb-1">{t(`legal.${doc}.title`)}</h1>
-        <p className="text-xs text-muted-foreground mb-6">{t('legal.updated')}</p>
+        <p className="text-xs text-muted-foreground mb-6">{t(`legal.${doc}.updated`, { defaultValue: t('legal.updated') })}</p>
 
         {isThai && (
           // Standard practice, and the honest thing to say: a translation that
@@ -67,12 +73,12 @@ const LegalDoc = ({ doc, backTo = '/' }: { doc: 'terms' | 'privacy'; backTo?: st
 
         <p className="text-xs text-muted-foreground mt-8">
           {doc === 'terms' ? (
-            <button onClick={() => navigate('/privacy')} className="text-accent underline underline-offset-2">{t('legal.privacy.title')}</button>
+            <Link to="/privacy" className="text-accent underline underline-offset-2">{t('legal.privacy.title')}</Link>
           ) : (
-            <button onClick={() => navigate('/terms')} className="text-accent underline underline-offset-2">{t('legal.terms.title')}</button>
+            <Link to="/terms" className="text-accent underline underline-offset-2">{t('legal.terms.title')}</Link>
           )}
           {' · '}
-          <button onClick={() => navigate('/support')} className="text-accent underline underline-offset-2">{t('legal.support.title')}</button>
+          <Link to="/support" className="text-accent underline underline-offset-2">{t('legal.support.title')}</Link>
         </p>
       </div>
     </div>

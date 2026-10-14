@@ -90,8 +90,10 @@ Deno.serve(async (req) => {
     // Hosted onboarding link (expires quickly; mint fresh each tap).
     const lf = new URLSearchParams();
     lf.set('account', accountId!);
-    lf.set('refresh_url', `${PARTNER_URL}/more?connect=retry`);
-    lf.set('return_url', `${PARTNER_URL}/more?connect=ok`);
+    // The merchant app is a HashRouter: the route and its query live after
+    // `#`, or Stripe's return lands on the root and the ?connect= is lost.
+    lf.set('refresh_url', `${PARTNER_URL}/#/more?connect=retry`);
+    lf.set('return_url', `${PARTNER_URL}/#/more?connect=ok`);
     lf.set('type', 'account_onboarding');
     const lr = await stripe('/account_links', lf);
     const link = await lr.json();

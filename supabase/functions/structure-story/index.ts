@@ -36,8 +36,6 @@ Output strict JSON: {"story": "...", "host_name": null, "host_role": null, "sinc
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  const rl = await checkRateLimit(req, { name: 'structure-story', userMax: 10, ipMax: 20, windowSec: 60 });
-  if (!rl.ok && rl.response) return rl.response;
 
   try {
     const authHeader = req.headers.get('Authorization');
@@ -53,6 +51,9 @@ Deno.serve(async (req) => {
     });
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) return json({ error: 'Unauthorized' }, 401);
+    // Keyed by the verified user (not a sub read off an unchecked token).
+    const rl = await checkRateLimit(req, { name: 'structure-story', userId: user.id, userMax: 10, ipMax: 20, windowSec: 60 });
+    if (!rl.ok && rl.response) return rl.response;
 
     // Owner only — this spends model calls, and a draft is only useful to the venue it describes.
     const { data: poi } = await userClient.from('pois').select('id,name,category,city,claimed_by').eq('id', poiId).maybeSingle();

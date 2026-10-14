@@ -8,6 +8,22 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { fetchAll } from '@/lib/fetchAll';
+import { chunk } from '@/admin/util';
+
+/**
+ * Look up POIs by id in chunks — a long .in() list goes in the URL and fails
+ * past a few hundred ids. Returns the rows, or an error message.
+ */
+async function poisByIds<T = any>(ids: string[], cols: string): Promise<{ rows: T[]; error: string | null }> {
+  const rows: T[] = [];
+  for (const part of chunk(ids, 100)) {
+    const { data, error } = await supabase.from('pois').select(cols).in('id', part);
+    if (error) return { rows, error: error.message };
+    rows.push(...((data || []) as T[]));
+  }
+  return { rows, error: null };
+}
 
 interface Submission {
   id: string;
@@ -51,16 +67,19 @@ const TravellerReports = () => {
 
   useEffect(() => {
     (async () => {
-      const { data, error } = await (supabase as any).from('story_feedback')
+      // Every answer, paged — a .limit(1000) dropped the oldest reports and
+      // undercounted the "no"s per place.
+      const { data, error } = await fetchAll<Report>(() => (supabase as any).from('story_feedback')
         .select('poi_key,poi_id,matched,note,why_text,story_text,updated_at')
-        .order('updated_at', { ascending: false }).limit(1000);
-      if (error) { setGroups([]); return; }
-      const rows = (data || []) as Report[];
+        .order('updated_at', { ascending: false }).order('id'));
+      if (error) { toast.error(`Traveller reports: ${error.message}`); setGroups([]); return; }
+      const rows = data;
       const ids = [...new Set(rows.map((r) => r.poi_id).filter(Boolean))] as string[];
       const names = new Map<string, string>();
       if (ids.length) {
-        const { data: pois } = await supabase.from('pois').select('id,name').in('id', ids);
-        (pois || []).forEach((p: any) => names.set(p.id, p.name));
+        const { rows: pois, error: pErr } = await poisByIds(ids, 'id,name');
+        if (pErr) toast.error(pErr);
+        pois.forEach((p: any) => names.set(p.id, p.name));
       }
       const by = new Map<string, { key: string; poiId: string | null; name: string; yes: number; no: Report[] }>();
       for (const r of rows) {
@@ -116,6 +135,18 @@ interface LivePlace { name: string; city: string | null; story: string | null; h
  * fact: read what went live, tidy the wording on the place itself, mark it
  * checked — or take it down, which restores what the place said before.
  */
+const SUBS_PAGE = 200;
+const WRITEUPS_PAGE = 200;
+
+/** "Showing N of M" with a way to load the next page. */
+const MoreRow = ({ shown, total, onMore }: { shown: number; total: number | null; onMore: () => void }) =>
+  total !== null && total > shown ? (
+    <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground pt-1">
+      <span>Showing {shown} of {total}</span>
+      <Button variant="outline" size="sm" onClick={onMore}>Load more</Button>
+    </div>
+  ) : null;
+
 const StoriesTab = ({ tab }: { tab: Exclude<Tab, 'writeups'> }) => {
   const navigate = useNavigate();
   const [rows, setRows] = useState<Array<Submission & { checked_at?: string | null; live?: LivePlace }>>([]);
@@ -123,20 +154,23 @@ const StoriesTab = ({ tab }: { tab: Exclude<Tab, 'writeups'> }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [limit, setLimit] = useState(SUBS_PAGE);
+  const [total, setTotal] = useState<number | null>(null);
 
   const load = async () => {
     setLoading(true);
-    let q = (supabase as any).from('poi_story_submissions').select('*');
+    let q = (supabase as any).from('poi_story_submissions').select('*', { count: 'exact' });
     if (tab === 'down') q = q.eq('status', 'rejected').neq('review_note', 'superseded');
     else q = q.eq('status', 'approved')[tab === 'tocheck' ? 'is' : 'not']('checked_at', null);
-    const { data, error } = await q.order('created_at', { ascending: tab === 'tocheck' }).limit(200);
+    const { data, error, count } = await q.order('created_at', { ascending: tab === 'tocheck' }).order('id').limit(limit);
     if (error) { toast.error(error.message); setLoading(false); return; }
+    setTotal(count ?? null);
     const subs = (data || []) as Array<Submission & { checked_at?: string | null; live?: LivePlace }>;
     const ids = Array.from(new Set(subs.map((s) => s.poi_id)));
     if (ids.length) {
-      const { data: pois } = await supabase.from('pois')
-        .select('id,name,city,story,host_name,host_role,order_this,insider_tip,best_moment,avoid_when').in('id', ids);
-      const map = new Map((pois || []).map((p: any) => [p.id, p]));
+      const { rows: pois, error: pErr } = await poisByIds(ids, 'id,name,city,story,host_name,host_role,order_this,insider_tip,best_moment,avoid_when');
+      if (pErr) toast.error(pErr);
+      const map = new Map(pois.map((p: any) => [p.id, p]));
       subs.forEach((s) => {
         const p: any = map.get(s.poi_id);
         if (p) { s.live = p; s.poi = { name: p.name, city: p.city, story: p.story }; }
@@ -145,7 +179,8 @@ const StoriesTab = ({ tab }: { tab: Exclude<Tab, 'writeups'> }) => {
     setRows(subs);
     setLoading(false);
   };
-  useEffect(() => { load(); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [tab, limit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLimit(SUBS_PAGE); }, [tab]);
 
   const saveLive = async (s: Submission & { live?: LivePlace }) => {
     const text = (edits[s.id] ?? '').trim();
@@ -268,6 +303,7 @@ const StoriesTab = ({ tab }: { tab: Exclude<Tab, 'writeups'> }) => {
           </div>
         );
       })}
+      <MoreRow shown={rows.length} total={total} onMore={() => setLimit((n) => n + SUBS_PAGE)} />
     </div>
   );
 };
@@ -291,24 +327,58 @@ const WriteupsTab = () => {
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<Record<string, { description: string; highlights: string; activity: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [term, setTerm] = useState('');
+  const [limit, setLimit] = useState(WRITEUPS_PAGE);
+  const [total, setTotal] = useState<number | null>(null);
+  const [lockedTotal, setLockedTotal] = useState<number | null>(null);
 
+  // Search runs in the database (debounced), not over the first page only.
+  useEffect(() => {
+    const t = setTimeout(() => { setTerm(q.trim()); setLimit(WRITEUPS_PAGE); }, 350);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const cols = 'poi_id,lang,description,highlights,activity,source,locked,updated_at';
   const load = async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any).from('poi_writeups')
-      .select('poi_id,lang,description,highlights,activity,source,locked,updated_at')
-      .eq('lang', lang).order('updated_at', { ascending: false }).limit(500);
-    if (error) { toast.error(error.message); setLoading(false); return; }
-    const list = (data || []) as Writeup[];
-    const ids = list.map((w) => w.poi_id);
-    if (ids.length) {
-      const { data: pois } = await supabase.from('pois').select('id,name,city').in('id', ids);
+    let list: Writeup[] = [];
+    if (term) {
+      // Find matching places by name first, then their write-ups in this language.
+      const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      const { data: pois, error } = await supabase.from('pois').select('id,name,city')
+        .or(`name.ilike.${JSON.stringify(like)},name_th.ilike.${JSON.stringify(like)}`).limit(1000);
+      if (error) { toast.error(error.message); setLoading(false); return; }
       const map = new Map((pois || []).map((p: any) => [p.id, p]));
+      for (const part of chunk([...map.keys()], 100)) {
+        const { data, error: wErr } = await (supabase as any).from('poi_writeups').select(cols).eq('lang', lang).in('poi_id', part);
+        if (wErr) { toast.error(wErr.message); break; }
+        list.push(...((data || []) as Writeup[]));
+      }
       list.forEach((w) => { const p: any = map.get(w.poi_id); if (p) { w.name = p.name; w.city = p.city; } });
+      list.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      setTotal(list.length);
+    } else {
+      const [{ data, error, count }, { count: locked }] = await Promise.all([
+        (supabase as any).from('poi_writeups').select(cols, { count: 'exact' })
+          .eq('lang', lang).order('updated_at', { ascending: false }).order('poi_id').limit(limit),
+        (supabase as any).from('poi_writeups').select('poi_id', { count: 'exact', head: true }).eq('lang', lang).eq('locked', true),
+      ]);
+      if (error) { toast.error(error.message); setLoading(false); return; }
+      list = (data || []) as Writeup[];
+      setTotal(count ?? null);
+      setLockedTotal(locked ?? null);
+      const ids = list.map((w) => w.poi_id);
+      if (ids.length) {
+        const { rows: pois, error: pErr } = await poisByIds(ids, 'id,name,city');
+        if (pErr) toast.error(pErr);
+        const map = new Map(pois.map((p: any) => [p.id, p]));
+        list.forEach((w) => { const p: any = map.get(w.poi_id); if (p) { w.name = p.name; w.city = p.city; } });
+      }
     }
     setRows(list);
     setLoading(false);
   };
-  useEffect(() => { load(); }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [lang, term, limit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (w: Writeup) => {
     const d = draft[w.poi_id];
@@ -341,7 +411,7 @@ const WriteupsTab = () => {
     load();
   };
 
-  const shown = rows.filter((w) => !q.trim() || (w.name || '').toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = rows;
 
   return (
     <div>
@@ -352,14 +422,17 @@ const WriteupsTab = () => {
             <Button key={l} size="sm" variant={lang === l ? 'default' : 'outline'} onClick={() => setLang(l)}>{l === 'th' ? 'ไทย' : 'English'}</Button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground md:ml-auto self-center">{rows.length} places · {rows.filter((w) => w.locked).length} locked</p>
+        <p className="text-xs text-muted-foreground md:ml-auto self-center">
+          {term ? `${rows.length} matching` : `${total ?? rows.length} places`}
+          {!term && lockedTotal !== null ? ` · ${lockedTotal} locked` : ''}
+        </p>
       </div>
       {loading ? (
         <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>
       ) : shown.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <BookOpen className="w-10 h-10 mx-auto mb-3 opacity-50" />
-          <p className="text-sm">No place text yet — it is saved the first time a Routte goes through a place that has a local story.</p>
+          <p className="text-sm">{term ? `No place text for a place matching “${term}”.` : 'No place text yet — it is saved the first time a Routte goes through a place that has a local story.'}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -412,6 +485,7 @@ const WriteupsTab = () => {
               </div>
             );
           })}
+          {!term && <MoreRow shown={rows.length} total={total} onMore={() => setLimit((n) => n + WRITEUPS_PAGE)} />}
         </div>
       )}
     </div>

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+import { isHttpUrl } from '@/admin/util';
 
 interface ClaimRow {
   id: string;
@@ -130,7 +131,9 @@ const AdminClaims = () => {
                   {c.proof_url && (
                     <div className="md:col-span-2">
                       <span className="text-muted-foreground">Proof:</span>{' '}
-                      <a href={c.proof_url} target="_blank" rel="noreferrer" className="text-accent hover:underline inline-flex items-center gap-1 break-all">{c.proof_url} <ExternalLink className="w-3 h-3" /></a>
+                      {isHttpUrl(c.proof_url)
+                        ? <a href={c.proof_url} target="_blank" rel="noreferrer" className="text-accent hover:underline inline-flex items-center gap-1 break-all">{c.proof_url} <ExternalLink className="w-3 h-3" /></a>
+                        : <span className="text-foreground/90 break-all">{c.proof_url}</span>}
                     </div>
                   )}
                   {c.message && <div className="md:col-span-2"><span className="text-muted-foreground">Message:</span> <span className="text-foreground/90">{c.message}</span></div>}

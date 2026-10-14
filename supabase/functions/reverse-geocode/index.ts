@@ -1,12 +1,17 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { checkRateLimit } from '../_shared/rate-limit.ts';
+import { requireUser } from '../_shared/auth.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   // Each call spends on Google Maps; the public key alone must not be a way
   // to run up that bill.
-  const rl = await checkRateLimit(req, { name: 'reverse-geocode', userMax: 30, ipMax: 60, windowSec: 60 });
+  // Signed-in members only: verify_jwt lets the public anon key through, and
+  // that key ships in every bundle.
+  const auth = await requireUser(req);
+  if (auth.response) return auth.response;
+  const rl = await checkRateLimit(req, { name: 'reverse-geocode', userId: auth.userId, userMax: 30, ipMax: 60, windowSec: 60 });
   if (!rl.ok && rl.response) return rl.response;
   try {
     const { lat, lng } = await req.json();
@@ -47,7 +52,7 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.warn('reverse-geocode error', String(e));
-    return new Response(JSON.stringify({ error: String(e), fallback: true, label: null }), {
+    return new Response(JSON.stringify({ error: 'geocode_unavailable', fallback: true, label: null }), {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

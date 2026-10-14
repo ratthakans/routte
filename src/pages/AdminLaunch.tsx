@@ -7,6 +7,7 @@ import { fetchAll } from '@/lib/fetchAll';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { downloadCsv, invokeErrorMessage } from '@/admin/util';
 
 type Status = 'requested' | 'confirmed' | 'waitlist' | 'declined' | 'checked_in';
 interface Reg {
@@ -158,9 +159,16 @@ const AdminLaunch = () => {
     setSending(true);
     const { data, error } = await supabase.functions.invoke('launch-email', { body: { mode: 'flush' } });
     setSending(false);
-    if (error) { toast.error(error.message); return; }
-    if (data?.reason === 'not_configured') { if (!quiet) toast('Email is not switched on yet (RESEND_API_KEY / RESEND_FROM)'); return; }
-    if (!quiet || data?.sent || data?.failed) toast.success(`${data?.sent ?? 0} emails sent${data?.failed ? ` · ${data.failed} failed` : ''}`);
+    // invoke resolves with { error } (403, 500…) instead of throwing; the
+    // reason is in the body. Never report success unless the function said so.
+    const err = await invokeErrorMessage(error, data);
+    if (err) { toast.error(`Emails not sent: ${err}`); return; }
+    if (data?.reason === 'not_configured') { if (!quiet) toast.error('Email is not switched on yet (RESEND_API_KEY / RESEND_FROM)'); return; }
+    const sent = Number(data?.sent ?? 0);
+    const failed = Number(data?.failed ?? 0);
+    const more = data?.more ? ' · more owed, run again' : '';
+    if (failed) toast.error(`${sent} emails sent · ${failed} failed${more}`);
+    else if (sent || !quiet) toast.success(`${sent} emails sent${more}`);
   };
 
   const copyEmails = async (s: Status) => {
@@ -172,16 +180,9 @@ const AdminLaunch = () => {
   };
 
   const exportCsv = () => {
-    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const head = ['ticket', 'name', 'email', 'phone', 'role', 'company', 'lang', 'ref', 'status', 'registered'];
-    const body = rows.map((r) => [pad(r.ticket_no), r.full_name, r.email, r.phone, r.role, r.company, r.lang, r.ref, r.status, r.created_at].map(esc).join(','));
-    // BOM so Excel opens Thai names correctly.
-    const blob = new Blob(['﻿' + [head.join(','), ...body].join('\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `routte-launch-${EVENT}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadCsv(`routte-launch-${EVENT}.csv`, head,
+      rows.map((r) => [pad(r.ticket_no), r.full_name, r.email, r.phone, r.role, r.company, r.lang, r.ref, r.status, r.created_at]));
   };
 
   return (

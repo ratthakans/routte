@@ -38,13 +38,24 @@ const mix = (c: string, t: string, amt: number) => {
 };
 const lighten = (c: string, a: number) => mix(c, '#ffffff', a);
 const darken = (c: string, a: number) => mix(c, '#000000', a);
-const esc = (s: string) => (s || '').replace(/[<>&]/g, (c) => (c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&amp;'));
+// Designs come from the database and end up in innerHTML: escape every text
+// and attribute value, quotes included.
+const ESC: Record<string, string> = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
+const esc = (s: string) => String(s || '').replace(/[<>&"']/g, (c) => ESC[c]);
+/** Only a hex colour reaches the SVG (and the colour maths); anything else is the default. */
+const safeColor = (c: unknown): string => {
+  if (typeof c !== 'string') return DEFAULT_DESIGN.color;
+  const v = c.trim();
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v;
+  if (/^#[0-9a-f]{3}$/i.test(v)) return '#' + v.slice(1).split('').map((x) => x + x).join('');
+  return DEFAULT_DESIGN.color;
+};
 
 /** Merge a possibly-partial/null design with defaults, deriving emblem from a fallback icon. */
 export function normalizeDesign(d: Partial<ShieldDesign> | null | undefined, fallbackEmoji?: string): ShieldDesign {
   return {
     shape: d?.shape ?? DEFAULT_DESIGN.shape,
-    color: d?.color ?? DEFAULT_DESIGN.color,
+    color: safeColor(d?.color),
     finish: d?.finish ?? DEFAULT_DESIGN.finish,
     rim: d?.rim ?? DEFAULT_DESIGN.rim,
     emblem: d?.emblem || fallbackEmoji || DEFAULT_DESIGN.emblem,
@@ -54,13 +65,13 @@ export function normalizeDesign(d: Partial<ShieldDesign> | null | undefined, fal
 export function shieldSVG(design: ShieldDesign, name: string | undefined, id: string, showBanner: boolean): string {
   const st = design;
   const p = SHAPES[st.shape] || SHAPES.heater;
-  const base = st.color;
+  const base = safeColor(st.color);
   const fl = st.finish === 'metal' ? '#ffffff' : lighten(base, 0.34);
   const fm = base;
   const fd = st.finish === 'metal' ? darken(base, 0.42) : darken(base, 0.3);
   const rim = RIMS[st.rim] || RIMS.gold;
   const banner = showBanner && name
-    ? `<g transform="translate(0 6)"><path d="M40 176 H160 L150 200 H50 Z" fill="url(#${id}r)"/><path d="M40 176 H160 L156 186 H44 Z" fill="#000" fill-opacity=".12"/><text x="100" y="190" font-size="15" font-weight="700" text-anchor="middle" fill="${darken(rim[2], 0.2)}" font-family="Georgia,serif">${esc(name).slice(0, 16)}</text></g>`
+    ? `<g transform="translate(0 6)"><path d="M40 176 H160 L150 200 H50 Z" fill="url(#${id}r)"/><path d="M40 176 H160 L156 186 H44 Z" fill="#000" fill-opacity=".12"/><text x="100" y="190" font-size="15" font-weight="700" text-anchor="middle" fill="${darken(rim[2], 0.2)}" font-family="Georgia,serif">${esc(Array.from(name).slice(0, 16).join(''))}</text></g>`
     : '';
   return `<svg viewBox="0 0 200 240" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(name || 'badge')}">`
     + `<defs>`
@@ -70,7 +81,7 @@ export function shieldSVG(design: ShieldDesign, name: string | undefined, id: st
     + `</defs>`
     + `<path d="${p}" fill="url(#${id}r)"/>`
     + `<g transform="translate(100 122) scale(.82) translate(-100 -122)"><path d="${p}" fill="url(#${id}f)"/><path d="${p}" fill="url(#${id}s)"/><path d="${p}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3"/></g>`
-    + `<text x="100" y="118" font-size="62" text-anchor="middle" dominant-baseline="central">${st.emblem}</text>`
+    + `<text x="100" y="118" font-size="62" text-anchor="middle" dominant-baseline="central">${esc(Array.from(st.emblem || '').slice(0, 12).join(''))}</text>`
     + banner
     + `</svg>`;
 }

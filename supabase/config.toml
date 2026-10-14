@@ -34,3 +34,32 @@ verify_jwt = false
 
 [functions.reconcile-pos-charges]
 verify_jwt = false
+
+# These are live with verify_jwt = false and check the caller themselves
+# (auth.getUser on the bearer token, or an API key for data-api). Pinned here
+# so a redeploy from this checkout can't silently flip them back to the
+# gateway's JWT check — which, with publishable (non-JWT) keys, would 401 the
+# signed-out cache hits on generate-route and every data-api client.
+[functions.generate-route]
+verify_jwt = false
+
+[functions.request-charge]
+verify_jwt = false
+
+[functions.confirm-charge]
+verify_jwt = false
+
+[functions.cancel-charge]
+verify_jwt = false
+
+[functions.refund-pos-charge]
+verify_jwt = false
+
+[functions.create-card-setup-session]
+verify_jwt = false
+
+[functions.create-connect-account]
+verify_jwt = false
+
+[functions.data-api]
+verify_jwt = false

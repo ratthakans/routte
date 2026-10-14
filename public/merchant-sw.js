@@ -1,6 +1,9 @@
 // Minimal offline-shell service worker for the Routte Merchant PWA.
 // - Never touches cross-origin requests (Supabase stays network-only).
-// - Same-origin GET assets: cache-first with background refresh.
+// - Same-origin /assets/* (hashed build output): cache-first with background
+//   refresh, and only when the response really is JS/CSS/font/image — a host
+//   that answers a missing chunk with index.html must not get that HTML pinned
+//   under a .js URL forever. Everything else same-origin is network-only.
 // - Navigations: network-first, fall back to the cached app shell offline.
 //
 // public/ is shared by all three sites, so this file ships with the member
@@ -9,7 +12,23 @@
 //
 // Bump the version when this file's caching changes; activate drops every
 // other routte-merchant-* cache so old shells and assets don't pile up.
-const CACHE = 'routte-merchant-v2';
+const CACHE = 'routte-merchant-v3';
+// Hashed assets are immutable, so every deploy adds new names and the old ones
+// are dead weight. Keep the newest MAX_ASSETS (shell entries are exempt).
+const MAX_ASSETS = 150;
+const CACHEABLE_TYPE = /^(application\/javascript|text\/javascript|application\/x-javascript|text\/css|font\/|application\/font|application\/vnd\.ms-fontobject|image\/)/i;
+const isAsset = (url) => url.pathname.startsWith('/assets/');
+const cacheableAsset = (res) =>
+  !!res && res.status === 200 && !res.redirected && res.type === 'basic'
+  && CACHEABLE_TYPE.test(res.headers.get('content-type') || '');
+
+// Cache keys come back in insertion order; drop the oldest assets past the cap.
+const trimAssets = (c) =>
+  c.keys().then((keys) => {
+    const assets = keys.filter((k) => isAsset(new URL(k.url)));
+    const extra = assets.length - MAX_ASSETS;
+    return extra > 0 ? Promise.all(assets.slice(0, extra).map((k) => c.delete(k))) : undefined;
+  });
 const SHELL = ['/', '/index.html'];
 
 // Re-wrap a redirected response: a navigation can't be answered with one
@@ -73,17 +92,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Anything that isn't a hashed build asset (manifest, icons, the SW
+  // itself, data files) goes to the network as normal.
+  if (!isAsset(url)) return;
+
   event.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req)
         .then((res) => {
-          if (res && res.status === 200) {
+          if (cacheableAsset(res)) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
+            caches.open(CACHE)
+              .then((c) => c.put(req, copy).then(() => trimAssets(c)))
+              .catch(() => {});
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || network;
     }),
   );

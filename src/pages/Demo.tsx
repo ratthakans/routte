@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import PageMeta from '@/components/seo/PageMeta';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, MapPin, Clock, BookOpen } from 'lucide-react';
 import { track } from '@/lib/analytics';
@@ -84,10 +84,7 @@ const Demo = () => {
 
   return (
     <div className="min-h-dvh bg-background text-foreground pb-32">
-      <Helmet>
-        <title>{t('demoPage.metaTitle')}</title>
-        <meta name="description" content={t('demoPage.metaDesc')} />
-      </Helmet>
+      <PageMeta path="/demo" title={t('demoPage.metaTitle')} description={t('demoPage.metaDesc')} />
 
       <header className="sticky top-0 z-30 flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 bg-background/80 backdrop-blur-xl border-b border-border/50">
         <button onClick={() => navigate(session ? '/home' : '/')} className="font-logo text-lg">ROUTTE</button>
