@@ -436,7 +436,7 @@ const Passport = () => {
               <p className="text-sm text-muted-foreground mt-1">
                 {isNative()
                   ? t('passport.upgradeTeaserBodyNative')
-                  : t('passport.upgradeTeaserBody', { name: TIER_META.pro.name, price: TIER_META.pro.price })}
+                  : t('passport.upgradeTeaserBody', { name: TIER_META.pro.name, price: TIER_META.pro.price?.replace('/month', t('upgrade.perMonth')) })}
               </p>
               <button
                 onClick={() => { haptic('light'); navigate('/upgrade'); }}

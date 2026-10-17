@@ -45,7 +45,7 @@ const HowRoutteChooses = () => {
           <ArrowLeft className="w-3.5 h-3.5" /> {t('common.back')}
         </button>
 
-        <p className="text-[11px] font-bold text-accent mb-1">ROUTTE</p>
+        <p className="text-[11px] font-bold text-accent mb-1">ROUTTE <span className="font-normal text-muted-foreground">· {t('site.descriptor')}</span></p>
         <h1 className="text-3xl font-display font-bold leading-tight mb-2">{t('howChooses.title')}</h1>
         <p className="text-[15px] text-muted-foreground leading-relaxed mb-8">{t('howChooses.intro')}</p>
 

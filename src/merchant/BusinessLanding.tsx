@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { QrCode, TrendingUp, Check, ArrowRight, Store, Users, Ticket, MapPin, UtensilsCrossed, BookOpen, Radio, Ban } from 'lucide-react';
+import { QrCode, TrendingUp, Check, ArrowRight, Store, Users, Ticket, MapPin, UtensilsCrossed, BookOpen, Radio, Ban, Wrench, Minus, Plus, ChevronRight } from 'lucide-react';
 import heroImg from '@/assets/hero-home-new.webp';
 // A real counter with a real person behind it. The member landing dropped its
 // CSS mockups for photography for the same reason: a drawn box reads as a
@@ -27,10 +27,12 @@ const HOW = [
 // "priority in route picks" and "sponsored placement" — the one thing a
 // product that says "Routte understands experience" cannot sell. Nobody had
 // bought either when they were removed.
+// Paid tools (Routte for Venues) are coming, but never reach: copy for the two
+// cards that changed with the launch keynote lives in site.partner.*.
 const DEAL = [
-  { id: 'free', icon: Store },
-  { id: 'nothingToBuy', icon: Ban },
-  { id: 'gp', icon: TrendingUp },
+  { id: 'free', icon: Store, title: 'merchant.landing.deal.free.title', body: 'merchant.landing.deal.free.body' },
+  { id: 'nothingToBuy', icon: Ban, title: 'site.business.nothingTitle', body: 'site.business.nothingBody' },
+  { id: 'gp', icon: TrendingUp, title: 'site.business.gpTitle', body: 'site.business.gpBody' },
 ] as const;
 
 const GP_ROWS = [
@@ -42,6 +44,11 @@ const GP_ROWS = [
 const NEWS = ['story', 'live', 'whoFound'] as const;
 
 const TERMS = ['freeToList', 'storyReview', 'youSetPerk', 'honor', 'fairData', 'billing'] as const;
+// Terms whose wording moved to site.business.* (nightly payout, card fees, no-one-buys-position).
+const TERM_OVERRIDE: Partial<Record<(typeof TERMS)[number], { t: string; d: string }>> = {
+  freeToList: { t: 'site.business.freeT', d: 'site.business.freeD' },
+  billing: { t: 'merchant.landing.terms.billing.t', d: 'site.business.billingD' },
+};
 
 /** partner.routte.to has no HelmetProvider — set the page's own title and
  *  description directly, and put the app's title back on the way out. */
@@ -65,7 +72,7 @@ const useBusinessMeta = (title: string, description: string) => {
 const BusinessLanding = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  useBusinessMeta(t('site.business.metaTitle'), t('merchant.landing.heroDesc'));
+  useBusinessMeta(t('site.business.metaTitle'), t('site.business.heroDesc'));
   const start = () => navigate('/login');
   // New merchants land on the type picker — /#register deep-links here too (e.g. from routte.to).
   const goRegister = () => document.getElementById('register')?.scrollIntoView({ behavior: 'smooth' });
@@ -108,7 +115,7 @@ const BusinessLanding = () => {
               {t('merchant.landing.heroTitle')}
             </h1>
             <p className="mt-4 text-base md:text-lg text-muted-foreground max-w-lg">
-              {t('merchant.landing.heroDesc')}
+              {t('site.business.heroDesc')}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button onClick={goRegister} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
@@ -165,7 +172,7 @@ const BusinessLanding = () => {
             <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('merchant.landing.getPaidEyebrow')}</div>
             <h2 className="mt-3 text-2xl md:text-3xl font-display font-bold">{t('merchant.landing.passportWallet')}</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">
-              {t('merchant.landing.getPaidBody')}
+              {t('site.business.getPaidBody')}
             </p>
           </div>
           <div className="flex items-center justify-center">
@@ -193,10 +200,30 @@ const BusinessLanding = () => {
             <div key={d.id} className={`rounded-3xl border p-6 ${d.id === 'gp' ? 'border-accent/60 bg-gradient-to-br from-accent/10 to-transparent' : 'border-border bg-card'}`}>
               <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center"><d.icon className="w-5 h-5" /></div>
               <p className="mt-4 text-3xl font-display font-bold tabular-nums">{t('merchant.landing.deal.' + d.id + '.big')}</p>
-              <h3 className="mt-1 text-base font-display font-bold">{t('merchant.landing.deal.' + d.id + '.title')}</h3>
-              <p className="mt-2 text-[13px] text-muted-foreground leading-relaxed">{t('merchant.landing.deal.' + d.id + '.body')}</p>
+              <h3 className="mt-1 text-base font-display font-bold">{t(d.title)}</h3>
+              <p className="mt-2 text-[13px] text-muted-foreground leading-relaxed">{t(d.body)}</p>
             </div>
           ))}
+        </div>
+        <div className="mt-6 rounded-3xl border border-border bg-card p-6">
+          <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('landing.k.bill')}</p>
+          <div className="mt-3 flex gap-1.5 h-20 md:h-24">
+            <div className="rounded-2xl bg-gradient-accent text-accent-foreground p-3.5 flex flex-col justify-between" style={{ flex: 90 }}>
+              <span className="text-[12px] font-semibold">{t('landing.k.venueGets')} · {t('landing.k.venueWhen')}</span>
+              <span className="font-display font-bold text-3xl md:text-4xl tabular-nums leading-none">฿90</span>
+            </div>
+            <div className="rounded-2xl bg-foreground text-background p-2.5 flex flex-col justify-between min-w-[64px]" style={{ flex: 10 }}>
+              <span className="text-[11px] font-semibold">Routte</span>
+              <span className="font-display font-bold text-xl tabular-nums leading-none">฿10</span>
+            </div>
+          </div>
+          <ul className="mt-4 grid sm:grid-cols-3 gap-2">
+            {(['routteIncl', 'fullPrice', 'noFee'] as const).map((k) => (
+              <li key={k} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
+                <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.k.${k}`)}
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="mt-6 rounded-3xl border border-border surface-2 p-6">
           <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('landing.gp.title')}</p>
@@ -219,6 +246,48 @@ const BusinessLanding = () => {
           <button onClick={goRegister} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 active:scale-[0.98] transition-transform">
             <Store className="w-4 h-4" /> {t('merchant.landing.listFree')}
           </button>
+        </div>
+      </section>
+
+      {/* Your own limit — free for every venue (keynote: principle 01) */}
+      <section className="max-w-5xl mx-auto px-5 pb-16">
+        <div className="rounded-3xl border border-border surface-2 p-6 md:p-10 grid md:grid-cols-[1.3fr_1fr] gap-8 items-center">
+          <div>
+            <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('site.business.capEyebrow')}</div>
+            <h2 className="mt-2 text-2xl md:text-3xl font-display font-bold">{t('site.business.capTitle')}</h2>
+            <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">{t('site.business.capBody')}</p>
+            <p className="mt-4 text-[13px] text-muted-foreground leading-relaxed">{t('site.business.rotate')}</p>
+            <a href="https://routte.to/how-routte-chooses" className="mt-3 inline-flex items-center gap-1 text-[13px] font-bold text-accent">
+              {t('howChooses.link')} <ChevronRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+          {/* An illustration of the control in the venue app, not a form. */}
+          <div aria-hidden className="rounded-2xl border border-border bg-card p-5">
+            <p className="text-[13px] font-semibold text-foreground">{t('site.business.capQ')}</p>
+            <div className="mt-4 flex items-center justify-between">
+              <span className="w-11 h-11 rounded-full border border-border flex items-center justify-center"><Minus className="w-4 h-4" /></span>
+              <span className="font-display font-bold text-5xl tabular-nums">20</span>
+              <span className="w-11 h-11 rounded-full border border-border flex items-center justify-center"><Plus className="w-4 h-4" /></span>
+            </div>
+            <div className="mt-4 h-11 rounded-2xl border border-accent/50 text-accent text-sm font-bold flex items-center justify-center">{t('site.business.capPause')}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Money buys tools, never people — and the tools are still coming */}
+      <section className="max-w-5xl mx-auto px-5 pb-16">
+        <p className="text-center font-display font-bold text-3xl md:text-5xl text-balance leading-tight">{t('site.business.line')}</p>
+        <div className="mt-8 rounded-3xl border border-border bg-card p-6 md:p-10">
+          <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{t('landing.tools.eyebrow')}</div>
+          <h3 className="mt-2 text-2xl md:text-3xl font-display font-bold">{t('landing.tools.title')}</h3>
+          <ul className="mt-5 grid sm:grid-cols-2 gap-3">
+            {(['t1', 't2', 't3', 't4'] as const).map((k) => (
+              <li key={k} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
+                <Wrench className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.tools.${k}`)}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] font-semibold text-foreground">{t('landing.tools.note')}</p>
         </div>
       </section>
 
@@ -249,8 +318,8 @@ const BusinessLanding = () => {
             <div key={term} className="p-5 flex gap-3">
               <Check className="w-4 h-4 text-accent mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-display font-bold text-foreground">{t('merchant.landing.terms.' + term + '.t')}</p>
-                <p className="text-[13px] text-muted-foreground mt-0.5 leading-relaxed">{t('merchant.landing.terms.' + term + '.d')}</p>
+                <p className="text-sm font-display font-bold text-foreground">{t(TERM_OVERRIDE[term]?.t ?? 'merchant.landing.terms.' + term + '.t')}</p>
+                <p className="text-[13px] text-muted-foreground mt-0.5 leading-relaxed">{t(TERM_OVERRIDE[term]?.d ?? 'merchant.landing.terms.' + term + '.d')}</p>
               </div>
             </div>
           ))}
@@ -266,7 +335,7 @@ const BusinessLanding = () => {
             <a href="#terms" className="text-muted-foreground hover:text-foreground">{t('merchant.landing.termsNav')}</a>
             <button onClick={start} className="text-accent font-bold">{t('merchant.common.signInArrow')}</button>
           </div>
-          <span className="text-[11px] text-muted-foreground">© 2026 Routte</span>
+          <span className="text-[11px] text-muted-foreground">© 2026 Routte · {t('site.descriptor')}</span>
         </div>
       </footer>
     </div>

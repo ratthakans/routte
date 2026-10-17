@@ -20,8 +20,24 @@ import { esc, foldLine } from '@/lib/icsExport';
 // guessed, and registered guests get it by email. Registering is a request for
 // a seat: seats are limited, and the team confirms each one from the admin.
 const EVENT = 'cm-2026';
-const EVENT_DATE = new Date('2026-11-07T00:00:00+07:00');
+const EVENT_DATE = new Date('2026-12-19T00:00:00+07:00');
 const STORE_KEY = 'routte_launch_ticket_cm2026';
+// Date only: the time is published later from Admin → Launch night.
+const EVENT_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: 'Routte Launch Night · Chiang Mai',
+  description: 'The night Routte, the Local Experience Network, opens its first city. Routte opens to everyone in Chiang Mai on 22 December 2026.',
+  startDate: '2026-12-19',
+  eventStatus: 'https://schema.org/EventScheduled',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  location: {
+    '@type': 'Place', name: 'One Nimman',
+    address: { '@type': 'PostalAddress', addressLocality: 'Chiang Mai', addressCountry: 'TH' },
+  },
+  organizer: { '@type': 'Organization', name: 'Routte', url: 'https://routte.to/' },
+  url: 'https://routte.to/launch',
+};
 const ROLES = ['local', 'guest', 'venue', 'creator', 'press', 'partner'] as const;
 type Role = (typeof ROLES)[number];
 // `code` is the private check-in code (launch_registrations.checkin_code).
@@ -47,7 +63,7 @@ const downloadIcs = (d: LaunchDetails | null, name: string) => {
     `UID:routte-launch-cm-2026-${Date.now()}@routte.to`, `DTSTAMP:${stamp(new Date())}`,
     ...(start
       ? [`DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + 3 * 3600_000))}`]
-      : ['DTSTART;VALUE=DATE:20261107', 'DTEND;VALUE=DATE:20261108']),
+      : ['DTSTART;VALUE=DATE:20261219', 'DTEND;VALUE=DATE:20261220']),
     // TEXT values escaped and every line folded at 75 octets — the guest's
     // name is free text (a comma or a Thai name broke the file in some apps).
     `SUMMARY:${esc('Routte · launch night')}`, `LOCATION:${esc('One Nimman, Chiang Mai')}`,
@@ -129,7 +145,9 @@ const Launch = () => {
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
-      <PageMeta path="/launch" title={t('launch.metaTitle')} description={t('launch.metaDesc')} />
+      <PageMeta path="/launch" title={t('launch.metaTitle')} description={t('launch.metaDesc')}>
+        <script type="application/ld+json">{JSON.stringify(EVENT_LD)}</script>
+      </PageMeta>
 
       <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/70 border-b border-border/50 safe-area-top">
         <div className="max-w-5xl mx-auto flex items-center justify-between px-5 h-14">
@@ -172,7 +190,7 @@ const Launch = () => {
             <div className="mt-8 grid sm:grid-cols-3 gap-px rounded-2xl overflow-hidden border border-border bg-border max-w-2xl">
               <div className="bg-background/80 p-4">
                 <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-1.5"><CalendarDays className="w-3 h-3 text-accent" /> {t('launch.when')}</p>
-                <p className="mt-1.5 font-display font-bold text-2xl tabular-nums">07 · 11</p>
+                <p className="mt-1.5 font-display font-bold text-2xl tabular-nums">19 · 12</p>
                 <p className="text-[12px] text-muted-foreground">{weekday} · {longDate}</p>
               </div>
               <div className="bg-background/80 p-4">
@@ -283,7 +301,7 @@ const Launch = () => {
       <footer className="border-t border-border/50">
         <div className="max-w-5xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-muted-foreground">
           <a href="/" className="font-logo text-sm text-foreground">ROUTTE</a>
-          <span>{t('common.tagline')}</span>
+          <span>{t('site.descriptor')}</span>
           <a href="/privacy" className="hover:text-foreground">{t('landing.footer.privacy')}</a>
         </div>
       </footer>

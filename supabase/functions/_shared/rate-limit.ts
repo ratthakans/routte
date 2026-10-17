@@ -165,3 +165,30 @@ export function parseOpenStatus(opening: string | null | undefined, atDate: Date
   }
   return { openNow: false, closesInMin: 0, isUnknown: false };
 }
+
+/**
+ * Today's opening hours as a short line for a facts card ("08:30-16:30",
+ * "08:00-12:00, 13:00-17:00"), from the engine's hours format
+ * ("Mon-Fri 09:00-17:00; Sat 10:00-14:00"). `closed` when the format says
+ * nothing about today; null when the hours are unknown or unreadable.
+ * `atDate` is a Bangkok wall-clock time (see bangkokWallClock).
+ */
+export function hoursTodayText(opening: string | null | undefined, atDate: Date = bangkokWallClock()): string | 'closed' | null {
+  const txt = (opening || '').trim();
+  if (!txt) return null;
+  if (/24\s*\/?\s*7|24\s*hours?|always\s+open|open\s+24/i.test(txt)) return '24h';
+  const dow = atDate.getUTCDay();
+  const today: string[] = [];
+  let parsed = 0;
+  for (const block of txt.split(/;|\|/).map((s) => s.trim()).filter(Boolean)) {
+    const m = block.match(/(\d{1,2}):?(\d{2})\s*-\s*(\d{1,2}):?(\d{2})/);
+    if (!m) continue;
+    parsed++;
+    const dayPart = block.slice(0, m.index).trim();
+    const days = dayPart ? expandDayRange(dayPart) : null;
+    if (days && days.size && !days.has(dow)) continue;
+    today.push(`${m[1].padStart(2, '0')}:${m[2]}-${m[3].padStart(2, '0')}:${m[4]}`);
+  }
+  if (!parsed) return null;
+  return today.length ? today.join(', ') : 'closed';
+}

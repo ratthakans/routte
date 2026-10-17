@@ -1,6 +1,6 @@
 # Routte — backend, data and how the four products fit
 
-*Last reviewed 2026-10-17. When a change touches data, check it against the rules
+*Last reviewed 2026-10-17 (keynote alignment). When a change touches data, check it against the rules
 in §1 and the flows in §4; update this file in the same commit.*
 
 ## 1. The rules everything must keep
@@ -11,8 +11,8 @@ in §1 and the flows in §4; update this file in the same commit.*
 | **Nothing a venue pays for affects where it appears — "money buys tools, never people".** | No paid tiers exist (`poi_subscriptions` archived); `poi_quality` scores story/host, never money; the engine's rank has no partner (`claimed`) or trending term; Explore has no sponsored rail. A future venue plan may sell tools only (insights, photography), never reach. |
 | **Guests are spread, not sold.** Each venue sets its own daily Routte-guest cap or pauses today (free, no paid way around it); among equal fits, places Routte sent fewer people to this week come first. Public rule: routte.to/how-routte-chooses. | `pois.routte_daily_cap` / `routte_paused_on`, `routte_exposure()` (distinct members who started a Routte including the venue, Bangkok day); engine skips full venues and any cached day containing one; merchant Home → "แขก Routte วันนี้". |
 | **Routte's own places only** (Google only tops up thin areas until curated; `OWN_POIS_ONLY=1` turns it off). | `generate-route` step 2; `swap-stop` (own `ready` pois near the stop first, Google only below 4 results; a sample Routte gets sample venues only, a real one never does); Explore reads `pois` only. |
-| **Every descriptive word about a place comes from a local** — with one labelled exception. No story/host/tips/live signal → the engine is told not to write a description, and the app shows none, **except an interim note**: for a real catalogue place, a description/highlights/activity written by AI from facts only (name, kind, area, opening hours, price level, Google place types — no history, owners, dishes, praise or superlatives), shown as interim. It is never shown to the writing model, never used once the place has local knowledge, and is replaced by the engine's text from the local's words as soon as a story/host/tip exists. | `hasLocalKnowledge()` in the app and the engine; per-stop marker in the prose prompt (still "no local story" for an interim stop); stop field `textOrigin: 'local' \| 'interim' \| null`; `poi_writeups.source = 'interim'` (written by `curate-city`, never over an admin/locked/engine row). |
-| **Free: 10 Routtes and 1 perk a month. Pro: unlimited** (to a person: a server-side ceiling of `PRO_DAILY_ROUTES`, default 60 a Bangkok day, answers `code: 'daily_limit'`). | `FREE_MONTHLY_ROUTES` (secret, default 10) in `generate-route`; `verify_redemption` → `monthly_limit`; tier via `member_tier()` (respects `expires_at`). If metering can't run, a free member gets a retryable 503 (`code: 'retry'`) — never an uncounted day. |
+| **Every word describing a place comes from a local; with no local story Routte stays silent — no stories are made up** (launch keynote, 2026-10-17). No story/host/tips/live signal → no description, highlights or activity at all: the engine drops any the model returns and sends a **facts card** instead — `facts: { area?, hoursToday?, category?, priceLevel? }` from data only (`pois.district` / `opening_hours` / `category` / `price_range`, plus the fact-like highlights of an interim row). The writing model is never shown interim data, and the "why" may talk only about the person and the moment. | `hasLocalKnowledge()` in the app and the engine; per-stop marker in the prose prompt; stop fields `textOrigin: 'local' \| 'interim' \| null` and `facts`; `poi_writeups.source = 'interim'` = facts-only highlights, description/activity always null (trigger `poi_writeups_interim_facts_only`). |
+| **Free: 10 Routtes and 1 perk a month. Pro (฿249/month): unlimited** (to a person: a server-side ceiling of `PRO_DAILY_ROUTES`, default 60 a Bangkok day, answers `code: 'daily_limit'`). **Walk Mode is free for everyone until 31 January 2027** (Bangkok end of day), then Pro-only (`code: 'walk_pro'`). | `FREE_MONTHLY_ROUTES` (secret, default 10) in `generate-route`; `WALK_FREE_UNTIL` (secret, default `2027-01-31T23:59:59+07:00`; the app's `src/lib/walkAccess.ts` holds the same constant) — a launch-free walk is `route_generations.kind = 'walk_free'`, not counted by `reserve_route_generation()` / `my_routte_allowance()`, capped by `WALK_FREE_DAILY` (default 20); `verify_redemption` → `monthly_limit`; tier via `member_tier()` (respects `expires_at`). If metering can't run, a free member gets a retryable 503 (`code: 'retry'`) — never an uncounted day. |
 | **A sample venue is never presented as a real one.** Members may see the sample catalogue while it is open, but always labelled, never with directions, never as a day to set off on. | §6. |
 
 ## 2. Products and what they touch
@@ -22,7 +22,7 @@ in §1 and the flows in §4; update this file in the same commit.*
 | **Routte app** (`src/`, iOS `ios/`) | `pois`, `poi_live_updates`, `deals` via `member_perks()`, own `user_subscriptions`, `network_stats()`, `poi_confirmations()` | `poi_interactions`, `saved_routes`, `stop_feedback`, `trip_feedback`, `story_feedback`, `wishlist`/`picks`, `redemption_tokens` (via `issue_redemption_token`), `pos_charges` approval (via `confirm-charge`) |
 | **Merchant app** (`src/merchant/`, iOS `ios-merchant/`, partner.routte.to) | own venue, `merchant_home_stats()`, `merchant_poi_analytics()`, own `deals`, `pos_charges` | `poi_story_submissions`, `update_my_place()`, `post_live_update()`, `deals` (pending), `verify/confirm/void_redemption()`, `request-charge`, `poi_claims` |
 | **Admin** (admin.routte.to) | everything via `has_role(admin)` policies and `admin_*()` RPCs | curation (`pois`), `review_poi_story()`, `review_deal()`, claims, `early_access_signups`, `launch_registrations` |
-| **routte.to** (Landing, /launch) | `network_stats()` | `join_early_access()` (no direct insert), `register_launch()`, `join_waitlist()`, `launch-email` (`received`, `resend`) |
+| **routte.to** (Landing, /launch) | `network_stats()`, `heard_stats()` | `join_early_access()` (no direct insert), `register_launch()`, `join_waitlist()`, `launch-email` (`received`, `resend`) |
 
 The engine (`generate-route`) runs as the service role and is the only writer of
 `route_cache` / `route_generations`.
@@ -49,9 +49,11 @@ and activity the engine wrote for a place with local knowledge, reused on
 every later Routte instead of re-written. Stale when the story/host/tips it
 was written from change (`basis` fingerprint). Admin → Stories → Place text
 edits it; an edited row is `locked` and never overwritten. `source`: engine ·
-admin · **interim** (facts-only note by `curate-city`, basis `interim:v1`,
-used only while the place has no local knowledge; the engine's first text from
-a local replaces it). Readable by anyone who can read the place ("Writeups
+admin · **interim** (facts-only highlights by `curate-city` — kind, area, daily
+hours, price — with description and activity null, basis `interim:v2`; the
+AI-written v1 notes were cleared to facts on 2026-10-17. Feeds only the stop's
+`facts` card while the place has no local knowledge; the engine's first text
+from a local replaces it). Readable by anyone who can read the place ("Writeups
 follow their place" policy) — Explore reads it directly. The day-specific
 words (why, chapter, bridge) are still written per Routte. `poi_live_updates` expire on their own
 (crowd 2h, others 8h; sold-out removes the venue from new routes).
@@ -60,7 +62,7 @@ words (why, chapter, bridge) are still written per Routte. `poi_live_updates` ex
 **Catalogue curation** — `curate-city` (x-maint-secret) turns a city's OSM
 candidates into own places: category quotas, Google match within 150 m with a
 similar name, bar of rating ≥ 4.0 / ≥ 15 reviews / a photo (below it
-`poi_quality` < 25 would drop the place anyway), interim text, then
+`poi_quality` < 25 would drop the place anyway), interim facts (no model call), then
 `curation_status = 'ready'`, `is_active`. Outcome per row in
 `source_data.curate.status` (activated · unmatched · below_bar · closed ·
 duplicate · error); one run at a time and counters in `curate_runs`
@@ -85,7 +87,7 @@ or mood) unless still fresh for 36h. `discover_cache` (Google discovery) keeps
 **Members** — `profiles`, `user_roles` (admin · user · demo),
 `user_subscriptions` (tier `free|pro`, provider apple · stripe · routte100 ·
 referral · qa). `member_tier()` is the single answer to "is this member Pro".
-Routte 100 invitations grant Pro to 30 Nov (`protect_granted_pro` keeps store
+Routte 100 invitations grant Pro to 31 January 2027 (`_grant_routte100_pro`, until `2027-02-01 00:00+07`; `protect_granted_pro` keeps store
 expiries from wiping it).
 
 **Perks** — `deals` (draft → pending → published by admin), audience via
@@ -120,7 +122,13 @@ wishlisted · visited · skipped (+ legacy affiliate_click). The app logs all
 seven; `merchant_home_stats()` groups them into discovered / added / arrived /
 saved for the venue.
 
-**Launch** — `early_access_signups` (Routte 100), `waitlist`, and launch night:
+**Launch** — night of Saturday 19 December 2026 at One Nimman, Chiang Mai
+(`launch_events` 'cm-2026' `starts_at` 18:30 Bangkok; the table has no venue
+column); Routte opens to everyone in Chiang Mai on 22 December. "Heard X / 300"
+on routte.to reads `heard_stats(p_city default 'Chiang Mai')` →
+`{city, heard, target: 300, places}` (heard = active non-sample places with a
+story / host / insider tip / order this / best moment).
+`early_access_signups` (Routte 100), `waitlist`, and launch night:
 `register_launch()` → a ticket with a private `checkin_code` (QR =
 routte.to/launch?t=code) → the guest follows it via `launch_ticket(code)` →
 admin confirms (seats vs `launch_events.capacity`) and publishes time /
@@ -137,7 +145,7 @@ the ticket link goes to the stored address via `launch-email` `resend`.
 
 - RLS on every table. Public reads: active `pois` (non-demo unless
   `can_see_demo()`), published perks through `member_perks()`, and the counters
-  `network_stats()` / `poi_confirmations()`.
+  `network_stats()` / `heard_stats()` / `poi_confirmations()`.
 - Writes from the public are functions that check the caller themselves
   (`auth.uid()`, venue ownership via `claimed_by`, `has_role('admin')`).
 - Internal jobs (`refresh_*`, `void_stale_redemptions`, cache counters, market

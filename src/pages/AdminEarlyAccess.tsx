@@ -34,7 +34,7 @@ const AdminEarlyAccess = () => {
   const [fallback, setFallback] = useState<{ email: string; created_at: string }[]>([]);
   const [filter, setFilter] = useState<'all' | Signup['status']>('new');
   const [busy, setBusy] = useState<string | null>(null);
-  // Invited = Pro until 30 Nov, on the account with the same email. This is
+  // Invited = Pro until 31 Jan 2027, on the account with the same email. This is
   // what tells the team whether that has actually landed.
   const [accounts, setAccounts] = useState<Record<string, { has_account: boolean; pro_until: string | null; provider: string | null }>>({});
   const loadAccounts = async () => {
@@ -99,7 +99,7 @@ const AdminEarlyAccess = () => {
             Founding explorers for the closed loop, 1 Oct – 9 Nov. They become the Routte Guides at the launch.
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Inviting someone gives Pro until 30 Nov to the account with the same email — now if they have one, or the moment they sign up.
+            Inviting someone gives Pro until 31 Jan 2027 to the account with the same email — now if they have one, or the moment they sign up.
             Ask them to sign in with that email (Apple's “Hide my email” gives a different address).
           </p>
         </motion.div>

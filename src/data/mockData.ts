@@ -61,6 +61,8 @@ export interface RouteStop {
   confirmedBy?: number;
   /** where description/highlights/activity came from — see placeText() */
   textOrigin?: 'local' | 'interim' | null;
+  /** plain facts on an interim stop (no prose) — see placeFacts() / FactsCard */
+  facts?: { area?: string; hours?: string; hoursToday?: string; category?: string; priceLevel?: string };
 }
 
 export type LiveKind = 'sold_out' | 'closing_early' | 'live_music' | 'special' | 'busy' | 'quiet';

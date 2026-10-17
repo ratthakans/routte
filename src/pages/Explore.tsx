@@ -30,9 +30,9 @@ import { ALL_INTERESTS } from '@/components/InterestsSheet';
 import { poiMatchesInterests, poiMatchesPrice, poiIsOpenNow } from '@/lib/interestMatch';
 import { toast } from 'sonner';
 import { openPlace } from '@/lib/openMaps';
-import { hasLocalKnowledge } from '@/lib/experience';
+import { hasLocalKnowledge, placeFacts } from '@/lib/experience';
 import { useInterimWriteups, writeupLang } from '@/lib/interimWriteups';
-import InterimNote from '@/components/InterimNote';
+import FactsCard from '@/components/FactsCard';
 
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -119,8 +119,9 @@ const Explore = () => {
   const live = useLiveSignals(cityName);
   const allPois = useMemo(() => [...groups.places, ...groups.food, ...groups.activities], [groups.places, groups.food, groups.activities]);
   const items = groups[tab];
-  // Real places without a local's story yet may have an interim writeup —
-  // facts only, shown labelled as preliminary. Never for the sample catalogue.
+  // Real places without a local's story yet show a facts card; an interim
+  // writeup contributes its highlights as extra fact chips (never its
+  // description). Never for the sample catalogue.
   const interimIds = useMemo(
     () => (sample ? [] : allPois.filter((p) => UUID_RE.test(p.id) && !hasLocalKnowledge(p)).map((p) => p.id)),
     [sample, allPois],
@@ -649,21 +650,28 @@ const Explore = () => {
                   </div>
                 </div>
                 {(() => {
-                  const interim = !sample && !hasLocalKnowledge(selected) ? interimFor(selected.id) : undefined;
-                  const description = interim ? interim.description : selected.description;
-                  const highlights = interim ? interim.highlights : selected.highlights;
+                  // A real place no local has told us about yet shows facts only —
+                  // never a description, interim or otherwise. The labelled sample
+                  // catalogue keeps its own (made-up, marked) text.
+                  if (!sample && !hasLocalKnowledge(selected)) {
+                    const facts = placeFacts(selected);
+                    // Only highlights the fact chips don't already say (area, kind, price).
+                    const said = [facts.area, facts.category, facts.category && categoryLabel(facts.category), facts.priceLevel, facts.hoursToday]
+                      .filter((x): x is string => !!x).map((x) => x.trim().toLowerCase());
+                    const extra = (interimFor(selected.id)?.highlights ?? [])
+                      .filter((h) => !said.includes(h.trim().toLowerCase()));
+                    return <FactsCard facts={facts} extra={extra} />;
+                  }
                   return (
                     <>
-                      {description && <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>}
-                      {interim?.activity && <p className="text-sm italic font-serif-editorial text-foreground leading-snug">{interim.activity}</p>}
-                      {highlights.length > 0 && (
+                      {selected.description && <p className="text-sm text-muted-foreground leading-relaxed">{selected.description}</p>}
+                      {selected.highlights.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
-                          {highlights.map((h) => (
+                          {selected.highlights.map((h) => (
                             <span key={h} className="px-2 py-0.5 rounded-full bg-secondary text-[10px] text-foreground">{h}</span>
                           ))}
                         </div>
                       )}
-                      {interim && <InterimNote />}
                     </>
                   );
                 })()}

@@ -280,7 +280,7 @@ const Upgrade = () => {
                   ? (applePlan?.price ?? '—')
                   : priceInfo
                     ? (plan === 'annual' ? priceInfo.annual : priceInfo.monthly)
-                        .replace('/mo', t('upgrade.perMonthShort')).replace('/yr', t('upgrade.perYearShort'))
+                        .replace('/month', t('upgrade.perMonth')).replace('/yr', t('upgrade.perYearShort'))
                     : t('upgrade.free');
                 const busyKey = `${tier}:${plan}`;
                 return (

@@ -8,9 +8,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { categoryLabel } from '@/lib/labels';
-import { placeText } from '@/lib/experience';
+import { placeText, placeFacts } from '@/lib/experience';
 import StoryCard from '@/components/StoryCard';
-import InterimNote from '@/components/InterimNote';
+import FactsCard from '@/components/FactsCard';
 import TruthCheck from '@/components/TruthCheck';
 import WhyLine from '@/components/WhyLine';
 import LiveChips from '@/components/LiveChips';
@@ -123,8 +123,8 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
   };
 
   const tt = stopTypeLabel(stop);
-  // Descriptive text only where a local stands behind it, or an interim
-  // writeup that says it is one (see placeText).
+  // Descriptive text only where a local stands behind it (see placeText).
+  // An interim stop shows its facts card instead — never prose.
   const text = placeText(stop);
   const knows = text.show;
 
@@ -171,7 +171,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
             <WhyLine why={stop.why} />
             {/* The place's own story comes before anything the engine wrote about it.
                 An interim stop has none yet: no story card, no "confirmed by",
-                no host — its text carries the preliminary label instead. */}
+                no host, no prose — only the facts card. */}
             {!text.interim && <StoryCard stop={stop} />}
             {knows && stop.description && <p className="text-sm text-muted-foreground leading-relaxed">{stop.description}</p>}
 
@@ -189,7 +189,7 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
                 ))}
               </div>
             )}
-            {text.interim && (stop.description || stop.activity || stop.highlights.length > 0) && <InterimNote />}
+            {!text.show && (stop.facts || text.interim) && <FactsCard facts={placeFacts(stop)} />}
 
             {/* No star rating here: Routte doesn't pick by stars, and showing them
                 would teach people to choose that way. */}

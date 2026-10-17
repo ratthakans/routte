@@ -22,6 +22,7 @@ import CityPicker from '@/components/CityPicker';
 import { isLiveCity, cityDisplayName, isSampleLocation } from '@/lib/cities';
 import { SampleBanner } from '@/components/SampleNotice';
 import { useIdlePrefetch } from '@/hooks/useIdlePrefetch';
+import WalkFreeBadge from '@/components/WalkFreeBadge';
 
 const TIMES: TimeBudget[] = ['short', 'half', 'full'];
 const FEELINGS: Feeling[] = ['local', 'slow', 'food', 'nature', 'night', 'surprise'];
@@ -258,7 +259,7 @@ const Home = () => {
             <Navigation className="w-5 h-5" />
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block text-sm font-display font-bold text-foreground">{t('walk.title')}</span>
+            <span className="flex items-center gap-2 text-sm font-display font-bold text-foreground">{t('walk.title')} <WalkFreeBadge /></span>
             <span className="block text-[11px] text-muted-foreground mt-0.5">{t('home.walkSub')}</span>
           </span>
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />

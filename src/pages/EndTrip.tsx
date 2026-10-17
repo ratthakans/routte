@@ -272,7 +272,7 @@ const EndTrip = () => {
                 {isNative() ? (
                   <span className="text-muted-foreground"> {t('endTrip.proBody')}</span>
                 ) : (
-                  <span className="text-muted-foreground"> {TIER_META.pro.price} {t('endTrip.proBody')}</span>
+                  <span className="text-muted-foreground"> {TIER_META.pro.price?.replace('/month', t('upgrade.perMonth'))} {t('endTrip.proBody')}</span>
                 )}
               </p>
             </button>

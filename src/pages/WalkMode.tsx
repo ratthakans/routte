@@ -16,10 +16,28 @@ import { categoryLabel } from '@/lib/labels';
 import { realLocation } from '@/lib/cities';
 import WhyLine from '@/components/WhyLine';
 import RadarScan from '@/components/RadarScan';
+import WalkFreeBadge from '@/components/WalkFreeBadge';
+import { isWalkFree, isWalkPaywallCode } from '@/lib/walkAccess';
+import { getTierInfo } from '@/lib/passport';
+import { supabase } from '@/integrations/supabase/client';
 import type { GeneratedRoute, RouteStop } from '@/data/mockData';
 
 type Here = { lat: number; lng: number };
-type Phase = 'locating' | 'no_location' | 'loading' | 'ready' | 'error' | 'free_limit';
+type Phase = 'locating' | 'no_location' | 'loading' | 'ready' | 'error' | 'free_limit' | 'daily_limit';
+
+/**
+ * After the free window, is this member Pro? Unknown (signed out, offline)
+ * counts as "let the server decide" — generate-route enforces the same rule.
+ */
+const proOrUnknown = async (): Promise<boolean> => {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return true;
+    return (await getTierInfo(user.id)).tier === 'pro';
+  } catch {
+    return true;
+  }
+};
 
 const nowHHMM = () => {
   const d = new Date();
@@ -75,6 +93,12 @@ const WalkMode = () => {
     setPhase('loading');
     setRoute(null);
     let got: any = null;
+    // Free for everyone until 31 Jan 2027; after that Walk Mode is Pro.
+    if (!isWalkFree() && !(await proOrUnknown())) {
+      if (id === runId.current) setPhase('free_limit');
+      return;
+    }
+    if (id !== runId.current) return;
     try {
       const chunks = await streamFn('generate-route', {
         timeoutMs: 75_000,
@@ -99,7 +123,9 @@ const WalkMode = () => {
         },
         onChunk: (c) => {
           if (id !== runId.current) return;
-          if (c?.code === 'free_limit') { setPhase('free_limit'); return; }
+          if (isWalkPaywallCode(c?.code)) { setPhase('free_limit'); return; }
+          // Pro's daily ceiling: not an error, and not a reason to sell Pro.
+          if (c?.code === 'daily_limit') { setPhase('daily_limit'); return; }
           if (c?.type === 'route' && c.route) {
             got = { ...c.route, _writing: true };
             setRoute(got);
@@ -118,7 +144,7 @@ const WalkMode = () => {
       });
       if (id !== runId.current) return;
       if (chunks === 0 || !got) {
-        setPhase((p) => (p === 'free_limit' ? p : 'error'));
+        setPhase((p) => (p === 'free_limit' || p === 'daily_limit' ? p : 'error'));
         return;
       }
       track('walk_mode_generated', { stops: got.stops?.length ?? 0 });
@@ -126,7 +152,8 @@ const WalkMode = () => {
     } catch (e) {
       if (id !== runId.current) return;
       const code = (e as { code?: string })?.code;
-      if (code === 'free_limit') { setPhase('free_limit'); return; }
+      if (isWalkPaywallCode(code)) { setPhase('free_limit'); return; }
+      if (code === 'daily_limit') { setPhase('daily_limit'); return; }
       reportError('walk.generate_failed', e, { code: code ?? null });
       setPhase('error');
     }
@@ -177,7 +204,7 @@ const WalkMode = () => {
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </button>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-accent">{t('walk.title')}</p>
+            <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-accent flex items-center gap-2">{t('walk.title')} <WalkFreeBadge /></p>
             <h1 className="text-xl font-display font-bold text-foreground leading-tight">{t('walk.heading')}</h1>
           </div>
           {phase === 'ready' && here && (
@@ -224,12 +251,24 @@ const WalkMode = () => {
           </div>
         )}
 
+        {phase === 'daily_limit' && (
+          <div className="mt-16 flex flex-col items-center text-center">
+            <p className="text-sm text-foreground font-semibold">{t('walk.dailyLimit')}</p>
+            <p className="mt-1 text-[12px] text-muted-foreground max-w-xs">{t('walk.dailyLimitSub')}</p>
+            <button onClick={() => navigate('/home')} className="mt-5 px-5 h-11 rounded-xl border border-border surface-2 text-sm font-bold text-foreground">
+              {t('walk.backHome')}
+            </button>
+          </div>
+        )}
+
         {phase === 'free_limit' && (
           <div className="mt-16 flex flex-col items-center text-center">
             <div className="w-14 h-14 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center"><Crown className="w-6 h-6" /></div>
-            <p className="mt-4 text-sm text-foreground font-semibold">{t('walk.freeLimit')}</p>
-            <p className="mt-1 text-[12px] text-muted-foreground max-w-xs">{t('walk.freeLimitSub')}</p>
-            <button onClick={() => navigate('/upgrade')} className="mt-5 px-5 h-11 rounded-xl bg-gradient-accent text-accent-foreground text-sm font-bold">
+            {/* While Walk Mode is free this is the monthly allowance running
+                out; after 31 Jan it is Walk Mode itself being Pro. */}
+            <p className="mt-4 text-sm text-foreground font-semibold">{isWalkFree() ? t('walk.freeLimit') : t('walk.proOnly')}</p>
+            <p className="mt-1 text-[12px] text-muted-foreground max-w-xs">{isWalkFree() ? t('walk.freeLimitSub') : t('walk.proOnlySub')}</p>
+            <button onClick={() => navigate('/upgrade?from=walk')} className="mt-5 px-5 h-11 rounded-xl bg-gradient-accent text-accent-foreground text-sm font-bold">
               {t('walk.seePro')}
             </button>
           </div>

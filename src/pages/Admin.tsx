@@ -27,6 +27,8 @@ import {
   layersOf, layerCount, isRouteReady, LAYERS, LAYER_COUNT, hasExperienceColumns,
   EXPERIENCE_MOODS, BEST_TIMES, SUGGESTED_FOR, GOOD_FOR, NOISE,
 } from '@/lib/experience';
+import { storyPayload, uploadPoiPhoto } from '@/admin/poiStory';
+import { StoryFields } from '@/admin/StoryFields';
 
 type Section = 'overview' | 'pois' | 'users' | 'reviews';
 
@@ -265,7 +267,7 @@ const Admin = () => {
 // 300 places that know why, when and for whom — not 300 pins.
 const LAUNCH_CITY = 'Chiang Mai';
 const FIRST_300 = 300;
-const LAUNCH_DATE = new Date('2026-11-07T00:00:00+07:00');
+const LAUNCH_DATE = new Date('2026-12-19T00:00:00+07:00');
 
 const Overview = ({ pois, users, reviews, onJump }: { pois: POI[]; users: ProfileRow[]; reviews: ReviewRow[]; onJump: (s: Section, preset?: 'missing') => void }) => {
   const navigate = useNavigate();
@@ -312,7 +314,7 @@ const Overview = ({ pois, users, reviews, onJump }: { pois: POI[]; users: Profil
           <p className="text-sm text-muted-foreground">
             {remaining === 0
               ? 'Target reached.'
-              : <>Curate <strong className="text-foreground">{perDay} a day</strong> to reach {FIRST_300} by 7 Nov ({daysLeft} days).</>}
+              : <>Curate <strong className="text-foreground">{perDay} a day</strong> to reach {FIRST_300} by 19 Dec ({daysLeft} days).</>}
           </p>
         </div>
         <div className="mt-3 h-2.5 rounded-full bg-secondary overflow-hidden">
@@ -455,32 +457,15 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
     // Only write the Experience Object columns when the database has them —
     // naming a missing column fails the whole save.
     if (expCols) {
-      const story = (form.story || '').trim();
       const prev = editingId ? pois.find((p) => p.id === editingId) : undefined;
-      const storyChanged = story !== (prev?.story || '').trim();
-      Object.assign(payload, {
-        story: story || null,
-        // A curator's edit makes it the curator's story; an untouched venue
-        // story keeps its source.
-        story_source: story ? (storyChanged ? 'curator' : (prev?.story_source || 'curator')) : null,
-        host_name: form.host_name?.trim() || null,
-        host_role: form.host_role?.trim() || null,
-        since_year: form.since_year || null,
+      // story, host, since and (v2) the moment, tips, good_for — shared with
+      // the First 300 editor so both write the same words the same way.
+      Object.assign(payload, storyPayload(form, prev, { v2: v2Cols }), {
         moods: form.moods || [],
         pairs_with: form.pairs_with || [],
-        ...(storyChanged ? { story_updated_at: new Date().toISOString() } : {}),
       });
-      // v2 experience fields (good_for, the moment, tips…) are written whenever
-      // the table has them — judged from the loaded rows' schema, not from the
-      // form, because a new POI's form never carries good_for until a chip is
-      // picked, which silently dropped every other v2 field on create.
       if (v2Cols) {
         Object.assign(payload, {
-          best_moment: form.best_moment?.trim() || null,
-          good_for: form.good_for || [],
-          order_this: form.order_this?.trim() || null,
-          insider_tip: form.insider_tip?.trim() || null,
-          avoid_when: form.avoid_when?.trim() || null,
           noise: form.noise || null,
           price_per_person: form.price_per_person || null,
         });
@@ -517,13 +502,8 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
   const onUploadPhoto = async (file: File) => {
     setUploading(true);
     try {
-      const ext = file.name.split('.').pop() || 'jpg';
-      const id = editingId || crypto.randomUUID();
-      const path = `${id}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from('poi-photos').upload(path, file, { upsert: true });
-      if (upErr) throw upErr;
-      const { data } = supabase.storage.from('poi-photos').getPublicUrl(path);
-      setForm((f) => ({ ...f, photo_url: data.publicUrl }));
+      const publicUrl = await uploadPoiPhoto(editingId || crypto.randomUUID(), file);
+      setForm((f) => ({ ...f, photo_url: publicUrl }));
       toast.success('Photo uploaded');
     } catch (e: any) {
       toast.error(e.message || 'Upload failed');
@@ -876,25 +856,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
               </p>
               {expCols ? (
                 <>
-                  <Field label="Story — why someone should experience this. True, specific, no marketing words.">
-                    <Textarea value={form.story || ''} onChange={(e) => setForm({ ...form, story: e.target.value })} rows={4} maxLength={1200}
-                      placeholder="Third-generation potter; the kiln behind the shop still fires every Thursday…" />
-                    {form.story_source && <p className="text-[10px] text-muted-foreground">Source: {form.story_source}</p>}
-                  </Field>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label="Host name"><Input value={form.host_name || ''} onChange={(e) => setForm({ ...form, host_name: e.target.value })} placeholder="Pa Noi" /></Field>
-                    <Field label="Host role"><Input value={form.host_role || ''} onChange={(e) => setForm({ ...form, host_role: e.target.value })} placeholder="owner, chef…" /></Field>
-                  </div>
-                  <Field label="Since (year, CE)">
-                    <Input type="number" value={form.since_year ?? ''} onChange={(e) => setForm({ ...form, since_year: parseInt(e.target.value) || null })} placeholder="1967" />
-                  </Field>
-                  <Field label="Good for">
-                    <ChipPicker options={GOOD_FOR} value={form.good_for || []} max={4} onChange={(good_for) => setForm({ ...form, good_for })} />
-                  </Field>
-                  <Field label="The moment (when it's at its best)"><Input value={form.best_moment || ''} maxLength={200} onChange={(e) => setForm({ ...form, best_moment: e.target.value })} /></Field>
-                  <Field label="Order / do this"><Input value={form.order_this || ''} maxLength={200} onChange={(e) => setForm({ ...form, order_this: e.target.value })} /></Field>
-                  <Field label="Insider tip"><Input value={form.insider_tip || ''} maxLength={280} onChange={(e) => setForm({ ...form, insider_tip: e.target.value })} /></Field>
-                  <Field label="Stay away when"><Input value={form.avoid_when || ''} maxLength={200} onChange={(e) => setForm({ ...form, avoid_when: e.target.value })} /></Field>
+                  <StoryFields form={form} onChange={setForm} />
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Noise"><ChipPicker options={NOISE} value={form.noise ? [form.noise] : []} max={1} onChange={(v) => setForm({ ...form, noise: v[0] || null })} /></Field>
                     <Field label="฿ per person"><Input type="number" value={form.price_per_person ?? ''} onChange={(e) => setForm({ ...form, price_per_person: parseInt(e.target.value) || null })} /></Field>
