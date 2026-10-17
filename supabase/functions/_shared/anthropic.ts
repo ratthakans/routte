@@ -95,7 +95,7 @@ export async function aiJson(opts: {
 
       const data = await res.json();
       const text = Array.isArray(data?.content)
-        ? data.content.map((b: any) => b?.text || '').join('')
+        ? data.content.filter((b: any) => b?.type === 'text').map((b: any) => b.text || '').join('')
         : '';
       try {
         return extractJson(text);
