@@ -351,14 +351,14 @@ Respond JSON:
 
   // Small output, so this returns in about a second. Haiku 5.5 is roughly a
   // tenth of Haiku 4.5's price and follows the rules above more closely; it
-  // thinks by default, so effort stays low (speed) and the cap leaves room for
-  // that thinking. PICK_MODEL moves it without a redeploy; any failure —
+  // thinks by default; picking from a scored list doesn't need it and it cost
+  // 2-3 s, so it is switched off (allowed at effort low). PICK_MODEL moves it without a redeploy; any failure —
   // including a safeguard decline, which has no server-side fallback on
   // Haiku — falls back to Haiku 4.5.
   const pickModel = Deno.env.get('PICK_MODEL') || 'claude-haiku-5-5';
   if (pickModel !== 'claude-haiku-4-5-20251001') {
     try {
-      return await aiJson({ system: sys, user, maxTokens: 2500, model: pickModel, effort: 'low' });
+      return await aiJson({ system: sys, user, maxTokens: 1200, model: pickModel, effort: 'low', noThinking: true });
     } catch (e) {
       console.warn(`[aiPick] ${pickModel} failed (${String((e as Error)?.message ?? e).slice(0, 160)}) — Haiku 4.5 fallback`);
     }
