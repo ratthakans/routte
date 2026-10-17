@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, BarChart3, TrendingUp, Inbox, Tag, Activity,
-  ExternalLink, Ticket, MessagesSquare, Banknote, BookOpen, Radio, Users, ClipboardList, PartyPopper,
+  ExternalLink, Ticket, MessagesSquare, Banknote, BookOpen, Radio, Users, ClipboardList, PartyPopper, Ear,
 } from 'lucide-react';
 
 // Single source of truth for admin navigation. Every admin page renders inside
@@ -11,7 +11,8 @@ import {
 const NAV = [
   // Daily curation first — the First 300 is the October job — then the
   // network, then money, then the internal tools.
-  { to: '/admin', label: 'First 300 · POIs', icon: LayoutDashboard, end: true },
+  { to: '/admin', label: 'Overview · POIs', icon: LayoutDashboard, end: true },
+  { to: '/admin/first-300', label: 'The First 300', icon: Ear },
   { to: '/admin/curate', label: 'Field kit', icon: ClipboardList },
   { to: '/admin/stories', label: 'Stories', icon: BookOpen },
   { to: '/admin/claims', label: 'Venue Claims', icon: Inbox },

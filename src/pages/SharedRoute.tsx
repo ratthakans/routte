@@ -12,8 +12,8 @@ import { SampleBanner, SampleChip } from '@/components/SampleNotice';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
 import { track } from '@/lib/analytics';
-import { placeText } from '@/lib/experience';
-import InterimNote from '@/components/InterimNote';
+import { placeText, placeFacts } from '@/lib/experience';
+import FactsCard from '@/components/FactsCard';
 
 const SharedRoute = () => {
   const { t } = useTranslation();
@@ -114,9 +114,22 @@ const SharedRoute = () => {
                     <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{s.category}</span>
                   </div>
                   <h3 className="text-sm font-display font-bold text-foreground mt-0.5 truncate">{s.name}</h3>
-                  {/* New links carry the line in `why` (see toSharePayload); older ones may still hold the full stop. */}
-                  <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{(placeText(s).show && (s.activity || s.description)) || s.why || ''}</p>
-                  {placeText(s).interim && !!(s.activity || s.description || s.why) && <InterimNote className="mt-1" />}
+                  {/* New links carry the line in `why` (see toSharePayload); older ones may still hold the full stop.
+                      An interim stop shows facts only. Links made before the facts card put the
+                      interim prose in `why` (and carry no `facts`) — that line stays hidden. */}
+                  {(() => {
+                    const pt = placeText(s);
+                    const factsOnly = !pt.show && (!!s.facts || pt.interim);
+                    const line = pt.interim
+                      ? (s.facts ? s.why : '')
+                      : (pt.show && (s.activity || s.description)) || s.why;
+                    return (
+                      <>
+                        {line && <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{line}</p>}
+                        {factsOnly && <FactsCard compact facts={placeFacts(s)} className="mt-1" />}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </motion.div>

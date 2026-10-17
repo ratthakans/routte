@@ -3,6 +3,7 @@ import { X, Footprints, Bike, Motorbike, Car, Navigation, ArrowRight } from 'luc
 import { useTranslation } from 'react-i18next';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import type { TransportMode } from '@/stores/useRouteStore';
+import WalkFreeBadge from '@/components/WalkFreeBadge';
 
 interface Props {
   open: boolean;
@@ -84,7 +85,7 @@ const StartModeSheet = ({ open, current, onClose, onStart, onWalkMode }: Props) 
                 <Navigation className="w-5 h-5" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-sm font-display font-bold text-foreground">{t('walk.title')}</span>
+                <span className="flex items-center gap-2 text-sm font-display font-bold text-foreground">{t('walk.title')} <WalkFreeBadge /></span>
                 <span className="block text-[11px] text-muted-foreground mt-0.5">{t('startMode.walkModeSub')}</span>
               </span>
               <ArrowRight className="w-4 h-4 text-accent shrink-0" />

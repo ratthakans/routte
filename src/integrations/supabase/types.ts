@@ -179,6 +179,30 @@ export type Database = {
         }
         Relationships: []
       }
+      curate_runs: {
+        Row: {
+          city: string
+          done_at: string | null
+          lease_until: string | null
+          stats: Json
+          updated_at: string
+        }
+        Insert: {
+          city: string
+          done_at?: string | null
+          lease_until?: string | null
+          stats?: Json
+          updated_at?: string
+        }
+        Update: {
+          city?: string
+          done_at?: string | null
+          lease_until?: string | null
+          stats?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       data_access_requests: {
         Row: {
           cities: string[] | null
@@ -825,7 +849,7 @@ export type Database = {
         Row: {
           city: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           expires_at: string
           id: string
           kind: string
@@ -835,7 +859,7 @@ export type Database = {
         Insert: {
           city?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           expires_at: string
           id?: string
           kind: string
@@ -845,7 +869,7 @@ export type Database = {
         Update: {
           city?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           expires_at?: string
           id?: string
           kind?: string
@@ -931,7 +955,7 @@ export type Database = {
           since_year: number | null
           status: string
           story: string
-          submitted_by: string
+          submitted_by: string | null
         }
         Insert: {
           avoid_when?: string | null
@@ -955,7 +979,7 @@ export type Database = {
           since_year?: number | null
           status?: string
           story: string
-          submitted_by?: string
+          submitted_by?: string | null
         }
         Update: {
           avoid_when?: string | null
@@ -979,7 +1003,7 @@ export type Database = {
           since_year?: number | null
           status?: string
           story?: string
-          submitted_by?: string
+          submitted_by?: string | null
         }
         Relationships: [
           {
@@ -1271,7 +1295,8 @@ export type Database = {
           discount_pct: number | null
           failure_reason: string | null
           id: string
-          member_id: string
+          member_id: string | null
+          needs_review: boolean
           net_amount: number
           payout_id: string | null
           poi_id: string
@@ -1291,7 +1316,8 @@ export type Database = {
           discount_pct?: number | null
           failure_reason?: string | null
           id?: string
-          member_id: string
+          member_id?: string | null
+          needs_review?: boolean
           net_amount?: number
           payout_id?: string | null
           poi_id: string
@@ -1311,7 +1337,8 @@ export type Database = {
           discount_pct?: number | null
           failure_reason?: string | null
           id?: string
-          member_id?: string
+          member_id?: string | null
+          needs_review?: boolean
           net_amount?: number
           payout_id?: string | null
           poi_id?: string
@@ -1592,16 +1619,19 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          kind: string
           user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
+          kind?: string
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          kind?: string
           user_id?: string
         }
         Relationships: []
@@ -2279,6 +2309,7 @@ export type Database = {
         Args: { p_days: number; p_k: number }
         Returns: Json
       }
+      _request_ip: { Args: never; Returns: string }
       _revoke_routte100_pro: { Args: { p_user: string }; Returns: undefined }
       admin_event_counts: {
         Args: { _days?: number }
@@ -2356,6 +2387,14 @@ export type Database = {
           reset_at: string
         }[]
       }
+      curate_finish: {
+        Args: { p_city: string; p_delta: Json; p_done: boolean }
+        Returns: undefined
+      }
+      curate_lease: {
+        Args: { p_city: string; p_seconds: number }
+        Returns: Json
+      }
       deal_value_desc: { Args: { v: Json }; Returns: string }
       deal_value_rank: { Args: { v: Json }; Returns: number }
       delete_account: { Args: never; Returns: undefined }
@@ -2398,12 +2437,23 @@ export type Database = {
         }
         Returns: boolean
       }
+      heard_stats: { Args: { p_city?: string }; Returns: Json }
       increment_route_cache_hit: {
         Args: { _cache_key: string }
         Returns: undefined
       }
       is_community_admin: { Args: { _community_id: string }; Returns: boolean }
       issue_redemption_token: { Args: never; Returns: Json }
+      join_early_access: {
+        Args: {
+          p_city?: string
+          p_email: string
+          p_name?: string
+          p_source?: string
+          p_why?: string
+        }
+        Returns: Json
+      }
       join_waitlist: {
         Args: { p_email: string; p_platform?: string; p_ref?: string }
         Returns: Json
@@ -2477,20 +2527,15 @@ export type Database = {
         }
       }
       list_waitlist: {
-        Args: never
+        Args: { p_limit?: number; p_offset?: number }
         Returns: {
           created_at: string
           email: string
           id: string
-          platform: string | null
-          ref: string | null
+          platform: string
+          ref: string
+          total_count: number
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "waitlist"
-          isOneToOne: false
-          isSetofReturn: true
-        }
       }
       market_intelligence: {
         Args: { p_days?: number; p_k?: number }
@@ -2606,6 +2651,10 @@ export type Database = {
         }
         Returns: Json
       }
+      reserve_route_generation: {
+        Args: { p_kind?: string; p_limit: number; p_user: string }
+        Returns: Json
+      }
       resolve_pay_token: {
         Args: { p_poi_id: string; p_token: string }
         Returns: Json
@@ -2639,6 +2688,7 @@ export type Database = {
           week: number
         }[]
       }
+      seed_hot_routes: { Args: { p_slot?: number }; Returns: number }
       set_badge_design: {
         Args: {
           p_badge_id: string

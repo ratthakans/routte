@@ -28,6 +28,12 @@ type Reg = { id: string; ticket_no: number; full_name: string; email: string; la
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const no = (n: number) => `#${String(n).padStart(4, '0')}`;
 
+// Launch night and opening day, as the launch keynote states them (owner
+// decision 2026-10-17; was 7 / 10 November). Keep in step with
+// launch_events.starts_at for 'cm-2026' and the website copy.
+const NIGHT = { en: 'Saturday 19 December 2026', th: 'วันเสาร์ที่ 19 ธันวาคม 2569' };
+const OPENS = { en: 'Tuesday 22 December', th: 'วันอังคารที่ 22 ธันวาคม' };
+
 // The button opens the guest's own ticket (status, and the entry QR once confirmed).
 function layout(title: string, lines: string[], cta: string, href = 'https://routte.to/launch') {
   return `<!doctype html><html><body style="margin:0;background:#0b0b0c;font-family:-apple-system,'Segoe UI',Tahoma,sans-serif;color:#f5f5f2">
@@ -46,15 +52,17 @@ function received(r: Reg) {
     ? {
         subject: `Your Routte launch ticket ${no(r.ticket_no)}`,
         html: layout(`We have your request, ${name}.`, [
-          `Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · Saturday 7 November 2026 · One Nimman, Chiang Mai.`,
+          `Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · ${NIGHT.en} · One Nimman, Chiang Mai.`,
           'Seats are limited, so we confirm each guest before the night. Your ticket shows where your request stands, and the time and programme once they are announced.',
+          `Routte opens to everyone in Chiang Mai on ${OPENS.en}.`,
         ], 'See your ticket', `https://routte.to/launch?t=${r.checkin_code}`),
       }
     : {
         subject: `บัตรคืนเปิดตัว Routte ${no(r.ticket_no)}`,
         html: layout(`ได้รับการลงทะเบียนแล้ว คุณ${name}`, [
-          `บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่`,
+          `บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b> · ${NIGHT.th} · One Nimman เชียงใหม่`,
           'ที่นั่งมีจำนวนจำกัด เราจะยืนยันที่นั่งกับแขกแต่ละท่านก่อนวันงาน ดูสถานะ เวลา และกำหนดการได้ที่บัตรของคุณ',
+          `Routte เปิดให้ทุกคนในเชียงใหม่ใช้ได้ตั้งแต่${OPENS.th}`,
         ], 'ดูบัตรของคุณ', `https://routte.to/launch?t=${r.checkin_code}`),
       };
 }
@@ -64,17 +72,17 @@ function confirmed(r: Reg) {
   return r.lang === 'en'
     ? {
         subject: `Your seat is confirmed — Routte launch night ${no(r.ticket_no)}`,
-        html: layout(`See you on 7 November, ${name}.`, [
+        html: layout(`See you on 19 December, ${name}.`, [
           `Your seat is confirmed. Ticket <b style="color:#ff7a1a">${no(r.ticket_no)}</b>.`,
-          'Saturday 7 November 2026 · One Nimman, Chiang Mai. Your ticket shows the time and programme as soon as they are announced.',
+          `${NIGHT.en} · One Nimman, Chiang Mai. Your ticket shows the time and programme as soon as they are announced.`,
           'Show your ticket at the door — on your phone is fine.',
         ], 'Open your ticket', `https://routte.to/launch?t=${r.checkin_code}`),
       }
     : {
         subject: `ยืนยันที่นั่งแล้ว · คืนเปิดตัว Routte ${no(r.ticket_no)}`,
-        html: layout(`เจอกันวันที่ 7 พฤศจิกายน คุณ${name}`, [
+        html: layout(`เจอกันวันที่ 19 ธันวาคม คุณ${name}`, [
           `ยืนยันที่นั่งของคุณแล้ว บัตรเลขที่ <b style="color:#ff7a1a">${no(r.ticket_no)}</b>`,
-          'วันเสาร์ 7 พฤศจิกายน 2569 · One Nimman เชียงใหม่ เวลาและกำหนดการจะขึ้นบนบัตรของคุณทันทีที่ประกาศ',
+          `${NIGHT.th} · One Nimman เชียงใหม่ เวลาและกำหนดการจะขึ้นบนบัตรของคุณทันทีที่ประกาศ`,
           'แสดงบัตรนี้ที่หน้างาน เปิดจากมือถือได้เลย',
         ], 'เปิดบัตรของคุณ', `https://routte.to/launch?t=${r.checkin_code}`),
       };

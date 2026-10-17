@@ -32,6 +32,11 @@ interface POIRow {
   host_role?: string | null;
   since_year?: number | null;
   moods?: string[] | null;
+  // Plain facts for the facts card (no local story yet)
+  district?: string | null;
+  neighbourhood?: string | null;
+  area?: string | null;
+  price_range?: string | null;
 }
 
 const rowToExplorePOI = (r: POIRow): ExplorePOI => {
@@ -64,6 +69,12 @@ const rowToExplorePOI = (r: POIRow): ExplorePOI => {
     sinceYear: typeof r.since_year === 'number' ? r.since_year : undefined,
     bestTime: r.best_time || [],
     moods: r.moods?.length ? r.moods : r.mood ? [r.mood] : [],
+    // Facts only — Explore shows these (never the description) until a local tells the story.
+    facts: {
+      area: (r.neighbourhood || r.district || r.area || '').trim() || undefined,
+      category: r.category || undefined,
+      priceLevel: (r.price_range || '').trim() || undefined,
+    },
   };
   base.trustLevel = trustLevelFor(base);
   return base;
@@ -108,6 +119,7 @@ const discoverToExplorePOI = (d: DiscoverItem, city: string, ec: ExploreCategory
     dwellMinutes: 50,
     distanceMeters: d.distanceMeters,
     verified: false,
+    facts: { area: d.address?.trim() || undefined, category: d.category || undefined },
   };
   base.trustLevel = 'discovered';
   return base;

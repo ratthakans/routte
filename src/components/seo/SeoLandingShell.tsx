@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles, Clock, BookOpen, Scale } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PageMeta from './PageMeta';
-import { PLANS_LINE } from './copy';
+import { DESCRIPTOR, OPENS_LINE, PLANS_LINE } from './copy';
 
 interface FaqItem { q: string; a: string }
 interface StoryExample { title: string; intro: string; stops: string[] }
@@ -58,7 +58,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
       <section className="max-w-5xl mx-auto px-5 pt-16 pb-12">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold tracking-wide uppercase">
-            <Sparkles className="w-3 h-3" /> Don't search the city. Experience it.
+            <Sparkles className="w-3 h-3" /> Google knows where. Routte knows why.
           </span>
           <h1 className="mt-4 text-4xl md:text-6xl font-black leading-[1.05] tracking-tight">{h1 || title}</h1>
           <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-2xl">{description}</p>
@@ -81,7 +81,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
         {[
           { icon: BookOpen, title: 'Told by locals', body: 'Every word about a place comes from the people behind it. No story from a local, no description.' },
           { icon: Clock, title: 'Fits the time you have', body: 'Tell Routte how long you have and how you feel. It makes a route you can actually go and do.' },
-          { icon: Scale, title: 'Nobody buys position', body: 'No ads, no sponsored spots. Places are chosen by hand, and busy ones step back so quieter ones get a turn.' },
+          { icon: Scale, title: 'Nobody buys position', body: 'No ads, no sponsored spots, no boost packages. The same rules for every venue — busy ones step back a little so quieter ones get a turn.' },
         ].map((p) => (
           <div key={p.title} className="p-5 rounded-3xl surface-2 border border-border">
             <div className="w-10 h-10 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center mb-3">
@@ -142,8 +142,8 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
 
       {/* Final CTA */}
       <section className="max-w-3xl mx-auto px-5 pb-24 text-center">
-        <h2 className="text-3xl md:text-4xl font-black">Don't search the city. Experience it.</h2>
-        <p className="mt-3 text-muted-foreground">Starting in Chiang Mai, opening 10 November. {PLANS_LINE}</p>
+        <h2 className="text-3xl md:text-4xl font-black">Don't search. Go and experience it.</h2>
+        <p className="mt-3 text-muted-foreground">{OPENS_LINE} {PLANS_LINE}</p>
         <Link
           to={JOIN}
           className="mt-7 inline-flex items-center gap-2 px-7 py-4 rounded-full bg-gradient-accent text-accent-foreground font-bold"
@@ -153,7 +153,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
       </section>
 
       <footer className="border-t border-border py-10 text-center text-xs text-muted-foreground">
-        <p>© {new Date().getFullYear()} Routte · Local stories, made into a route you can go and do</p>
+        <p>© {new Date().getFullYear()} Routte · {DESCRIPTOR}</p>
         <p className="mt-2 space-x-4">
           <Link to="/how-routte-chooses" className="hover:text-foreground">How Routte chooses</Link>
           <Link to="/privacy" className="hover:text-foreground">Privacy</Link>

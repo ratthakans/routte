@@ -69,6 +69,7 @@ export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
   ],
   pro: [
     'upgrade.features.pro1',
+    'upgrade.features.pro5',
     'upgrade.features.pro2',
     'upgrade.features.pro3',
     'upgrade.features.pro4',
@@ -77,5 +78,5 @@ export const TIER_FEATURES: Record<'free' | PaidTier, string[]> = {
 
 // Display prices (THB). Annual = 2 months free against monthly.
 export const PLAN_PRICE: Record<PaidTier, { monthly: string; annual: string; annualNote: string }> = {
-  pro: { monthly: '฿249/mo', annual: '฿2,490/yr', annualNote: '2 months free' },
+  pro: { monthly: '฿249/month', annual: '฿2,490/yr', annualNote: '2 months free' },
 };

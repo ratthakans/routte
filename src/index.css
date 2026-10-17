@@ -200,7 +200,7 @@
   .text-balance { text-wrap: balance; }
   .font-display { font-family: 'Space Grotesk', 'Anuphan', system-ui, sans-serif; }
   .font-logo { font-family: 'Unbounded', system-ui, sans-serif; font-weight: 500; letter-spacing: 0.06em; }
-  .font-mono-data { font-family: 'JetBrains Mono', 'Anuphan', ui-monospace, monospace; font-feature-settings: 'zero', 'ss01'; }
+  .font-mono-data { font-family: 'IBM Plex Mono', 'JetBrains Mono', 'Anuphan', ui-monospace, monospace; font-feature-settings: 'zero'; }
   /* Instrument Serif carries no Thai, and Thai has no italic to fall back on:
      the browser synthesises one by shearing the glyphs, which bends the head
      loops and tails out of shape. All nine uses of this class in the app are

@@ -28,8 +28,8 @@ interface Reg {
 
 type Details = { capacity: number | null; doors_at: string | null; starts_at: string | null; programme: string[]; dress: string | null; travel: string | null; published: boolean };
 
-// Times are entered as HH:MM on the night itself (7 Nov, Bangkok).
-const toIso = (hhmm: string) => (/^\d{1,2}:\d{2}$/.test(hhmm) ? new Date(`2026-11-07T${hhmm.padStart(5, '0')}:00+07:00`).toISOString() : null);
+// Times are entered as HH:MM on the night itself (19 Dec, Bangkok).
+const toIso = (hhmm: string) => (/^\d{1,2}:\d{2}$/.test(hhmm) ? new Date(`2026-12-19T${hhmm.padStart(5, '0')}:00+07:00`).toISOString() : null);
 const toHhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }) : '');
 
 /**
@@ -190,7 +190,7 @@ const AdminLaunch = () => {
       <div className="max-w-5xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6 flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Launch · 7 Nov · One Nimman</p>
+            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Launch · 19 Dec · One Nimman</p>
             <h1 className="font-display font-bold text-3xl text-foreground">Launch night guests</h1>
             <p className="text-sm text-muted-foreground mt-1">Registrations from routte.to/launch. Each one is a request until you confirm it.</p>
           </div>

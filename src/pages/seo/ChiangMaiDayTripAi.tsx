@@ -10,8 +10,9 @@ const ChiangMaiDayTripAi = () => (
     intro={
       <>
         <p>
-          Chiang Mai is Routte's first city. We're choosing its places by hand, each with a story from the person
-          behind it — the potter, the coffee roaster, the family that has run the same noodle shop for decades.
+          Chiang Mai is Routte's first city. The First 300 are places we're listening to, one by one: someone from
+          Routte goes and hears each story from the person behind it — the potter, the coffee roaster, the family that
+          has run the same noodle shop for decades.
         </p>
         <p>
           Tell Routte how much time you have and how you feel, and it makes a route from those places: where to go, in
@@ -33,6 +34,7 @@ const ChiangMaiDayTripAi = () => (
     ]}
     faqs={[
       { q: 'Where does Routte work?', a: WHERE_LINE },
+      { q: 'When can I use it?', a: 'Routte opens to everyone in Chiang Mai on 22 December 2026. Launch night is 19 December at One Nimman — register at routte.to/launch.' },
       { q: 'Where do the descriptions come from?', a: 'From the people behind each place. If a place has no story from a local, Routte shows no description rather than inventing one.' },
       { q: 'Can a venue pay to be included?', a: 'No. Money buys venues tools, never people — there are no ads, sponsored spots or boost packages. The full rules are at routte.to/how-routte-chooses.' },
       { q: 'How much does it cost?', a: PLANS_LINE },

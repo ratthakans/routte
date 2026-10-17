@@ -12,7 +12,7 @@ export type Tier = 'free' | 'pro';
 
 export const TIER_META: Record<Tier, { name: string; icon: string; blurb: string; price?: string }> = {
   free: { name: 'Routte', icon: '🟢', blurb: 'Start here' },
-  pro: { name: 'Routte Pro', icon: '🟠', blurb: 'Everything, uncounted', price: '฿249/mo' },
+  pro: { name: 'Routte Pro', icon: '🟠', blurb: 'Everything, uncounted', price: '฿249/month' },
 };
 
 export interface Badge { id: string; name: string; icon: string; source: string; design?: Record<string, unknown> | null }

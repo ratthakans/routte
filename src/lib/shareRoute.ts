@@ -3,7 +3,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { GeneratedRoute, RouteStop } from '@/data/mockData';
 import { isSampleLocation } from '@/lib/cities';
-import { placeText } from '@/lib/experience';
+import { placeText, placeFacts, cleanFacts, type PlaceFacts } from '@/lib/experience';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
 
@@ -43,8 +43,10 @@ const str = (v: unknown, max = 600): string | undefined =>
 /** What a shared stop shows, and nothing else. */
 export type SharedStop = Pick<RouteStop, 'id' | 'name' | 'time' | 'category' | 'imageQuery'> &
   Partial<Pick<RouteStop, 'chapterTitle' | 'why' | 'photoUrl'>> & {
-    /** set only when `why` is an interim writeup, so the page can label it */
+    /** set on interim stops (no local story): the page shows `facts`, never prose */
     textOrigin?: 'interim';
+    /** plain facts for an interim stop; present on every interim stop of a new link */
+    facts?: PlaceFacts;
   };
 export interface SharedRoutePayload {
   name: string;
@@ -77,10 +79,11 @@ export function toSharePayload(route: GeneratedRoute): SharedRoutePayload {
         imageQuery: str(s.imageQuery, 80) ?? '',
         chapterTitle: str(s.chapterTitle, 200),
         // The one line the shared page shows: the place's own text when a local
-        // (or a labelled interim writeup) stands behind it, otherwise why Routte
-        // picked it.
+        // stands behind it, otherwise why Routte picked it. An interim stop
+        // carries its facts instead of any description.
         why: own ?? str(s.why),
-        ...(own && text.interim ? { textOrigin: 'interim' as const } : {}),
+        // "Hours today" is left out: a link is opened on other days.
+        ...(!text.show && (s.facts || text.interim) ? { textOrigin: 'interim' as const, facts: cleanFacts({ ...placeFacts(s), hours: undefined, hoursToday: undefined }) ?? {} } : {}),
         photoUrl: trustedPhotoUrl(s.photoUrl),
       };
     }),

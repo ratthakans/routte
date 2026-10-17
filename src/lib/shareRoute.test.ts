@@ -47,31 +47,35 @@ describe('toSharePayload — interim text', () => {
   const base = { mood: 'm', distance: '1 km', rating: 0, reviews: 0, highlights: [], openingHours: '', crowdLevel: 'Quiet', imageQuery: 'thai temple', category: 'Temple', time: '10:00' };
   const withStops = (stops: unknown[]) => ({ ...route, stops } as unknown as GeneratedRoute);
 
-  it('carries interim text with its label, and nothing else of the writeup', () => {
+  it('carries facts, never the interim prose', () => {
     const p = toSharePayload(withStops([
-      { ...base, id: 'a', name: 'Wat Chedi Luang', description: 'A 15th-century chedi.', why: 'Quiet at noon.', textOrigin: 'interim', highlights: ['ruined chedi'] },
+      { ...base, id: 'a', name: 'Wat Chedi Luang', description: 'A 15th-century chedi.', activity: 'Walk the moat.', why: 'Quiet at noon.', textOrigin: 'interim', highlights: ['ruined chedi'],
+        openingHours: '06:00 – 18:00', facts: { area: 'Old City', hoursToday: '06:00 – 18:00', category: 'Temple', priceLevel: 'Free', extra: 'x' } },
     ])) as any;
-    expect(p.stops[0]).toMatchObject({ why: 'A 15th-century chedi.', textOrigin: 'interim' });
-    const allowed = ['category', 'chapterTitle', 'id', 'imageQuery', 'name', 'photoUrl', 'textOrigin', 'time', 'why'];
+    expect(p.stops[0]).toMatchObject({ why: 'Quiet at noon.', textOrigin: 'interim', facts: { area: 'Old City', category: 'Temple', priceLevel: 'Free' } });
+    // today's hours mean nothing on the day someone else opens the link
+    expect(p.stops[0].facts.hoursToday).toBeUndefined();
+    const allowed = ['category', 'chapterTitle', 'facts', 'id', 'imageQuery', 'name', 'photoUrl', 'textOrigin', 'time', 'why'];
     for (const k of Object.keys(p.stops[0])) expect(allowed).toContain(k);
-    expect(JSON.stringify(p)).not.toContain('ruined chedi');
+    const json = JSON.stringify(p);
+    for (const leak of ['15th-century', 'Walk the moat', 'ruined chedi', 'extra']) expect(json).not.toContain(leak);
   });
 
-  it('labels only text that is actually interim', () => {
+  it('marks every interim stop, and only interim stops', () => {
     const p = toSharePayload(withStops([
-      // interim origin but no text: falls back to the pick reason, unlabelled
+      // interim origin, no facts sent: still marked, with what the stop knows
       { ...base, id: 'a', name: 'A', description: '', why: 'Quiet at noon.', textOrigin: 'interim' },
-      // local knowledge: never labelled, textOrigin not passed through
+      // local knowledge: never marked, textOrigin not passed through
       { ...base, id: 'b', name: 'B', description: 'Tunnels.', story: 'Monks dug them.', textOrigin: 'local' },
       // no origin, no local: engine text stays out, as before
       { ...base, id: 'c', name: 'C', description: 'Brick darker than skin.', why: 'Cool tunnels.' },
       // unknown origin values are dropped
       { ...base, id: 'd', name: 'D', description: 'x', why: 'y', textOrigin: 'engine' },
     ])) as any;
-    expect(p.stops[0]).toMatchObject({ why: 'Quiet at noon.' });
-    expect(p.stops[0].textOrigin).toBeUndefined();
+    expect(p.stops[0]).toMatchObject({ why: 'Quiet at noon.', textOrigin: 'interim', facts: { category: 'Temple' } });
     expect(p.stops[1]).toMatchObject({ why: 'Tunnels.' });
     expect(p.stops[1].textOrigin).toBeUndefined();
+    expect(p.stops[1].facts).toBeUndefined();
     expect(p.stops[2]).toMatchObject({ why: 'Cool tunnels.' });
     expect(p.stops[3]).toMatchObject({ why: 'y' });
     expect(p.stops[3].textOrigin).toBeUndefined();

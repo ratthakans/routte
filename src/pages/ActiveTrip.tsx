@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { categoryLabel, moodLabel } from '@/lib/labels';
-import { placeText } from '@/lib/experience';
-import InterimNote from '@/components/InterimNote';
+import { placeText, placeFacts } from '@/lib/experience';
+import FactsCard from '@/components/FactsCard';
+import WalkFreeBadge from '@/components/WalkFreeBadge';
 import { toast } from 'sonner';
 import { Check, SkipForward, MapPin, Clock, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2, Footprints } from 'lucide-react';
 import { stopImage } from '@/lib/stopVisual';
@@ -340,7 +341,7 @@ const ActiveTrip = () => {
               <h1 className="text-xl font-display font-bold text-foreground">{current.name}</h1>
               <LiveChips live={current.live} withNote />
               {placeText(current).show && current.description && <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>}
-              {placeText(current).interim && (current.description || (current.highlights?.length ?? 0) > 0) && <InterimNote />}
+              {!placeText(current).show && (current.facts || current.textOrigin === 'interim') && <FactsCard facts={placeFacts(current)} />}
               <WhyLine why={current.why} className="pt-1" />
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span>{categoryLabel(current.category)}</span>
@@ -398,7 +399,7 @@ const ActiveTrip = () => {
               }}
               className="w-full h-11 rounded-xl border border-border surface-2 text-foreground text-sm font-medium hover:border-accent/40 transition-colors flex items-center justify-center gap-2"
             >
-              <Footprints className="w-4 h-4 text-accent" />{t('activeTrip.walkAround')}
+              <Footprints className="w-4 h-4 text-accent" />{t('activeTrip.walkAround')} <WalkFreeBadge />
             </button>
             <div className="flex flex-wrap gap-2">
               {(placeText(current).show ? current.highlights ?? [] : []).map(h => (

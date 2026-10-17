@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chunk, writeupLang } from './interimWriteups';
+import { chunk, writeupLang, cleanWriteup } from './interimWriteups';
 
 describe('interim writeups', () => {
   it('chunks .in() lists to at most 100 ids', () => {
@@ -11,5 +11,11 @@ describe('interim writeups', () => {
     expect(writeupLang('th-TH')).toBe('th');
     expect(writeupLang('en')).toBe('en');
     expect(writeupLang(undefined)).toBe('en');
+  });
+  it('keeps highlights only — never the interim description or activity', () => {
+    const w = cleanWriteup({ description: 'A 15th-century chedi.', activity: 'Walk the moat.', highlights: [' ruined chedi ', '', 3] });
+    expect(w).toEqual({ highlights: ['ruined chedi'] });
+    expect(JSON.stringify(w)).not.toContain('chedi.');
+    expect(cleanWriteup({ description: 'Prose only.', highlights: [] })).toBeNull();
   });
 });

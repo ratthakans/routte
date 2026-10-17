@@ -13,7 +13,7 @@ each description is required (guideline 3.1.2 rejected build 15 without it).
 **Subtitle** (30): `ไม่ต้องค้นหา แค่ออกไปสัมผัส`
 
 **Promotional text** (170):
-> เชียงใหม่ เปิดให้ทุกคน 10 พฤศจิกายน — บอกเวลาที่มี อารมณ์ และคนที่ไปด้วย แล้ว Routte จะเรียงวันจากเรื่องเล่าของคนในพื้นที่ ไม่มีโฆษณา ไม่มีใครซื้ออันดับได้
+> เชียงใหม่ เปิดให้ทุกคน 22 ธันวาคม — บอกเวลาที่มี อารมณ์ และคนที่ไปด้วย แล้ว Routte จะเรียงวันจากเรื่องเล่าของคนในพื้นที่ ไม่มีโฆษณา ไม่มีใครซื้ออันดับได้
 
 **Description**:
 ```
@@ -73,7 +73,7 @@ Routte เวอร์ชันใหม่ทั้งหมด
 **Subtitle** (30): `Don't search. Experience it.`
 
 **Promotional text** (170):
-> Chiang Mai opens to everyone on 10 November. Say how long you have, how you feel and who you're with — Routte lays out a day from local stories. No ads. No paid ranking.
+> Chiang Mai opens to everyone on 22 December. Say how long you have, how you feel and who you're with — Routte lays out a day from local stories. No ads. No paid ranking.
 
 **Description**:
 ```

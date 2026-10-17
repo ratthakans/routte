@@ -28,6 +28,7 @@ const AdminSupport = lazy(() => import("@/pages/AdminSupport"));
 const AdminPayouts = lazy(() => import("@/pages/AdminPayouts"));
 const AdminStories = lazy(() => import("@/pages/AdminStories"));
 const AdminCurate = lazy(() => import("@/pages/AdminCurate"));
+const AdminFirst300 = lazy(() => import("@/pages/AdminFirst300"));
 const AdminLive = lazy(() => import("@/pages/AdminLive"));
 const AdminEarlyAccess = lazy(() => import("@/pages/AdminEarlyAccess"));
 const AdminLaunch = lazy(() => import("@/pages/AdminLaunch"));
@@ -106,6 +107,7 @@ const AdminApp = () => (
               <Route path="/admin/payouts" element={<Protected><AdminShell><AdminPayouts /></AdminShell></Protected>} />
               <Route path="/admin/support" element={<Protected><AdminShell><AdminSupport /></AdminShell></Protected>} />
               <Route path="/admin/stories" element={<Protected><AdminShell><AdminStories /></AdminShell></Protected>} />
+              <Route path="/admin/first-300" element={<Protected><AdminShell><AdminFirst300 /></AdminShell></Protected>} />
               <Route path="/admin/curate" element={<Protected><AdminShell><AdminCurate /></AdminShell></Protected>} />
               <Route path="/admin/live" element={<Protected><AdminShell><AdminLive /></AdminShell></Protected>} />
               <Route path="/admin/routte-100" element={<Protected><AdminShell><AdminEarlyAccess /></AdminShell></Protected>} />

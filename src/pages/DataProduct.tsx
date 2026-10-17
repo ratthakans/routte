@@ -216,7 +216,7 @@ const DataProduct = () => {
       </section>
 
       <footer className="border-t border-border/50 py-8 text-center">
-        <p className="text-[11px] text-muted-foreground/70">© 2026 Routte · <Link to="/" className="hover:text-foreground">Home</Link> · <Link to="/privacy" className="hover:text-foreground">Privacy</Link></p>
+        <p className="text-[11px] text-muted-foreground/70">© 2026 Routte · Local Experience Network · <Link to="/" className="hover:text-foreground">Home</Link> · <Link to="/privacy" className="hover:text-foreground">Privacy</Link></p>
       </footer>
 
       <style>{`.input{width:100%;border-radius:0.9rem;border:1px solid hsl(var(--border));background:hsl(var(--secondary)/0.4);padding:0.65rem 0.85rem;font-size:0.9rem;color:hsl(var(--foreground));outline:none}.input:focus{border-color:hsl(var(--accent))}`}</style>

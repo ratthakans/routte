@@ -18,22 +18,23 @@
 //   3. bar — operational, rating ≥ 4.0 from ≥ 15 reviews, has a photo. Below
 //      it the engine's own quality gate (poi_quality < 25) would drop the
 //      place anyway, so it is not activated.
-//   4. interim text — one Claude call (Haiku) writes a facts-only note in Thai
-//      and English into poi_writeups (source 'interim'); the engine uses it
-//      only while the place has no local knowledge (see generate-route).
+//   4. interim facts — highlights built from the data alone (kind, area,
+//      daily hours, price level) in Thai and English into poi_writeups
+//      (source 'interim', description and activity null — no prose, no model
+//      call since 2026-10-17); the app shows them as a facts card while the
+//      place has no local knowledge (see generate-route).
 //   5. activate — place_id, rating, reviews, hours, photo, maps link;
 //      curation_status 'ready', is_active true.
 //
 // Progress lives on the row itself (source_data.curate.status), so a re-run
 // never redoes a place. One run at a time per city (curate_lease); when there
 // is nothing left, curate_finish marks the run done and unschedules the cron.
-// Cost guard: ≤ 2 Google calls per place, Claude calls capped at `target`
-// across all runs (counted in curate_runs.stats).
+// Cost guard: ≤ 2 Google calls per place (counted in curate_runs.stats; the
+// `claude` counter stays from the runs that still wrote prose).
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { hasSecret } from '../_shared/auth.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
-import { aiJson } from '../_shared/anthropic.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -203,51 +204,32 @@ const PRICE: Record<string, { range: string; en: string }> = {
 };
 const GENERIC_TYPES = new Set(['point_of_interest', 'establishment', 'food', 'store', 'premise', 'tourist_attraction']);
 
-// ---------- Interim text: facts only ----------
-// Anything that sounds like knowing the place. Both the prompt and this check
-// forbid it; a field that slips through is replaced by a plain template.
-const BANNED = /\b(best|finest|famous|popular|hidden|gem|authentic|must|iconic|legendary|oldest|cosy|cozy|charming|beautiful|stunning|delicious|amazing|perfect|favourite|favorite|locals?|tourists?|vibrant|unique|renowned|since \d{4}|family[- ]run|owner|chef)\b|!|ดีที่สุด|ชื่อดัง|ขึ้นชื่อ|ลับ|ต้องห้ามพลาด|อร่อย|บรรยากาศดี|คนท้องถิ่น|เก่าแก่|ยอดนิยม|สวยงาม|เจ้าของ|ดั้งเดิม/i;
+// ---------- Interim facts: no prose ----------
+// "Every word describing a place comes from a local; if there's no local story
+// Routte stays silent; we don't make stories up" (launch keynote, 2026-10-17).
+// So an interim row carries no description and no activity — only highlights
+// that are plain facts from the data (kind, area, opening hours, price level),
+// built here without a model. The app shows them as a facts card with "no
+// local story yet"; the engine never shows them to the writing model.
+type Text = { description: null; highlights: string[]; activity: null };
 
-const SYSTEM = `You write short, plain notes about one place for Routte, a day planner, in Thai and in English.
-
-You are given FACTS. Write only what the facts say — nothing you know or guess about the place.
-
-Hard rules:
-- Use only: the name, the kind of place, the area, the opening hours, the price level and the listed place types.
-- No history, years, founders, owners, families, chefs, recipes, dishes or menu items unless they appear in the facts.
-- No opinions, praise or superlatives (best, famous, popular, hidden, authentic, must, cosy, beautiful, delicious, locals, tourists) and no Thai equivalents (ดีที่สุด, ชื่อดัง, ขึ้นชื่อ, ลับ, อร่อย, บรรยากาศดี, คนท้องถิ่น, เก่าแก่).
-- No ratings, reviews, crowds or atmosphere. No exclamation marks.
-- Thai is natural plain Thai, not a translation. Keep the place name exactly as given.
-
-For each language:
-- description: one plain sentence, at most 20 words — what kind of place it is and where.
-- highlights: 2 or 3 short factual phrases (kind, area, hours or price), each at most 5 words.
-- activity: one imperative phrase of at most 8 words that follows from the kind of place alone (e.g. "Stop for a coffee", "Walk the temple grounds").
-
-Respond JSON: {"th":{"description":"...","highlights":["..."],"activity":"..."},"en":{"description":"...","highlights":["..."],"activity":"..."}}`;
-
-type Text = { description: string; highlights: string[]; activity: string };
-
-function template(bucket: Bucket, area: string | null, lang: 'th' | 'en'): Text {
-  const k = KIND[bucket][lang];
-  return lang === 'th'
-    ? { description: area ? `${k}ในย่าน ${area} เชียงใหม่` : `${k}ในเชียงใหม่`, highlights: area ? [k, area] : [k], activity: '' }
-    : { description: area ? `${k} in ${area}, Chiang Mai.` : `${k} in Chiang Mai.`, highlights: area ? [k, area] : [k], activity: '' };
+/** "Mon-Sun 07:30-17:30" → "07:30-17:30 daily"; anything more varied is left out. */
+function dailyHours(hours: string | null, lang: 'th' | 'en'): string | null {
+  if (!hours) return null;
+  if (hours === '24 hours') return lang === 'th' ? 'เปิด 24 ชั่วโมง' : 'Open 24 hours';
+  const m = hours.match(/^Mon-Sun (\d{2}:\d{2}-\d{2}:\d{2})$/);
+  if (!m) return null;
+  return lang === 'th' ? `เปิดทุกวัน ${m[1]}` : `Open daily ${m[1]}`;
 }
 
-function clean(raw: Place, bucket: Bucket, area: string | null, lang: 'th' | 'en'): Text {
-  const fallback = template(bucket, area, lang);
-  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-  const ok = (v: string) => !!v && !BANNED.test(v);
-  const description = str(raw?.description, 220);
-  const activity = str(raw?.activity, 80);
-  const highlights = (Array.isArray(raw?.highlights) ? raw.highlights : [])
-    .map((h: unknown) => str(h, 40)).filter(ok).slice(0, 3);
-  return {
-    description: ok(description) ? description : fallback.description,
-    highlights: highlights.length ? highlights : fallback.highlights,
-    activity: ok(activity) ? activity : fallback.activity,
-  };
+function factsText(bucket: Bucket, area: string | null, hours: string | null, priceRange: string | null, lang: 'th' | 'en'): Text {
+  const highlights = [
+    KIND[bucket][lang],
+    area ? (lang === 'th' ? `ย่าน ${area}` : `${area} area`) : null,
+    dailyHours(hours, lang),
+    priceRange && /^฿{1,4}$/.test(priceRange) ? priceRange : null,
+  ].filter(Boolean).map((h) => String(h).slice(0, 40)).slice(0, 4);
+  return { description: null, highlights, activity: null };
 }
 
 Deno.serve(async (req) => {
@@ -337,7 +319,6 @@ Deno.serve(async (req) => {
     }
     done = room === 0 || picked.length === 0;
 
-    let claudeLeft = Math.max(0, target - claudeUsed);
     const mark = async (r: Row, curate: Record<string, unknown>, patch: Record<string, unknown> = {}) => {
       const sd = (r.source_data && typeof r.source_data === 'object') ? r.source_data : {};
       const { error: upErr } = await admin.from('pois')
@@ -379,29 +360,17 @@ Deno.serve(async (req) => {
         const price = p.priceLevel ? PRICE[p.priceLevel] : undefined;
         const types = (Array.isArray(p.types) ? p.types : []).filter((t: string) => !GENERIC_TYPES.has(t)).slice(0, 6);
 
-        // ---- interim text (facts only) ----
+        // ---- interim facts (no prose, no model call) ----
         let wrote = 'skipped';
-        if (claudeLeft > 0) {
-          claudeLeft--;
-          delta.claude++;
-          const facts = {
-            name: r.name,
-            name_th: r.name_th || null,
-            kind: r.category,
-            cuisine: r.source_data?.cuisine || null,
-            area: r.district || null,
-            city: cfg.label,
-            opening_hours: hours || null,
-            price_level: price?.en || null,
-            place_types: types,
-          };
-          try {
-            const out = await aiJson({ system: SYSTEM, user: `FACTS:\n${JSON.stringify(facts)}\n\nOutput strict JSON only.`, maxTokens: 700 });
-            wrote = (await saveInterim(admin, r.id, { th: clean(out?.th, b, r.district, 'th'), en: clean(out?.en, b, r.district, 'en') })) ? 'ok' : 'kept';
-          } catch (e) {
-            wrote = 'failed';
-            console.warn(`[curate-city] text failed for ${r.id}: ${String(e).slice(0, 160)}`);
-          }
+        try {
+          const priceRange = r.price_range || price?.range || null;
+          wrote = (await saveInterim(admin, r.id, {
+            th: factsText(b, r.district || null, hours, priceRange, 'th'),
+            en: factsText(b, r.district || null, hours, priceRange, 'en'),
+          })) ? 'ok' : 'kept';
+        } catch (e) {
+          wrote = 'failed';
+          console.warn(`[curate-city] facts failed for ${r.id}: ${String(e).slice(0, 160)}`);
         }
         if (wrote !== 'ok' && wrote !== 'kept') delta.no_text++;
 
@@ -464,7 +433,8 @@ Deno.serve(async (req) => {
 /**
  * Writes the interim text for both languages, never over words a person or the
  * engine wrote: only where there is no row yet or the row is itself an
- * unlocked interim note. `basis` 'interim:v1' can never equal the engine's
+ * unlocked interim note. `basis` 'interim:v2' (v1: the AI-written notes before
+ * 2026-10-17) can never equal the engine's
  * fingerprint, so once a local's story exists the engine writes the place
  * again and replaces this row (source 'engine').
  */
@@ -477,12 +447,12 @@ async function saveInterim(admin: any, poiId: string, text: { th: Text; en: Text
   const rows = (['th', 'en'] as const).filter((l) => !blocked.has(l)).map((lang) => ({
     poi_id: poiId,
     lang,
-    description: text[lang].description || null,
+    description: null,
     highlights: text[lang].highlights,
-    activity: text[lang].activity || null,
+    activity: null,
     source: 'interim',
     locked: false,
-    basis: 'interim:v1',
+    basis: 'interim:v2',
     updated_at: now,
   }));
   if (!rows.length) return false;

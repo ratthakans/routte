@@ -334,6 +334,7 @@ const Auth = () => {
           Routte
         </span>
         <div className="h-px w-8 bg-accent shadow-[0_0_8px_hsl(var(--accent))]" />
+        <span className="text-[10px] font-mono-data uppercase tracking-[0.24em] text-muted-foreground">{t('auth.descriptor')}</span>
       </motion.div>
 
       {/* Bottom — content + actions */}

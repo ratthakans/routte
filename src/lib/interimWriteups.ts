@@ -1,13 +1,13 @@
-// Interim writeups — place text written from facts only, shown (labelled as
-// preliminary) until a local's story replaces it. Explore reads them straight
-// from public.poi_writeups for real places that have no local knowledge yet.
+// Interim writeups — written from facts only, until a local's story replaces
+// them. Explore reads only their highlights (short fact chips) from
+// public.poi_writeups for real places with no local knowledge yet. Their
+// description and activity are prose and are never fetched or shown: "if
+// there's no local story Routte stays silent".
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface InterimWriteup {
-  description: string;
   highlights: string[];
-  activity?: string;
 }
 
 export type WriteupLang = 'th' | 'en';
@@ -24,11 +24,12 @@ export const chunk = <T,>(arr: T[], size = CHUNK): T[][] => {
   return out;
 };
 
-const clean = (r: any): InterimWriteup | null => {
-  const description = typeof r?.description === 'string' ? r.description.trim() : '';
-  const highlights = Array.isArray(r?.highlights) ? r.highlights.filter((h: unknown) => typeof h === 'string' && h.trim()) : [];
-  const activity = typeof r?.activity === 'string' && r.activity.trim() ? r.activity.trim() : undefined;
-  return description || highlights.length || activity ? { description, highlights, activity } : null;
+/** Highlights only — any description/activity on the row is dropped. */
+export const cleanWriteup = (r: any): InterimWriteup | null => {
+  const highlights: string[] = Array.isArray(r?.highlights)
+    ? r.highlights.filter((h: unknown): h is string => typeof h === 'string' && !!h.trim()).map((h: string) => h.trim().slice(0, 60)).slice(0, 6)
+    : [];
+  return highlights.length ? { highlights } : null;
 };
 
 /** Fill the session cache for these poi ids; failures are silent (the place just shows no text). */
@@ -38,12 +39,12 @@ export async function loadInterimWriteups(ids: string[], lang: WriteupLang): Pro
     try {
       const { data, error } = await (supabase as any)
         .from('poi_writeups')
-        .select('poi_id, description, highlights, activity')
+        .select('poi_id, highlights')
         .eq('lang', lang)
         .eq('source', 'interim')
         .in('poi_id', part);
       if (error || !Array.isArray(data)) return; // leave uncached — a later visit retries
-      const found = new Map<string, InterimWriteup | null>(data.map((r: any) => [r.poi_id, clean(r)]));
+      const found = new Map<string, InterimWriteup | null>(data.map((r: any) => [r.poi_id, cleanWriteup(r)]));
       for (const id of part) cache.set(key(lang, id), found.get(id) ?? null);
     } catch { /* offline or table not there yet — show nothing */ }
   }));

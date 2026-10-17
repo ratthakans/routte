@@ -58,6 +58,7 @@ const Onboarding = () => {
     <div className="min-h-dvh flex flex-col bg-background safe-area-top px-5 py-6">
       <div className="w-full max-w-md mx-auto flex flex-col flex-1">
         <span className="text-sm font-logo">ROUTTE</span>
+        <span className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mt-0.5">{t('auth.descriptor')}</span>
 
         <motion.div
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}

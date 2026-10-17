@@ -1,7 +1,7 @@
 {
   "name": "Routte — Experience the city",
   "short_name": "ROUTTE",
-  "description": "Don't search the city. Experience it. Local stories turned into routes you can actually go and do.",
+  "description": "Local Experience Network · เครือข่ายประสบการณ์ท้องถิ่น. Google knows where — Routte knows why. A day written from the stories of the people who live there.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
