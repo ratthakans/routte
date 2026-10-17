@@ -58,6 +58,8 @@ export async function aiJson(opts: {
    * instead of an empty body that fails JSON parsing.
    */
   sonnet55?: boolean;
+  /** Skip the thinking pass (Haiku 5.5 thinks by default; fine at effort ≤ high). */
+  noThinking?: boolean;
 }): Promise<any> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('ANTHROPIC_API_KEY missing');
@@ -82,6 +84,7 @@ export async function aiJson(opts: {
           messages: [{ role: 'user', content: opts.user }],
           ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
           ...(opts.sonnet55 ? { thinking: { type: 'between_tools' }, fallbacks: 'default' } : {}),
+          ...(opts.noThinking ? { thinking: { type: 'disabled' } } : {}),
         }),
         signal: AbortSignal.timeout(60_000),
       });
@@ -95,7 +98,7 @@ export async function aiJson(opts: {
 
       const data = await res.json();
       const text = Array.isArray(data?.content)
-        ? data.content.map((b: any) => b?.text || '').join('')
+        ? data.content.filter((b: any) => b?.type === 'text').map((b: any) => b.text || '').join('')
         : '';
       try {
         return extractJson(text);
