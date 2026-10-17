@@ -52,6 +52,19 @@ const DWELL_MIN: Record<string, number> = {
   default: 50,
 };
 
+// How long a written day is shared (route_cache.expires_at). 72h since the
+// First 300 went live: Chiang Mai days are built from Routte's own places, so
+// a day keeps well, and a hit costs nothing. Live signals are in the key, so a
+// venue's "special tonight" still reaches the next Routte straight away.
+const ROUTE_CACHE_TTL_H = 72;
+
+// The app's hasLocalKnowledge() (src/lib/experience.ts), on a hydrated stop:
+// what a local said about the place, or what the venue posted today.
+const hasLocalKnowledge = (s: {
+  story?: string | null; hostName?: string | null; insiderTip?: string | null;
+  orderThis?: string | null; bestMoment?: string | null; live?: unknown[] | null;
+}): boolean => !!(s.story || s.hostName || s.insiderTip || s.orderThis || s.bestMoment || (s.live && s.live.length));
+
 const PUBLIC_TYPES = ['tourist_attraction', 'park', 'museum', 'art_gallery', 'hindu_temple', 'church'];
 const COMMERCIAL_TYPES = ['restaurant', 'cafe', 'bar', 'shopping_mall'];
 
@@ -354,6 +367,8 @@ async function aiProse(opts: {
     facts?: string[];
     /** Saved place text (poi_writeups): kept as is, not re-written. */
     fixedDescription?: string | null;
+    /** That saved text is an interim note (facts only) — never quoted to the model. */
+    interimText?: boolean;
   }>;
   companions?: string | null;
   brief?: string | null;
@@ -418,7 +433,7 @@ Exemplar routes real users loved here (>=4 stars) — STYLE reference for naming
 ${(opts.exemplars || []).slice(0, 3).map((e: any, i: number) => `  ${i + 1}. "${e.name}" — stops: ${(e.stops || []).slice(0, 6).map((st: any) => st.chapterTitle || st.name).filter(Boolean).join(' -> ') || 'n/a'}`).join('\n') || '  (none yet)'}
 
 The day, in order:
-${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${venueText(st.host, 160)}` : ''}${st.story ? `\n   Local story: ${venueText(st.story, 600)}` : ''}${st.live?.length ? `\n   Live now: ${st.live.slice(0, 4).map((l) => venueText(l, 160)).join('; ')}` : ''}${st.facts?.length ? `\n   From a local: ${st.facts.slice(0, 4).map((f) => venueText(f, 200)).join(' · ')}` : ''}${st.fixedDescription != null ? `\n   Place text is already written and kept ("${st.fixedDescription}") — do NOT return description, highlights or activity for this stop; write the rest.` : ''}${!st.story && !st.host && !st.live?.length && !st.facts?.length ? '\n   (No local story yet — its "why", "description", "highlights" and "activity" must describe nothing about the place: no scenery, features, food, quality, crowd or history, not even details you happen to know. Write only about the person and the moment; leave description "" and highlights [] if nothing else is true.)' : ''}`).join('\n')}
+${opts.stops.map((st, i) => `${i + 1}. [${st.placeId}] ${st.name} — ${st.category || st.primaryType} · ${st.routeCategory} · arrives ${st.time} · ${st.dwellMinutes}min · ${opts.writeFor.includes(st.placeId) ? 'WRITE' : 'context only'}${st.host ? `\n   Host: ${venueText(st.host, 160)}` : ''}${st.story ? `\n   Local story: ${venueText(st.story, 600)}` : ''}${st.live?.length ? `\n   Live now: ${st.live.slice(0, 4).map((l) => venueText(l, 160)).join('; ')}` : ''}${st.facts?.length ? `\n   From a local: ${st.facts.slice(0, 4).map((f) => venueText(f, 200)).join(' · ')}` : ''}${st.fixedDescription != null ? (st.interimText ? '\n   Place text is already written and kept — do NOT return description, highlights or activity for this stop; write the rest.' : `\n   Place text is already written and kept ("${st.fixedDescription}") — do NOT return description, highlights or activity for this stop; write the rest.`) : ''}${!st.story && !st.host && !st.live?.length && !st.facts?.length ? '\n   (No local story yet — its "why", "description", "highlights" and "activity" must describe nothing about the place: no scenery, features, food, quality, crowd or history, not even details you happen to know. Write only about the person and the moment; leave description "" and highlights [] if nothing else is true.)' : ''}`).join('\n')}
 
 Respond JSON:
 {
@@ -588,10 +603,11 @@ Deno.serve(async (req) => {
     // `regenerate` is the app's "Make another Routte": it must not be handed
     // the same cached day back (it was — the flag was never read here).
     const forceRefresh = body.refresh === true || body.regenerate === true;
-    // The hourly re-warm (refresh_hot_route_cache) is not a member: it proves
-    // itself with the internal secret (x-maint-secret = PUSH_SECRET, read from
-    // the vault by the cron). It may only refresh — never a sample city, never
-    // anything personal — and it is not metered against anyone.
+    // The hourly re-warm (refresh_hot_route_cache) and the nightly seed
+    // (seed_hot_routes, popular Chiang Mai combos) are not members: they prove
+    // themselves with the internal secret (x-maint-secret = PUSH_SECRET, read
+    // from the vault by the cron). They may only refresh — never a sample city, never
+    // anything personal — and are not metered against anyone.
     const systemRefresh = body.refresh === true && hasSecret(req, 'x-maint-secret', 'PUSH_SECRET');
     // Opt-in NDJSON streaming: chunk 1 is the finished, mapped, timed route with
     // the prose fields still blank; chunk 2 patches the writing in. Callers that
@@ -680,7 +696,7 @@ Deno.serve(async (req) => {
           .eq('cache_key', cacheKey)
           .gt('expires_at', new Date().toISOString())
           .maybeSingle();
-        // A cached day is shared by everyone asking the same thing for 12h —
+        // A cached day is shared by everyone asking the same thing for 72h —
         // exactly how one place would be sent a whole city's worth of people.
         // If any of its places is full for today (its own cap) or paused, the
         // day is written fresh instead.
@@ -1277,6 +1293,10 @@ Deno.serve(async (req) => {
         pricePerPerson: p.pricePerPerson,
         confirmedBy: p.confirmedBy,
         why: '',
+        // Where description/highlights/activity came from, for the app:
+        // 'local' (a local's knowledge), 'interim' (a facts-only note until a
+        // local tells the story) or null. Set once the place text is loaded.
+        textOrigin: null as 'local' | 'interim' | null,
       };
     }
 
@@ -1372,6 +1392,14 @@ Deno.serve(async (req) => {
     // (`basis`); otherwise the writing pass writes it again and it is saved.
     // Only places with local knowledge have a basis: with none, the engine is
     // told to describe nothing, so there is nothing to keep.
+    //
+    // The one exception is an interim row (source 'interim', written by
+    // curate-city from facts only: name, kind, area, hours, price). It is used
+    // while the place has NO local knowledge at all — and then the writing
+    // model is still told the place has no local story, and is not shown the
+    // interim text. The moment a story, host, tip or live signal exists the
+    // interim row is ignored, the engine writes from the local's words, and
+    // saveWriteups replaces the row (source 'engine').
     const writeupBasis = (st: any): string | null => {
       const parts = [st.story, st.hostName, st.hostRole, st.sinceYear, st.bestMoment, st.orderThis, st.insiderTip]
         .map((x) => (x == null ? '' : String(x).trim()));
@@ -1381,18 +1409,22 @@ Deno.serve(async (req) => {
       return (h >>> 0).toString(36);
     };
     const savedText = new Map<string, { description: string; highlights: string[]; activity: string }>();
+    const interimText = new Set<string>();
     const dbStopIds = baseHydrated.filter((st) => st.placeId.startsWith('db:')).map((st) => st.placeId.slice(3));
     if (admin && dbStopIds.length) {
       try {
         const { data: wu } = await admin.from('poi_writeups')
-          .select('poi_id,description,highlights,activity,locked,basis')
+          .select('poi_id,description,highlights,activity,locked,basis,source')
           .eq('lang', lang).in('poi_id', dbStopIds);
         for (const w of (wu || []) as any[]) {
           const st = baseHydrated.find((s) => s.placeId === `db:${w.poi_id}`);
           if (!st) continue;
-          if (w.locked || (w.basis && w.basis === writeupBasis(st))) {
+          const interim = w.source === 'interim' && !w.locked;
+          const use = interim ? !hasLocalKnowledge(st) : (w.locked || (w.basis && w.basis === writeupBasis(st)));
+          if (use) {
             const text = { description: w.description || '', highlights: Array.isArray(w.highlights) ? w.highlights.slice(0, 4) : [], activity: w.activity || '' };
             savedText.set(st.placeId, text);
+            if (w.source === 'interim') interimText.add(st.placeId);
             // On the skeleton already — the first thing the member sees is final.
             st.description = text.description;
             st.highlights = text.highlights;
@@ -1402,6 +1434,9 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.warn(`[generate-route ${rid}] writeups read failed: ${String(e).slice(0, 120)}`);
       }
+    }
+    for (const st of baseHydrated) {
+      st.textOrigin = hasLocalKnowledge(st) ? 'local' : interimText.has(st.placeId) ? 'interim' : null;
     }
     const saveWriteups = () => {
       // Text written around someone's own words (`brief`) is theirs; it must
@@ -1433,6 +1468,7 @@ Deno.serve(async (req) => {
     const tProse = Date.now();
     const proseStops = baseHydrated.map((st) => ({
       fixedDescription: savedText.get(st.placeId)?.description ?? null,
+      interimText: interimText.has(st.placeId),
       placeId: st.placeId,
       name: st.name,
       category: st.category,
@@ -1547,13 +1583,13 @@ Deno.serve(async (req) => {
 
     // Write cache (only when no user-specific picks and not a trip day).
     // Never cache a degenerate route: a transient Places outage or thin data can
-    // yield a 1–2 stop "route" that would then be served for 12h (this actually
+    // yield a 1–2 stop "route" that would then be served for days (this actually
     // happened during the Places-blocked incident — a 1-stop Chiang Mai route got
     // served 10×). A real day needs ≥4 stops; below that, don't poison the cache.
-    // Only ever cache the WRITTEN route — a skeleton served from cache for 12h
+    // Only ever cache the WRITTEN route — a skeleton served from cache for 72h
     // would be a day of blank cards.
     const writeCache = (proseComplete: boolean) => {
-      // A half-written day cached for 12h would serve blank cards to everyone
+      // A half-written day cached for 72h would serve blank cards to everyone
       // who asked for that city. Skipping is right — but say so out loud: the
       // hourly re-warm cron would otherwise report success while quietly
       // warming nothing, which is exactly how the last cache outage hid.
@@ -1566,7 +1602,7 @@ Deno.serve(async (req) => {
           cache_key: cacheKey,
           payload: route as any,
           city,
-          expires_at: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
+          expires_at: new Date(Date.now() + ROUTE_CACHE_TTL_H * 3600 * 1000).toISOString(),
         }).then(() => {}, (err) => console.warn(`[generate-route ${rid}] cache write failed`, err));
       }
     };

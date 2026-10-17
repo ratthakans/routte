@@ -3,7 +3,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { GeneratedRoute, RouteStop } from '@/data/mockData';
 import { isSampleLocation } from '@/lib/cities';
-import { hasLocalKnowledge } from '@/lib/experience';
+import { placeText } from '@/lib/experience';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
 
@@ -42,7 +42,10 @@ const str = (v: unknown, max = 600): string | undefined =>
 
 /** What a shared stop shows, and nothing else. */
 export type SharedStop = Pick<RouteStop, 'id' | 'name' | 'time' | 'category' | 'imageQuery'> &
-  Partial<Pick<RouteStop, 'chapterTitle' | 'why' | 'photoUrl'>>;
+  Partial<Pick<RouteStop, 'chapterTitle' | 'why' | 'photoUrl'>> & {
+    /** set only when `why` is an interim writeup, so the page can label it */
+    textOrigin?: 'interim';
+  };
 export interface SharedRoutePayload {
   name: string;
   concept?: string;
@@ -62,19 +65,25 @@ export function toSharePayload(route: GeneratedRoute): SharedRoutePayload {
     concept: str(route.concept),
     city: str(route.city, 120) ?? '',
     daypart: route.daypart,
-    stops: (route.stops || []).map((s, i) => ({
-      // A catalogue venue keeps its poi id (the image seed); anything else is positional.
-      id: typeof s.id === 'string' && UUID.test(s.id) ? s.id : `s${i + 1}`,
-      name: str(s.name, 200) ?? '',
-      time: str(s.time, 20) ?? '',
-      category: str(s.category, 60) ?? '',
-      imageQuery: str(s.imageQuery, 80) ?? '',
-      chapterTitle: str(s.chapterTitle, 200),
-      // The one line the shared page shows: the place's own story when it has
-      // one, otherwise why Routte picked it.
-      why: hasLocalKnowledge(s) ? str(s.activity || s.description) : str(s.why),
-      photoUrl: trustedPhotoUrl(s.photoUrl),
-    })),
+    stops: (route.stops || []).map((s, i) => {
+      const text = placeText(s);
+      const own = text.show ? str(s.activity || s.description) : undefined;
+      return {
+        // A catalogue venue keeps its poi id (the image seed); anything else is positional.
+        id: typeof s.id === 'string' && UUID.test(s.id) ? s.id : `s${i + 1}`,
+        name: str(s.name, 200) ?? '',
+        time: str(s.time, 20) ?? '',
+        category: str(s.category, 60) ?? '',
+        imageQuery: str(s.imageQuery, 80) ?? '',
+        chapterTitle: str(s.chapterTitle, 200),
+        // The one line the shared page shows: the place's own text when a local
+        // (or a labelled interim writeup) stands behind it, otherwise why Routte
+        // picked it.
+        why: own ?? str(s.why),
+        ...(own && text.interim ? { textOrigin: 'interim' as const } : {}),
+        photoUrl: trustedPhotoUrl(s.photoUrl),
+      };
+    }),
   };
 }
 

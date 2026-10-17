@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { categoryLabel, moodLabel } from '@/lib/labels';
-import { hasLocalKnowledge } from '@/lib/experience';
+import { placeText } from '@/lib/experience';
+import InterimNote from '@/components/InterimNote';
 import { toast } from 'sonner';
 import { Check, SkipForward, MapPin, Clock, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2, Footprints } from 'lucide-react';
 import { stopImage } from '@/lib/stopVisual';
@@ -338,7 +339,8 @@ const ActiveTrip = () => {
             <div className="space-y-2">
               <h1 className="text-xl font-display font-bold text-foreground">{current.name}</h1>
               <LiveChips live={current.live} withNote />
-              {hasLocalKnowledge(current as any) && current.description && <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>}
+              {placeText(current).show && current.description && <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>}
+              {placeText(current).interim && (current.description || (current.highlights?.length ?? 0) > 0) && <InterimNote />}
               <WhyLine why={current.why} className="pt-1" />
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span>{categoryLabel(current.category)}</span>
@@ -399,7 +401,7 @@ const ActiveTrip = () => {
               <Footprints className="w-4 h-4 text-accent" />{t('activeTrip.walkAround')}
             </button>
             <div className="flex flex-wrap gap-2">
-              {(hasLocalKnowledge(current as any) ? current.highlights ?? [] : []).map(h => (
+              {(placeText(current).show ? current.highlights ?? [] : []).map(h => (
                 <span key={h} className="px-2.5 py-1 rounded-full bg-coral-light text-accent text-xs font-medium">{h}</span>
               ))}
             </div>

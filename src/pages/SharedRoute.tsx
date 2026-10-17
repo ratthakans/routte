@@ -12,7 +12,8 @@ import { SampleBanner, SampleChip } from '@/components/SampleNotice';
 import { getStopImage } from '@/lib/stopImages';
 import { handleImgFallback } from '@/lib/imgFallback';
 import { track } from '@/lib/analytics';
-import { hasLocalKnowledge } from '@/lib/experience';
+import { placeText } from '@/lib/experience';
+import InterimNote from '@/components/InterimNote';
 
 const SharedRoute = () => {
   const { t } = useTranslation();
@@ -113,7 +114,9 @@ const SharedRoute = () => {
                     <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{s.category}</span>
                   </div>
                   <h3 className="text-sm font-display font-bold text-foreground mt-0.5 truncate">{s.name}</h3>
-                  <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{hasLocalKnowledge(s as any) ? (s.activity || s.description) : (s.why || '')}</p>
+                  {/* New links carry the line in `why` (see toSharePayload); older ones may still hold the full stop. */}
+                  <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{(placeText(s).show && (s.activity || s.description)) || s.why || ''}</p>
+                  {placeText(s).interim && !!(s.activity || s.description || s.why) && <InterimNote className="mt-1" />}
                 </div>
               </div>
             </motion.div>

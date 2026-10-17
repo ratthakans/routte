@@ -4,6 +4,7 @@
  * No external deps — works offline.
  */
 import type { GeneratedRoute, RouteStop } from '@/data/mockData';
+import { hasLocalKnowledge } from '@/lib/experience';
 
 const DAYPART_START_HOUR: Record<string, number> = {
   morning: 8, afternoon: 13, evening: 17, night: 20,
@@ -78,7 +79,8 @@ export const generateRouteIcs = (route: GeneratedRoute, startDate?: Date): strin
       ? `https://www.google.com/maps/search/?api=1&query=${stop.lat},${stop.lng}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${stop.name} ${route.city}`)}`;
     const desc = [
-      stop.description || stop.category,
+      // Only a local's words leave the app unlabelled (see hasLocalKnowledge).
+      (hasLocalKnowledge(stop) && stop.description) || stop.category,
       stop.chapterTitle ? `Chapter: ${stop.chapterTitle}` : '',
       `Part of: ${route.name}`,
     ].filter(Boolean).join('\n');

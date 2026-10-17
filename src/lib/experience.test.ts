@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { layersOf, layerCount, isRouteReady, hasExperienceColumns, LAYER_COUNT } from './experience';
+import { layersOf, layerCount, isRouteReady, hasExperienceColumns, LAYER_COUNT, placeText, hasLocalKnowledge } from './experience';
 
 const full = {
   name: 'Kad Luang noodles', lat: 18.79, lng: 98.99, opening_hours: '07:00–14:00',
@@ -42,5 +42,28 @@ describe('Experience Object layers', () => {
     expect(hasExperienceColumns([{ name: 'a' }])).toBe(false);
     expect(hasExperienceColumns([{ name: 'a', story: null }])).toBe(true);
     expect(hasExperienceColumns([])).toBe(false);
+  });
+});
+
+describe('placeText', () => {
+  it('shows local knowledge unlabelled, as before', () => {
+    expect(placeText({ story: 'Owner roasts at dawn.' })).toEqual({ show: true, interim: false });
+    expect(placeText({ hostName: 'Pim', textOrigin: 'local' })).toEqual({ show: true, interim: false });
+    expect(placeText({ live: [{ kind: 'busy' }] })).toEqual({ show: true, interim: false });
+  });
+
+  it('shows an interim writeup, labelled', () => {
+    expect(placeText({ textOrigin: 'interim' })).toEqual({ show: true, interim: true });
+  });
+
+  it('shows nothing without either — old routes without textOrigin included', () => {
+    expect(placeText({})).toEqual({ show: false, interim: false });
+    expect(placeText({ textOrigin: null })).toEqual({ show: false, interim: false });
+    expect(placeText({ textOrigin: 'local' })).toEqual({ show: false, interim: false });
+    expect(placeText({ textOrigin: 'engine' })).toEqual({ show: false, interim: false });
+  });
+
+  it('never makes interim text count as local knowledge', () => {
+    expect(hasLocalKnowledge({ textOrigin: 'interim' } as any)).toBe(false);
   });
 });
