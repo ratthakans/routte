@@ -7,7 +7,7 @@
 // line and that line has to be true.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { bangkokWallClock, checkRateLimit, parseOpenStatus } from '../_shared/rate-limit.ts';
+import { bangkokWallClock, checkRateLimit, hoursAt, hoursTodayText, openDuring, openForStay } from '../_shared/rate-limit.ts';
 import { hasSecret } from '../_shared/auth.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 import { aiJson } from '../_shared/anthropic.ts';
@@ -144,6 +144,10 @@ interface PlaceLite {
   openNow?: boolean;
   closesInMin?: number | null;
   hoursUnknown?: boolean;
+  /** Open (for 30+ min) at some point in the day's window, on the route's weekday; null = unknown. */
+  openInWindow?: boolean | null;
+  /** That weekday's hours as a short line ("10:00-18:00", "closed"); null = unknown. */
+  hoursToday?: string | null;
   /** Facts only, for the facts card: pois.district and pois.price_range. */
   area?: string;
   priceRange?: string;
@@ -276,8 +280,10 @@ async function aiPick(opts: {
     live: p.live?.length ? p.live.map((l) => l.kind) : undefined,
     fresh: p.fresh || undefined,
     pinned: opts.mustIncludeIds?.includes(p.placeId) || false,
-    openNow: p.openNow ?? null,
-    closesInMin: p.closesInMin ?? null,
+    // Hours on the day of the trip, over the window the day runs in — not at
+    // the moment of the request (a day asked for at noon runs this evening).
+    openInWindow: p.openInWindow ?? null,
+    hoursToday: p.hoursToday ?? null,
     hoursKnown: p.hoursUnknown === false,
   }));
   // One strategy for every member. Pro buys more Routtes and perks, never a
@@ -305,7 +311,7 @@ LIVE SIGNALS (posted by the venue within the last hours): never pick live:"sold_
 COMPANY: shape the day for who they are with — couple: one lingering stop and a good last light; friends: something shared and lively; family: short walks, easy food, nothing late; solo: places that are good alone.
 TAILOR stop selection to the user's persona, top interests, and recent moods; avoid their disliked categories unless pinned.
 RESPECT the user's pace: relaxed=fewer-deeper stops with longer dwell, intense=tighter cadence.
-HOURS RULE: never schedule a stop when openNow:false (unless pinned:true). When closesInMin is small (<45), schedule that stop earlier in the day; never make it the last stop. When hoursKnown:false, proceed but prefer hoursKnown:true alternatives when equal.
+HOURS RULE: hoursToday is each place's opening hours on the day of the trip; openInWindow says whether it is open at some point between the start time and the end of the day. Never pick a stop with openInWindow:false (unless pinned:true). Order the day so every stop is reached while it is open, with time to stay: a place that closes early in the window goes early and is never the last stop; a place that opens late goes later. When hoursKnown:false, proceed but prefer hoursKnown:true alternatives when equal.
 dwellMinutes is 15-90 and reflects how long the place is worth.
 
 Pick ONLY from the provided POI list using their exact placeId. Output strict JSON only.`;
@@ -590,6 +596,31 @@ const addMinutes = (hhmm: string, mins: number) => {
   return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
 };
 
+// ---------- Hours at arrival ----------
+// A stop has to be open when the traveller gets there, on the day of the
+// route, and stay open long enough to be worth it: min(dwell, 30) minutes.
+// Times here are minutes from 00:00 of the route's (Bangkok) day; an evening
+// can run past 1440, which hoursAt reads as the next day.
+const hhmmToMin = (s: string) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const minToHhmm = (m: number) => addMinutes('00:00', m);
+const stayNeeded = (dwell: number) => Math.min(dwell || 30, 30);
+/** Stored "HH:MM" stop times as running minutes (a day past midnight wraps). */
+const runningMinutes = (times: string[]) => {
+  let prev = -1, add = 0;
+  return times.map((t) => {
+    let m = hhmmToMin(t) + add;
+    if (m < prev) { add += 1440; m += 1440; }
+    prev = m;
+    return m;
+  });
+};
+// Before the leg lookups are back: straight line × 1.3 at a typical speed.
+const SPEED_M_PER_MIN: Record<Transport, number> = { walk: 70, bike: 220, motorbike: 400, car: 400 };
+const estTravelMin = (a: { lat: number; lng: number }, b: { lat: number; lng: number }, t: Transport) => {
+  const m = metersBetween(a, b);
+  return Number.isFinite(m) ? Math.max(3, (m * 1.3) / SPEED_M_PER_MIN[t]) : 5;
+};
+
 // A city name used as an ILIKE prefix: `%` or `_` typed into it must not
 // widen the match (city="%" used to load every active place).
 const likeSafe = (v: string) => v.replace(/[\\%_]/g, (c) => '\\' + c);
@@ -721,6 +752,10 @@ Deno.serve(async (req) => {
     // On foot with an hour, a stop is only useful if it is minutes away.
     const cfg = walkMode ? { ...TRANSPORT_CFG.walk, radius: 800 } : baseCfg;
     const startTime = startOverride || DAYPART_START[daypart];
+    // The route is for today in Bangkok (that is the date it carries). Hours
+    // are checked on this weekday, at each stop's own arrival time.
+    const tripDow = bangkokWallClock().getUTCDay();
+    const startMin = hhmmToMin(startTime);
 
     // ---------- Step 0: Cache check FIRST (before geocode) ----------
     // The cache key is derived purely from request params, so a hit must not
@@ -778,20 +813,50 @@ Deno.serve(async (req) => {
         // If any of its places is full for today (its own cap) or paused, the
         // day is written fresh instead.
         let cachedFull = false;
+        // A day was written for the weekday it was made on, and is served for
+        // 72h (and pre-seeded overnight): a place open at 19:56 on Sunday can
+        // be shut at 19:56 on Saturday. Every stop is checked against today's
+        // hours at its own time; one closed stop and the day is written fresh
+        // (which overwrites the entry).
+        let cachedClosed = false;
         if (cached?.payload) {
-          try {
-            const ids = ((cached.payload as any).stops || [])
-              .map((s: any) => String(s.placeId || ''))
-              .filter((k: string) => k.startsWith('db:'))
-              .map((k: string) => k.slice(3));
-            if (ids.length) {
-              const { data: ex } = await cacheClient.rpc('routte_exposure', { p_ids: ids });
-              cachedFull = ((ex || []) as any[]).some((e) => e.is_full);
+          const cStops: any[] = Array.isArray((cached.payload as any).stops) ? (cached.payload as any).stops : [];
+          const ids = cStops
+            .map((s: any) => String(s.placeId || ''))
+            .filter((k: string) => k.startsWith('db:'))
+            .map((k: string) => k.slice(3));
+          if (ids.length) {
+            const [exRes, hrsRes] = await Promise.all([
+              cacheClient.rpc('routte_exposure', { p_ids: ids }).then((r: any) => r, () => null),
+              cacheClient.from('pois').select('id,opening_hours').in('id', ids).then((r: any) => r, () => null),
+            ]);
+            // An unreadable count or hours row never blocks a day.
+            cachedFull = (((exRes as any)?.data || []) as any[]).some((e) => e.is_full);
+            const hoursById = new Map<string, string | null>(
+              (((hrsRes as any)?.data || []) as any[]).map((r) => [`db:${r.id}`, r.opening_hours ?? null]),
+            );
+            const timed = cStops.every((s) => typeof s.time === 'string' && /^\d{2}:\d{2}$/.test(s.time));
+            if (timed && hoursById.size) {
+              const mins = runningMinutes(cStops.map((s) => s.time));
+              const shut = cStops.findIndex((s, i) => hoursById.has(s.placeId)
+                && !openForStay(hoursById.get(s.placeId), tripDow, mins[i], stayNeeded(Number(s.dwellMinutes) || 30)));
+              if (shut >= 0) {
+                cachedClosed = true;
+                console.log(`[generate-route ${rid}] cache skipped — "${cStops[shut].name}" is closed at ${cStops[shut].time} today (dow ${tripDow})`);
+              } else {
+                // "Closes in N min" on the card is about today's arrival.
+                for (let i = 0; i < cStops.length; i++) {
+                  if (!hoursById.has(cStops[i].placeId)) continue;
+                  const h = hoursAt(hoursById.get(cStops[i].placeId), tripDow, mins[i]);
+                  cStops[i].openNow = h.isUnknown ? null : h.openNow;
+                  cStops[i].closesInMin = h.isUnknown ? null : h.closesInMin;
+                }
+              }
             }
-          } catch { /* an unreadable count never blocks a day */ }
+          }
           if (cachedFull) console.log(`[generate-route ${rid}] cache skipped — a stop is full today`);
         }
-        if (cached?.payload && !cachedFull) {
+        if (cached?.payload && !cachedFull && !cachedClosed) {
           console.log(`[generate-route ${rid}] cache HIT (${Date.now() - t0}ms)`);
           // fire-and-forget atomic hit-count bump
           cacheClient.rpc('increment_route_cache_hit', { _cache_key: cacheKey }).then(() => {}, () => {});
@@ -1027,10 +1092,12 @@ Deno.serve(async (req) => {
         }
         let fullSkipped = 0;
 
-        // Anchor "now" to the daypart's start time today so hours rules align with the planned trip
-        const [sh, sm] = (startTime || '09:00').split(':').map(Number);
-        // Today in Bangkok at the trip's start time (wall clock in UTC fields).
-        const tripStart = bangkokWallClock(); tripStart.setUTCHours(sh, sm, 0, 0);
+        // Hours are judged over the window the day will actually run in —
+        // from the start time, about an hour a stop (Walk Mode: one hour) —
+        // on today's Bangkok weekday, not at the moment of the request. Each
+        // stop is checked again at its own arrival once the day is timed.
+        const tripStart = bangkokWallClock(); tripStart.setUTCHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
+        const windowEnd = startMin + (walkMode ? 60 : stopTarget * 60);
 
         for (const r of (dbRows || []) as any[]) {
           const placeId = `db:${r.id}`;
@@ -1056,9 +1123,10 @@ Deno.serve(async (req) => {
           if (q && q.quality_score < 25 && !claimed && !pinnedFlagFor(r.id)) continue;
           // Per-user negative filter (skip unless pinned)
           if (dislikedPoiIds.has(placeId) && !pinnedFlagFor(r.id)) continue;
-          // Hours filter: drop POIs definitively closed at trip start (unless pinned/claimed)
-          const hrs = parseOpenStatus(r.opening_hours, tripStart);
-          if (!hrs.openNow && !hrs.isUnknown && !claimed && !pinnedFlagFor(r.id)) continue;
+          // Hours filter: drop POIs closed for the whole window (unless pinned/claimed)
+          const hrs = hoursAt(r.opening_hours, tripDow, startMin);
+          const inWindow = openDuring(r.opening_hours, tripDow, startMin, windowEnd, 30);
+          if (inWindow === false && !claimed && !pinnedFlagFor(r.id)) continue;
           const lite: PlaceLite = {
             placeId,
             name: r.name,
@@ -1095,6 +1163,8 @@ Deno.serve(async (req) => {
             openNow: hrs.openNow,
             closesInMin: hrs.closesInMin,
             hoursUnknown: hrs.isUnknown,
+            openInWindow: inWindow,
+            hoursToday: hrs.isUnknown ? null : hoursTodayText(r.opening_hours, tripStart),
           };
           if (r.type === 'commercial') commercialPois.push(lite);
           else publicPois.push(lite);
@@ -1456,15 +1526,106 @@ Deno.serve(async (req) => {
       baseHydrated = ordered.map((s, i) => ({ ...s, id: `stop_${i}` }));
     }
 
-    // Ensure exactly one hero
-    const heroes = baseHydrated.filter((s) => s.routeCategory === 'hero');
-    if (heroes.length === 0 && baseHydrated.length) {
-      // promote highest-rated stop to hero
-      const top = [...baseHydrated].sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
-      top.routeCategory = 'hero';
-    } else if (heroes.length > 1) {
-      heroes.slice(1).forEach((h) => { h.routeCategory = h.type === 'commercial' ? 'commercial' : 'culture'; });
+    // ---------- Hours at arrival ----------
+    // The pick saw each place's hours for the day, but only the timed day
+    // says when the traveller actually gets there. A catalogue stop that is
+    // shut at its arrival (or closes within min(dwell, 30) minutes) is fixed,
+    // in order: (a) move it to another slot in the day, if that doesn't
+    // stretch a walk; (b) swap in the best unused place of the same kind from
+    // the scored pool that is open then; (c) drop it, while the day keeps
+    // more than 3 stops. Pinned places are only ever moved. Unknown hours
+    // pass, as before. This runs on estimated legs, before the writing pass
+    // starts, so the writing is for the final stops; the real legs are
+    // checked again below.
+    const hoursFor = (st: Hydrated) => poiById.get(st.placeId)?.openingHours ?? null;
+    const schedule = (stops: Hydrated[], legMin?: number[]) => {
+      const out: number[] = [];
+      let cur = startMin;
+      stops.forEach((s, i) => {
+        // Rounded per leg, as addMinutes does for the stop times shown.
+        if (i > 0) cur += Math.round(legMin?.[i] ?? estTravelMin(stops[i - 1], s, transport));
+        out.push(cur);
+        cur += s.dwellMinutes;
+      });
+      return out;
+    };
+    const closedAt = (stops: Hydrated[], times: number[]) =>
+      stops.map((s, i) => (openForStay(hoursFor(s), tripDow, times[i], stayNeeded(s.dwellMinutes)) ? -1 : i)).filter((i) => i >= 0);
+    const pathMeters = (stops: Hydrated[]) =>
+      stops.reduce((t, s, i) => { const m = i ? metersBetween(stops[i - 1], s) : 0; return t + (Number.isFinite(m) ? m : 0); }, 0);
+    const hoursLog: string[] = [];
+    const tried = new Set<string>();
+    for (let guard = 0; guard < 8; guard++) {
+      const times = schedule(baseHydrated);
+      const allBad = closedAt(baseHydrated, times);
+      const i = allBad.find((k) => !tried.has(baseHydrated[k].placeId));
+      if (i == null) break;
+      const st = baseHydrated[i];
+      const label = `"${st.name}" @${minToHhmm(times[i])}`;
+      // (a) reorder within the day.
+      const baseM = pathMeters(baseHydrated);
+      let best: { order: Hydrated[]; bad: number; m: number; j: number } | null = null;
+      for (let j = 0; j < baseHydrated.length; j++) {
+        if (j === i) continue;
+        const order = [...baseHydrated];
+        order.splice(i, 1);
+        order.splice(j, 0, st);
+        const bad = closedAt(order, schedule(order)).length;
+        if (bad >= allBad.length) continue;
+        const m = pathMeters(order);
+        if (transport === 'walk' && m > baseM * 1.25 + 300) continue; // keep a walk a walk
+        if (!best || bad < best.bad || (bad === best.bad && m < best.m)) best = { order, bad, m, j };
+      }
+      if (best) {
+        baseHydrated = best.order;
+        hoursLog.push(`moved ${label} to stop ${best.j + 1}`);
+        continue;
+      }
+      tried.add(st.placeId);
+      if (pinnedSet.has(st.placeId)) { hoursLog.push(`kept pinned ${label} (no order fits its hours)`); continue; }
+      // (b) replace with the best open place of the same kind (pools are ranked).
+      const pool = st.type === 'commercial' ? commercialPois : publicPois;
+      const cands = pool.filter((p) => !usedIds.has(p.placeId) && notExcluded(p)
+        && (transport !== 'walk' || metersBetween(p, st) <= 1200));
+      // Known-open places first; unknown hours only when none is.
+      const ordered = [...cands.filter((p) => p.openingHours), ...cands.filter((p) => !p.openingHours)];
+      let swapped = false;
+      for (const p of ordered) {
+        const trial = [...baseHydrated];
+        trial[i] = hydrateOne(p, { routeCategory: st.routeCategory, dwellMinutes: st.dwellMinutes }, i);
+        if (closedAt(trial, schedule(trial)).length >= allBad.length) continue;
+        usedIds.add(p.placeId);
+        baseHydrated = trial;
+        hoursLog.push(`replaced ${label} with "${p.name}"`);
+        swapped = true;
+        break;
+      }
+      if (swapped) continue;
+      // (c) drop.
+      if (baseHydrated.length > 3) {
+        baseHydrated = baseHydrated.filter((_, k) => k !== i);
+        hoursLog.push(`dropped ${label}`);
+      } else {
+        hoursLog.push(`kept ${label} — nothing open fits and the day is at 3 stops`);
+      }
     }
+    if (hoursLog.length) {
+      baseHydrated = baseHydrated.map((s, i) => ({ ...s, id: `stop_${i}` }));
+      console.log(`[generate-route ${rid}] hours (dow ${tripDow}, est. legs): ${hoursLog.join('; ')}`);
+    }
+
+    // Ensure exactly one hero
+    const ensureHero = () => {
+      const heroes = baseHydrated.filter((s) => s.routeCategory === 'hero');
+      if (heroes.length === 0 && baseHydrated.length) {
+        // promote highest-rated stop to hero
+        const top = [...baseHydrated].sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
+        top.routeCategory = 'hero';
+      } else if (heroes.length > 1) {
+        heroes.slice(1).forEach((h) => { h.routeCategory = h.type === 'commercial' ? 'commercial' : 'culture'; });
+      }
+    };
+    ensureHero();
 
     // compute distance + cumulative time using real durations + dwell time
     // Parallelize all leg calls (was serial → 6× sequential RTT)
@@ -1652,7 +1813,34 @@ Deno.serve(async (req) => {
 
     const tLegs = Date.now();
     const legResults = await Promise.all(legs);
+
+    // Hours again, on the real legs. The writing is already under way, so a
+    // stop that the real walk now lands after closing is only dropped (its
+    // leg re-asked), never swapped for a place nobody has written.
+    const legMin = () => legResults.map((d) => (d ? d.seconds / 60 : 5));
+    for (let guard = 0; guard < 3 && baseHydrated.length > 3; guard++) {
+      const real = schedule(baseHydrated, legMin());
+      const i = closedAt(baseHydrated, real).find((k) => !pinnedSet.has(baseHydrated[k].placeId));
+      if (i == null) break;
+      console.log(`[generate-route ${rid}] hours (real legs): dropped "${baseHydrated[i].name}" @${minToHhmm(real[i])}`);
+      baseHydrated.splice(i, 1);
+      legResults.splice(i, 1);
+      if (i < baseHydrated.length) {
+        legResults[i] = await computeDistance(i === 0 ? center : baseHydrated[i - 1], baseHydrated[i], cfg.travelMode);
+      }
+      baseHydrated.forEach((s, k) => { s.id = `stop_${k}`; });
+      ensureHero();
+    }
     const legsMs = Date.now() - tLegs;
+    {
+      // What the card says ("closes in 40 min") is about the arrival.
+      const real = schedule(baseHydrated, legMin());
+      baseHydrated.forEach((st, i) => {
+        const h = hoursAt(hoursFor(st), tripDow, real[i]);
+        st.openNow = h.isUnknown ? null : h.openNow;
+        st.closesInMin = h.isUnknown ? null : h.closesInMin;
+      });
+    }
 
     let totalMeters = 0;
     let cursor = startTime;
