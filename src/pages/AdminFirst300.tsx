@@ -11,6 +11,7 @@ import { fetchAll } from '@/lib/fetchAll';
 import { resolvePhotoUrl } from '@/lib/photoUrl';
 import { isHttpUrl } from '@/admin/util';
 import { StoryFields } from '@/admin/StoryFields';
+import { cleanSample, type SampleStoryText } from '@/lib/sampleStories';
 import {
   first300Status, hasLocalStory, hasOwnPhoto, isPlacePhotoProxy, photoFileProblem, storyPayload, uploadPoiPhoto,
   type First300Status, type StoryForm,
@@ -29,7 +30,7 @@ const TARGET = 300;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const poisTable = () => (supabase as any).from('pois');
 
-const FIELDS = 'id,name,name_th,category,district,rating,reviews,photo_url,google_maps_url,lat,lng,story,story_source,story_updated_at,host_name,host_role,since_year,best_moment,order_this,insider_tip,avoid_when,good_for';
+const FIELDS = 'id,name,name_th,category,district,rating,reviews,photo_url,google_maps_url,lat,lng,story,story_source,story_updated_at,host_name,host_role,since_year,best_moment,order_this,insider_tip,avoid_when,good_for,sample:source_data->sample_story';
 
 interface Place extends StoryForm {
   id: string;
@@ -44,6 +45,8 @@ interface Place extends StoryForm {
   lat: number;
   lng: number;
   story_updated_at: string | null;
+  /** source_data.sample_story — a labelled SAMPLE, inspiration only, never saved as is */
+  sample?: unknown;
 }
 
 type StatusFilter = 'all' | 'not_visited' | 'listened' | 'needs_photo' | 'photo_replaced';
@@ -98,7 +101,7 @@ const AdminFirst300 = () => {
   const load = async () => {
     setLoading(true);
     const { data, error } = await fetchAll<Place>(() => poisTable().select(FIELDS)
-      .eq('source', 'osm').ilike('city', 'Chiang Mai%').eq('is_active', true).eq('curation_status', 'ready')
+      .in('source', ['osm', 'google_import']).ilike('city', 'Chiang Mai%').eq('is_active', true).eq('curation_status', 'ready')
       .eq('source_data->curate->>status', 'activated')
       .order('name').order('id'));
     if (error) toast.error(error.message);
@@ -237,6 +240,8 @@ const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose
           : next ? 'This place already has a story. Replace it with the new one?' : 'This clears the existing story. Continue?';
         if (!confirm(msg)) return;
       }
+      const verbatim = sampleVerbatim(form, place.sample);
+      if (verbatim) { toast.error(`The ${verbatim} is still the sample word for word — rewrite it with what you heard there.`); return; }
       const payload = storyPayload(form, live || undefined);
       const { data, error } = await poisTable().update(payload).eq('id', place.id).select(FIELDS).single();
       if (error) throw error;
@@ -332,6 +337,12 @@ const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose
                 What a local told us{place.story_updated_at ? ` · last saved ${new Date(place.story_updated_at).toLocaleDateString()}` : ''}
               </p>
               <p className="text-[11px] text-muted-foreground -mt-1">Only write what you heard there. Their words, not an ad — no "best", no "must-try".</p>
+              {!hasLocalStory(place) && (
+                <SampleDraft sample={place.sample} onUse={(d) => {
+                  if (hasLocalStory(form) && !confirm('Replace what you have typed with the sample draft?')) return;
+                  setForm({ ...form, story: d.story, host_role: d.hostRole ?? null, best_moment: d.bestMoment ?? null, order_this: d.orderThis ?? null, insider_tip: d.insiderTip ?? null });
+                }} />
+              )}
               <StoryFields<Place> form={form} onChange={(next) => setForm(next)} />
             </section>
 
@@ -344,6 +355,51 @@ const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose
         )}
       </SheetContent>
     </Sheet>
+  );
+};
+
+/** Which field (if any) would be saved exactly as the sample wrote it, in either language. */
+const sampleVerbatim = (form: StoryForm, sample: unknown): string | null => {
+  const texts = (['en', 'th'] as const).map((l) => cleanSample(sample, l)).filter((x): x is SampleStoryText => !!x);
+  const same = (a: string | null | undefined, b: string | undefined) => !!a && !!b && a.trim() === b.trim();
+  for (const t of texts) {
+    if (same(form.story, t.story)) return 'story';
+    if (same(form.best_moment, t.bestMoment)) return 'best moment';
+    if (same(form.order_this, t.orderThis)) return '"order this"';
+    if (same(form.insider_tip, t.insiderTip)) return 'insider tip';
+  }
+  return null;
+};
+
+/**
+ * The place's SAMPLE story (curate-city mode 'samples') as inspiration next to
+ * the editor. It is not what anyone here said: "Use as starting draft" only
+ * fills the fields — the curator rewrites them with what they heard, and
+ * saving refuses a field left word for word as the sample.
+ */
+const SampleDraft = ({ sample, onUse }: { sample: unknown; onUse: (d: SampleStoryText) => void }) => {
+  const [lang, setLang] = useState<'th' | 'en'>('th');
+  const d = cleanSample(sample, lang) ?? cleanSample(sample, lang === 'th' ? 'en' : 'th');
+  if (!d) return null;
+  const rows: Array<[string, string | undefined]> = [['Voice', d.hostRole], ['Best moment', d.bestMoment], ['Order / do', d.orderThis], ['Tip', d.insiderTip]];
+  return (
+    <div className="rounded-lg border border-dashed border-amber-400/60 bg-muted/30 p-3 space-y-2" data-sample-story="">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-300">Sample story · not from this place yet</p>
+        <div className="flex gap-1" role="group" aria-label="Sample language">
+          {(['th', 'en'] as const).map((l) => (
+            <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
+              className={`h-6 px-2 rounded-full text-[10px] font-semibold border hairline ${lang === l ? 'bg-secondary text-foreground' : 'text-muted-foreground'}`}>{l.toUpperCase()}</button>
+          ))}
+        </div>
+      </div>
+      <p className="text-[11px] text-muted-foreground">Written by a model from the facts only, to show what a finished place looks like. Inspiration — not what anyone here said. Real stories always replace it.</p>
+      <p className="text-sm italic text-muted-foreground leading-relaxed">{d.story}</p>
+      {rows.filter(([, v]) => !!v).map(([k, v]) => (
+        <p key={k} className="text-[12px] text-muted-foreground"><span className="font-semibold text-foreground/70">{k}: </span>{v}</p>
+      ))}
+      <Button type="button" size="sm" variant="outline" onClick={() => onUse(d)}>Use as starting draft</Button>
+    </div>
   );
 };
 

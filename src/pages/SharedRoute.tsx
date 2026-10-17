@@ -126,6 +126,7 @@ const SharedRoute = () => {
                     return (
                       <>
                         {line && <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-2">{line}</p>}
+                        {/* No sample stories on a public link: a link travels without the app's labels around it. */}
                         {factsOnly && <FactsCard compact facts={placeFacts(s)} className="mt-1" />}
                       </>
                     );

@@ -33,6 +33,7 @@ import { openPlace } from '@/lib/openMaps';
 import { hasLocalKnowledge, placeFacts } from '@/lib/experience';
 import { useInterimWriteups, writeupLang } from '@/lib/interimWriteups';
 import FactsCard from '@/components/FactsCard';
+import SampleStory from '@/components/SampleStory';
 
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -660,7 +661,12 @@ const Explore = () => {
                       .filter((x): x is string => !!x).map((x) => x.trim().toLowerCase());
                     const extra = (interimFor(selected.id)?.highlights ?? [])
                       .filter((h) => !said.includes(h.trim().toLowerCase()));
-                    return <FactsCard facts={facts} extra={extra} />;
+                    return (
+                      <>
+                        <FactsCard facts={facts} extra={extra} />
+                        <SampleStory poiId={UUID_RE.test(selected.id) ? selected.id : null} />
+                      </>
+                    );
                   }
                   return (
                     <>

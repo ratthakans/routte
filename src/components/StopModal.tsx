@@ -11,6 +11,8 @@ import { categoryLabel } from '@/lib/labels';
 import { placeText, placeFacts } from '@/lib/experience';
 import StoryCard from '@/components/StoryCard';
 import FactsCard from '@/components/FactsCard';
+import SampleStory from '@/components/SampleStory';
+import { poiIdOf } from '@/lib/sampleStories';
 import TruthCheck from '@/components/TruthCheck';
 import WhyLine from '@/components/WhyLine';
 import LiveChips from '@/components/LiveChips';
@@ -189,7 +191,13 @@ const StopModal = ({ stop, transport = 'walk', onClose, onReplace, onRemove }: S
                 ))}
               </div>
             )}
-            {!text.show && (stop.facts || text.interim) && <FactsCard facts={placeFacts(stop)} />}
+            {!text.show && (stop.facts || text.interim) && (
+              <>
+                <FactsCard facts={placeFacts(stop)} />
+                {/* A labelled sample, never on a sample-city venue or a place a local spoke for */}
+                {!sample && <SampleStory poiId={poiIdOf(stop)} />}
+              </>
+            )}
 
             {/* No star rating here: Routte doesn't pick by stars, and showing them
                 would teach people to choose that way. */}

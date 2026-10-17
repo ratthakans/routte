@@ -4,6 +4,7 @@ import type { ExplorePOI, ExploreCategory } from '@/data/exploreData';
 import { groupExplore } from '@/data/exploreData';
 import { resolvePhotoUrl } from '@/lib/photoUrl';
 import { trustLevelFor, trustWeight } from '@/lib/trustLevel';
+import { primeSampleStories } from '@/lib/sampleStories';
 
 interface POIRow {
   id: string;
@@ -214,6 +215,8 @@ export const usePOIs = (city: string, near?: { lat: number; lng: number } | null
         // A city's whole catalogue (the First 300, or the demo set) in one read.
         .limit(600);
 
+      // The rows already carry source_data: seed the labelled sample stories from them.
+      if (Array.isArray(rows)) primeSampleStories(rows as unknown as Array<Record<string, unknown>>);
       const dbItems: ExplorePOI[] = (rows as any as POIRow[] | null)?.map(rowToExplorePOI) || [];
 
       const dbGroups = {
