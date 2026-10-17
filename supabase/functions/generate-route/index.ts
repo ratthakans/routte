@@ -508,6 +508,21 @@ ${opts.routeLevel ? `  "name": "...",
 
 LANGUAGE CHECK — this member reads Thai. Every value above except placeId, mood and interestEcho must be written in Thai script: name, concept, openingLine, closingLine, momentOfDay, chapterTitle, narrativeBridge, description, highlights, activity and why. Place names stay exactly as given. The place list and any examples are in English only because that is how the data is stored — do not answer in English, and do not translate English phrasing word for word: say it the way a Thai friend would, in short plain sentences, and claim nothing about a place that is not written above.` : ''}`;
 
+  // Thai prose is what members read on stage and in the app, and Haiku's Thai
+  // came back with typos and translated-sounding lines. Sonnet writes it;
+  // English stays on Haiku. THAI_PROSE_MODEL can move it without a redeploy.
+  if (opts.lang === 'th') {
+    const thModel = Deno.env.get('THAI_PROSE_MODEL') || 'claude-sonnet-5-5';
+    try {
+      return await aiJson({
+        system: sys, user, maxTokens: 2400, model: thModel,
+        effort: 'low', sonnet55: thModel === 'claude-sonnet-5-5',
+      });
+    } catch (e) {
+      // Better a plainer Thai day than no day: fall back to Haiku.
+      console.warn(`[aiProse] ${thModel} failed (${String((e as Error)?.message ?? e).slice(0, 160)}) — Haiku fallback`);
+    }
+  }
   return await aiJson({ system: sys, user, maxTokens: 1900, model: 'claude-haiku-4-5-20251001' });
 }
 
