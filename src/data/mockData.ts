@@ -59,6 +59,8 @@ export interface RouteStop {
   pricePerPerson?: number;
   /** people who answered "yes, it matched" */
   confirmedBy?: number;
+  /** where description/highlights/activity came from — see placeText() */
+  textOrigin?: 'local' | 'interim' | null;
 }
 
 export type LiveKind = 'sold_out' | 'closing_early' | 'live_music' | 'special' | 'busy' | 'quiet';

@@ -43,6 +43,42 @@ describe('toSharePayload', () => {
   });
 });
 
+describe('toSharePayload — interim text', () => {
+  const base = { mood: 'm', distance: '1 km', rating: 0, reviews: 0, highlights: [], openingHours: '', crowdLevel: 'Quiet', imageQuery: 'thai temple', category: 'Temple', time: '10:00' };
+  const withStops = (stops: unknown[]) => ({ ...route, stops } as unknown as GeneratedRoute);
+
+  it('carries interim text with its label, and nothing else of the writeup', () => {
+    const p = toSharePayload(withStops([
+      { ...base, id: 'a', name: 'Wat Chedi Luang', description: 'A 15th-century chedi.', why: 'Quiet at noon.', textOrigin: 'interim', highlights: ['ruined chedi'] },
+    ])) as any;
+    expect(p.stops[0]).toMatchObject({ why: 'A 15th-century chedi.', textOrigin: 'interim' });
+    const allowed = ['category', 'chapterTitle', 'id', 'imageQuery', 'name', 'photoUrl', 'textOrigin', 'time', 'why'];
+    for (const k of Object.keys(p.stops[0])) expect(allowed).toContain(k);
+    expect(JSON.stringify(p)).not.toContain('ruined chedi');
+  });
+
+  it('labels only text that is actually interim', () => {
+    const p = toSharePayload(withStops([
+      // interim origin but no text: falls back to the pick reason, unlabelled
+      { ...base, id: 'a', name: 'A', description: '', why: 'Quiet at noon.', textOrigin: 'interim' },
+      // local knowledge: never labelled, textOrigin not passed through
+      { ...base, id: 'b', name: 'B', description: 'Tunnels.', story: 'Monks dug them.', textOrigin: 'local' },
+      // no origin, no local: engine text stays out, as before
+      { ...base, id: 'c', name: 'C', description: 'Brick darker than skin.', why: 'Cool tunnels.' },
+      // unknown origin values are dropped
+      { ...base, id: 'd', name: 'D', description: 'x', why: 'y', textOrigin: 'engine' },
+    ])) as any;
+    expect(p.stops[0]).toMatchObject({ why: 'Quiet at noon.' });
+    expect(p.stops[0].textOrigin).toBeUndefined();
+    expect(p.stops[1]).toMatchObject({ why: 'Tunnels.' });
+    expect(p.stops[1].textOrigin).toBeUndefined();
+    expect(p.stops[2]).toMatchObject({ why: 'Cool tunnels.' });
+    expect(p.stops[3]).toMatchObject({ why: 'y' });
+    expect(p.stops[3].textOrigin).toBeUndefined();
+    expect(JSON.stringify(p)).not.toContain('Brick darker');
+  });
+});
+
 describe('trustedPhotoUrl', () => {
   it('accepts our proxy and public storage only', () => {
     expect(trustedPhotoUrl('https://test.supabase.co/storage/v1/object/public/poi/a.jpg')).toBeTruthy();

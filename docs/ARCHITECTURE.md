@@ -1,6 +1,6 @@
 # Routte — backend, data and how the four products fit
 
-*Last reviewed 2026-10-14. When a change touches data, check it against the rules
+*Last reviewed 2026-10-17. When a change touches data, check it against the rules
 in §1 and the flows in §4; update this file in the same commit.*
 
 ## 1. The rules everything must keep
@@ -11,7 +11,7 @@ in §1 and the flows in §4; update this file in the same commit.*
 | **Nothing a venue pays for affects where it appears — "money buys tools, never people".** | No paid tiers exist (`poi_subscriptions` archived); `poi_quality` scores story/host, never money; the engine's rank has no partner (`claimed`) or trending term; Explore has no sponsored rail. A future venue plan may sell tools only (insights, photography), never reach. |
 | **Guests are spread, not sold.** Each venue sets its own daily Routte-guest cap or pauses today (free, no paid way around it); among equal fits, places Routte sent fewer people to this week come first. Public rule: routte.to/how-routte-chooses. | `pois.routte_daily_cap` / `routte_paused_on`, `routte_exposure()` (distinct members who started a Routte including the venue, Bangkok day); engine skips full venues and any cached day containing one; merchant Home → "แขก Routte วันนี้". |
 | **Routte's own places only** (Google only tops up thin areas until curated; `OWN_POIS_ONLY=1` turns it off). | `generate-route` step 2; `swap-stop` (own `ready` pois near the stop first, Google only below 4 results; a sample Routte gets sample venues only, a real one never does); Explore reads `pois` only. |
-| **Every descriptive word about a place comes from a local.** No story/host/live signal → the app shows no description and the engine is told not to write one. | `hasLocalKnowledge()` in the app; per-stop marker in the prose prompt. |
+| **Every descriptive word about a place comes from a local** — with one labelled exception. No story/host/tips/live signal → the engine is told not to write a description, and the app shows none, **except an interim note**: for a real catalogue place, a description/highlights/activity written by AI from facts only (name, kind, area, opening hours, price level, Google place types — no history, owners, dishes, praise or superlatives), shown as interim. It is never shown to the writing model, never used once the place has local knowledge, and is replaced by the engine's text from the local's words as soon as a story/host/tip exists. | `hasLocalKnowledge()` in the app and the engine; per-stop marker in the prose prompt (still "no local story" for an interim stop); stop field `textOrigin: 'local' \| 'interim' \| null`; `poi_writeups.source = 'interim'` (written by `curate-city`, never over an admin/locked/engine row). |
 | **Free: 10 Routtes and 1 perk a month. Pro: unlimited** (to a person: a server-side ceiling of `PRO_DAILY_ROUTES`, default 60 a Bangkok day, answers `code: 'daily_limit'`). | `FREE_MONTHLY_ROUTES` (secret, default 10) in `generate-route`; `verify_redemption` → `monthly_limit`; tier via `member_tier()` (respects `expires_at`). If metering can't run, a free member gets a retryable 503 (`code: 'retry'`) — never an uncounted day. |
 | **A sample venue is never presented as a real one.** Members may see the sample catalogue while it is open, but always labelled, never with directions, never as a day to set off on. | §6. |
 
@@ -48,17 +48,37 @@ edit the live text on the place, `check_poi_story()`, or `revert_poi_story()`
 and activity the engine wrote for a place with local knowledge, reused on
 every later Routte instead of re-written. Stale when the story/host/tips it
 was written from change (`basis` fingerprint). Admin → Stories → Place text
-edits it; an edited row is `locked` and never overwritten. The day-specific
+edits it; an edited row is `locked` and never overwritten. `source`: engine ·
+admin · **interim** (facts-only note by `curate-city`, basis `interim:v1`,
+used only while the place has no local knowledge; the engine's first text from
+a local replaces it). Readable by anyone who can read the place ("Writeups
+follow their place" policy) — Explore reads it directly. The day-specific
 words (why, chapter, bridge) are still written per Routte. `poi_live_updates` expire on their own
 (crowd 2h, others 8h; sold-out removes the venue from new routes).
 `story_feedback` (did it match?) → `poi_confirmations()` → "confirmed by N".
 
-**Routes** — `generate-route` → `route_cache` (shared, keyed
+**Catalogue curation** — `curate-city` (x-maint-secret) turns a city's OSM
+candidates into own places: category quotas, Google match within 150 m with a
+similar name, bar of rating ≥ 4.0 / ≥ 15 reviews / a photo (below it
+`poi_quality` < 25 would drop the place anyway), interim text, then
+`curation_status = 'ready'`, `is_active`. Outcome per row in
+`source_data.curate.status` (activated · unmatched · below_bar · closed ·
+duplicate · error); one run at a time and counters in `curate_runs`
+(`curate_lease()` / `curate_finish()`, service only). Photos are Google's,
+through `place-photo` (no key on the client), until replaced by our own.
+Chiang Mai's First 300 ran from the temporary cron `curate-chiang-mai`, which
+unschedules itself when done.
+
+**Routes** — `generate-route` → `route_cache` (shared, 72h, keyed
 `v5:city::transport::daypart::interests::mood::lang::stops[::live:…]`; skipped
 for own words, Walk Mode, "Make another") and `route_generations` (metering).
 `refresh_hot_route_cache()` (hourly cron) re-warms popular v5 keys, proving
 itself with `x-maint-secret` from the vault; it is the only caller allowed a
-fresh day without a member. Saved in `saved_routes`, shared via
+fresh day without a member — together with `seed_hot_routes()` (cron
+`seed-hot-routes`, 06:30–06:55 Bangkok), which warms the 24 default Chiang Mai
+days (th/en × morning/afternoon/evening × walk/car × 4/6 stops, no interests
+or mood) unless still fresh for 36h. `discover_cache` (Google discovery) keeps
+24h. Saved in `saved_routes`, shared via
 `share_route()` (strips private fields server-side, refuses sample cities) /
 `get_shared_route()`.
 

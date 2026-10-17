@@ -71,3 +71,23 @@ export const hasLocalKnowledge = (s: {
   story?: string | null; hostName?: string | null; insiderTip?: string | null;
   orderThis?: string | null; bestMoment?: string | null; live?: unknown[] | null;
 }): boolean => !!(s.story || s.hostName || s.insiderTip || s.orderThis || s.bestMoment || (s.live && s.live.length));
+
+/** Where a stop's descriptive text came from (generate-route `textOrigin`). */
+export type TextOrigin = 'local' | 'interim';
+
+/**
+ * May the app show this stop's description, highlights and activity, and if
+ * so, must it be labelled as preliminary? Local knowledge shows as before. An
+ * interim writeup — written from facts only, until a local's story replaces
+ * it — shows too, but always with the "preliminary" label. A stop with
+ * neither (including old cached routes without `textOrigin`) shows nothing.
+ *
+ * Interim text is never local knowledge: anything that ranks, rewards or
+ * badges a place must keep using hasLocalKnowledge / the story fields.
+ */
+export const placeText = (s: Parameters<typeof hasLocalKnowledge>[0] & {
+  textOrigin?: TextOrigin | string | null;
+}): { show: boolean; interim: boolean } => {
+  const interim = s.textOrigin === 'interim';
+  return { show: interim || hasLocalKnowledge(s), interim };
+};

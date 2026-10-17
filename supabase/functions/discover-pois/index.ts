@@ -158,7 +158,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ---------- Cache (1h TTL, snapped to ~1km grid when near present) ----------
+    // ---------- Cache (24h TTL, snapped to ~1km grid when near present) ----------
+    // 24h (was 1h): what Google lists for a city category barely moves in a
+    // day, and every miss is several paid Text Search calls.
     const SUPABASE_URL_C = Deno.env.get('SUPABASE_URL');
     const SERVICE_ROLE_C = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const cacheClient = SUPABASE_URL_C && SERVICE_ROLE_C ? createClient(SUPABASE_URL_C, SERVICE_ROLE_C) : null;
@@ -215,7 +217,7 @@ Deno.serve(async (req) => {
         cache_key: cacheKey,
         city,
         payload: payload as any,
-        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       }).then(() => {}, () => {});
     }
 

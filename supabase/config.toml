@@ -29,6 +29,10 @@ verify_jwt = false
 [functions.maintenance]
 verify_jwt = false
 
+# Cron `curate-chiang-mai` (temporary) — x-maint-secret only, like maintenance.
+[functions.curate-city]
+verify_jwt = false
+
 [functions.payout-merchants]
 verify_jwt = false
 

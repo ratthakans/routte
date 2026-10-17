@@ -180,6 +180,23 @@ npx supabase db query --linked "insert into supabase_migrations.schema_migration
 
 `npx supabase migration list` shows which files the server has on record.
 
+### Curating a city (`curate-city`)
+
+`curate-city` turns a city's OSM candidates into Routte's own real places: it
+picks the best-scored ones by category quota, matches each to Google Places
+(within 150 m, similar name), keeps those that are open with rating ≥ 4.0 from
+≥ 15 reviews and a photo, writes a facts-only interim note in Thai and English
+(`poi_writeups.source = 'interim'`, replaced by the engine once a local's story
+exists), and activates them. Progress is on each row
+(`source_data->'curate'->>'status'`), so it can be re-run at any time.
+
+Chiang Mai's First 300: `scripts/curate-chiang-mai.sh` applies migration
+`20261017090000_cm_catalogue_and_speed`, which schedules the temporary cron
+`curate-chiang-mai` (every minute, 10 places a run, removes itself when done),
+and deploys `curate-city`, `generate-route` and `discover-pois`. Cost: at most
+2 Google Text Search calls per place tried and one Haiku call per place
+activated (capped at the target); counters in `curate_runs.stats`.
+
 ### The free allowance
 
 `FREE_MONTHLY_ROUTES` caps AI route generation for members on the free tier. It
