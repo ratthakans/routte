@@ -999,7 +999,8 @@ async function refreshOne(admin: Admin, r: Row, delta: Record<string, number>) {
 // =====================================================================
 // mode 'samples' — a labelled SAMPLE local story per place (see header)
 // =====================================================================
-const SAMPLE_MODEL = 'claude-sonnet-5-5';
+// Haiku 5.5: ~1/20 of Sonnet 5.5; the validator still guards every sample.
+const SAMPLE_MODEL = 'claude-haiku-5-5';
 const STORY_COLS = ['story', 'host_name', 'insider_tip', 'order_this', 'best_moment'] as const;
 /** What heard_stats() / hasLocalKnowledge() count as a local having spoken. */
 const hasRealStory = (r: Row) => STORY_COLS.some((c) => typeof r[c] === 'string' && r[c].trim().length > 0);
@@ -1098,7 +1099,7 @@ async function sampleOne(admin: Admin, cfg: City, r: Row, delta: Record<string, 
     if (!capLeft()) return;
     if (attempt === 2) delta.retried++;
     delta.claude++;
-    const raw = await aiJson({ system: SAMPLE_SYSTEM, user: sampleUserPrompt(facts, problems), model: SAMPLE_MODEL, effort: 'low', sonnet55: true, maxTokens: 1500 });
+    const raw = await aiJson({ system: SAMPLE_SYSTEM, user: sampleUserPrompt(facts, problems), model: SAMPLE_MODEL, effort: 'low', noThinking: true, maxTokens: 1500 });
     const v = validateSample(raw, allow);
     if (v.ok) {
       const { data: wrote, error } = await admin.rpc('curate_set_sample', { p_poi: r.id, p_key: 'sample_story', p_value: toStored(v.value, SAMPLE_MODEL) });
