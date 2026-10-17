@@ -1623,7 +1623,7 @@
         {
           "title": "Who we are",
           "p": [
-            "Routte (“we”, “us”) is a local experience app: it turns what the people behind each place know into routes you can go and do. This policy explains what we collect and how we use it. Questions: {{contact}}"
+            "Routte is a local experience app: it turns what the people behind each place know into routes you can go and do. Routte is operated by ORIONS, Thailand (“ORIONS”, “we”, “us”), which is the data controller for the personal data described here. This policy explains what we collect and how we use it. Questions: {{contact}}"
           ]
         },
         {
@@ -1681,7 +1681,8 @@
         {
           "title": "Retention & deletion",
           "p": [
-            "Your data is kept while your account is active. You can delete your account and all associated data yourself at any time in Profile → Delete account — this is immediate and permanent. You can also request deletion by email and we will complete it within 30 days."
+            "Your data is kept while your account is active. You can delete your account and all associated data yourself at any time in Profile → Delete account — this is immediate and permanent. You can also request deletion by email and we will complete it within 30 days.",
+            "Website forms: launch night registrations are deleted within 12 months after the event. Waitlist and Routte 100 sign-ups are kept until Routte is available to you or you ask us to remove them, and for no longer than 24 months."
           ]
         },
         {
@@ -1699,7 +1700,7 @@
           ]
         }
       ],
-      "updated": "Last updated: 14 October 2026"
+      "updated": "Last updated: 17 October 2026"
     }
   },
   "live": {
