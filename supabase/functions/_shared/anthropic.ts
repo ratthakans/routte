@@ -50,6 +50,14 @@ export async function aiJson(opts: {
   maxTokens?: number;
   /** Override the model for this call (else ANTHROPIC_MODEL / default). */
   model?: string;
+  /** output_config.effort for models that take it (Sonnet 5.5 defaults to high). */
+  effort?: 'low' | 'medium' | 'high';
+  /**
+   * Sonnet 5.5 only: no thinking pass (`between_tools`) and a server-side
+   * fallback if the request is declined, so a refusal still returns prose
+   * instead of an empty body that fails JSON parsing.
+   */
+  sonnet55?: boolean;
 }): Promise<any> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('ANTHROPIC_API_KEY missing');
@@ -65,12 +73,15 @@ export async function aiJson(opts: {
           'x-api-key': key,
           'anthropic-version': '2023-06-01',
           'content-type': 'application/json',
+          ...(opts.sonnet55 ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}),
         },
         body: JSON.stringify({
           model: opts.model || model(),
           max_tokens: opts.maxTokens ?? 8000,
           system: `${opts.system}\n\nReturn ONLY raw JSON — no markdown, no code fences, no commentary.`,
           messages: [{ role: 'user', content: opts.user }],
+          ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
+          ...(opts.sonnet55 ? { thinking: { type: 'between_tools' }, fallbacks: 'default' } : {}),
         }),
         signal: AbortSignal.timeout(60_000),
       });
