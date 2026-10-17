@@ -69,7 +69,23 @@ duplicate · error); one run at a time and counters in `curate_runs`
 (`curate_lease()` / `curate_finish()`, service only). Photos are Google's,
 through `place-photo` (no key on the client), until replaced by our own.
 Chiang Mai's First 300 ran from the temporary cron `curate-chiang-mai`, which
-unschedules itself when done.
+unschedules itself when done. With the OSM pool exhausted, **mode `discover`**
+tops up the buckets furthest behind quota (bars, markets, museums, crafts,
+viewpoints, parks) from Places Text Search inside the same 8 km circle: skips
+anything already in `pois` (place_id, or ≤ 60 m with a similar name), same bar,
+same facts-only interim text, inserted as `source = 'google_import'`
+(`source_data.curate.discovered`). It stops at the target (300 active real
+places), when its queries run out, or at 120 Google calls in all (temporary
+cron `curate-chiang-mai-topup`, run key `Chiang Mai:discover`). **Mode
+`refresh`** (daily cron `refresh-chiang-mai-places`, run key
+`Chiang Mai:refresh`) keeps Google content no older than 30 days (Google's
+terms; place_id excepted): Place Details with a minimal field mask for active
+places whose `source_data.google.fetched_at` is missing or > 30 days, updating
+rating / reviews / hours / Google-derived price / proxied photo (never an own
+upload, never story fields) and the interim facts; permanently closed →
+inactive (`passed`, curate status `closed`), temporarily closed → inactive and
+re-checked weekly; inactive rows past 30 days keep only the place_id.
+`curate_runs.state` holds non-counter progress (`curate_finish_job()`).
 
 **Routes** — `generate-route` → `route_cache` (shared, 72h, keyed
 `v5:city::transport::daypart::interests::mood::lang::stops[::live:…]`; skipped
