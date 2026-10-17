@@ -48,10 +48,25 @@
 //     photo and the interim facts; permanently closed → inactive. Never
 //     touches a local's story fields or a photo that is our own upload. Run
 //     key '<City>:refresh'; daily cron refresh-<city>-places.
+//
+// mode 'samples' (2026-10-17, migration 20261017200000): one SAMPLE local
+// story per active real place with no local story yet — what a finished place
+// will look like, for the team, the launch audience and early users. Claude
+// (Sonnet 5.5, one call per place, Thai + English as strict JSON, rules and
+// validator in ./sample.ts; one retry with the problems fed back, else the
+// place is skipped). Stored ONLY in pois.source_data.sample_story through
+// curate_set_sample() — never the story/host/tip columns, never where a
+// curator wrote anything — so heard_stats, hasLocalKnowledge, ranking and the
+// writing model never see it. The app shows it under "Sample story · not from
+// this place yet". ≤ 320 Claude calls over the whole run (`max_calls`). Run key
+// '<City>:samples'; the temporary cron curate-<city>-samples unschedules
+// itself when a run finds nothing left to write.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { hasSecret } from '../_shared/auth.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
+import { aiJson } from '../_shared/anthropic.ts';
+import { SAMPLE_SYSTEM, sampleUserPrompt, toStored, validateSample } from './sample.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -267,6 +282,7 @@ Deno.serve(async (req) => {
   if (!cfg) return json({ error: 'unknown city' }, 400);
   if (mode === 'discover') return json(await discover(admin, cfg, body, t0));
   if (mode === 'refresh') return json(await refresh(admin, cfg, body, t0));
+  if (mode === 'samples') return json(await samples(admin, cfg, body, t0));
   if (mode !== 'curate') return json({ error: 'unknown mode' }, 400);
   const target = Math.max(1, Math.min(500, Number(body?.target) || 300));
   const batch = Math.max(1, Math.min(25, Number(body?.batch) || 10));
@@ -978,4 +994,123 @@ async function refreshOne(admin: Admin, r: Row, delta: Record<string, number>) {
     delta.no_text++;
     console.warn(`[curate-city] refresh facts failed for ${r.id}: ${String(e).slice(0, 160)}`);
   }
+}
+
+// =====================================================================
+// mode 'samples' — a labelled SAMPLE local story per place (see header)
+// =====================================================================
+const SAMPLE_MODEL = 'claude-sonnet-5-5';
+const STORY_COLS = ['story', 'host_name', 'insider_tip', 'order_this', 'best_moment'] as const;
+/** What heard_stats() / hasLocalKnowledge() count as a local having spoken. */
+const hasRealStory = (r: Row) => STORY_COLS.some((c) => typeof r[c] === 'string' && r[c].trim().length > 0);
+
+// deno-lint-ignore no-explicit-any
+async function samples(admin: Admin, cfg: City, body: any, t0: number) {
+  const run = `${cfg.label}:samples`;
+  const job = `curate-${cfg.slug}-samples`;
+  const batch = Math.max(1, Math.min(25, Number(body?.batch) || 15));
+  const maxCalls = Math.max(1, Math.min(400, Number(body?.max_calls) || 320));
+
+  const { data: lease, error: leaseErr } = await admin.rpc('curate_lease', { p_city: run, p_seconds: 150 });
+  if (leaseErr) return { error: 'lease failed' };
+  if (!lease) return { busy: true };
+  if (lease.done) {
+    await finishJob(admin, run, {}, true, job, {});
+    return { done: true, mode: 'samples', written: 0 };
+  }
+  const callsBefore = Number(lease.stats?.claude) || 0;
+  const delta: Record<string, number> = { claude: 0, written: 0, retried: 0, rejected: 0, raced: 0, errors: 0 };
+  let done = false;
+  let reason = '';
+  let todo: Row[] = [];
+  let processed = 0;
+
+  try {
+    const { data, error } = await admin.from('pois')
+      .select('id,name,name_th,category,district,opening_hours,price_range,source,source_data,is_active,story,host_name,insider_tip,order_this,best_moment')
+      .eq('is_active', true).ilike('city', `${cfg.prefix}%`).range(0, 9999);
+    if (error) throw new Error(`pois read: ${error.message}`);
+    todo = ((data || []) as Row[]).filter((r) => {
+      if (!isActiveReal(r) || hasRealStory(r)) return false;
+      const sd = sdOf(r);
+      return !sd.sample_story && !sd.sample_skip;
+    });
+    // Finished only when a run starts with nothing left: a sample lost to a
+    // concurrent source_data write is simply written again next minute.
+    if (!todo.length) { done = true; reason = 'complete'; }
+    else if (callsBefore >= maxCalls) { done = true; reason = 'call_cap'; }
+
+    const queue = done ? [] : todo.slice(0, batch);
+    const capLeft = () => callsBefore + delta.claude < maxCalls;
+    await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+      while (queue.length && capLeft() && Date.now() - t0 < 90_000) {
+        const r = queue.shift()!;
+        processed++;
+        try {
+          await sampleOne(admin, cfg, r, delta, capLeft);
+        } catch (e) {
+          delta.errors++;
+          console.error(`[curate-city] sample ${r.id} failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+        }
+      }
+    }));
+  } catch (e) {
+    console.error(`[curate-city] samples run failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+    delta.errors++;
+  } finally {
+    await finishJob(admin, run, delta, done, done ? job : null, { ...(reason ? { reason } : {}), remaining: Math.max(0, todo.length - delta.written - delta.rejected), max_calls: maxCalls });
+  }
+
+  console.log(`[curate-city] samples ${cfg.label} todo=${todo.length} processed=${processed} written=${delta.written} rejected=${delta.rejected} claude=${delta.claude} (all runs ${callsBefore + delta.claude}/${maxCalls}) done=${done}${reason ? ` (${reason})` : ''} ${Date.now() - t0}ms`);
+  return {
+    mode: 'samples',
+    done,
+    reason: reason || null,
+    written: delta.written,
+    remaining: Math.max(0, todo.length - delta.written - delta.rejected),
+    calls: { claude: delta.claude, claude_all_runs: callsBefore + delta.claude, cap: maxCalls },
+    outcomes: delta,
+  };
+}
+
+async function sampleOne(admin: Admin, cfg: City, r: Row, delta: Record<string, number>, capLeft: () => boolean) {
+  const sd = sdOf(r);
+  const google = (sd.google && typeof sd.google === 'object') ? sd.google as Record<string, unknown> : {};
+  const curate = curateOf(r);
+  const b = bucketOf(r.category) ?? (typeof curate.bucket === 'string' && curate.bucket in KIND ? curate.bucket as Bucket : null);
+  const kind = b ? KIND[b] : { en: String(r.category || 'Place'), th: String(r.category || 'สถานที่') };
+  const facts = {
+    name: String(r.name || ''),
+    name_th: r.name_th || null,
+    kind_en: kind.en,
+    kind_th: kind.th,
+    category: r.category || null,
+    area: r.district || null,
+    hours: r.opening_hours || null,
+    price: typeof r.price_range === 'string' && /^฿{1,4}$/.test(r.price_range) ? r.price_range : null,
+    types: Array.isArray(google.types) ? (google.types as string[]).slice(0, 6) : [],
+  };
+  // Words the sample may use although they look like names (the place, its area, the city).
+  const allow = [r.name, r.name_th, r.district, cfg.label].filter((x): x is string => typeof x === 'string' && !!x.trim());
+
+  let problems: string[] = [];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (!capLeft()) return;
+    if (attempt === 2) delta.retried++;
+    delta.claude++;
+    const raw = await aiJson({ system: SAMPLE_SYSTEM, user: sampleUserPrompt(facts, problems), model: SAMPLE_MODEL, effort: 'low', sonnet55: true, maxTokens: 1500 });
+    const v = validateSample(raw, allow);
+    if (v.ok) {
+      const { data: wrote, error } = await admin.rpc('curate_set_sample', { p_poi: r.id, p_key: 'sample_story', p_value: toStored(v.value, SAMPLE_MODEL) });
+      if (error) throw new Error(`set sample: ${error.message}`);
+      if (wrote) delta.written++; else delta.raced++; // a curator wrote a story (or a sample landed) meanwhile
+      return;
+    }
+    problems = v.problems;
+  }
+  // Two answers broke the rules: skip the place for good (no third call).
+  delta.rejected++;
+  console.warn(`[curate-city] sample rejected for ${r.id}: ${problems.slice(0, 4).join('; ')}`);
+  const { error } = await admin.rpc('curate_set_sample', { p_poi: r.id, p_key: 'sample_skip', p_value: { at: new Date().toISOString(), problems: problems.slice(0, 6) } });
+  if (error) throw new Error(`set skip: ${error.message}`);
 }

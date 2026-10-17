@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { categoryLabel, moodLabel } from '@/lib/labels';
 import { placeText, placeFacts } from '@/lib/experience';
 import FactsCard from '@/components/FactsCard';
+import SampleStory from '@/components/SampleStory';
+import { loadSampleStories, poiIdOf } from '@/lib/sampleStories';
 import WalkFreeBadge from '@/components/WalkFreeBadge';
 import { toast } from 'sonner';
 import { Check, SkipForward, MapPin, Clock, ChevronRight, Flag, Navigation, ExternalLink, QrCode, Repeat2, Footprints } from 'lucide-react';
@@ -65,6 +67,9 @@ const ActiveTrip = () => {
   const [skipped, setSkipped] = useState<Set<number>>(() => new Set(saved.skipped));
 
   const current = stops[currentIndex];
+  // Every stop's sample story (if any) in one read, ≤ 100 ids a request.
+  const stopPoiIds = stops.map(poiIdOf).filter((x): x is string => !!x).join(',');
+  useEffect(() => { if (stopPoiIds) loadSampleStories(stopPoiIds.split(',')); }, [stopPoiIds]);
   const isLast = currentIndex >= stops.length - 1;
   const allDone = currentIndex >= stops.length;
 
@@ -341,7 +346,12 @@ const ActiveTrip = () => {
               <h1 className="text-xl font-display font-bold text-foreground">{current.name}</h1>
               <LiveChips live={current.live} withNote />
               {placeText(current).show && current.description && <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>}
-              {!placeText(current).show && (current.facts || current.textOrigin === 'interim') && <FactsCard facts={placeFacts(current)} />}
+              {!placeText(current).show && (current.facts || current.textOrigin === 'interim') && (
+                <>
+                  <FactsCard facts={placeFacts(current)} />
+                  <SampleStory poiId={poiIdOf(current)} />
+                </>
+              )}
               <WhyLine why={current.why} className="pt-1" />
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span>{categoryLabel(current.category)}</span>

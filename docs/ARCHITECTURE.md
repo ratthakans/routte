@@ -87,6 +87,24 @@ inactive (`passed`, curate status `closed`), temporarily closed → inactive and
 re-checked weekly; inactive rows past 30 days keep only the place_id.
 `curate_runs.state` holds non-counter progress (`curate_finish_job()`).
 
+**Sample stories** (2026-10-17) — so the team, the launch audience and early
+users can imagine a finished place, **mode `samples`** (temporary cron
+`curate-chiang-mai-samples`, run key `Chiang Mai:samples`, ≤ 320 Claude
+Sonnet 5.5 calls) writes one Thai + English SAMPLE per active real place with
+no local story: generic to the kind of place, from facts only (no names,
+years, prices, specific dishes, awards, life or health claims — validator in
+`curate-city/sample.ts`, one retry, else `sample_skip`). It lives **only** in
+`pois.source_data.sample_story` (via `curate_set_sample()`, which refuses a
+place with any real story column), never in story / host / tip columns, so
+`heard_stats()`, `hasLocalKnowledge()`, ranking and the writing model never
+see it. **Labelling rule:** a sample is shown only under a place's facts card
+(StopModal, ActiveTrip, Explore — `components/SampleStory.tsx`), dashed and
+muted behind "ตัวอย่างเรื่องเล่า · ยังไม่ได้มาจากร้านนี้" / "Sample story · not
+from this place yet" + "Replaced once our team hears the real story from the
+place"; never where a real story exists, never on shared links. First 300
+shows it beside the editor with "Use as starting draft"; saving refuses a field
+left word for word as the sample.
+
 **Routes** — `generate-route` → `route_cache` (shared, 72h, keyed
 `v5:city::transport::daypart::interests::mood::lang::stops[::live:…]`; skipped
 for own words, Walk Mode, "Make another") and `route_generations` (metering).
