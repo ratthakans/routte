@@ -967,9 +967,13 @@ Deno.serve(async (req) => {
           // (story, host_name, moods…) arrive with a migration, and naming a
           // column that does not exist yet fails the whole select — which
           // would silently drop every catalog POI from every route.
-          admin.from('pois')
-            .select('*')
-            .eq('is_active', true).ilike('city', `${likeSafe(cityKey)}%`),
+          // A real city never gets a demo venue: a test merchant can sit in a
+          // real city, and members can't read demo rows anyway.
+          (() => {
+            const q = admin.from('pois').select('*')
+              .eq('is_active', true).ilike('city', `${likeSafe(cityKey)}%`);
+            return demoCity ? q : q.or('source.is.null,source.neq.demo');
+          })(),
           admin.from('poi_live_updates').select('poi_id,kind,note').gt('expires_at', new Date().toISOString()).eq('city', cityKey),
           admin.rpc('get_city_trends', { _city: cityKey, _limit: 30 }),
           userId
