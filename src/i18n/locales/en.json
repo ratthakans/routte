@@ -719,7 +719,11 @@
       "contactSupportSub": "Questions about your venue, perks or payouts",
       "payUnavailable": "Can't load your payout details right now — check your connection.",
       "language": "Language",
-      "settings": "Settings"
+      "settings": "Settings",
+      "deleteAccount": "Delete account",
+      "deleting": "Deleting…",
+      "deleteConfirm": "Delete this account permanently? You will lose access to your venue's tools in Routte Merchant. Your venue's listing, perks history and payments stay on Routte. This cannot be undone.",
+      "deleteFailed": "Could not delete account. Please try again or contact support."
     },
     "insights": {
       "couldNotLoad": "Could not load insights.",

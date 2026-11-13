@@ -144,6 +144,25 @@ const MerchantMore = () => {
     navigate('/login', { replace: true });
   };
 
+  // App Store 5.1.1(v): an account made in the app can be deleted in the app.
+  // The venue's listing, past perks and charges stay with the venue; only
+  // this login and its link to the venue go.
+  const [deleting, setDeleting] = useState(false);
+  const deleteAccount = async () => {
+    if (!window.confirm(t('merchant.more.deleteConfirm'))) return;
+    setDeleting(true);
+    try {
+      const { error } = await supabase.rpc('delete_account');
+      if (error) throw error;
+      const { error: outErr } = await supabase.auth.signOut();
+      if (outErr) await supabase.auth.signOut({ scope: 'local' });
+      navigate('/login', { replace: true });
+    } catch {
+      setDeleting(false);
+      toast.error(t('merchant.more.deleteFailed'));
+    }
+  };
+
   const Row = ({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) => (
     <button onClick={onClick} className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left">
       <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">{icon}</div>
@@ -277,6 +296,9 @@ const MerchantMore = () => {
           <p className="text-[11px] text-muted-foreground mb-3">{email}</p>
           <button onClick={logout} className="w-full p-3 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center gap-2 text-sm font-medium hover:bg-destructive/10 transition-colors">
             <LogOut className="w-4 h-4" /> {t('merchant.common.signOut')}
+          </button>
+          <button onClick={deleteAccount} disabled={deleting} className="w-full mt-2 p-2.5 text-[12px] text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50">
+            {deleting ? t('merchant.more.deleting') : t('merchant.more.deleteAccount')}
           </button>
         </div>
       </div>
