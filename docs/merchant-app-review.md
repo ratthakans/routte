@@ -1,0 +1,94 @@
+# App Review reply — ROUTTE: Merchant 1.0
+
+Reply to Apple's Guideline 2.1 "Information Needed" message (submission of
+Aug 1, build 9), and paste the same text into App Store Connect → App Review
+Information → Notes so later submissions carry it.
+
+Before sending, fill the three `⟨…⟩` placeholders and attach the screen
+recording. Submit with the build that has **More → Delete account**
+(build 17 or later), not build 16.
+
+---
+
+## Reply (English, paste as-is)
+
+```
+Hello,
+
+Thank you for the review. The information requested is below.
+
+1. SCREEN RECORDING
+Attached: a recording on a physical iPhone running ⟨iOS version⟩. It starts
+at launch and shows: sign in, the venue dashboard, the camera permission
+prompt, scanning a member's Routte Passport QR code to apply a perk, the
+Perks, My Place, Update and Insights tabs, contacting support, and deleting
+the account (More → Delete account).
+
+2. DEVICES TESTED
+⟨iPhone model(s)⟩ on ⟨iOS version(s)⟩.
+
+3. WHAT THE APP DOES AND WHO IT IS FOR
+Routte Merchant is the companion app for venues (cafes, restaurants, shops,
+studios) that are partners of Routte, a local day-planning app in Thailand.
+It is used by venue owners and their staff at the counter. Members of Routte
+carry a digital Passport; staff scan it in this app to apply the venue's
+member perk and record the visit. Owners also use it to manage their perks,
+set how many Routte guests they can take a day, keep their listing up to
+date, post short live updates (e.g. "sold out of croissants today"), and see
+how many members visited. The value for the venue is a simple way to
+welcome Routte members and see the results, without a separate POS
+integration.
+
+4. HOW TO ACCESS THE MAIN FEATURES
+Demo account (already linked to a test venue, "Cera Coffee · Nimman"):
+  Email: ⟨demo merchant email⟩
+  Password: entered in the Sign-In Information fields of App Review
+Steps:
+  - Sign in with the demo account. The app opens on the venue dashboard.
+  - Scan: on Home, tap "Scan member passport", allow the camera, and scan
+    a member Passport QR code. A sample Passport QR is attached as an
+    image. If scanning is not convenient, tap "Record without scanning".
+  - Perks tab: create or edit the venue's member perk.
+  - My Place tab: edit the listing. Update tab: post a live note.
+  - Insights tab: visits and perk use.
+  - Delete account: More → Delete account (bottom of the screen).
+New venues can also create an account from the sign-in screen; a venue then
+needs to be approved by Routte before it appears to members.
+
+5. EXTERNAL SERVICES
+  - Supabase: sign-in, database and server functions
+  - Stripe Connect: optional payouts and card charges for venues that
+    choose to take payments through Routte (onboarding opens in Safari)
+  - Resend: transactional email
+The merchant app has no in-app purchases and no subscriptions.
+
+6. REGIONAL DIFFERENCES
+The app works the same in every region. Routte currently operates in
+Chiang Mai, Thailand, so real partner venues are there today; the app
+itself has no region-specific features or content restrictions.
+
+7. REGULATED INDUSTRY
+Not applicable. Routte Merchant does not operate in a regulated industry.
+Card payments are processed by Stripe; the app does not store card details.
+
+Thank you,
+Routte team
+```
+
+---
+
+## Before sending — checklist
+
+- [ ] Merge PR #13 (Delete account), build and upload Merchant build 17+
+- [ ] Demo merchant account exists, is linked to Cera Coffee · Nimman, and
+      its password is in App Review → Sign-In Information
+- [ ] Sample Passport QR image ready to attach
+- [ ] Screen recording on a real iPhone, starting from launch, covering
+      every flow named in point 1 (finish with Delete account on a
+      throwaway account, not the demo one)
+- [ ] Device and iOS version filled in (points 1 and 2)
+- [ ] Listing filled in: description, keywords, screenshots (6.9"),
+      support URL, privacy policy URL
+- [ ] App Privacy answers cover: email, venue details, camera (not stored),
+      usage data
+- [ ] Resubmit from the existing rejected submission with the new build
