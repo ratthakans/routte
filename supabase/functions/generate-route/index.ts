@@ -527,19 +527,24 @@ ${opts.routeLevel ? `  "name": "...",
 
 LANGUAGE CHECK — this member reads Thai. Every value above except placeId, mood and interestEcho must be written in Thai script: name, concept, openingLine, closingLine, momentOfDay, chapterTitle, narrativeBridge, description, highlights, activity and why. Place names stay exactly as given. The place list and any examples are in English only because that is how the data is stored — do not answer in English, and do not translate English phrasing word for word: say it the way a Thai friend would, in short plain sentences, and claim nothing about a place that is not written above.` : ''}`;
 
-  // Thai prose is what members read on stage and in the app, and Haiku's Thai
-  // came back with typos and translated-sounding lines. Sonnet writes it;
-  // English stays on Haiku. THAI_PROSE_MODEL can move it without a redeploy.
-  if (opts.lang === 'th') {
-    const thModel = Deno.env.get('THAI_PROSE_MODEL') || 'claude-sonnet-5-5';
+  // Cost: prose is the expensive half of a day. Haiku 5.5 is ~1/10 of Haiku
+  // 4.5 and ~1/20 of Sonnet 5.5; it writes English well and its Thai is tried
+  // first too (Haiku 4.5's Thai came back with typos). THAI_PROSE_MODEL /
+  // PROSE_MODEL move either language without a redeploy — set
+  // THAI_PROSE_MODEL=claude-sonnet-5-5 if the Thai reads worse. Any failure
+  // falls back to Haiku 4.5 so a day is never lost.
+  const proseModel = opts.lang === 'th'
+    ? (Deno.env.get('THAI_PROSE_MODEL') || 'claude-haiku-5-5')
+    : (Deno.env.get('PROSE_MODEL') || 'claude-haiku-5-5');
+  if (proseModel !== 'claude-haiku-4-5-20251001') {
     try {
       return await aiJson({
-        system: sys, user, maxTokens: 2400, model: thModel,
-        effort: 'low', sonnet55: thModel === 'claude-sonnet-5-5',
+        system: sys, user, maxTokens: 2400, model: proseModel, effort: 'low',
+        sonnet55: proseModel === 'claude-sonnet-5-5',
+        noThinking: proseModel === 'claude-haiku-5-5',
       });
     } catch (e) {
-      // Better a plainer Thai day than no day: fall back to Haiku.
-      console.warn(`[aiProse] ${thModel} failed (${String((e as Error)?.message ?? e).slice(0, 160)}) — Haiku fallback`);
+      console.warn(`[aiProse] ${proseModel} failed (${String((e as Error)?.message ?? e).slice(0, 160)}) — Haiku 4.5 fallback`);
     }
   }
   return await aiJson({ system: sys, user, maxTokens: 1900, model: 'claude-haiku-4-5-20251001' });
