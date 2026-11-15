@@ -1616,7 +1616,10 @@
   },
   "walls": {
     "appOnly": "Routte lives in the app",
-    "updateTitle": "Update required"
+    "updateTitle": "Update required",
+    "launchTitle": "Routte isn't open yet",
+    "launchBody": "We're getting Chiang Mai ready. Your account is saved — you'll get in automatically the day Routte opens.",
+    "launchSignOut": "Sign out"
   },
   "legal": {
     "updated": "Last updated: 18 July 2026",
