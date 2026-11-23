@@ -7,6 +7,8 @@ import { Capacitor } from "@capacitor/core";
 import AppOnlyWall from "@/components/AppOnlyWall";
 import UpdateRequiredWall from "@/components/UpdateRequiredWall";
 import { useMinVersionGate } from "@/hooks/useMinVersionGate";
+import LaunchClosedWall from "@/components/LaunchClosedWall";
+import { useMemberAccess } from "@/hooks/useMemberAccess";
 import StatusBarScrim from "@/components/StatusBarScrim";
 import { MotionConfig } from "framer-motion";
 // App pages are lazy so routte.to's public pages don't download the whole app.
@@ -181,6 +183,7 @@ const ShellSwitch = () => {
   const { pathname } = useLocation();
   const { session, loading } = useAuthSession();
   const versionGate = useMinVersionGate('member');
+  const access = useMemberAccess(session?.user?.id ?? null);
   const fullBleed = isFullBleed(pathname);
 
   // Register for push once signed in — only if the member already allowed it;
@@ -214,6 +217,12 @@ const ShellSwitch = () => {
         requiredBuild={versionGate.requiredBuild}
       />
     );
+  }
+
+  // Pre-launch: signed in but not on the list. Only inside the app — the
+  // marketing site, legal pages and sign-in stay reachable.
+  if (session && access.ready && !access.open && isAppPath(pathname)) {
+    return <LaunchClosedWall title={access.title} message={access.message} />;
   }
 
   const guard = (el: ReactNode) => (

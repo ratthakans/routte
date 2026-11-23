@@ -40,8 +40,8 @@ welcome Routte members and see the results, without a separate POS
 integration.
 
 4. HOW TO ACCESS THE MAIN FEATURES
-Demo account (already linked to a test venue, "Cera Coffee · Nimman"):
-  Email: ⟨demo merchant email⟩
+Demo account (already linked to a test venue, "Routte Review Café"):
+  Email: hello@orions.agency
   Password: entered in the Sign-In Information fields of App Review
 Steps:
   - Sign in with the demo account. The app opens on the venue dashboard.
@@ -80,8 +80,8 @@ Routte team
 ## Before sending — checklist
 
 - [ ] Merge PR #13 (Delete account), build and upload Merchant build 17+
-- [ ] Demo merchant account exists, is linked to Cera Coffee · Nimman, and
-      its password is in App Review → Sign-In Information
+- [x] Demo account hello@orions.agency is linked to Routte Review Café (demo venue)
+- [x] Its password is already in App Review → Sign-In Information (check it still signs in)
 - [ ] Sample Passport QR image ready to attach
 - [ ] Screen recording on a real iPhone, starting from launch, covering
       every flow named in point 1 (finish with Delete account on a
