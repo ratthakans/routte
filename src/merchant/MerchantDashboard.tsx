@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet, Settings, Radio, Ticket } from 'lucide-react';
+import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet, Settings, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   getVenueDeals, getTodayRedemptions, getPayState, flushQueue, queueSize,
@@ -12,6 +12,7 @@ import MerchantScan from './MerchantScan';
 import ManualEntry from './ManualEntry';
 import MerchantNav from './MerchantNav';
 import CapacityCard from './CapacityCard';
+import PassToday from './PassToday';
 import { useMyVenue } from './useMyVenue';
 import { useOnResume } from './useOnResume';
 
@@ -180,35 +181,30 @@ const MerchantDashboard = () => {
           </button>
         )}
 
-        {/* Scan CTA */}
-        <button
-          onClick={() => setScanning(true)}
-          className="mt-4 w-full h-16 rounded-2xl bg-gradient-accent text-accent-foreground font-bold shadow-lg shadow-accent/25 active:scale-[0.98] transition-transform flex items-center justify-center gap-2.5"
-        >
-          <QrCode className="w-6 h-6" /> {t('merchant.dashboard.scanPassport')}
-        </button>
+        {/* Route Pass — what to serve and each redemption as it lands. Under the
+            pass model the guest's one-time screen is the proof; this is Home. */}
+        <PassToday poiId={venue.id} onOpenHistory={() => navigate('/pass')} />
 
-        {/* Manual fallback + offline queue indicator */}
-        <div className="mt-2 flex items-center justify-between">
-          <button onClick={() => setManual(true)} className="inline-flex items-center gap-1.5 min-h-11 pr-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
-            <PenLine className="w-3.5 h-3.5" /> {t('merchant.common.recordWithoutScanning')}
-          </button>
+        {/* Fallback: the old Passport flow, for a guest whose screen staff can't see. */}
+        <section className="mt-5 rounded-2xl border border-border surface-2 p-3.5">
+          <p className="text-sm font-semibold text-foreground">{t('merchant.pass.fallbackTitle')}</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setScanning(true)}
+              className="min-h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+            >
+              <QrCode className="w-5 h-5" /> {t('merchant.pass.scan')}
+            </button>
+            <button onClick={() => setManual(true)} className="min-h-12 rounded-xl border border-border text-foreground font-semibold text-sm flex items-center justify-center gap-2">
+              <PenLine className="w-4 h-4" /> {t('merchant.common.recordWithoutScanning')}
+            </button>
+          </div>
           {pending > 0 && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-amber-400">
+            <span className="mt-2 inline-flex items-center gap-1.5 text-xs text-amber-400">
               <CloudOff className="w-3.5 h-3.5" /> {t('merchant.dashboard.pendingSync', { count: pending })}
             </span>
           )}
-        </div>
-
-        {/* Route Pass — passes expected today and redemptions as they land */}
-        <button onClick={() => navigate('/pass')} className="mt-3 w-full p-3.5 rounded-2xl border border-border surface-2 flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
-          <Ticket className="w-5 h-5 text-accent shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-bold text-foreground">{t('merchant.pass.title')}</p>
-            <p className="text-[11px] text-muted-foreground">{t('merchant.pass.homeSub')}</p>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-        </button>
+        </section>
 
         {/* What Routte did for this venue — discovered, added, arrived, saved */}
         <section className="mt-4 rounded-2xl border border-border surface-2 p-4">
