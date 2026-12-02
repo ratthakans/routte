@@ -61,3 +61,29 @@ export async function isAdmin(svc: any, userId: string): Promise<boolean> {
   const { data } = await svc.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle();
   return !!data;
 }
+
+/**
+ * Pre-launch gate, enforced on the server too: the app's closed screen only
+ * exists in builds from 1.0.1 on, and the web `?preview` build skips it, so
+ * the functions that spend money per call ask member_access() as the caller.
+ * Returns a 403 Response when the member app is closed to this user, or null
+ * to carry on. Fails OPEN when the check itself can't run, like the client.
+ */
+export async function memberGate(req: Request, wantsStream = false): Promise<Response | null> {
+  const url = Deno.env.get('SUPABASE_URL');
+  const anon = Deno.env.get('SUPABASE_ANON_KEY');
+  const authz = req.headers.get('Authorization') || '';
+  if (!url || !anon || !authz) return null;
+  try {
+    const { data, error } = await createClient(url, anon, { global: { headers: { Authorization: authz } } })
+      .rpc('member_access');
+    if (error || !data || (data as { open?: boolean }).open !== false) return null;
+  } catch {
+    return null;
+  }
+  const body = JSON.stringify({ error: "Routte isn't open yet.", code: 'not_open' });
+  return new Response(body + (wantsStream ? '\n' : ''), {
+    status: 403,
+    headers: { ...corsHeaders, 'Content-Type': wantsStream ? 'application/x-ndjson' : 'application/json' },
+  });
+}

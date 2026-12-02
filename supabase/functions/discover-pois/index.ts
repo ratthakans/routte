@@ -3,7 +3,7 @@
 // place-photo proxy so browsers can render them without a Google key.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { checkRateLimit } from '../_shared/rate-limit.ts';
-import { requireUser } from '../_shared/auth.ts';
+import { memberGate, requireUser } from '../_shared/auth.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 
@@ -140,6 +140,8 @@ Deno.serve(async (req) => {
   // that key ships in every bundle.
   const auth = await requireUser(req);
   if (auth.response) return auth.response;
+  const closed = await memberGate(req);
+  if (closed) return closed;
   const rl = await checkRateLimit(req, { name: 'discover-pois', userId: auth.userId, userMax: 20, ipMax: 40, windowSec: 60 });
   if (!rl.ok && rl.response) return rl.response;
 

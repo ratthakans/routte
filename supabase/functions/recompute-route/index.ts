@@ -1,7 +1,7 @@
 // recompute-route — Routes API distances + cumulative times after stop swap
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { checkRateLimit } from '../_shared/rate-limit.ts';
-import { requireUser } from '../_shared/auth.ts';
+import { memberGate, requireUser } from '../_shared/auth.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 
 const TRAVEL_MODE: Record<string, string> = { walk: 'WALK', motorbike: 'TWO_WHEELER', car: 'DRIVE' };
@@ -27,6 +27,8 @@ Deno.serve(async (req) => {
   // that key ships in every bundle.
   const auth = await requireUser(req);
   if (auth.response) return auth.response;
+  const closed = await memberGate(req);
+  if (closed) return closed;
   const rl = await checkRateLimit(req, { name: 'recompute-route', userId: auth.userId, userMax: 20, ipMax: 60, windowSec: 60 });
   if (!rl.ok && rl.response) return rl.response;
 
