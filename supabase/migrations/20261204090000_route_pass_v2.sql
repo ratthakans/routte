@@ -452,3 +452,70 @@ create or replace function public.pass_housekeeping()
   delete from public.pass_redeem_codes where expires_at < now() - interval '1 day';
 $$;
 revoke all on function public.pass_housekeeping() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- payouts (admin)
+-- Build a payout run for a period (Asia/Bangkok dates). Merchants are paid
+-- their snapshotted budget per confirmed redemption; partners their
+-- commission per paid order, less WHT 3% when the partner is juristic.
+-- Re-running the same period adds only lines that aren't there yet.
+create or replace function public.admin_payout_build(p_payee_kind text, p_start date, p_end date)
+ returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_run uuid; v_status text;
+begin
+  perform public._require_admin();
+  if p_payee_kind not in ('merchant', 'partner') then raise exception 'payee_kind must be merchant or partner'; end if;
+  if p_end < p_start then raise exception 'period end before start'; end if;
+
+  insert into public.payout_runs (payee_kind, period_start, period_end, created_by)
+    values (p_payee_kind, p_start, p_end, auth.uid())
+    on conflict (payee_kind, period_start, period_end) do nothing;
+  select id, status into v_run, v_status from public.payout_runs
+   where payee_kind = p_payee_kind and period_start = p_start and period_end = p_end;
+  if v_status <> 'draft' then raise exception 'this run is % and can no longer change', v_status; end if;
+
+  if p_payee_kind = 'merchant' then
+    insert into public.payout_lines (payout_run_id, payee_kind, payee_id, order_id, stop_id, amount_satang)
+    select v_run, 'merchant', x.poi_id, x.order_id, x.stop_id, x.merchant_budget_satang
+      from public.pass_redemptions x
+     where x.status = 'confirmed'
+       and (x.redeemed_at at time zone 'Asia/Bangkok')::date between p_start and p_end
+    on conflict do nothing;
+  else
+    insert into public.payout_lines (payout_run_id, payee_kind, payee_id, order_id, amount_satang, wht_satang)
+    select v_run, 'partner', o.partner_id, o.id, o.partner_commission_satang,
+           case when p.is_juristic then round(o.partner_commission_satang * 0.03) else 0 end
+      from public.pass_orders o join public.partners p on p.id = o.partner_id
+     where o.status = 'paid' and o.partner_commission_satang > 0
+       and (o.paid_at at time zone 'Asia/Bangkok')::date between p_start and p_end
+    on conflict do nothing;
+  end if;
+
+  perform public._admin_log('payout.build', 'payout_run', v_run::text,
+    jsonb_build_object('payee_kind', p_payee_kind, 'start', p_start, 'end', p_end));
+  return jsonb_build_object('run_id', v_run,
+    'lines', (select count(*) from public.payout_lines where payout_run_id = v_run),
+    'gross_satang', (select coalesce(sum(amount_satang), 0) from public.payout_lines where payout_run_id = v_run),
+    'wht_satang', (select coalesce(sum(wht_satang), 0) from public.payout_lines where payout_run_id = v_run));
+end $$;
+grant execute on function public.admin_payout_build(text, date, date) to authenticated;
+
+-- draft -> locked (no more lines) -> paid (with the bank reference).
+create or replace function public.admin_payout_set_status(p_run_id uuid, p_status text, p_paid_ref text default null)
+ returns void language plpgsql security definer set search_path = public as $$
+declare v_old text;
+begin
+  perform public._require_admin();
+  select status into v_old from public.payout_runs where id = p_run_id for update;
+  if v_old is null then raise exception 'no such run'; end if;
+  if not ((v_old = 'draft' and p_status = 'locked') or (v_old = 'locked' and p_status in ('draft', 'paid'))) then
+    raise exception 'cannot go from % to %', v_old, p_status;
+  end if;
+  if p_status = 'paid' and nullif(btrim(p_paid_ref), '') is null then raise exception 'a payment reference is required'; end if;
+  update public.payout_runs
+     set status = p_status,
+         paid_at = case when p_status = 'paid' then now() else paid_at end,
+         paid_ref = case when p_status = 'paid' then btrim(p_paid_ref) else paid_ref end
+   where id = p_run_id;
+  perform public._admin_log('payout.status', 'payout_run', p_run_id::text, jsonb_build_object('from', v_old, 'to', p_status, 'ref', p_paid_ref));
+end $$;
+grant execute on function public.admin_payout_set_status(uuid, text, text) to authenticated;
