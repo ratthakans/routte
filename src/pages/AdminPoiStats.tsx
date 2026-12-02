@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronLeft, Eye, Heart, MapPin, Star, TrendingUp, TrendingDown, CheckCircle2, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { LoadingState } from '@/admin/ui';
 
 interface Stats {
   poi: { id: string; name: string; city: string; type: string; verified: boolean; claimed_by: string | null; photo_url: string | null };
@@ -57,26 +58,25 @@ const AdminPoiStats = () => {
     })();
   }, [id]);
 
-  if (loading) return <div className="p-8 text-center text-muted-foreground">Loading…</div>;
+  if (loading) return <LoadingState />;
   if (err || !stats) return (
     <div className="p-8 text-center">
       <p className="text-destructive mb-4">{err || 'No data'}</p>
-      <button onClick={() => navigate('/admin')} className="text-accent text-sm">Back to Admin</button>
+      <button onClick={() => navigate('/admin/venues')} className="text-accent text-sm">Back to Admin</button>
     </div>
   );
 
   return (
     <div className="w-full">
-      <div className="max-w-6xl mx-auto">
-        <button onClick={() => navigate('/admin')} className="inline-flex items-center gap-1 text-[11px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground hover:text-accent mb-4">
-          <ChevronLeft className="w-3.5 h-3.5" /> Admin
+      <div>
+        <button onClick={() => navigate('/admin/venues')} className="inline-flex items-center gap-1 text-[11px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground hover:text-accent mb-4">
+          <ChevronLeft className="w-3.5 h-3.5" /> Venues
         </button>
 
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-4 mb-6">
           {stats.poi.photo_url && <img src={stats.poi.photo_url} className="w-20 h-20 rounded-xl object-cover border hairline" alt="" />}
           <div className="flex-1">
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Partner dashboard · last 30 days</p>
-            <h1 className="font-display font-bold text-3xl text-foreground leading-tight">{stats.poi.name}</h1>
+            <h2 className="font-display font-bold text-2xl text-foreground leading-tight">{stats.poi.name}</h2>
             <p className="text-sm text-muted-foreground mt-1">{stats.poi.city} · <span className="capitalize">{stats.poi.type}</span>
               {stats.poi.verified && <span className="ml-2 inline-flex items-center gap-1 text-accent text-[11px]"><CheckCircle2 className="w-3 h-3" /> Verified</span>}
               {stats.poi.claimed_by && <span className="ml-2 text-[11px] text-emerald-500">● Claimed</span>}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Loader2, Send, Store, User as UserIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { LoadingState } from '@/admin/ui';
 import {
   getMessages, adminReplySupport, markSupportRead,
   type SupportThread, type SupportMsg,
@@ -86,14 +87,8 @@ const AdminSupport = () => {
 
   return (
     <div className="w-full">
-      <div className="mb-5">
-        <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Support</p>
-        <h1 className="font-display font-bold text-3xl text-foreground">Support Chat</h1>
-        <p className="text-sm text-muted-foreground mt-1">Conversations from members and partners — reply in real time.</p>
-      </div>
-
       {loading ? (
-        <div className="text-center py-16 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline" /></div>
+        <LoadingState />
       ) : (
         <div className="grid md:grid-cols-[300px_1fr] gap-4 h-[70vh]">
           {/* Thread list */}

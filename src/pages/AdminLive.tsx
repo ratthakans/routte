@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Radio, X } from 'lucide-react';
+import { PageActions, LoadingState, EmptyState, ErrorState, ShowingMore, PAGE_SIZE } from '@/admin/ui';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -31,18 +32,23 @@ const AdminLive = () => {
   const [loading, setLoading] = useState(true);
   const [missingTable, setMissingTable] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [total, setTotal] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const load = async () => {
-    const { data, error } = await (supabase as any)
-      .from('poi_live_updates').select('*')
+  const load = useCallback(async () => {
+    const { data, error, count } = await (supabase as any)
+      .from('poi_live_updates').select('*', { count: 'exact' })
       .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false }).limit(300);
+      .order('created_at', { ascending: false }).limit(limit);
     if (error) {
       if (/does not exist|could not find/i.test(error.message)) setMissingTable(true);
-      else toast.error(error.message);
+      else setLoadError(error.message);
       setLoading(false);
       return;
     }
+    setLoadError(null);
+    setTotal(count ?? null);
     const live = (data || []) as LiveRow[];
     const ids = Array.from(new Set(live.map((r) => r.poi_id)));
     if (ids.length) {
@@ -52,7 +58,7 @@ const AdminLive = () => {
     }
     setRows(live);
     setLoading(false);
-  };
+  }, [limit]);
 
   useEffect(() => {
     load();
@@ -61,7 +67,7 @@ const AdminLive = () => {
       .on('postgres_changes' as any, { event: '*', schema: 'public', table: 'poi_live_updates' }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, []);
+  }, [load]);
 
   const end = async (r: LiveRow) => {
     setBusy(r.id);
@@ -79,24 +85,18 @@ const AdminLive = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-5xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Network</p>
-          <h1 className="font-display font-bold text-3xl text-foreground">Live now</h1>
-          <p className="text-sm text-muted-foreground mt-1">Signals venues have posted that are still showing to travellers.</p>
-        </motion.div>
+      <div>
 
         {missingTable ? (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
             Apply <code>supabase/migrations/20260923120000_experience_network.sql</code> to switch live signals on.
           </div>
         ) : loading ? (
-          <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>
+          <LoadingState />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={load} />
         ) : rows.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
-            <Radio className="w-10 h-10 mx-auto mb-3 opacity-50" />
-            <p className="text-sm">No venue has anything live right now.</p>
-          </div>
+          <EmptyState icon={<Radio className="w-9 h-9" />} title="No venue has anything live right now." />
         ) : (
           <div className="space-y-6">
             {Object.entries(byCity).map(([city, list]) => (
@@ -121,6 +121,7 @@ const AdminLive = () => {
                 </div>
               </section>
             ))}
+            <ShowingMore shown={rows.length} total={total} onMore={() => setLimit((n) => n + PAGE_SIZE)} />
           </div>
         )}
       </div>

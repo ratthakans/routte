@@ -6,14 +6,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { supabase } from "@/integrations/supabase/client";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import RouteFallback from "@/components/RouteFallback";
 import AdminShell from "@/components/AdminShell";
+import { ConfirmProvider } from "@/admin/ConfirmProvider";
 
+const AdminToday = lazy(() => import("@/pages/AdminToday"));
 const Admin = lazy(() => import("@/pages/Admin"));
 const AdminLogin = lazy(() => import("@/pages/AdminLogin"));
 const AdminPoiStats = lazy(() => import("@/pages/AdminPoiStats"));
@@ -100,28 +102,32 @@ const AdminApp = () => (
             <Routes>
               <Route path="/" element={<Navigate to="/admin" replace />} />
               <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin" element={<Protected><Admin /></Protected>} />
-              <Route path="/admin/poi/:id" element={<Protected><AdminShell><AdminPoiStats /></AdminShell></Protected>} />
-              <Route path="/admin/claims" element={<Protected><AdminShell><AdminClaims /></AdminShell></Protected>} />
-              <Route path="/admin/deals" element={<Protected><AdminShell><AdminDeals /></AdminShell></Protected>} />
-              <Route path="/admin/redemptions" element={<Protected><AdminShell><AdminRedemptions /></AdminShell></Protected>} />
-              <Route path="/admin/web-vitals" element={<Protected><AdminShell><AdminWebVitals /></AdminShell></Protected>} />
-              <Route path="/admin/analytics" element={<Protected><AdminShell><AdminAnalytics /></AdminShell></Protected>} />
-              <Route path="/admin/market" element={<Protected><AdminShell><AdminMarket /></AdminShell></Protected>} />
-              <Route path="/admin/inbox" element={<Protected><AdminShell><AdminInbox /></AdminShell></Protected>} />
-              <Route path="/admin/payouts" element={<Protected><AdminShell><AdminPayouts /></AdminShell></Protected>} />
-              <Route path="/admin/support" element={<Protected><AdminShell><AdminSupport /></AdminShell></Protected>} />
-              <Route path="/admin/stories" element={<Protected><AdminShell><AdminStories /></AdminShell></Protected>} />
-              <Route path="/admin/first-300" element={<Protected><AdminShell><AdminFirst300 /></AdminShell></Protected>} />
-              <Route path="/admin/curate" element={<Protected><AdminShell><AdminCurate /></AdminShell></Protected>} />
-              <Route path="/admin/live" element={<Protected><AdminShell><AdminLive /></AdminShell></Protected>} />
-              <Route path="/admin/routte-100" element={<Protected><AdminShell><AdminEarlyAccess /></AdminShell></Protected>} />
-              <Route path="/admin/launch" element={<Protected><AdminShell><AdminLaunch /></AdminShell></Protected>} />
-              <Route path="/admin/launch-controls" element={<Protected><AdminShell><AdminLaunchControls /></AdminShell></Protected>} />
-              <Route path="/admin/pass-routes" element={<Protected><AdminShell><AdminPassRoutes /></AdminShell></Protected>} />
-              <Route path="/admin/partners" element={<Protected><AdminShell><AdminPartners /></AdminShell></Protected>} />
-              <Route path="/admin/pass-orders" element={<Protected><AdminShell><AdminPassOrders /></AdminShell></Protected>} />
-              <Route path="/admin/pass-payouts" element={<Protected><AdminShell><AdminPassPayouts /></AdminShell></Protected>} />
+              {/* One guard + one shell for every admin page. */}
+              <Route element={<Protected><ConfirmProvider><AdminShell><Outlet /></AdminShell></ConfirmProvider></Protected>}>
+                <Route path="/admin" element={<AdminToday />} />
+                <Route path="/admin/venues" element={<Admin />} />
+                <Route path="/admin/poi/:id" element={<AdminPoiStats />} />
+                <Route path="/admin/claims" element={<AdminClaims />} />
+                <Route path="/admin/deals" element={<AdminDeals />} />
+                <Route path="/admin/redemptions" element={<AdminRedemptions />} />
+                <Route path="/admin/web-vitals" element={<AdminWebVitals />} />
+                <Route path="/admin/analytics" element={<AdminAnalytics />} />
+                <Route path="/admin/market" element={<AdminMarket />} />
+                <Route path="/admin/inbox" element={<AdminInbox />} />
+                <Route path="/admin/payouts" element={<AdminPayouts />} />
+                <Route path="/admin/support" element={<AdminSupport />} />
+                <Route path="/admin/stories" element={<AdminStories />} />
+                <Route path="/admin/first-300" element={<AdminFirst300 />} />
+                <Route path="/admin/curate" element={<AdminCurate />} />
+                <Route path="/admin/live" element={<AdminLive />} />
+                <Route path="/admin/routte-100" element={<AdminEarlyAccess />} />
+                <Route path="/admin/launch" element={<AdminLaunch />} />
+                <Route path="/admin/launch-controls" element={<AdminLaunchControls />} />
+                <Route path="/admin/pass-routes" element={<AdminPassRoutes />} />
+                <Route path="/admin/partners" element={<AdminPartners />} />
+                <Route path="/admin/pass-orders" element={<AdminPassOrders />} />
+                <Route path="/admin/pass-payouts" element={<AdminPassPayouts />} />
+              </Route>
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>
