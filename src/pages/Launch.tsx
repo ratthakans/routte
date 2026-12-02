@@ -39,9 +39,10 @@ const Launch = () => {
     const code = new URLSearchParams(window.location.search).get('t');
     if (!code) return;
     window.history.replaceState(null, '', '/launch');
-    const rpc = supabase.rpc as unknown as (fn: string, args: object) => Promise<{ data: { ticket_no: number; name: string } | null }>;
-    rpc('launch_ticket', { p_code: code }).then(({ data }) => {
-      if (data) setTicket({ no: data.ticket_no, name: data.name });
+    // Call the method on the client (a detached `supabase.rpc` loses `this` and throws).
+    supabase.rpc('launch_ticket', { p_code: code }).then(({ data }) => {
+      const row = data as { ticket_no: number; name: string } | null;
+      if (row) setTicket({ no: row.ticket_no, name: row.name });
     }, () => {});
   }, []);
 
