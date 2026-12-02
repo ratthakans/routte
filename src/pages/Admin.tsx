@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useConfirm } from '@/admin/useConfirm';
+import { passApi } from '@/admin/passApi';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import {
   LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2, Archive, ArchiveRestore,
@@ -458,12 +459,26 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
   // Venues are never hard-deleted: charges, deals, redemptions and stories hang off them.
   // Archive = is_active=false (hidden from routes), Unarchive puts it back.
   const archive = async (p: POI) => {
-    if (p.is_active && !(await confirm({
-      title: `Archive "${p.name}"?`,
-      description: 'The venue stops appearing in routes and the app. Nothing is deleted, and you can unarchive it any time.',
-      details: [{ label: 'Venue', value: `${p.name}${p.city ? ` · ${p.city}` : ''}` }, { label: 'Effect', value: 'Hidden from routes and the app' }],
-      confirmLabel: 'Archive venue', destructive: true,
-    }))) return;
+    if (p.is_active) {
+      // A venue that is a stop on a route people have bought (or that is live) must not just disappear.
+      const used: Awaited<ReturnType<typeof passApi.routesUsingPoi>> = await passApi.routesUsingPoi(p.id).catch(() => []);
+      const live = used.filter((r) => r.status === 'live');
+      const sold = used.reduce((n, r) => n + r.sold, 0);
+      const risky = live.length > 0 || sold > 0;
+      const ok = await confirm({
+        title: `Archive "${p.name}"?`,
+        description: risky
+          ? `This venue is a stop on ${live.length ? `a live route (${live.map((r) => r.title).join(', ')})` : 'a route with sold passes'}. Archiving hides it from routes and can break passes people already bought. Pause the route and replace the stop first.`
+          : 'The venue stops appearing in routes and the app. Nothing is deleted, and you can unarchive it any time.',
+        details: [
+          { label: 'Venue', value: `${p.name}${p.city ? ` · ${p.city}` : ''}` },
+          ...(used.length ? [{ label: 'Used on routes', value: used.map((r) => `${r.title} (${r.status}${r.sold ? `, ${r.sold} sold` : ''})`).join('; ') }] : []),
+          { label: 'Effect', value: 'Hidden from routes and the app' },
+        ],
+        confirmLabel: risky ? 'Archive anyway' : 'Archive venue', destructive: true, typeToConfirm: risky ? 'ARCHIVE' : undefined,
+      });
+      if (!ok) return;
+    }
     await toggleActive(p);
   };
 

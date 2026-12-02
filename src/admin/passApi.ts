@@ -253,6 +253,21 @@ export const passApi = {
     }
     const { error } = await sb.rpc('admin_set_route_status', { p_route_id: routeId, p_status: status }); sbErr(error);
   },
+  /** Routes that use a venue as a stop (for the archive warning). Empty when the pass tables don't exist yet. */
+  async routesUsingPoi(poiId: string): Promise<{ id: string; title: string; status: RouteStatus; sold: number }[]> {
+    if (isMockMode()) {
+      return delay(db.stops.filter((s) => s.poi_id === poiId).map((s) => db.routes.find((r) => r.id === s.route_id)).filter(Boolean)
+        .map((r) => ({ id: r!.id, title: r!.title_en || r!.slug, status: r!.status, sold: db.orders.filter((o) => o.route_id === r!.id && ['paid', 'refunded'].includes(o.status)).length })));
+    }
+    const { data, error } = await sb.from('pass_route_stops').select('route_id, pass_routes(title_en, slug, status)').eq('poi_id', poiId);
+    if (error) return []; // pass tables not deployed: nothing can depend on the venue yet
+    const out = [];
+    for (const row of (data || []) as { route_id: string; pass_routes: { title_en: string; slug: string; status: RouteStatus } | null }[]) {
+      if (!row.pass_routes) continue;
+      out.push({ id: row.route_id, title: row.pass_routes.title_en || row.pass_routes.slug, status: row.pass_routes.status, sold: await passApi.countSold(row.route_id).catch(() => 0) });
+    }
+    return out;
+  },
   async searchPois(q: string, city?: string): Promise<PoiLite[]> {
     if (isMockMode()) return delay(MOCK_POIS.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()) && (!city || p.city === city)));
     let query = sb.from('pois').select('id,name,city').eq('is_active', true).order('name').limit(20);
