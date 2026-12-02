@@ -32,6 +32,7 @@ const AdminFirst300 = lazy(() => import("@/pages/AdminFirst300"));
 const AdminLive = lazy(() => import("@/pages/AdminLive"));
 const AdminEarlyAccess = lazy(() => import("@/pages/AdminEarlyAccess"));
 const AdminLaunch = lazy(() => import("@/pages/AdminLaunch"));
+const AdminLaunchControls = lazy(() => import("@/pages/AdminLaunchControls"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 5 * 60 * 1000 } },
@@ -112,6 +113,7 @@ const AdminApp = () => (
               <Route path="/admin/live" element={<Protected><AdminShell><AdminLive /></AdminShell></Protected>} />
               <Route path="/admin/routte-100" element={<Protected><AdminShell><AdminEarlyAccess /></AdminShell></Protected>} />
               <Route path="/admin/launch" element={<Protected><AdminShell><AdminLaunch /></AdminShell></Protected>} />
+              <Route path="/admin/launch-controls" element={<Protected><AdminShell><AdminLaunchControls /></AdminShell></Protected>} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>
