@@ -1,8 +1,21 @@
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Clock, Utensils, Lightbulb, CircleSlash, BadgeCheck } from 'lucide-react';
-import type { RouteStop } from '@/data/mockData';
 
-type StoryStop = Pick<RouteStop, 'story' | 'storySource' | 'hostName' | 'hostRole' | 'sinceYear' | 'bestMoment' | 'orderThis' | 'insiderTip' | 'avoidWhen' | 'confirmedBy'>;
+/** The slice of a stop this card reads — structural, so any stop shape that has these fits. */
+export interface StoryStop {
+  story?: string;
+  /** who told it: 'merchant' (the owner), 'curator' (Routte), 'community' */
+  storySource?: string;
+  hostName?: string;
+  hostRole?: string;
+  sinceYear?: number;
+  bestMoment?: string;
+  orderThis?: string;
+  insiderTip?: string;
+  avoidWhen?: string;
+  /** people who answered "yes, it matched" */
+  confirmedBy?: number;
+}
 
 /**
  * What Routte knows that a map doesn't: the place's story and the person

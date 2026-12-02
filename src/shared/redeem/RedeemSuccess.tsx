@@ -2,7 +2,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Share2, Sparkles } from 'lucide-react';
 import { useTranslation, Trans } from 'react-i18next';
 import { shareContent } from '@/shared/lib/share';
-import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 
 export interface RedemptionWin {
@@ -19,11 +18,13 @@ export interface RedemptionWin {
  *  Presentational: it holds no subscription. The caller listens for the
  *  confirmation (a realtime event, a poll) and passes it in as `win`; pass
  *  null to hide it. */
-export default function RedeemSuccess({ win, onClose, shareUrl = 'https://routte.to' }: {
+export default function RedeemSuccess({ win, onClose, shareUrl = 'https://routte.to', onShare }: {
   win: RedemptionWin | null;
   onClose: () => void;
   /** Where the shared message points. */
   shareUrl?: string;
+  /** Called after the share sheet closes — for analytics. `shared` is whether it was sent. */
+  onShare?: (info: { amount: number; shared: boolean }) => void;
 }) {
   const { t } = useTranslation();
   const share = async () => {
@@ -37,7 +38,7 @@ export default function RedeemSuccess({ win, onClose, shareUrl = 'https://routte
       text: `${headline}${t('win.shareTail')}`,
       url: shareUrl,
     });
-    track('redemption_shared', { amount: win?.amount || 0, shared: ok });
+    onShare?.({ amount: win?.amount || 0, shared: ok });
     onClose();
   };
 

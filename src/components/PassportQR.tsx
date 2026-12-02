@@ -54,7 +54,7 @@ const PassportQR = ({ open, onClose, tierIcon, memberName }: Props) => {
               onMinted={() => haptic('light')}
             />
 
-            <div className="mt-2 text-center">
+            <div className="text-center">
               <p className="text-sm text-muted-foreground mt-2 max-w-[260px] mx-auto leading-relaxed">
                 {t('passportQr.instruction')}
               </p>

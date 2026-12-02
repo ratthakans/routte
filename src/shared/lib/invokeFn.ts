@@ -1,6 +1,8 @@
 // Resilient invoke wrapper: timeout + 1 retry.
 // Use with edge functions to surface clear errors and avoid hung "loading" UI.
-import { supabase } from '@/integrations/supabase/client';
+//
+// Backend-agnostic: nothing here imports a client. Call createInvokeFn() with
+// the transport (the member app binds Supabase in src/lib/invokeFn.ts).
 
 export interface InvokeOpts {
   body?: unknown;
@@ -22,7 +24,31 @@ export class InvokeError extends Error {
   }
 }
 
-export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {}): Promise<T> {
+/** The minimal backend surface this module needs. */
+export interface InvokeDeps {
+  /** Calls a function and resolves `{ data, error }` (the supabase-js shape). */
+  invoke: (name: string, opts: { body?: unknown }) => Promise<{ data: unknown; error: unknown }>;
+  /** The signed-in access token, if any (streaming sends it; falls back to `anonKey`). */
+  getAccessToken: () => Promise<string | null | undefined>;
+  /** Base URL of the functions endpoint, e.g. `https://x.supabase.co/functions/v1`. */
+  functionsUrl: string;
+  /** Public key sent as `apikey` and as the bearer when nobody is signed in. */
+  anonKey: string;
+}
+
+export interface StreamOpts {
+  body?: unknown;
+  timeoutMs?: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onChunk: (chunk: any) => void;
+  onOpen?: () => void;
+}
+
+export function createInvokeFn(deps: InvokeDeps) {
+  return { invokeFn: <T = unknown>(name: string, opts: InvokeOpts = {}) => invoke<T>(deps, name, opts), streamFn: (name: string, opts: StreamOpts) => stream(deps, name, opts) };
+}
+
+async function invoke<T = unknown>(deps: InvokeDeps, name: string, opts: InvokeOpts = {}): Promise<T> {
   const { body, timeoutMs = 30_000, retries = 1 } = opts;
   let lastErr: unknown;
 
@@ -36,7 +62,7 @@ export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {})
     });
     try {
       const { data, error } = await Promise.race([
-        supabase.functions.invoke(name, { body }),
+        deps.invoke(name, { body }),
         timeout,
       ]);
       clearTimeout(timer);
@@ -70,20 +96,17 @@ export async function invokeFn<T = unknown>(name: string, opts: InvokeOpts = {})
 /**
  * NDJSON streaming invoke — one parsed object per line, delivered as it lands.
  *
- * supabase.functions.invoke() buffers the whole body before it resolves, which
+ * the functions client's invoke() buffers the whole body before it resolves, which
  * defeats the point, so this goes to the function URL directly with the same
  * auth headers the client would have sent. Returns the number of chunks
  * delivered; zero means the stream opened and closed empty, which callers
  * should treat as a failure and fall back to invokeFn().
  */
-export async function streamFn(
-  name: string,
-  opts: { body?: unknown; timeoutMs?: number; onChunk: (chunk: any) => void; onOpen?: () => void },
-): Promise<number> {
+async function stream(deps: InvokeDeps, name: string, opts: StreamOpts): Promise<number> {
   const { body, timeoutMs = 75_000, onChunk, onOpen } = opts;
-  const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${name}`;
-  const anon = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  const { data: { session } } = await supabase.auth.getSession();
+  const url = `${deps.functionsUrl}/${name}`;
+  const anon = deps.anonKey;
+  const accessToken = await deps.getAccessToken();
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -93,7 +116,7 @@ export async function streamFn(
       headers: {
         'Content-Type': 'application/json',
         apikey: anon,
-        Authorization: `Bearer ${session?.access_token || anon}`,
+        Authorization: `Bearer ${accessToken || anon}`,
       },
       body: JSON.stringify(body ?? {}),
       signal: ctrl.signal,

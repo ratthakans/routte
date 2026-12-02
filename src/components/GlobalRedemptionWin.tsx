@@ -126,7 +126,13 @@ const GlobalRedemptionWin = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <RedeemSuccess win={win} onClose={() => setWin(null)} />;
+  return (
+    <RedeemSuccess
+      win={win}
+      onClose={() => setWin(null)}
+      onShare={({ amount, shared }) => track('redemption_shared', { amount, shared })}
+    />
+  );
 };
 
 export default GlobalRedemptionWin;
