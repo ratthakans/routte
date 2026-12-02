@@ -16,10 +16,11 @@ describe('PassToday (mock mode, contract v2 shapes)', () => {
     render(<PassToday poiId="p1" onOpenHistory={() => {}} />);
     expect((await screen.findAllByText(/One pour-over coffee/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/Iced pulled tea/)).toBeTruthy();
-    expect(screen.getByText(i18n.t('merchant.pass.canArrive'))).toBeTruthy();
-    expect(screen.getByText(/redeemed today · ฿180/)).toBeTruthy();
+    expect(screen.getByText('1 served today · 4 passes still to come')).toBeTruthy();
+    expect(screen.getByText(/Worth ฿180/)).toBeTruthy();
     fireEvent.click(screen.getByText(i18n.t('merchant.pass.simulate')));
-    await waitFor(() => expect(screen.getByText(/redeemed today · ฿360/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('2 served today · 3 passes still to come')).toBeTruthy());
+    expect(screen.getByText(/Worth ฿360/)).toBeTruthy();
     // no guest names anywhere: the server sends none
     expect(screen.queryByText(/Anna|Tom/)).toBeNull();
   });

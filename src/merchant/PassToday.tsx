@@ -103,15 +103,13 @@ const PassToday = ({ poiId, onOpenHistory }: { poiId: string; onOpenHistory: () 
             ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl border border-border surface-2 p-3.5">
-              <p className="text-3xl font-display font-bold tabular-nums text-foreground">{data.active_passes}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{t('merchant.pass.canArrive')}</p>
-            </div>
-            <div className="rounded-2xl border border-border surface-2 p-3.5">
-              <p className="text-3xl font-display font-bold tabular-nums text-accent">{data.redeemed_today.length}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{t('merchant.pass.redeemedToday', { amount: formatBaht(todayBudget) })}</p>
-            </div>
+          {/* A pass is valid 30 days and the guest picks no date, so there is no
+              "expected today" — only what was served and what is still to come. */}
+          <div className="mt-3 rounded-2xl border border-border surface-2 p-4">
+            <p className="text-xl font-display font-bold text-foreground leading-snug">
+              {t('merchant.pass.counter', { served: data.redeemed_today.length, toCome: data.active_passes })}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{t('merchant.pass.servedWorth', { amount: formatBaht(todayBudget) })}</p>
           </div>
 
           {/* Live feed */}

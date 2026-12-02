@@ -1072,8 +1072,6 @@
       "staleError": "Couldn't refresh. What you see may be out of date.",
       "noStops": "Your venue isn't a stop on a live Route Pass yet.",
       "serve": "Serve",
-      "canArrive": "passes can still arrive",
-      "redeemedToday": "redeemed today · {{amount}}",
       "waiting": "No redemptions yet today.",
       "proofHint": "The guest shows a one-time screen. Watch it — the redemption appears here too. No scanning needed.",
       "historyAndStatement": "History and payout statement",
@@ -1101,7 +1099,9 @@
       "redemptions_other": "{{count}} redemptions",
       "wht": "Withholding tax 3%",
       "vat": "VAT",
-      "net": "Net payout"
+      "net": "Net payout",
+      "counter": "{{served}} served today · {{toCome}} passes still to come",
+      "servedWorth": "Worth {{amount}} to you today"
     }
   },
   "route": {
