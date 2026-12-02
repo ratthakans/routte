@@ -94,6 +94,24 @@ async function handle(event: any, admin: any): Promise<Response> {
     const tier = meta.tier;
     const passDays = parseInt(meta.pass_days ?? '', 10);
 
+    // Route Pass (guest checkout from pass-checkout). PromptPay and other
+    // async methods complete first and settle later, so both events can pay.
+    if (meta.kind === 'pass_order' && meta.order_id) {
+      return await handlePassOrder(event, obj, meta.order_id, admin);
+    }
+    if (event.type === 'charge.refunded' && obj.payment_intent) {
+      const { data: po } = await admin.from('pass_orders').select('id, amount_satang')
+        .eq('stripe_payment_intent_id', obj.payment_intent).maybeSingle();
+      if (po) {
+        const refunded = Number(obj.amount_refunded ?? 0);
+        await admin.from('pass_orders').update({
+          refunded_satang: refunded,
+          ...(refunded >= Number(po.amount_satang) ? { status: 'refunded' } : {}),
+        }).eq('id', po.id);
+        return new Response('ok', { status: 200 });
+      }
+    }
+
     // Scan-to-pay direct charge on a connected account → reconcile the pos_charge.
     // confirm-charge leaves a 'processing' PaymentIntent (Thai cards needing
     // OTP/3DS) as status='pending'; this is what flips it to succeeded/failed
@@ -294,4 +312,56 @@ async function handle(event: any, admin: any): Promise<Response> {
 
     return new Response('ok', { status: 200 });
   }
+}
+
+
+// ---------------------------------------------------------------- Route Pass
+async function handlePassOrder(event: any, obj: any, orderId: string, admin: any): Promise<Response> {
+  const { data: order } = await admin.from('pass_orders')
+    .select('id, status, buyer_email, buyer_name, locale, access_token_enc, route_id, pass_routes(title_th, title_en, valid_days)')
+    .eq('id', orderId).maybeSingle();
+  if (!order) return new Response('ok (unknown order)', { status: 200 });
+
+  const paidNow = (event.type === 'checkout.session.completed' && ['paid', 'no_payment_required'].includes(String(obj.payment_status)))
+    || event.type === 'checkout.session.async_payment_succeeded';
+  const failed = event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired';
+
+  if (failed && order.status === 'pending') {
+    await admin.from('pass_orders').update({ status: 'expired' }).eq('id', order.id);
+    return new Response('ok', { status: 200 });
+  }
+  if (!paidNow) return new Response('ok (waiting)', { status: 200 });
+  if (order.status === 'paid') return new Response('ok (already paid)', { status: 200 });
+
+  const now = new Date();
+  const validDays = Number(order.pass_routes?.valid_days ?? 30);
+  const bangkokDate = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  const { error } = await admin.from('pass_orders').update({
+    status: 'paid',
+    paid_at: now.toISOString(),
+    valid_from: bangkokDate,
+    expires_at: new Date(now.getTime() + validDays * 86_400_000).toISOString(),
+    stripe_payment_intent_id: obj.payment_intent ?? null,
+  }).eq('id', order.id).eq('status', 'pending');
+  if (error) throw new Error(`pass order update failed: ${error.message}`);
+
+  // The wallet link goes out once; a failed email is logged, not retried by Stripe.
+  try {
+    const { openToken } = await import('../_shared/passToken.ts');
+    const { sendEmail } = await import('../_shared/email.ts');
+    const token = await openToken(order.access_token_enc);
+    const site = (Deno.env.get('SITE_URL') || 'https://routte.to').replace(/\/$/, '');
+    const link = `${site}/pass/w/${token}`;
+    const th = order.locale === 'th';
+    const title = th ? order.pass_routes?.title_th : order.pass_routes?.title_en;
+    const subject = th ? `บัตรเส้นทางของคุณ: ${title}` : `Your Route Pass: ${title}`;
+    const html = th
+      ? `<p>ขอบคุณที่ซื้อ ${title}</p><p><a href="${link}">เปิดบัตรเส้นทางของคุณ</a></p><p>เก็บอีเมลนี้ไว้ ลิงก์นี้คือบัตรของคุณ อย่าส่งต่อให้คนอื่น</p>`
+      : `<p>Thanks for buying ${title}.</p><p><a href="${link}">Open your Route Pass</a></p><p>Keep this email: the link is your pass. Don't share it.</p>`;
+    const r = await sendEmail(order.buyer_email, subject, html);
+    if (!r.sent) console.error('pass email not sent', order.id, r.error);
+  } catch (e) {
+    console.error('pass email failed', order.id, String((e as Error)?.message ?? e).slice(0, 200));
+  }
+  return new Response('ok', { status: 200 });
 }
