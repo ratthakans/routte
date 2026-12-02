@@ -33,6 +33,10 @@ const AdminLive = lazy(() => import("@/pages/AdminLive"));
 const AdminEarlyAccess = lazy(() => import("@/pages/AdminEarlyAccess"));
 const AdminLaunch = lazy(() => import("@/pages/AdminLaunch"));
 const AdminLaunchControls = lazy(() => import("@/pages/AdminLaunchControls"));
+const AdminPassRoutes = lazy(() => import("@/pages/AdminPassRoutes"));
+const AdminPartners = lazy(() => import("@/pages/AdminPartners"));
+const AdminPassOrders = lazy(() => import("@/pages/AdminPassOrders"));
+const AdminPassPayouts = lazy(() => import("@/pages/AdminPassPayouts"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 5 * 60 * 1000 } },
@@ -114,6 +118,10 @@ const AdminApp = () => (
               <Route path="/admin/routte-100" element={<Protected><AdminShell><AdminEarlyAccess /></AdminShell></Protected>} />
               <Route path="/admin/launch" element={<Protected><AdminShell><AdminLaunch /></AdminShell></Protected>} />
               <Route path="/admin/launch-controls" element={<Protected><AdminShell><AdminLaunchControls /></AdminShell></Protected>} />
+              <Route path="/admin/pass-routes" element={<Protected><AdminShell><AdminPassRoutes /></AdminShell></Protected>} />
+              <Route path="/admin/partners" element={<Protected><AdminShell><AdminPartners /></AdminShell></Protected>} />
+              <Route path="/admin/pass-orders" element={<Protected><AdminShell><AdminPassOrders /></AdminShell></Protected>} />
+              <Route path="/admin/pass-payouts" element={<Protected><AdminShell><AdminPassPayouts /></AdminShell></Protected>} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

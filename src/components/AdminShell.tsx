@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, BarChart3, TrendingUp, Inbox, Tag, Activity,
-  ExternalLink, Ticket, MessagesSquare, Banknote, BookOpen, Radio, Users, ClipboardList, PartyPopper, Ear, Rocket,
+  ExternalLink, Ticket, MessagesSquare, Banknote, BookOpen, Radio, Users, ClipboardList, PartyPopper, Ear, Rocket, Route as RouteIcon, Handshake, ShoppingBag, Wallet,
 } from 'lucide-react';
 
 // Single source of truth for admin navigation. Every admin page renders inside
@@ -12,6 +12,10 @@ const NAV = [
   // Daily curation first — the First 300 is the October job — then the
   // network, then money, then the internal tools.
   { to: '/admin', label: 'Overview · POIs', icon: LayoutDashboard, end: true },
+  { to: '/admin/pass-routes', label: 'Route builder', icon: RouteIcon },
+  { to: '/admin/partners', label: 'Partners', icon: Handshake },
+  { to: '/admin/pass-orders', label: 'Pass orders', icon: ShoppingBag },
+  { to: '/admin/pass-payouts', label: 'Pass payouts', icon: Wallet },
   { to: '/admin/first-300', label: 'The First 300', icon: Ear },
   { to: '/admin/curate', label: 'Field kit', icon: ClipboardList },
   { to: '/admin/stories', label: 'Stories', icon: BookOpen },
