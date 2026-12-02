@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet, Settings, Radio } from 'lucide-react';
+import { QrCode, Store, Loader2, ChevronDown, PenLine, CloudOff, ChevronRight, Wallet, Settings, Radio, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   getVenueDeals, getTodayRedemptions, getPayState, flushQueue, queueSize,
@@ -195,6 +195,16 @@ const MerchantDashboard = () => {
             </span>
           )}
         </div>
+
+        {/* Route Pass — passes expected today and redemptions as they land */}
+        <button onClick={() => navigate('/pass')} className="mt-3 w-full p-3.5 rounded-2xl border border-border surface-2 flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
+          <Ticket className="w-5 h-5 text-accent shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-bold text-foreground">{t('merchant.pass.title')}</p>
+            <p className="text-[11px] text-muted-foreground">{t('merchant.pass.homeSub')}</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+        </button>
 
         {/* What Routte did for this venue — discovered, added, arrived, saved */}
         <section className="mt-4 rounded-2xl border border-border surface-2 p-4">

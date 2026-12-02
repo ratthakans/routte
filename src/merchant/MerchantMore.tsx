@@ -134,6 +134,14 @@ const MerchantMore = () => {
     await Browser.open({ url: res.url });
   };
 
+  // Legal pages open in the system browser on device (no browser chrome in the
+  // webview to get back from); a plain tab just opens a new one.
+  const openLegal = async (url: string) => {
+    if (!Capacitor.isNativePlatform()) { window.open(url, '_blank', 'noopener'); return; }
+    const { Browser } = await import('@capacitor/browser');
+    await Browser.open({ url });
+  };
+
   // Perks recorded offline are kept per account and sync the next time this
   // account signs in here — but say so before signing out, and try once more.
   const logout = async () => {
@@ -297,6 +305,14 @@ const MerchantMore = () => {
           <button onClick={logout} className="w-full p-3 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center gap-2 text-sm font-medium hover:bg-destructive/10 transition-colors">
             <LogOut className="w-4 h-4" /> {t('merchant.common.signOut')}
           </button>
+          <div className="mt-3 flex items-center justify-center gap-4 text-[12px] text-muted-foreground">
+            <button onClick={() => openLegal('https://routte.to/privacy')} className="underline underline-offset-2 hover:text-foreground transition-colors">
+              {t('merchant.more.privacyPolicy')}
+            </button>
+            <button onClick={() => openLegal('https://routte.to/terms')} className="underline underline-offset-2 hover:text-foreground transition-colors">
+              {t('merchant.more.terms')}
+            </button>
+          </div>
           <button onClick={deleteAccount} disabled={deleting} className="w-full mt-2 p-2.5 text-[12px] text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50">
             {deleting ? t('merchant.more.deleting') : t('merchant.more.deleteAccount')}
           </button>

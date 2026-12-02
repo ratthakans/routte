@@ -19,6 +19,7 @@ const MerchantInsights = lazy(() => import('./MerchantInsights'));
 const MerchantMore = lazy(() => import('./MerchantMore'));
 const MerchantPlace = lazy(() => import('./MerchantPlace'));
 const MerchantUpdate = lazy(() => import('./MerchantUpdate'));
+const MerchantPass = lazy(() => import('./MerchantPass'));
 const BusinessLanding = lazy(() => import('./BusinessLanding'));
 
 import MerchantAppWall, { isMerchantApp } from './MerchantAppWall';
@@ -89,6 +90,7 @@ const MerchantApp = () => {
           <Route path="/deals" element={<Protected><MerchantDeals /></Protected>} />
           <Route path="/deals/new" element={<Protected><DealBuilder /></Protected>} />
           <Route path="/insights" element={<Protected><MerchantInsights /></Protected>} />
+          <Route path="/pass" element={<Protected><MerchantPass /></Protected>} />
           <Route path="/more" element={<Protected><MerchantMore /></Protected>} />
           <Route path="/place" element={<Protected><MerchantPlace /></Protected>} />
           <Route path="/update" element={<Protected><MerchantUpdate /></Protected>} />
