@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { isMockMode, setMockMode } from '@/admin/passApi';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { passApi, isMockMode, setMockMode, thb, type AuditRow } from '@/admin/passApi';
 
 export const PageHead = ({ title, hint, actions }: { title: string; hint?: string; actions?: ReactNode }) => (
   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -48,4 +49,55 @@ export const downloadCsv = (name: string, rows: (string | number | null)[][]) =>
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+/** Persistent inline error (a toast is gone before anyone has read it). */
+export const InlineError = ({ message }: { message: string | null }) =>
+  message ? <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive break-words">{message}</p> : null;
+
+/** "Showing N of M" with Load more. */
+export const ShowingMore = ({ shown, total, onMore, busy }: { shown: number; total: number; onMore: () => void; busy?: boolean }) => (
+  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground pt-1">
+    <span>Showing {shown} of {total}</span>
+    {total > shown && <Button size="sm" variant="outline" onClick={onMore} disabled={busy}>Load more</Button>}
+  </div>
+);
+
+const describe = (a: AuditRow): string => {
+  const d = a.detail || {};
+  switch (a.action) {
+    case 'route.status': return `Route ${String(d.from)} → ${String(d.to)}`;
+    case 'order.refund': return `Refunded ${thb(Number(d.amount_satang) || 0)}${d.reason ? ` — ${String(d.reason)}` : ''}`;
+    case 'payout.build': return `Built ${String(d.payee_kind)} run ${String(d.start)} → ${String(d.end)}`;
+    case 'payout.status': return `Run ${String(d.from)} → ${String(d.to)}${d.ref ? ` (ref ${String(d.ref)})` : ''}`;
+    case 'partner.commission': return `Commission ${Number(d.from) / 100}% → ${Number(d.to) / 100}%`;
+    default: return a.action;
+  }
+};
+
+/** Who did what, from admin_actions. */
+export const AuditTrail = ({ kind, id, refreshKey }: { kind: string; id: string; refreshKey?: number }) => {
+  const [rows, setRows] = useState<AuditRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    passApi.audit(kind, id).then((r) => live && setRows(r), (e) => live && setErr((e as Error).message));
+    return () => { live = false; };
+  }, [kind, id, refreshKey]);
+  return (
+    <div className="space-y-1">
+      <h4 className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">History</h4>
+      {err && <p className="text-xs text-destructive">Couldn't load history: {err}</p>}
+      {!rows && !err && <p className="text-xs text-muted-foreground">Loading…</p>}
+      {rows?.length === 0 && <p className="text-xs text-muted-foreground">No recorded actions yet.</p>}
+      <ul className="text-xs divide-y hairline">
+        {rows?.map((a) => (
+          <li key={a.id} className="py-1.5 flex justify-between gap-3">
+            <span className="min-w-0 break-words">{describe(a)}</span>
+            <span className="text-muted-foreground shrink-0">{new Date(a.created_at).toLocaleString()} · {a.actor ? a.actor.slice(0, 8) : 'system'}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 };

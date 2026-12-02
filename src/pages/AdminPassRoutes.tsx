@@ -1,28 +1,39 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, ArrowUp, ArrowDown, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Plus, ArrowUp, ArrowDown, Trash2, Check, X, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import {
-  passApi, routeTotals, baht, VIBES, budgetCap,
+  passApi, routeTotals, thb, satangFromBaht, bahtFromSatang, VIBES, SLUG_RE,
   type PassRoute, type PassStop, type PoiLite, type RouteStatus,
 } from '@/admin/passApi';
-import { PageHead, Field, MockBanner, selectCls } from '@/admin/PassBits';
+import { Field, MockBanner, selectCls, InlineError, AuditTrail } from '@/admin/PassBits';
+import { PageActions, LoadingState, ErrorState, EmptyState } from '@/admin/ui';
+import { useConfirm } from '@/admin/useConfirm';
 
 const blankRoute = (): PassRoute => ({
-  id: '', slug: '', city: 'Phuket', area: 'Old Town', vibe: 'heritage_local', title_th: '', title_en: '',
-  blurb_th: '', blurb_en: '', price_thb: 1290, store_value_thb: 1550, kind: 'full', status: 'draft', curator_partner_id: null,
+  id: '', slug: '', city: 'Phuket', area: 'Old Town', vibe: 'heritage_local', kind: 'full', title_th: '', title_en: '',
+  blurb_th: '', blurb_en: '', hero_url: null, price_satang: 129000, store_value_satang: 155000, valid_days: 30,
+  status: 'draft', curator_partner_id: null,
 });
-const blankStop = (position: number): PassStop => ({
-  route_id: '', position, poi_id: null, time_slot: '09:00', title_th: '', title_en: '', menu_th: '', menu_en: '',
-  store_value_thb: 400, merchant_budget_thb: 180, story_th: '', story_en: '', audio_url: null,
+const blankStop = (): PassStop => ({
+  id: '', route_id: '', position: 0, poi_id: null, time_slot: '09:00', title_th: '', title_en: '', menu_th: '', menu_en: '',
+  why_th: '', why_en: '', story_th: '', story_en: '', audio_url: null, store_value_satang: 40000, merchant_budget_satang: 18000,
 });
 const STATUS_CLS: Record<RouteStatus, string> = {
   live: 'bg-emerald-500/15 text-emerald-600', draft: 'bg-secondary text-muted-foreground', paused: 'bg-amber-500/15 text-amber-600',
 };
 
-const PoiPicker = ({ city, value, onPick }: { city: string; value?: string; onPick: (p: PoiLite) => void }) => {
+// Baht on screen, satang in the data. Keeps what is typed ("12.") while editing.
+const MoneyInput = ({ satang, onChange, disabled }: { satang: number; onChange: (s: number) => void; disabled?: boolean }) => {
+  const [text, setText] = useState(bahtFromSatang(satang));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (satangFromBaht(text) !== satang) setText(bahtFromSatang(satang)); }, [satang]);
+  return <Input type="number" min={0} step="0.5" disabled={disabled} value={text} onChange={(e) => { setText(e.target.value); onChange(satangFromBaht(e.target.value)); }} />;
+};
+
+const PoiPicker = ({ city, value, onPick, disabled }: { city: string; value?: string; onPick: (p: PoiLite) => void; disabled?: boolean }) => {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<PoiLite[]>([]);
   useEffect(() => {
@@ -33,9 +44,9 @@ const PoiPicker = ({ city, value, onPick }: { city: string; value?: string; onPi
   }, [q, city]);
   return (
     <div className="relative">
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={value ? `Venue: ${value} — search to change` : `Search venues in ${city}`} />
+      <Input disabled={disabled} value={q} onChange={(e) => setQ(e.target.value)} placeholder={value ? `${value} — search to change` : `Search venues in ${city}`} />
       {hits.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full rounded-md border hairline bg-background shadow-lg max-h-48 overflow-auto">
+        <ul className="absolute z-20 mt-1 w-full rounded-md border hairline bg-background shadow-lg max-h-48 overflow-auto">
           {hits.map((p) => (
             <li key={p.id}>
               <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-secondary/60"
@@ -51,30 +62,69 @@ const PoiPicker = ({ city, value, onPick }: { city: string; value?: string; onPi
 const Editor = ({ initial, initialStops, onClose, onSaved }: {
   initial: PassRoute; initialStops: PassStop[]; onClose: () => void; onSaved: () => void;
 }) => {
+  const confirm = useConfirm();
   const [route, setRoute] = useState(initial);
   const [stops, setStops] = useState<PassStop[]>(initialStops);
+  const [sold, setSold] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [auditKey, setAuditKey] = useState(0);
   const t = useMemo(() => routeTotals(route, stops), [route, stops]);
+  // Stops keep their id (redemptions point at them). Once the route is live or passes have
+  // been sold, venues, order and money are frozen; texts stay editable.
+  const frozen = !!route.id && (route.status === 'live' || sold > 0);
+  const top = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { if (initial.id) passApi.countSold(initial.id).then(setSold, () => setSold(0)); }, [initial.id]);
+
   const set = <K extends keyof PassRoute>(k: K, v: PassRoute[K]) => setRoute((r) => ({ ...r, [k]: v }));
   const setStop = (i: number, patch: Partial<PassStop>) => setStops((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  // Swap content but keep each slot's id and position.
   const move = (i: number, d: number) => setStops((s) => {
-    const n = [...s]; const j = i + d; if (j < 0 || j >= n.length) return s;
-    [n[i], n[j]] = [n[j], n[i]]; return n;
+    const j = i + d; if (j < 0 || j >= s.length) return s;
+    const n = [...s]; const a = n[i]; const b = n[j];
+    n[i] = { ...b, id: a.id, position: a.position, route_id: a.route_id };
+    n[j] = { ...a, id: b.id, position: b.position, route_id: b.route_id };
+    return n;
   });
-  const num = (v: string) => (v === '' ? 0 : Number(v));
 
-  const save = async (status?: RouteStatus) => {
-    setSaving(true);
-    try {
-      await passApi.saveRoute({ ...route, status: status ?? route.status }, stops);
-      toast.success('Route saved'); onSaved();
-    } catch (e) { toast.error((e as Error).message); }
+  const persist = async (): Promise<PassRoute | null> => {
+    if (!SLUG_RE.test(route.slug)) { setError('Slug: 3–80 lowercase letters, numbers and dashes.'); return null; }
+    if (route.store_value_satang < route.price_satang) { setError('Store value must be at least the price.'); return null; }
+    const saved = await passApi.saveRoute(route, stops);
+    setRoute(saved); setAuditKey((k) => k + 1);
+    return saved;
+  };
+  const run = async (fn: () => Promise<void>) => {
+    setSaving(true); setError(null);
+    try { await fn(); } catch (e) { setError((e as Error).message); top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     setSaving(false);
   };
+  const save = () => run(async () => { const s = await persist(); if (s) { toast.success('Route saved'); onSaved(); } });
+  const goLive = () => run(async () => {
+    const s = await persist(); if (!s) return;
+    await passApi.setRouteStatus(s.id, 'live');
+    toast.success('Route is live'); onSaved();
+  });
+  const pause = () => run(async () => {
+    if (!(await confirm({
+      title: 'Pause this route?', description: 'New buyers cannot purchase it; passes already sold keep working.',
+      details: [{ label: 'Route', value: route.title_en || route.slug }, { label: 'Passes sold', value: String(sold) }], confirmLabel: 'Pause route',
+    }))) return;
+    await passApi.setRouteStatus(route.id, 'paused'); toast.success('Route paused'); onSaved();
+  });
 
   return (
-    <div className="space-y-4">
-      <PageHead title={route.id ? 'Edit route' : 'New route'} actions={<Button variant="ghost" size="sm" onClick={onClose}>Back to routes</Button>} />
+    <div className="space-y-4" ref={top}>
+      <PageActions><Button variant="ghost" size="sm" onClick={onClose}>Back to routes</Button></PageActions>
+      <InlineError message={error} />
+      {frozen && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm flex items-start gap-2">
+          <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{sold > 0 ? `${sold} pass${sold === 1 ? ' has' : 'es have'} been sold on this route` : 'This route is live'}: venues, order and money are locked.
+            {route.status === 'live' ? ' Pause it to change them. ' : ' '}Texts, titles and stories can still be edited.</span>
+        </div>
+      )}
 
       <section className="rounded-xl border hairline surface-1 p-4 grid gap-3 sm:grid-cols-4">
         <Field label="City"><Input value={route.city} onChange={(e) => set('city', e.target.value)} /></Field>
@@ -85,81 +135,101 @@ const Editor = ({ initial, initialStops, onClose, onSaved }: {
           </select>
         </Field>
         <Field label="Kind">
-          <select className={selectCls} value={route.kind} onChange={(e) => set('kind', e.target.value as PassRoute['kind'])}>
+          <select className={selectCls} disabled={frozen} value={route.kind} onChange={(e) => set('kind', e.target.value as PassRoute['kind'])}>
             <option value="full">Full — 4 stops</option><option value="half">Half — 3 stops</option>
           </select>
         </Field>
         <Field label="Slug (routte.to/pass/…)" className="sm:col-span-2"><Input value={route.slug} onChange={(e) => set('slug', e.target.value.toLowerCase())} placeholder="phuket-old-town-heritage" /></Field>
-        <Field label="Price (฿)"><Input type="number" min={0} value={route.price_thb} onChange={(e) => set('price_thb', num(e.target.value))} /></Field>
-        <Field label="Store value (฿)"><Input type="number" min={0} value={route.store_value_thb} onChange={(e) => set('store_value_thb', num(e.target.value))} /></Field>
+        <Field label="Price (฿)"><MoneyInput disabled={frozen} satang={route.price_satang} onChange={(v) => set('price_satang', v)} /></Field>
+        <Field label="Store value (฿)"><MoneyInput disabled={frozen} satang={route.store_value_satang} onChange={(v) => set('store_value_satang', v)} /></Field>
+        <Field label="Valid for (days)"><Input type="number" min={1} max={365} value={route.valid_days} onChange={(e) => set('valid_days', Math.max(1, Math.min(365, Number(e.target.value) || 30)))} /></Field>
         <Field label="Title TH" className="sm:col-span-2"><Input value={route.title_th} onChange={(e) => set('title_th', e.target.value)} /></Field>
         <Field label="Title EN" className="sm:col-span-2"><Input value={route.title_en} onChange={(e) => set('title_en', e.target.value)} /></Field>
-        <Field label="Blurb TH" className="sm:col-span-2"><Textarea rows={2} value={route.blurb_th} onChange={(e) => set('blurb_th', e.target.value)} /></Field>
-        <Field label="Blurb EN" className="sm:col-span-2"><Textarea rows={2} value={route.blurb_en} onChange={(e) => set('blurb_en', e.target.value)} /></Field>
+        <Field label="Blurb TH" className="sm:col-span-2"><Textarea rows={2} value={route.blurb_th ?? ''} onChange={(e) => set('blurb_th', e.target.value)} /></Field>
+        <Field label="Blurb EN" className="sm:col-span-2"><Textarea rows={2} value={route.blurb_en ?? ''} onChange={(e) => set('blurb_en', e.target.value)} /></Field>
       </section>
 
-      <section className={`rounded-xl border p-4 text-sm grid gap-2 sm:grid-cols-5 ${t.overBudget ? 'border-destructive/50 bg-destructive/5' : 'hairline surface-1'}`}>
-        <div><div className="text-[11px] text-muted-foreground">Price</div><b>{baht(route.price_thb)}</b></div>
-        <div><div className="text-[11px] text-muted-foreground">Stops store value</div><b>{baht(t.storeValue)}</b>
-          {t.storeValue !== route.store_value_thb && <div className="text-[11px] text-amber-600">route says {baht(route.store_value_thb)}</div>}</div>
-        <div><div className="text-[11px] text-muted-foreground">Merchant budget</div><b className={t.overBudget ? 'text-destructive' : ''}>{baht(t.budget)}</b>
-          <div className="text-[11px] text-muted-foreground">cap {baht(t.cap)}</div></div>
-        <div><div className="text-[11px] text-muted-foreground">Left after merchants</div><b>{baht(t.margin)}</b>
-          <div className="text-[11px] text-muted-foreground">before hotel 15% ({baht(route.price_thb * 0.15)})</div></div>
-        <div><div className="text-[11px] text-muted-foreground">Stops</div><b className={t.complete ? '' : 'text-amber-600'}>{t.stops}/{t.expectedStops}</b></div>
-        {t.overBudget && <p className="sm:col-span-5 text-xs text-destructive">Merchant budget is over {baht(budgetCap(route.price_thb))} — this route can't go live until it's brought down.</p>}
+      {/* Stays in view while the stop numbers are typed. */}
+      <section className="sticky top-0 z-10 rounded-xl border hairline bg-background/95 backdrop-blur p-3 text-sm grid gap-3 md:grid-cols-[repeat(4,auto)_1fr] items-start">
+        <div><div className="text-[11px] text-muted-foreground">Price</div><b>{thb(route.price_satang)}</b></div>
+        <div><div className="text-[11px] text-muted-foreground">Stop values</div><b className={t.value === route.store_value_satang ? '' : 'text-destructive'}>{thb(t.value)}</b>
+          <div className="text-[11px] text-muted-foreground">route {thb(route.store_value_satang)}</div></div>
+        <div><div className="text-[11px] text-muted-foreground">Merchant budget</div><b className={t.budget >= route.price_satang ? 'text-destructive' : ''}>{thb(t.budget)}</b></div>
+        <div><div className="text-[11px] text-muted-foreground">Left after merchants</div><b>{thb(t.margin)}</b>
+          <div className="text-[11px] text-muted-foreground">before hotel 15% ({thb(route.price_satang * 0.15)})</div></div>
+        <ul className="text-xs space-y-0.5">
+          {t.checks.map((c) => (
+            <li key={c.key} className={`flex items-center gap-1.5 ${c.ok ? 'text-muted-foreground' : 'text-destructive'}`}>
+              {c.ok ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3" />} {c.label}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {stops.map((s, i) => (
-        <section key={i} className="rounded-xl border hairline surface-1 p-4 space-y-3">
+        <section key={s.id || `new-${i}`} className="rounded-xl border hairline surface-1 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm">Stop {i + 1}{s.poi_name ? ` · ${s.poi_name}` : ''}</h3>
             <div className="flex gap-1">
-              <Button size="icon" variant="ghost" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="w-4 h-4" /></Button>
-              <Button size="icon" variant="ghost" aria-label="Move down" disabled={i === stops.length - 1} onClick={() => move(i, 1)}><ArrowDown className="w-4 h-4" /></Button>
-              <Button size="icon" variant="ghost" aria-label="Remove stop" onClick={() => setStops((x) => x.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label="Move up" disabled={frozen || i === 0} onClick={() => move(i, -1)}><ArrowUp className="w-4 h-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label="Move down" disabled={frozen || i === stops.length - 1} onClick={() => move(i, 1)}><ArrowDown className="w-4 h-4" /></Button>
+              {i === stops.length - 1 && (
+                <Button size="icon" variant="ghost" aria-label="Remove last stop" disabled={frozen} onClick={() => setStops((x) => x.slice(0, -1))}><Trash2 className="w-4 h-4" /></Button>
+              )}
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">
-            <Field label="Venue" className="sm:col-span-2"><PoiPicker city={route.city} value={s.poi_name} onPick={(p) => setStop(i, { poi_id: p.id, poi_name: p.name })} /></Field>
-            <Field label="Time slot"><Input type="time" value={s.time_slot} onChange={(e) => setStop(i, { time_slot: e.target.value })} /></Field>
+            <Field label="Venue" className="sm:col-span-2"><PoiPicker disabled={frozen} city={route.city} value={s.poi_name} onPick={(p) => setStop(i, { poi_id: p.id, poi_name: p.name })} /></Field>
+            <Field label="Time slot"><Input type="time" disabled={frozen} value={s.time_slot} onChange={(e) => setStop(i, { time_slot: e.target.value })} /></Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Store ฿"><Input type="number" min={0} value={s.store_value_thb} onChange={(e) => setStop(i, { store_value_thb: num(e.target.value) })} /></Field>
-              <Field label="Merchant ฿"><Input type="number" min={0} value={s.merchant_budget_thb} onChange={(e) => setStop(i, { merchant_budget_thb: num(e.target.value) })} /></Field>
+              <Field label="Store ฿"><MoneyInput disabled={frozen} satang={s.store_value_satang} onChange={(v) => setStop(i, { store_value_satang: v })} /></Field>
+              <Field label="Merchant ฿"><MoneyInput disabled={frozen} satang={s.merchant_budget_satang} onChange={(v) => setStop(i, { merchant_budget_satang: v })} /></Field>
             </div>
             <Field label="Title TH"><Input value={s.title_th} onChange={(e) => setStop(i, { title_th: e.target.value })} /></Field>
             <Field label="Title EN"><Input value={s.title_en} onChange={(e) => setStop(i, { title_en: e.target.value })} /></Field>
             <Field label="Menu TH (what the guest gets)"><Input value={s.menu_th} onChange={(e) => setStop(i, { menu_th: e.target.value })} /></Field>
             <Field label="Menu EN"><Input value={s.menu_en} onChange={(e) => setStop(i, { menu_en: e.target.value })} /></Field>
-            <Field label="Story TH" className="sm:col-span-2"><Textarea rows={2} value={s.story_th} onChange={(e) => setStop(i, { story_th: e.target.value })} /></Field>
-            <Field label="Story EN" className="sm:col-span-2"><Textarea rows={2} value={s.story_en} onChange={(e) => setStop(i, { story_en: e.target.value })} /></Field>
+            <Field label="Why Routte picked it TH" className="sm:col-span-2"><Input value={s.why_th ?? ''} onChange={(e) => setStop(i, { why_th: e.target.value })} /></Field>
+            <Field label="Why Routte picked it EN" className="sm:col-span-2"><Input value={s.why_en ?? ''} onChange={(e) => setStop(i, { why_en: e.target.value })} /></Field>
+            <Field label="Story TH" className="sm:col-span-2"><Textarea rows={2} value={s.story_th ?? ''} onChange={(e) => setStop(i, { story_th: e.target.value })} /></Field>
+            <Field label="Story EN" className="sm:col-span-2"><Textarea rows={2} value={s.story_en ?? ''} onChange={(e) => setStop(i, { story_en: e.target.value })} /></Field>
           </div>
         </section>
       ))}
-      <Button variant="outline" size="sm" disabled={stops.length >= t.expectedStops} onClick={() => setStops((s) => [...s, blankStop(s.length + 1)])}>
+      <Button variant="outline" size="sm" disabled={frozen || stops.length >= t.expectedStops} onClick={() => setStops((s) => [...s, blankStop()])}>
         <Plus className="w-4 h-4 mr-1" /> Add stop
       </Button>
 
-      <div className="flex flex-wrap gap-2 pt-2 border-t hairline">
-        <Button disabled={saving} onClick={() => save()}>{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}</Button>
-        {route.status !== 'live' && <Button variant="outline" disabled={saving} onClick={() => save('live')}>Save & go live</Button>}
-        {route.status === 'live' && <Button variant="outline" disabled={saving} onClick={() => save('paused')}>Save & pause</Button>}
+      <div className="flex flex-wrap items-center gap-2 pt-2 border-t hairline">
+        <Button disabled={saving} onClick={save}>{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}</Button>
+        {route.status !== 'live' && (
+          <Button variant="outline" disabled={saving || !t.ready} onClick={goLive} title={t.ready ? undefined : 'Finish the checklist first'}>Save & go live</Button>
+        )}
+        {route.status === 'live' && <Button variant="outline" disabled={saving} onClick={pause}>Pause</Button>}
+        {route.status !== 'live' && !t.ready && <span className="text-xs text-muted-foreground">Go live needs every item in the checklist ticked.</span>}
       </div>
+
+      {route.id && <div className="pt-4 border-t hairline"><AuditTrail kind="pass_route" id={route.id} refreshKey={auditKey} /></div>}
     </div>
   );
 };
 
 const AdminPassRoutes = () => {
+  const confirm = useConfirm();
   const [routes, setRoutes] = useState<PassRoute[] | null>(null);
-  const [totals, setTotals] = useState<Record<string, ReturnType<typeof routeTotals>>>({});
+  const [info, setInfo] = useState<Record<string, ReturnType<typeof routeTotals> & { sold: number }>>({});
   const [error, setError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<{ route: PassRoute; stops: PassStop[] } | null>(null);
 
   const load = useCallback(async () => {
     try {
       const rs = await passApi.listRoutes();
-      const entries = await Promise.all(rs.map(async (r) => [r.id, routeTotals(r, await passApi.listStops(r.id))] as const));
-      setTotals(Object.fromEntries(entries)); setRoutes(rs); setError(null);
+      const entries = await Promise.all(rs.map(async (r) => {
+        const [st, sold] = await Promise.all([passApi.listStops(r.id), passApi.countSold(r.id)]);
+        return [r.id, { ...routeTotals(r, st), sold }] as const;
+      }));
+      setInfo(Object.fromEntries(entries)); setRoutes(rs); setError(null);
     } catch (e) { setError((e as Error).message); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -168,40 +238,46 @@ const AdminPassRoutes = () => {
     try { setEditing({ route: r, stops: await passApi.listStops(r.id) }); } catch (e) { toast.error((e as Error).message); }
   };
   const flip = async (r: PassRoute, status: RouteStatus) => {
-    if (status === 'paused' && !window.confirm(`Pause "${r.title_en || r.slug}"? New buyers can't purchase it; existing passes keep working.`)) return;
-    try { await passApi.setRouteStatus(r, status); toast.success(`Route ${status}`); load(); } catch (e) { toast.error((e as Error).message); }
+    setRowError((m) => ({ ...m, [r.id]: '' }));
+    if (status === 'paused' && !(await confirm({
+      title: `Pause "${r.title_en || r.slug}"?`, description: 'New buyers cannot purchase it; passes already sold keep working.',
+      details: [{ label: 'Passes sold', value: String(info[r.id]?.sold ?? 0) }], confirmLabel: 'Pause route',
+    }))) return;
+    try { await passApi.setRouteStatus(r.id, status); toast.success(`Route ${status}`); load(); }
+    catch (e) { setRowError((m) => ({ ...m, [r.id]: (e as Error).message })); }
   };
 
   if (editing) {
-    return <div className="p-4 md:p-6 max-w-4xl"><Editor key={editing.route.id || 'new'} initial={editing.route} initialStops={editing.stops}
-      onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} /></div>;
+    return <Editor key={editing.route.id || 'new'} initial={editing.route} initialStops={editing.stops}
+      onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />;
   }
   return (
-    <div className="p-4 md:p-6 max-w-4xl space-y-4">
-      <PageHead title="Route builder" hint="City → area → Vibe → stops. Each route is one sellable pass."
-        actions={<Button size="sm" onClick={() => setEditing({ route: blankRoute(), stops: [1, 2, 3, 4].map(blankStop) })}><Plus className="w-4 h-4 mr-1" /> New route</Button>} />
+    <div className="space-y-4">
+      <PageActions><Button size="sm" onClick={() => setEditing({ route: blankRoute(), stops: [blankStop(), blankStop(), blankStop(), blankStop()] })}><Plus className="w-4 h-4 mr-1" /> New route</Button></PageActions>
       <MockBanner />
-      {error && <p className="text-sm text-destructive">Couldn't load: {error}</p>}
-      {!routes && !error && <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />}
-      {routes?.length === 0 && <p className="text-sm text-muted-foreground">No routes yet.</p>}
+      {error && <ErrorState message={error} onRetry={load} />}
+      {!routes && !error && <LoadingState />}
+      {routes?.length === 0 && <EmptyState title="No routes yet." hint="Create the first Phuket route." />}
       <ul className="space-y-2">
         {routes?.map((r) => {
-          const t = totals[r.id];
+          const t = info[r.id];
           return (
-            <li key={r.id} className="rounded-xl border hairline surface-1 p-3 flex flex-wrap items-center justify-between gap-3">
-              <button className="text-left min-w-0" onClick={() => open(r)}>
-                <div className="font-semibold text-sm truncate">{r.title_en || r.slug}</div>
-                <div className="text-xs text-muted-foreground">
-                  {r.city} · {r.area} · {VIBES.find((v) => v.value === r.vibe)?.label} · {baht(r.price_thb)}
-                  {t && <> · budget {baht(t.budget)}/{baht(t.cap)} · {t.stops}/{t.expectedStops} stops</>}
+            <li key={r.id} className="rounded-xl border hairline surface-1 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button className="text-left min-w-0" onClick={() => open(r)}>
+                  <div className="font-semibold text-sm truncate">{r.title_en || r.slug}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {r.city} · {r.area} · {VIBES.find((v) => v.value === r.vibe)?.label} · {thb(r.price_satang)}
+                    {t && <> · budget {thb(t.budget)} · {t.stops}/{t.expectedStops} stops · {t.sold} sold</>}
+                  </div>
+                </button>
+                <div className="flex items-center gap-2">
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full ${STATUS_CLS[r.status]}`}>{r.status}</span>
+                  {r.status !== 'live' && <Button size="sm" variant="outline" onClick={() => flip(r, 'live')}>Go live</Button>}
+                  {r.status === 'live' && <Button size="sm" variant="outline" onClick={() => flip(r, 'paused')}>Pause</Button>}
                 </div>
-                {t?.overBudget && <div className="text-xs text-destructive">Over budget</div>}
-              </button>
-              <div className="flex items-center gap-2">
-                <span className={`text-[11px] px-2 py-0.5 rounded-full ${STATUS_CLS[r.status]}`}>{r.status}</span>
-                {r.status !== 'live' && <Button size="sm" variant="outline" onClick={() => flip(r, 'live')}>Go live</Button>}
-                {r.status === 'live' && <Button size="sm" variant="outline" onClick={() => flip(r, 'paused')}>Pause</Button>}
               </div>
+              <InlineError message={rowError[r.id] || null} />
             </li>
           );
         })}
