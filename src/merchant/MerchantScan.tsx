@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { X, Loader2, CheckCircle2, XCircle, ScanLine, Check, AlertTriangle } from 'lucide-react';
 import { useQrScanner } from '@/hooks/useQrScanner';
 import {
-  parseToken, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, getChargeStatus, reasonText,
+  parseToken, localizeValue, verifyRedemption, confirmRedemption, voidRedemption, requestCharge, awaitChargeResult, cancelCharge, getChargeStatus, reasonText,
   type Verdict, type Venue,
 } from '@/lib/merchant';
 
@@ -139,7 +139,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
       // that the outcome is unknown instead.
       const msg = o.status === 'declined' ? t('merchant.scan.memberDeclined')
         : o.status === 'timeout' ? t('merchant.scan.timedOut')
-        : o.status === 'failed' ? (o.failure_reason || t('merchant.scan.cardDeclined'))
+        : o.status === 'failed' ? t('merchant.scan.cardDeclined')
         : t('merchant.scan.statusUnknown');
       setPayResult({ ok: false, message: msg });
     }
@@ -292,13 +292,13 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
         <button
           onClick={phase === 'awaiting' ? cancelAwaiting : closeScan}
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
-          className="absolute right-4 w-10 h-10 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white"
+          className="absolute right-4 w-11 h-11 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white"
           aria-label={phase === 'awaiting' ? t('merchant.scan.cancelCharge') : t('merchant.common.close')}
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }} className="absolute left-4 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur text-white text-[11px] font-mono-data flex items-center gap-1.5">
+        <div style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }} className="absolute left-4 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur text-white text-xs font-mono-data flex items-center gap-1.5">
           <ScanLine className="w-3.5 h-3.5 text-accent" /> {venue.name}
         </div>
 
@@ -319,7 +319,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2 text-accent">
                 <Check className="w-4 h-4" />
-                <span className="text-[11px] font-mono-data uppercase tracking-[0.18em]">{t('merchant.scan.passportScanned')}</span>
+                <span className="text-xs font-mono-data uppercase tracking-[0.18em]">{t('merchant.scan.passportScanned')}</span>
               </div>
               <button
                 onClick={closeScan}
@@ -330,7 +330,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
               </button>
             </div>
 
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground mb-3">
+            <p className="text-xs font-mono-data uppercase tracking-[0.2em] text-muted-foreground mb-3">
               {t('merchant.scan.billAmount')}
             </p>
             <div className="flex items-center gap-3">
@@ -436,7 +436,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
       {phase === 'paydone' && payResult && (
         <motion.div
           initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-          className="bg-card rounded-t-3xl p-6 pb-8 safe-area-bottom"
+          className="bg-card rounded-t-3xl p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
           {payResult.ok ? (
             <div className="flex flex-col items-center py-2 text-center">
@@ -445,7 +445,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
               <p className="text-sm text-muted-foreground mt-1">
                 {t('merchant.scan.chargedTo', { name: payResult.member_name || t('merchant.common.member') })}{payResult.card_last4 ? ` · Visa ····${payResult.card_last4}` : ''}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-2">{t('merchant.scan.stripeBalance')}</p>
+              <p className="text-xs text-muted-foreground mt-2">{t('merchant.scan.stripeBalance')}</p>
             </div>
           ) : payResult.unknown ? (
             // Not "Charge failed": it may well have gone through. Amber, the
@@ -493,7 +493,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
       {(phase === 'verdict' || phase === 'confirming' || phase === 'done') && verdict && (
         <motion.div
           initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-          className="bg-card rounded-t-3xl p-6 pb-8 safe-area-bottom"
+          className="bg-card rounded-t-3xl p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
           {phase === 'done' ? (
             <div className="flex flex-col items-center py-4">
@@ -508,7 +508,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
                 </div>
                 <div className="min-w-0">
                   <p className="text-base font-display font-bold text-foreground truncate">{verdict.member_name}</p>
-                  <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                     <span>{(verdict.badge_icons || []).join(' ')}</span>
                     <span className="uppercase tracking-wider">{verdict.tier}</span>
                   </p>
@@ -516,13 +516,13 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
               </div>
 
               <div className="rounded-2xl bg-coral-light text-accent text-center py-4 mb-4">
-                <p className="text-[10px] font-mono-data uppercase tracking-wider opacity-70">{t('merchant.scan.apply')}</p>
-                <p className="text-2xl font-display font-bold mt-0.5">{verdict.value_desc}</p>
+                <p className="text-xs font-mono-data uppercase tracking-wider opacity-70">{t('merchant.scan.apply')}</p>
+                <p className="text-2xl font-display font-bold mt-0.5">{localizeValue(verdict.value_desc) ?? verdict.value_desc}</p>
               </div>
 
               <div className="mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground shrink-0">{t('merchant.scan.bill')}</span>
+                  <span className="text-xs text-muted-foreground shrink-0">{t('merchant.scan.bill')}</span>
                   <input
                     type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => setAmount(e.target.value)}
                     placeholder={t('merchant.common.billPlaceholder')} autoFocus={(verdict.value_desc || '').includes('%')}
@@ -530,7 +530,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
                   />
                 </div>
                 {(verdict.value_desc || '').includes('%') && !amount && (
-                  <p className="text-[10px] text-muted-foreground mt-1.5">{t('merchant.scan.logSaved')}</p>
+                  <p className="text-xs text-muted-foreground mt-1.5">{t('merchant.scan.logSaved')}</p>
                 )}
               </div>
 

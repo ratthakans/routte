@@ -8,6 +8,8 @@ import {
   type BadgeOption, type OverrideDraft,
 } from '@/lib/merchant';
 import { useMyVenue } from './useMyVenue';
+import { errorText } from './errors';
+import LoadError from './LoadError';
 
 const DealBuilder = () => {
   const navigate = useNavigate();
@@ -27,7 +29,9 @@ const DealBuilder = () => {
   const [overrides, setOverrides] = useState<OverrideDraft[]>([]);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { getBadgeCatalog().then(setBadges).catch(() => {}); }, []);
+  const [badgesFailed, setBadgesFailed] = useState(false);
+  const loadBadges = () => { setBadgesFailed(false); getBadgeCatalog().then(setBadges).catch(() => setBadgesFailed(true)); };
+  useEffect(() => { loadBadges(); }, []);
 
   const toggleRequired = (id: string) =>
     setRequired((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
@@ -61,16 +65,16 @@ const DealBuilder = () => {
       overrides,
     }, submit);
     setSaving(false);
-    if (!res.ok) { toast.error(res.error || t('merchant.common.couldNotSave')); return; }
+    if (!res.ok) { toast.error(errorText(t, res.error, 'merchant.common.couldNotSave')); return; }
     toast.success(submit ? t('merchant.common.submittedForApproval') : t('merchant.dealBuilder.savedAsDraft'));
     navigate('/deals', { replace: true });
   };
 
   return (
-    <div className="min-h-screen bg-background safe-area-top pb-10">
+    <div className="min-h-screen bg-background safe-area-top pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-lg mx-auto px-5">
         <header className="flex items-center gap-3 pt-5">
-          <button onClick={() => navigate(-1)} className="w-9 h-9 -ml-1 flex items-center justify-center text-muted-foreground hover:text-foreground" aria-label={t('merchant.common.back')}>
+          <button onClick={() => navigate(-1)} className="w-11 h-11 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground" aria-label={t('merchant.common.back')}>
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="font-display font-bold text-lg text-foreground">{t('merchant.dealBuilder.createPerk')}</h1>
@@ -82,7 +86,7 @@ const DealBuilder = () => {
             <Field label={t('merchant.dealBuilder.venue')}>
               <div className="relative">
                 <Store className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <select value={poiId} onChange={(e) => { const v = venues.find((x) => x.id === e.target.value); if (v) setVenue(v); }} className="w-full h-12 rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground appearance-none">
+                <select value={poiId} onChange={(e) => { const v = venues.find((x) => x.id === e.target.value); if (v) setVenue(v); }} className="w-full h-12 rounded-xl border border-border bg-background pl-9 pr-3 text-base text-foreground appearance-none">
                   {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                 </select>
               </div>
@@ -125,12 +129,13 @@ const DealBuilder = () => {
 
           {/* Required badges */}
           <Field label={t('merchant.dealBuilder.whoCanRedeem')}>
+            {badgesFailed && <LoadError compact message={t('merchant.dealBuilder.badgesFailed')} onRetry={loadBadges} />}
             <div className="flex flex-wrap gap-1.5">
               {badges.map((b) => {
                 const on = required.includes(b.id);
                 return (
                   <button key={b.id} onClick={() => toggleRequired(b.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-full border text-[12px] font-semibold transition-colors ${on ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-muted-foreground'}`}>
+                    className={`inline-flex items-center gap-1.5 px-3 h-11 rounded-full border text-[12px] font-semibold transition-colors ${on ? 'border-accent bg-coral-light text-accent' : 'border-border surface-2 text-muted-foreground'}`}>
                     <span>{b.icon}</span> {b.name}
                   </button>
                 );
@@ -144,22 +149,22 @@ const DealBuilder = () => {
               {overrides.map((o, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <select value={o.badgeId} onChange={(e) => setOverride(i, { badgeId: e.target.value })}
-                    className="flex-1 h-10 rounded-lg border border-border bg-background px-2 text-[13px] text-foreground appearance-none">
+                    className="flex-1 h-11 rounded-lg border border-border bg-background px-2 text-base text-foreground appearance-none">
                     {badges.map((b) => <option key={b.id} value={b.id}>{b.icon} {b.name}</option>)}
                   </select>
                   <select value={o.kind} onChange={(e) => setOverride(i, { kind: e.target.value as any })}
-                    className="h-10 rounded-lg border border-border bg-background px-2 text-[13px] text-foreground appearance-none">
+                    className="h-11 rounded-lg border border-border bg-background px-2 text-base text-foreground appearance-none">
                     <option value="percent">%</option>
                     <option value="freebie">{t('merchant.dealBuilder.free')}</option>
                   </select>
                   {o.kind === 'percent' ? (
                     <input type="number" value={o.pct ?? ''} onChange={(e) => setOverride(i, { pct: e.target.value === '' ? undefined : +e.target.value })}
-                      className="w-16 h-10 rounded-lg border border-border bg-background px-2 text-base text-foreground" />
+                      className="w-16 h-11 rounded-lg border border-border bg-background px-2 text-base text-foreground" />
                   ) : (
                     <input value={o.item ?? ''} onChange={(e) => setOverride(i, { item: e.target.value })} placeholder={t('merchant.dealBuilder.itemPlaceholder')}
-                      className="w-24 h-10 rounded-lg border border-border bg-background px-2 text-base text-foreground" />
+                      className="w-24 h-11 rounded-lg border border-border bg-background px-2 text-base text-foreground" />
                   )}
-                  <button onClick={() => removeOverride(i)} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-destructive shrink-0">
+                  <button onClick={() => removeOverride(i)} className="w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-destructive shrink-0">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -190,7 +195,7 @@ const DealBuilder = () => {
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="space-y-1.5">
-    <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{label}</label>
+    <label className="text-xs font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{label}</label>
     {children}
   </div>
 );
