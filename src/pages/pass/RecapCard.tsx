@@ -1,7 +1,8 @@
 // The Route Recap Card: draws the 1080×1920 PNG, previews it, and offers share / save.
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Loader2, Share2, X } from 'lucide-react';
+import { Loader2, Share2, X } from 'lucide-react';
+import { shareImage } from '@/shared/lib/shareImage';
 import { renderRecap } from '@/lib/passRecap';
 import type { PassRoute } from '@/lib/pass';
 import { trackPass as track } from '@/lib/pass';
@@ -13,7 +14,6 @@ const RecapCard = ({ route, onClose }: { route: PassRoute; onClose: () => void }
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const labels = useMemo(() => ({
     vibe: t(`pass.vibe.${route.vibe}.name`),
@@ -37,19 +37,12 @@ const RecapCard = ({ route, onClose }: { route: PassRoute; onClose: () => void }
     return () => { off = true; if (made) URL.revokeObjectURL(made); };
   }, [route, labels]);
 
-  const file = blob ? new File([blob], 'routte-recap.png', { type: 'image/png' }) : null;
-  const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
-
-  const save = () => {
-    if (!url) return;
-    const a = document.createElement('a'); a.href = url; a.download = 'routte-recap.png';
-    document.body.appendChild(a); a.click(); a.remove();
-    setSaved(true); track('pass_recap_saved');
-  };
+  const [result, setResult] = useState<'shared' | 'downloaded' | 'cancelled' | 'failed' | null>(null);
   const share = async () => {
-    if (!file) return;
-    try { await navigator.share({ files: [file], title: t('pass.recap.shareTitle', { area: route.area }) }); track('pass_recap_shared'); }
-    catch { /* cancelled */ }
+    if (!blob) return;
+    const r = await shareImage({ blob, filename: 'routte-recap.png', title: t('pass.recap.shareTitle', { area: route.area }) });
+    setResult(r);
+    if (r === 'shared') track('pass_recap_shared'); else if (r === 'downloaded') track('pass_recap_saved');
   };
 
   return (
@@ -70,13 +63,10 @@ const RecapCard = ({ route, onClose }: { route: PassRoute; onClose: () => void }
           )}
         </div>
         <div className="mt-5 grid gap-3">
-          {canShare && (
-            <button onClick={share} className="h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold flex items-center justify-center gap-2"><Share2 className="w-4 h-4" /> {t('pass.recap.share')}</button>
-          )}
-          <button onClick={save} disabled={!url}
-            className={`h-14 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${canShare ? 'border border-border surface-2' : 'bg-gradient-accent text-accent-foreground'}`}>
-            <Download className="w-4 h-4" /> {saved ? t('pass.recap.saved') : t('pass.recap.save')}
-          </button>
+          <button onClick={share} disabled={!blob}
+            className="h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold flex items-center justify-center gap-2 disabled:opacity-50"><Share2 className="w-4 h-4" /> {t('pass.recap.share')}</button>
+          {result === 'downloaded' && <p role="status" className="text-center text-sm text-accent">{t('pass.recap.saved')}</p>}
+          {result === 'failed' && <p role="alert" className="text-center text-sm text-red-300">{t('pass.recap.failed')}</p>}
         </div>
       </div>
     </div>

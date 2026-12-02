@@ -1,10 +1,11 @@
-// Who sells the pass — shown before payment (docs/ui-rules.md "Money and trust").
-// ORIONS is the operator named in the Privacy Policy. taxId is empty on purpose: it is
-// shown only once PM fills it in. supportEmail is the address used by the merchant docs;
-// confirm it, it must be a company mailbox, never a personal one.
+// Who sells the pass — shown before payment (docs/ui-rules.md, "Money and trust").
+// TODO(PM): the user hasn't given the real values yet. Replace the three placeholders below;
+// anything still starting with "TODO" is visibly a placeholder on the page and is not linked.
 export const COMPANY = {
-  name: 'ORIONS',
+  name: 'TODO company name',
   country: 'Thailand',
-  taxId: '',
-  supportEmail: 'hello@orions.agency',
+  taxId: 'TODO tax ID',
+  supportEmail: 'TODO-support@routte.to',
 };
+
+export const isTodo = (v: string) => v.startsWith('TODO');

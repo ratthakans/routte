@@ -5,12 +5,16 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, Clock, ImageDown, Loader2, MapPin, Navigation, Send } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { addGuestbookNote, fetchWallet, mapsUrl, thb, type PassErrorCode, type PassStop, type PassWallet as Wallet } from '@/lib/pass';
+import { addGuestbookNote, fetchWallet, thb, type PassErrorCode, type PassStop, type PassWallet as Wallet } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound, PassOffline } from './PassChrome';
 import { useLang } from './useLang';
 import RedeemScreen from './RedeemScreen';
 import RecapCard from './RecapCard';
-import { COMPANY } from '@/web/pass/company';
+import PaidWelcome from './PaidWelcome';
+import StopThumb from './StopThumb';
+import OfflineBanner from '@/shared/components/OfflineBanner';
+import { navigateTo } from '@/shared/lib/openMaps';
+import { COMPANY, isTodo } from '@/web/pass/company';
 
 const GuestbookBox = ({ token, stop, initial }: { token: string; stop: PassStop; initial: string }) => {
   const { t } = useTranslation();
@@ -99,6 +103,7 @@ const PassWallet = () => {
   return (
     <div className="min-h-dvh bg-background text-foreground pb-[calc(2rem+env(safe-area-inset-bottom))]">
       <PageMeta path={`/pass/w/${token}`} title={t('pass.meta.walletTitle')} description={t('pass.meta.salesDesc')} noindex />
+      <OfflineBanner />
       <PassHeader />
       <main className="max-w-xl mx-auto px-5 pt-8">
         <p className="text-xs font-mono-data uppercase tracking-[0.2em] text-accent">{t('pass.wallet.title')} · {route.area}</p>
@@ -114,12 +119,7 @@ const PassWallet = () => {
             <p className="mt-1 text-sm text-muted-foreground">{polls < POLL_MAX ? t('pass.wallet.pendingBody') : t('pass.wallet.pendingLate')}</p>
           </div>
         )}
-        {usable && justPaid && done === 0 && (
-          <div role="status" className="mt-5 rounded-2xl border border-accent/40 bg-accent/10 p-4">
-            <p className="font-display font-bold inline-flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> {t('pass.wallet.paidTitle')}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t('pass.wallet.paidBody')}</p>
-          </div>
-        )}
+        {usable && justPaid && done === 0 && <PaidWelcome />}
         {!usable && !pending && (
           <div role="alert" className="mt-5 rounded-2xl border border-border p-4">
             <p className="font-display font-bold">{t(`pass.wallet.status.${order.status}`)}</p>
@@ -140,16 +140,20 @@ const PassWallet = () => {
         <ol className="mt-6 space-y-4">
           {route.stops.map((s) => (
             <li key={s.id} className={`rounded-3xl border overflow-hidden ${s.redeemedAt ? 'border-accent/40 bg-accent/5' : 'border-border surface-2'}`}>
-              {s.photoUrl && <img src={s.photoUrl} alt="" width={800} height={450} loading="lazy" decoding="async" className="w-full aspect-[16/9] object-cover" />}
               <div className="p-5">
-                <div className="flex items-center justify-between gap-3 text-xs font-mono-data uppercase tracking-[0.16em]">
-                  <span className="text-accent inline-flex items-center gap-1.5"><Clock className="w-3 h-3" /> {t('pass.wallet.stopN', { n: s.position })} · {s.timeSlot}</span>
-                  {s.redeemedAt && <span className="inline-flex items-center gap-1 text-accent"><Check className="w-3 h-3" /> {t('pass.wallet.redeemedBadge')}</span>}
+                <div className="flex gap-4">
+                  <StopThumb src={s.photoUrl} position={s.position} />
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-3 text-xs font-mono-data uppercase tracking-[0.16em]">
+                      <span className="text-accent inline-flex items-center gap-1.5"><Clock className="w-3 h-3" /> {t('pass.wallet.stopN', { n: s.position })} · {s.timeSlot}</span>
+                      {s.redeemedAt && <span className="inline-flex items-center gap-1 text-accent"><Check className="w-3 h-3" /> {t('pass.wallet.redeemedBadge')}</span>}
+                    </div>
+                    <h2 className="mt-1.5 text-xl font-display font-bold leading-snug">{s.title}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground inline-flex items-center gap-1.5"><MapPin className="w-3 h-3 text-accent shrink-0" /> {s.venue}</p>
+                  </div>
                 </div>
-                <h2 className="mt-2 text-xl font-display font-bold leading-snug">{s.title}</h2>
-                <p className="mt-1 text-sm text-muted-foreground inline-flex items-center gap-1.5"><MapPin className="w-3 h-3 text-accent shrink-0" /> {s.venue}</p>
 
-                <div className="mt-3 border-l-2 border-accent/60 pl-3">
+                <div className="mt-4 border-l-2 border-accent/60 pl-3">
                   <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.18em] text-accent">{t('pass.wallet.menu')}</p>
                   <p className="text-sm">{s.menu} <span className="text-muted-foreground tabular-nums">· {t('pass.wallet.value', { value: thb(s.storeValueSatang) })}</span></p>
                 </div>
@@ -162,8 +166,8 @@ const PassWallet = () => {
                 )}
 
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
-                  <a href={mapsUrl(s, route.city)} target="_blank" rel="noreferrer"
-                    className="h-12 rounded-2xl border border-border surface-2 text-sm font-bold inline-flex items-center justify-center gap-2"><Navigation className="w-4 h-4 text-accent" /> {t('pass.wallet.directions')}</a>
+                  <button onClick={() => navigateTo({ lat: s.lat, lng: s.lng, label: `${s.venue} ${route.city}` })}
+                    className="h-12 rounded-2xl border border-border surface-2 text-sm font-bold inline-flex items-center justify-center gap-2"><Navigation className="w-4 h-4 text-accent" /> {t('pass.wallet.directions')}</button>
                   {s.redeemedAt ? (
                     <div className="h-12 rounded-2xl border border-accent/40 bg-accent/10 text-accent text-sm font-bold inline-flex items-center justify-center gap-1.5 text-center px-2"><Check className="w-4 h-4" /> {t('pass.wallet.redeemed', { time: fmtTime(s.redeemedAt) })}</div>
                   ) : (
@@ -182,7 +186,7 @@ const PassWallet = () => {
             <ImageDown className="w-4 h-4" /> {allDone ? t('pass.wallet.recapDone') : t('pass.wallet.recapPartial')}
           </button>
         )}
-        <p className="mt-8 text-center text-sm text-muted-foreground">{t('pass.wallet.help', { email: COMPANY.supportEmail })}</p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">{isTodo(COMPANY.supportEmail) ? t('pass.wallet.help', { email: COMPANY.supportEmail }) : <>{t('pass.wallet.helpLead')} <a href={`mailto:${COMPANY.supportEmail}`} className="underline text-accent">{COMPANY.supportEmail}</a></>}</p>
       </main>
 
       {redeeming && (

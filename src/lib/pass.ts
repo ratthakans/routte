@@ -123,13 +123,15 @@ function mockWalletRaw(): Raw {
 /* -------------------------------------------------------------- normalise */
 
 const pick = (o: Raw, key: string, lang: Lang): string => String(o[`${key}_${lang}`] ?? o[`${key}_en`] ?? o[`${key}_th`] ?? '');
+/** Only https images (or our own /assets paths, used by the sample) are ever rendered. */
+const safeUrl = (v: unknown): string | null => (typeof v === 'string' && (v.startsWith('https://') || (v.startsWith('/') && !v.startsWith('//'))) ? v : null);
 const num = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export const toStop = (s: Raw, lang: Lang, redeemedAt: string | null = null): PassStop => ({
   id: String(s.id), position: Number(s.position), timeSlot: String(s.time_slot ?? ''),
   title: pick(s, 'title', lang), menu: pick(s, 'menu', lang), why: pick(s, 'why', lang),
   venue: String(s.venue ?? ''), lat: num(s.lat), lng: num(s.lng),
-  photoUrl: typeof s.photo_url === 'string' && s.photo_url.startsWith('https://') ? s.photo_url : null,
+  photoUrl: safeUrl(s.photo_url),
   storeValueSatang: Number(s.store_value_satang ?? 0), redeemedAt,
 });
 
@@ -137,7 +139,7 @@ export const toRoute = (r: Raw, lang: Lang, redeemed: Record<string, string> = {
   id: String(r.id), slug: String(r.slug), city: String(r.city ?? ''), area: String(r.area ?? ''),
   vibe: r.vibe as Vibe, kind: r.kind === 'half' ? 'half' : 'full',
   title: pick(r, 'title', lang), blurb: pick(r, 'blurb', lang),
-  heroUrl: typeof r.hero_url === 'string' && r.hero_url.startsWith('https://') ? r.hero_url : null,
+  heroUrl: safeUrl(r.hero_url),
   priceSatang: Number(r.price_satang ?? 0), storeValueSatang: Number(r.store_value_satang ?? 0),
   validDays: Number(r.valid_days ?? 30),
   stops: [...(r.stops ?? [])].sort((a: Raw, b: Raw) => a.position - b.position).map((s: Raw) => toStop(s, lang, redeemed[String(s.id)] ?? null)),
@@ -260,12 +262,6 @@ export async function startCheckout(input: { slug: string; email: string; name?:
 }
 
 /* ------------------------------------------------------------------ utils */
-
-/** Google Maps walking directions to one stop. Coordinates first, venue name as the fallback. */
-export function mapsUrl(stop: Pick<PassStop, 'lat' | 'lng' | 'venue'>, city = ''): string {
-  const dest = stop.lat != null && stop.lng != null ? `${stop.lat},${stop.lng}` : `${stop.venue} ${city}`.trim();
-  return `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${encodeURIComponent(dest)}`;
-}
 
 /** Money is integer satang everywhere; format it once, here: 129000 → ฿1,290. */
 export const thb = (satang: number): string => {

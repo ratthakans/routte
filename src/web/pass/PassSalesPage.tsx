@@ -7,9 +7,10 @@ import { ArrowRight, Check, Clock, Loader2, MapPin, ShieldCheck, Ticket } from '
 import PageMeta from '@/components/seo/PageMeta';
 import { EMAIL_RE, fetchRoute, passRef, sampleRoute, startCheckout, thb, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound } from '@/pages/pass/PassChrome';
+import StopThumb from '@/pages/pass/StopThumb';
 import { useLang } from '@/pages/pass/useLang';
 import { PASS_SLUGS } from './slugs';
-import { COMPANY } from './company';
+import { COMPANY, isTodo } from './company';
 
 const PassSalesPage = () => {
   const { t } = useTranslation();
@@ -65,7 +66,10 @@ const PassSalesPage = () => {
           </div>
           <h1 className="mt-4 text-4xl md:text-5xl font-display font-bold leading-[1.05] tracking-tight text-balance">{route.title}</h1>
           <p className="mt-4 text-base text-muted-foreground leading-relaxed">{route.blurb}</p>
-          {route.heroUrl && <img src={route.heroUrl} alt="" width={1200} height={800} loading="eager" decoding="async" className="mt-6 w-full rounded-3xl object-cover aspect-[3/2]" />}
+          {/* Photo first: the hero when the route has one, a designed block until then. */}
+          <div className="mt-6 rounded-3xl overflow-hidden border border-border aspect-[3/2] bg-gradient-to-br from-accent/25 to-card">
+            {route.heroUrl && <img src={route.heroUrl} alt="" width={1200} height={800} decoding="async" {...{ fetchpriority: 'high' }} className="w-full h-full object-cover" />}
+          </div>
           {ref && <p className="mt-4 text-xs font-mono-data text-muted-foreground">{t('pass.sales.fromPartner', { code: ref })}</p>}
 
           <div className="mt-7 rounded-3xl border border-border bg-card p-5">
@@ -89,20 +93,22 @@ const PassSalesPage = () => {
         <h2 className="text-xl font-display font-bold">{route.kind === 'half' ? t('pass.sales.halfTitle') : t('pass.sales.stopsTitle')}</h2>
         <ol className="mt-5 space-y-3">
           {route.stops.map((s) => (
-            <li key={s.id} className="rounded-3xl border border-border surface-2 overflow-hidden">
-              {s.photoUrl && <img src={s.photoUrl} alt="" width={800} height={450} loading="lazy" decoding="async" className="w-full aspect-[16/9] object-cover" />}
-              <div className="p-5">
-                <div className="flex items-center justify-between gap-3 text-xs font-mono-data uppercase tracking-[0.16em]">
-                  <span className="text-accent inline-flex items-center gap-1.5"><Clock className="w-3 h-3" /> {t('pass.sales.stopMeta', { n: s.position, time: s.timeSlot })}</span>
-                  <span className="text-muted-foreground tabular-nums">{t('pass.sales.valueAt', { value: thb(s.storeValueSatang) })}</span>
+            <li key={s.id} className="rounded-3xl border border-border surface-2 p-5">
+              <div className="flex gap-4">
+                <StopThumb src={s.photoUrl} position={s.position} size={88} />
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-3 text-xs font-mono-data uppercase tracking-[0.16em]">
+                    <span className="text-accent inline-flex items-center gap-1.5"><Clock className="w-3 h-3" /> {t('pass.sales.stopMeta', { n: s.position, time: s.timeSlot })}</span>
+                    <span className="text-muted-foreground tabular-nums">{t('pass.sales.valueAt', { value: thb(s.storeValueSatang) })}</span>
+                  </div>
+                  <h3 className="mt-1.5 text-lg font-display font-bold leading-snug">{s.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground inline-flex items-center gap-1.5"><MapPin className="w-3 h-3 text-accent shrink-0" /> {s.venue}</p>
                 </div>
-                <h3 className="mt-2 text-lg font-display font-bold leading-snug">{s.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground inline-flex items-center gap-1.5"><MapPin className="w-3 h-3 text-accent shrink-0" /> {s.venue}</p>
-                {s.why && <p className="mt-3 text-sm text-foreground/85 leading-relaxed">{s.why}</p>}
-                <div className="mt-3 border-l-2 border-accent/60 pl-3">
-                  <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.18em] text-accent">{t('pass.sales.youGet')}</p>
-                  <p className="text-sm text-foreground/90">{s.menu}</p>
-                </div>
+              </div>
+              {s.why && <p className="mt-3 text-sm text-foreground/85 leading-relaxed">{s.why}</p>}
+              <div className="mt-3 border-l-2 border-accent/60 pl-3">
+                <p className="text-[10px] font-mono-data font-bold uppercase tracking-[0.18em] text-accent">{t('pass.sales.youGet')}</p>
+                <p className="text-sm text-foreground/90">{s.menu}</p>
               </div>
             </li>
           ))}
@@ -138,15 +144,20 @@ const PassSalesPage = () => {
           <p className="mt-3 text-xs text-muted-foreground text-center">{t('pass.sales.buyNote')}</p>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-border p-4 text-sm text-muted-foreground space-y-2">
-          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{t('pass.sales.sellerLine', { name: COMPANY.name, country: COMPANY.country })}{COMPANY.taxId ? ` · ${t('pass.sales.taxId', { id: COMPANY.taxId })}` : ''}</span></p>
+        {/* Before paying: who sells it, what's included, validity, refunds, support, payment. */}
+        <div className="mt-5 rounded-2xl border border-border p-4 text-sm text-muted-foreground space-y-2.5">
+          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{t('pass.sales.sellerLine', { name: COMPANY.name, country: COMPANY.country })} {t('pass.sales.taxId', { id: COMPANY.taxId })}</span></p>
+          <p>{t('pass.sales.includesVat')} · {t('pass.sales.validDays', { n: route.validDays })}</p>
+          <p>{t('pass.sales.included', { value: thb(route.storeValueSatang), n: route.stops.length })}</p>
+          <p>{t('pass.sales.paymentMethods')}</p>
           <p>{t('pass.sales.trust')}</p>
+          {/* TODO(PM): confirm the refund policy wording; it must also be in the Terms. */}
+          <p>{t('pass.sales.refundNote')}</p>
           <p>
             <Link to="/terms" className="text-accent underline underline-offset-2">{t('pass.sales.terms')}</Link>{' · '}
             <Link to="/privacy" className="text-accent underline underline-offset-2">{t('pass.sales.privacy')}</Link>{' · '}
-            <a href={`mailto:${COMPANY.supportEmail}`} className="text-accent underline underline-offset-2">{COMPANY.supportEmail}</a>
+            {isTodo(COMPANY.supportEmail) ? <span>{COMPANY.supportEmail}</span> : <a href={`mailto:${COMPANY.supportEmail}`} className="text-accent underline underline-offset-2">{COMPANY.supportEmail}</a>}
           </p>
-          <p className="text-xs">{t('pass.sales.refundNote')}</p>
         </div>
       </form>
     </div>
