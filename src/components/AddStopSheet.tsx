@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { X, Loader2, Landmark, Coffee } from 'lucide-react';
 import type { RouteStop } from '@/data/mockData';
 import { stopImage } from '@/lib/stopVisual';
@@ -24,15 +24,20 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState<RouteStop[]>([]);
 
-  const load = async () => {
-    if (!anchor) {
+  // Primitive keys: `anchor` and the default `excludeIds` are new objects every render.
+  const lat = anchor?.lat;
+  const lng = anchor?.lng;
+  const excludeKey = excludeIds.join(',');
+
+  const load = useCallback(async () => {
+    if (lat == null || lng == null) {
       toast.error(t('addStop.noAnchor'));
       return;
     }
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('swap-stop', {
-        body: { lat: anchor.lat, lng: anchor.lng, type, transport, excludeIds },
+        body: { lat, lng, type, transport, excludeIds: excludeKey ? excludeKey.split(',') : [] },
       });
       if (error) throw new Error(error.message);
       const cs: RouteStop[] = (data?.candidates || []).map((c: any, i: number) => ({
@@ -65,9 +70,9 @@ const AddStopSheet = ({ anchor, transport = 'walk', excludeIds = [], onClose, on
     } finally {
       setLoading(false);
     }
-  };
+  }, [lat, lng, type, transport, excludeKey, t]);
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [type]);
+  useEffect(() => { load(); }, [load]);
 
   return (
     <motion.div
