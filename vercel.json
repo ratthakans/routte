@@ -1,21 +1,120 @@
 {
   "rewrites": [
-    { "source": "/((?!\\.well-known/)(?!.*\\.[A-Za-z0-9]+$).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!\\.well-known/)(?!.*\\.[A-Za-z0-9]+$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "(admin|partner)\\.routte\\.to"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/:p(auth|onboarding|home|profile|passport|perks-map|communities|events|upgrade|preferences|concierge|walk|history|saved|explore|generating|route|route-map|active-trip|end-trip|demo|pay-return)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/auth/recovery",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/claim/:id",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/r/:id",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pass/w/:token",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" },
-        { "key": "Permissions-Policy", "value": "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), browsing-topics=()" }
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), browsing-topics=()"
+        }
       ]
     },
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "admin.routte.to" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        }
+      ],
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -25,7 +124,12 @@
     },
     {
       "source": "/(.*)",
-      "missing": [{ "type": "host", "value": "admin.routte.to" }],
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        }
+      ],
       "headers": [
         {
           "key": "Content-Security-Policy-Report-Only",
@@ -35,11 +139,275 @@
     },
     {
       "source": "/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/fonts/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "has": [
+        {
+          "type": "cookie",
+          "key": "routte-lang",
+          "value": "th"
+        }
+      ],
+      "destination": "/th/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "has": [
+        {
+          "type": "cookie",
+          "key": "routte-lang",
+          "value": "en"
+        }
+      ],
+      "destination": "/en/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^\\s*th.*"
+        }
+      ],
+      "destination": "/th/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/en/",
+      "permanent": false
+    },
+    {
+      "source": "/:path(privacy|terms|support|how-routte-chooses|launch)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "has": [
+        {
+          "type": "cookie",
+          "key": "routte-lang",
+          "value": "th"
+        }
+      ],
+      "destination": "/th/:path",
+      "permanent": false
+    },
+    {
+      "source": "/:path(privacy|terms|support|how-routte-chooses|launch)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "has": [
+        {
+          "type": "cookie",
+          "key": "routte-lang",
+          "value": "en"
+        }
+      ],
+      "destination": "/en/:path",
+      "permanent": false
+    },
+    {
+      "source": "/:path(privacy|terms|support|how-routte-chooses|launch)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^\\s*th.*"
+        }
+      ],
+      "destination": "/th/:path",
+      "permanent": false
+    },
+    {
+      "source": "/:path(privacy|terms|support|how-routte-chooses|launch)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/en/:path",
+      "permanent": false
+    },
+    {
+      "source": "/:path(data|data-terms|chiang-mai-day-trip-ai|personalized-travel-itinerary|ai-trip-planner-thailand|bangkok-itinerary-ai|lampang-things-to-do)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/en/:path",
+      "permanent": false
+    },
+    {
+      "source": "/th/:path(data|data-terms|chiang-mai-day-trip-ai|personalized-travel-itinerary|ai-trip-planner-thailand|bangkok-itinerary-ai|lampang-things-to-do)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/en/:path",
+      "permanent": false
+    },
+    {
+      "source": "/pass/:slug",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/en/pass/:slug",
+      "permanent": false
+    },
+    {
+      "source": "/th/pass/:slug",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/en/pass/:slug",
+      "permanent": false
+    },
+    {
+      "source": "/welcome",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/chiang-mai-live",
+      "missing": [
+        {
+          "type": "host",
+          "value": "admin.routte.to"
+        },
+        {
+          "type": "host",
+          "value": "partner.routte.to"
+        }
+      ],
+      "destination": "/launch",
+      "permanent": true
     }
   ]
 }

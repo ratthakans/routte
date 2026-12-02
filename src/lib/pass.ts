@@ -1,0 +1,277 @@
+// Route Pass — the web product (docs/direction-v9.md, contract v2 in
+// supabase/migrations/20261204090000_route_pass_v2.sql and functions/pass-checkout).
+// Every call to the pass backend lives in this one module.
+//
+//   • `?mock=1` (remembered for the tab) serves the sample pass in src/lib/passSample.ts, which is
+//     written in the backend's exact JSON shape, so the mock runs through the same normalisers.
+//   • Supabase and analytics are imported on demand: the public sales page must not ship them
+//     on first paint.
+import { SAMPLE_ROUTE } from '@/lib/passSample';
+
+/* ------------------------------------------------------------------ types */
+
+export type Lang = 'th' | 'en';
+export type Vibe = 'slow_architectural' | 'heritage_local' | 'craft_zero_proof';
+
+export interface PassStop {
+  id: string;
+  position: number;
+  timeSlot: string;            // '09:00'
+  title: string;
+  menu: string;                // what the guest is served
+  why: string;                 // "why Routte picked this"
+  venue: string;
+  lat: number | null;
+  lng: number | null;
+  photoUrl: string | null;
+  storeValueSatang: number;
+  redeemedAt: string | null;   // wallet only
+}
+
+export interface PassRoute {
+  id: string;
+  slug: string;
+  city: string;
+  area: string;
+  vibe: Vibe;
+  kind: 'full' | 'half';
+  title: string;
+  blurb: string;
+  heroUrl: string | null;
+  priceSatang: number;         // 129000 = ฿1,290
+  storeValueSatang: number;
+  validDays: number;
+  stops: PassStop[];
+}
+
+export type OrderStatus = 'pending' | 'paid' | 'expired' | 'refunded' | 'cancelled';
+export interface PassOrder {
+  id: string;
+  status: OrderStatus;
+  buyerName: string | null;
+  locale: Lang;
+  validFrom: string | null;    // yyyy-mm-dd (Asia/Bangkok)
+  expiresAt: string | null;
+  amountSatang: number;
+}
+
+export interface GuestbookNote { stopId: string; body: string }
+export interface PassWallet { order: PassOrder; route: PassRoute; notes: GuestbookNote[] }
+export interface RedeemStart { code: string; expiresAt: number /* epoch ms */ }
+
+/** Error codes the backend returns (`{error}` from the RPCs, `{error, code}` from pass-checkout) plus client-side ones. */
+export type PassErrorCode =
+  | 'not_found' | 'not_paid' | 'expired' | 'wrong_stop' | 'already_redeemed' | 'too_many' | 'code_invalid_or_expired'
+  | 'not_redeemed' | 'bad_email' | 'missing_slug' | 'route_not_available' | 'payments_not_configured' | 'server_error'
+  | 'network' | 'unknown';
+const KNOWN: PassErrorCode[] = ['not_found', 'not_paid', 'expired', 'wrong_stop', 'already_redeemed', 'too_many', 'code_invalid_or_expired',
+  'not_redeemed', 'bad_email', 'missing_slug', 'route_not_available', 'payments_not_configured', 'server_error'];
+
+// (tsconfig is not strict, so a discriminated union doesn't narrow: both arms declare both fields.)
+export type PassResult<T> = { ok: true; data: T; code?: undefined } | { ok: false; code: PassErrorCode; data?: undefined };
+const fail = (code: PassErrorCode): { ok: false; code: PassErrorCode } => ({ ok: false, code });
+const asCode = (v: unknown): PassErrorCode => (KNOWN.includes(v as PassErrorCode) ? (v as PassErrorCode) : 'unknown');
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Raw = Record<string, any>;
+
+/* ---------------------------------------------------------------- backend */
+
+const client = async () => (await import('@/integrations/supabase/client')).supabase as unknown as {
+  rpc: (fn: string, args: object) => Promise<{ data: Raw | null; error: unknown }>;
+  functions: { invoke: (fn: string, o: { body: object }) => Promise<{ data: Raw | null; error: ({ context?: Response } & Error) | null }> };
+};
+const rpc = async (fn: string, args: object) => (await client()).rpc(fn, args);
+
+/* ------------------------------------------------------------------- mock */
+
+const MOCK_KEY = 'routte_pass_mock';
+export const isMock = (): boolean => {
+  try {
+    if (new URLSearchParams(window.location.search).get('mock') === '1') sessionStorage.setItem(MOCK_KEY, '1');
+    return sessionStorage.getItem(MOCK_KEY) === '1';
+  } catch { return false; }
+};
+/** A link inside the pass keeps mock mode when it's on. */
+export const passLink = (path: string): string => (isMock() ? `${path}${path.includes('?') ? '&' : '?'}mock=1` : path);
+
+const MOCK_STATE_KEY = 'routte_pass_mock_state_v2';
+interface MockState { redeemed: Record<string, string>; notes: Record<string, string>; code?: { stopId: string; code: string; expiresAt: number }; pendingPolls: number }
+const readMock = (): MockState => {
+  try { return { pendingPolls: 0, ...(JSON.parse(sessionStorage.getItem(MOCK_STATE_KEY) || '') as MockState) }; } catch { return { redeemed: {}, notes: {}, pendingPolls: 0 }; }
+};
+const writeMock = (s: MockState) => { try { sessionStorage.setItem(MOCK_STATE_KEY, JSON.stringify(s)); } catch { /* ignore */ } };
+
+/** Mock of pass_wallet(token) in the backend's shape. `?paid=1` returns `pending` once, like a webhook that hasn't landed yet. */
+function mockWalletRaw(): Raw {
+  const s = readMock();
+  const q = new URLSearchParams(window.location.search);
+  if (q.get('redeemed') === 'all' && !Object.keys(s.redeemed).length) {
+    SAMPLE_ROUTE.stops.forEach((st: Raw, i: number) => { s.redeemed[st.id] = new Date(Date.now() - (4 - i) * 3600e3).toISOString(); });
+    writeMock(s);
+  }
+  let status: OrderStatus = 'paid';
+  if (q.get('paid') === '1' && s.pendingPolls < 1) { status = 'pending'; s.pendingPolls += 1; writeMock(s); }
+  return {
+    order: { id: 'mock-order', status, buyer_name: 'Mali', locale: 'en', valid_from: new Date().toISOString().slice(0, 10), expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), amount_satang: SAMPLE_ROUTE.price_satang },
+    route: SAMPLE_ROUTE,
+    redeemed: Object.entries(s.redeemed).map(([stop_id, redeemed_at]) => ({ stop_id, redeemed_at })),
+    notes: Object.entries(s.notes).map(([stop_id, body]) => ({ stop_id, body })),
+  };
+}
+
+/* -------------------------------------------------------------- normalise */
+
+const pick = (o: Raw, key: string, lang: Lang): string => String(o[`${key}_${lang}`] ?? o[`${key}_en`] ?? o[`${key}_th`] ?? '');
+/** Only https images (or our own /assets paths, used by the sample) are ever rendered. */
+const safeUrl = (v: unknown): string | null => (typeof v === 'string' && (v.startsWith('https://') || (v.startsWith('/') && !v.startsWith('//'))) ? v : null);
+const num = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
+export const toStop = (s: Raw, lang: Lang, redeemedAt: string | null = null): PassStop => ({
+  id: String(s.id), position: Number(s.position), timeSlot: String(s.time_slot ?? ''),
+  title: pick(s, 'title', lang), menu: pick(s, 'menu', lang), why: pick(s, 'why', lang),
+  venue: String(s.venue ?? ''), lat: num(s.lat), lng: num(s.lng),
+  photoUrl: safeUrl(s.photo_url),
+  storeValueSatang: Number(s.store_value_satang ?? 0), redeemedAt,
+});
+
+export const toRoute = (r: Raw, lang: Lang, redeemed: Record<string, string> = {}): PassRoute => ({
+  id: String(r.id), slug: String(r.slug), city: String(r.city ?? ''), area: String(r.area ?? ''),
+  vibe: r.vibe as Vibe, kind: r.kind === 'half' ? 'half' : 'full',
+  title: pick(r, 'title', lang), blurb: pick(r, 'blurb', lang),
+  heroUrl: safeUrl(r.hero_url),
+  priceSatang: Number(r.price_satang ?? 0), storeValueSatang: Number(r.store_value_satang ?? 0),
+  validDays: Number(r.valid_days ?? 30),
+  stops: [...(r.stops ?? [])].sort((a: Raw, b: Raw) => a.position - b.position).map((s: Raw) => toStop(s, lang, redeemed[String(s.id)] ?? null)),
+});
+
+/** The static sample as a PassRoute — the first paint of a prerendered pass page. */
+export const sampleRoute = (lang: Lang): PassRoute => toRoute(SAMPLE_ROUTE, lang);
+
+const toWallet = (w: Raw, lang: Lang): PassWallet => {
+  const redeemed: Record<string, string> = {};
+  for (const r of w.redeemed ?? []) redeemed[String(r.stop_id)] = String(r.redeemed_at);
+  const o = w.order ?? {};
+  return {
+    order: {
+      id: String(o.id), status: (o.status ?? 'pending') as OrderStatus, buyerName: o.buyer_name ?? null, locale: o.locale === 'th' ? 'th' : 'en',
+      validFrom: o.valid_from ?? null, expiresAt: o.expires_at ?? null, amountSatang: Number(o.amount_satang ?? 0),
+    },
+    route: toRoute(w.route, lang, redeemed),
+    notes: (w.notes ?? []).map((n: Raw) => ({ stopId: String(n.stop_id), body: String(n.body) })),
+  };
+};
+
+const errorCode = (data: Raw | null, error: unknown): PassErrorCode =>
+  typeof data?.error === 'string' ? asCode(data.error) : error ? 'network' : 'unknown';
+
+/* ------------------------------------------------------------------- API */
+
+export async function fetchRoute(slug: string, lang: Lang): Promise<PassRoute | null> {
+  if (isMock()) return sampleRoute(lang);
+  const { data, error } = await rpc('pass_route_public', { p_slug: slug });
+  if (error || !data || !data.id) return null;
+  return toRoute(data, lang);
+}
+
+export async function fetchWallet(token: string, lang: Lang): Promise<PassResult<PassWallet>> {
+  if (isMock()) return { ok: true, data: toWallet(mockWalletRaw(), lang) };
+  const { data, error } = await rpc('pass_wallet', { p_token: token });
+  if (error) return fail('network');
+  if (!data || !data.route) return fail('not_found'); // null = no such order
+  return { ok: true, data: toWallet(data, lang) };
+}
+
+export async function redeemStart(token: string, stopId: string): Promise<PassResult<RedeemStart>> {
+  if (isMock()) {
+    const s = readMock();
+    if (s.redeemed[stopId]) return fail('already_redeemed');
+    const code = String(100000 + Math.floor(Math.random() * 900000));
+    const expiresAt = Date.now() + 90_000;
+    s.code = { stopId, code, expiresAt };
+    writeMock(s);
+    return { ok: true, data: { code, expiresAt } };
+  }
+  const { data, error } = await rpc('pass_redeem_start', { p_token: token, p_stop_id: stopId });
+  if (error || !data || data.error || !data.code) return fail(errorCode(data, error));
+  const expiresAt = data.expires_at ? new Date(String(data.expires_at)).getTime() : Date.now() + 90_000;
+  return { ok: true, data: { code: String(data.code), expiresAt } };
+}
+
+export async function redeemConfirm(token: string, stopId: string, code: string): Promise<PassResult<null>> {
+  if (isMock()) {
+    const s = readMock();
+    if (!s.code || s.code.stopId !== stopId || s.code.code !== code || Date.now() > s.code.expiresAt) return fail('code_invalid_or_expired');
+    s.redeemed[stopId] = new Date().toISOString();
+    delete s.code;
+    writeMock(s);
+    return { ok: true, data: null };
+  }
+  const { data, error } = await rpc('pass_redeem_confirm', { p_token: token, p_stop_id: stopId, p_code: code });
+  return !error && data?.ok ? { ok: true, data: null } : fail(errorCode(data, error));
+}
+
+export async function addGuestbookNote(token: string, stopId: string, body: string): Promise<PassResult<null>> {
+  const text = body.trim().slice(0, 280);
+  if (!text) return fail('unknown');
+  if (isMock()) {
+    const s = readMock();
+    if (!s.redeemed[stopId]) return fail('not_redeemed');
+    s.notes[stopId] = text;
+    writeMock(s);
+    return { ok: true, data: null };
+  }
+  const { data, error } = await rpc('pass_guestbook_add', { p_token: token, p_stop_id: stopId, p_body: text });
+  return !error && data?.ok ? { ok: true, data: null } : fail(errorCode(data, error));
+}
+
+/* ------------------------------------------------------------ attribution */
+
+const REF_KEY = 'routte_pass_ref';
+/** `?ref=` (hotel, creator, OTA partner code) is remembered so it survives a language switch or a reload before checkout. */
+export function passRef(): string | null {
+  try {
+    const q = new URLSearchParams(window.location.search).get('ref');
+    const clean = q?.trim().toLowerCase().slice(0, 40);
+    if (clean && /^[a-z0-9-]+$/.test(clean)) localStorage.setItem(REF_KEY, clean);
+    return localStorage.getItem(REF_KEY);
+  } catch { return null; }
+}
+
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/**
+ * Starts Stripe Checkout as a guest (POST pass-checkout {slug, email, name, locale, ref} → {url}).
+ * Success lands on /pass/w/<token>?paid=1; cancel returns to the sales page.
+ */
+export async function startCheckout(input: { slug: string; email: string; name?: string; lang: Lang }): Promise<PassResult<{ url: string }>> {
+  if (isMock()) return { ok: true, data: { url: passLink('/pass/w/mock-token?paid=1') } };
+  let res: Awaited<ReturnType<Awaited<ReturnType<typeof client>>['functions']['invoke']>>;
+  try {
+    res = await (await client()).functions.invoke('pass-checkout', {
+      body: { slug: input.slug, email: input.email.trim(), name: input.name?.trim() || undefined, locale: input.lang, ref: passRef() ?? undefined },
+    });
+  } catch { return fail('network'); }
+  const url = res.data?.url;
+  if (!res.error && typeof url === 'string') return { ok: true, data: { url } };
+  // A non-2xx reply carries { error, code } in the response body.
+  try {
+    const body = res.error?.context ? await res.error.context.json() : null;
+    return fail(asCode(body?.code ?? body?.error));
+  } catch { return fail(res.error ? 'network' : 'unknown'); }
+}
+
+/* ------------------------------------------------------------------ utils */
+
+/** Money is integer satang everywhere; format it once, here: 129000 → ฿1,290. */
+export const thb = (satang: number): string => {
+  const baht = satang / 100;
+  return `฿${baht.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+};
+
+export const VIBE_KEYS: Vibe[] = ['slow_architectural', 'heritage_local', 'craft_zero_proof'];
+
+/** Pass funnel events. Not in the shared AnalyticsEvent union (src/lib is PM-owned), so cast here; loaded on demand. */
+export const trackPass = (event: `pass_${string}`, props?: Record<string, string | number | boolean | undefined>) => {
+  import('@/lib/analytics').then(({ track }) => track(event as Parameters<typeof track>[0], props as never)).catch(() => {});
+};
