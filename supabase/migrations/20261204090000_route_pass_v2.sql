@@ -519,3 +519,14 @@ begin
   perform public._admin_log('payout.status', 'payout_run', p_run_id::text, jsonb_build_object('from', v_old, 'to', p_status, 'ref', p_paid_ref));
 end $$;
 grant execute on function public.admin_payout_set_status(uuid, text, text) to authenticated;
+
+-- One quiet job, plain SQL (no HTTP): expire unpaid orders, drop old codes.
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    if exists (select 1 from cron.job where jobname = 'pass-housekeeping') then
+      perform cron.unschedule('pass-housekeeping');
+    end if;
+    perform cron.schedule('pass-housekeeping', '*/15 * * * *', 'select public.pass_housekeeping()');
+  end if;
+end $$;
