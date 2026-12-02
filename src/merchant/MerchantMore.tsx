@@ -12,7 +12,9 @@ import {
   type PayState, type PosChargeRow,
 } from '@/lib/merchant';
 import SupportChat from '@/components/SupportChat';
+import { useDeleteAccount } from './useDeleteAccount';
 import { useMyVenue } from './useMyVenue';
+import { errorText } from './errors';
 
 const MerchantMore = () => {
   const navigate = useNavigate();
@@ -86,7 +88,7 @@ const MerchantMore = () => {
     setRefunding(null);
     if (res.ok) toast.success(t('merchant.more.refunded'));
     else if (res.code === 'already_settled') toast.error(t('merchant.more.paidOutContactSupport'));
-    else toast.error(res.error || t('merchant.more.refundFailed'));
+    else toast.error(errorText(t, res.error, 'merchant.more.refundFailed'));
     // Either way the row may have moved (refunded, back to succeeded, paid out).
     if (venue) {
       getRecentCharges(venue.id).then(setCharges).catch(() => {});
@@ -100,7 +102,7 @@ const MerchantMore = () => {
     const res = await startConnectOnboarding(venue.id);
     setPayBusy(false);
     if (!res.url) {
-      toast.error(res.error || t('merchant.more.couldNotStartOnboarding'));
+      toast.error(errorText(t, res.error, 'merchant.more.couldNotStartOnboarding'));
       return;
     }
 
@@ -152,55 +154,38 @@ const MerchantMore = () => {
     navigate('/login', { replace: true });
   };
 
-  // App Store 5.1.1(v): an account made in the app can be deleted in the app.
-  // The venue's listing, past perks and charges stay with the venue; only
-  // this login and its link to the venue go.
-  const [deleting, setDeleting] = useState(false);
-  const deleteAccount = async () => {
-    if (!window.confirm(t('merchant.more.deleteConfirm'))) return;
-    setDeleting(true);
-    try {
-      const { error } = await supabase.rpc('delete_account');
-      if (error) throw error;
-      const { error: outErr } = await supabase.auth.signOut();
-      if (outErr) await supabase.auth.signOut({ scope: 'local' });
-      navigate('/login', { replace: true });
-    } catch {
-      setDeleting(false);
-      toast.error(t('merchant.more.deleteFailed'));
-    }
-  };
+  const { deleting, deleteAccount } = useDeleteAccount();
 
   const Row = ({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) => (
     <button onClick={onClick} className="w-full rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 hover:border-accent/40 transition-colors text-left">
       <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0">{icon}</div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-display font-bold text-foreground">{title}</p>
-        <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>
       </div>
       <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
     </button>
   );
 
   return (
-    <div className="min-h-screen bg-background safe-area-top pb-12">
+    <div className="min-h-screen bg-background safe-area-top pb-[max(3rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-[480px] mx-auto px-5">
         {/* Settings is no longer a tab: it opens from the gear on Home, so the
             tab bar holds only the four things a venue does every day. */}
         <header className="pt-5 mb-5 flex items-center gap-3">
-          <button onClick={() => navigate('/')} aria-label={t('common.back')} className="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center hover:bg-secondary/60">
+          <button onClick={() => navigate('/')} aria-label={t('common.back')} className="w-11 h-11 -ml-2 rounded-full flex items-center justify-center hover:bg-secondary/60">
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </button>
           <div>
             <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.more.settings')}</p>
+            <p className="text-xs font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.more.settings')}</p>
           </div>
         </header>
 
         {venue && (
           <div className="rounded-2xl border border-border surface-2 p-4 flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Store className="w-5 h-5" /></div>
-            <div className="min-w-0"><p className="text-sm font-display font-bold text-foreground truncate">{venue.name}</p>{venue.city && <p className="text-[11px] text-muted-foreground">{venue.city}</p>}</div>
+            <div className="min-w-0"><p className="text-sm font-display font-bold text-foreground truncate">{venue.name}</p>{venue.city && <p className="text-xs text-muted-foreground">{venue.city}</p>}</div>
           </div>
         )}
 
@@ -210,7 +195,7 @@ const MerchantMore = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Wallet className="w-5 h-5" /></div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-display font-bold text-foreground">{t('merchant.more.getPaidWithRoutte')}</p>
-              <p className={`text-[11px] mt-0.5 ${payError ? 'text-destructive' : 'text-muted-foreground'}`}>
+              <p className={`text-xs mt-0.5 ${payError ? 'text-destructive' : 'text-muted-foreground'}`}>
                 {payError
                   ? t('merchant.more.payUnavailable')
                   : pay?.payoutsEnabled
@@ -221,10 +206,10 @@ const MerchantMore = () => {
               </p>
             </div>
             {pay?.payoutsEnabled
-              ? <span className="px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-bold shrink-0">{t('merchant.more.live')}</span>
+              ? <span className="px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-xs font-bold shrink-0">{t('merchant.more.live')}</span>
               : (
                 <button onClick={setupPayments} disabled={payBusy}
-                  className="px-3 h-9 rounded-xl bg-gradient-accent text-accent-foreground text-[12px] font-bold shrink-0">
+                  className="px-4 h-11 rounded-xl bg-gradient-accent text-accent-foreground text-[12px] font-bold shrink-0">
                   {payBusy ? '…' : pay?.optedIn ? t('merchant.more.continue') : t('merchant.more.setUp')}
                 </button>
               )}
@@ -232,11 +217,11 @@ const MerchantMore = () => {
           {pay && (pay.todayGross > 0 || pay.pendingNet > 0) && (
             <div className="grid grid-cols-2 gap-2 mt-3">
               <div className="rounded-xl surface-1 border hairline px-3 py-2">
-                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.common.today')}</p>
+                <p className="text-xs font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.common.today')}</p>
                 <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.todayGross.toLocaleString()}</p>
               </div>
               <div className="rounded-xl surface-1 border hairline px-3 py-2">
-                <p className="text-[9px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.more.netToYou')}</p>
+                <p className="text-xs font-mono-data uppercase tracking-wider text-muted-foreground">{t('merchant.more.netToYou')}</p>
                 <p className="text-base font-display font-bold text-foreground tabular-nums">฿{pay.pendingNet.toLocaleString()}</p>
               </div>
             </div>
@@ -248,25 +233,25 @@ const MerchantMore = () => {
               {charges.slice(0, 5).map((c) => (
                 <div key={c.id} className="flex items-center gap-2 rounded-xl surface-1 border hairline px-3 py-2 text-sm">
                   <span className="tabular-nums font-bold text-foreground">฿{Number(c.amount).toLocaleString()}</span>
-                  <span className="text-[10px] text-muted-foreground flex-1">
+                  <span className="text-xs text-muted-foreground flex-1">
                     {new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                   {c.status === 'succeeded' && c.payout_id ? (
                     // Already transferred to the venue — refund-pos-charge
                     // refuses it; support arranges these by hand.
                     <button onClick={() => setSupportOpen(true)}
-                      className="text-[10px] font-semibold text-muted-foreground px-2 py-1 rounded-lg border border-border hover:bg-secondary/60">
+                      className="text-xs font-semibold text-muted-foreground px-3 min-h-11 rounded-lg border border-border hover:bg-secondary/60">
                       {t('merchant.more.paidOutRow')}
                     </button>
                   ) : c.status === 'succeeded' || c.status === 'refunding' ? (
                     // 'refunding' = an earlier refund didn't finish; retrying is
                     // safe (the Stripe refund is idempotency-keyed per charge).
                     <button onClick={() => doRefund(c)} disabled={refunding === c.id}
-                      className="text-[11px] font-bold text-destructive px-2 py-1 rounded-lg border border-destructive/30 hover:bg-destructive/10 disabled:opacity-50">
+                      className="text-xs font-bold text-destructive px-3 min-h-11 rounded-lg border border-destructive/30 hover:bg-destructive/10 disabled:opacity-50">
                       {refunding === c.id ? '…' : c.status === 'refunding' ? t('merchant.more.retryRefund') : t('merchant.more.refund')}
                     </button>
                   ) : (
-                    <span className={`text-[10px] font-bold uppercase ${c.status === 'refunded' ? 'text-muted-foreground' : 'text-red-400'}`}>{t('merchant.status.' + c.status, c.status)}</span>
+                    <span className={`text-xs font-bold uppercase ${c.status === 'refunded' ? 'text-muted-foreground' : 'text-red-400'}`}>{t('merchant.status.' + c.status, c.status)}</span>
                   )}
                 </div>
               ))}
@@ -290,7 +275,7 @@ const MerchantMore = () => {
               <button
                 key={lng}
                 onClick={() => { setLanguage(lng); setLang(lng); }}
-                className={`px-3 h-8 rounded-full text-[12px] font-bold transition-colors ${
+                className={`px-4 min-w-11 h-11 rounded-full text-[12px] font-bold transition-colors ${
                   lang === lng ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'
                 }`}
               >
@@ -301,19 +286,19 @@ const MerchantMore = () => {
         </div>
 
         <div className="mt-8 pt-5 border-t border-border/60">
-          <p className="text-[11px] text-muted-foreground mb-3">{email}</p>
+          <p className="text-xs text-muted-foreground mb-3">{email}</p>
           <button onClick={logout} className="w-full p-3 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center gap-2 text-sm font-medium hover:bg-destructive/10 transition-colors">
             <LogOut className="w-4 h-4" /> {t('merchant.common.signOut')}
           </button>
-          <div className="mt-3 flex items-center justify-center gap-4 text-[12px] text-muted-foreground">
-            <button onClick={() => openLegal('https://routte.to/privacy')} className="underline underline-offset-2 hover:text-foreground transition-colors">
+          <div className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <button onClick={() => openLegal('https://routte.to/privacy')} className="min-h-11 px-3 underline underline-offset-2 hover:text-foreground transition-colors">
               {t('merchant.more.privacyPolicy')}
             </button>
-            <button onClick={() => openLegal('https://routte.to/terms')} className="underline underline-offset-2 hover:text-foreground transition-colors">
+            <button onClick={() => openLegal('https://routte.to/terms')} className="min-h-11 px-3 underline underline-offset-2 hover:text-foreground transition-colors">
               {t('merchant.more.terms')}
             </button>
           </div>
-          <button onClick={deleteAccount} disabled={deleting} className="w-full mt-2 p-2.5 text-[12px] text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50">
+          <button onClick={deleteAccount} disabled={deleting} className="w-full mt-1 min-h-11 text-sm text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50">
             {deleting ? t('merchant.more.deleting') : t('merchant.more.deleteAccount')}
           </button>
         </div>
