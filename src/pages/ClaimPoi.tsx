@@ -45,6 +45,9 @@ const ClaimPoi = () => {
     message: '',
   });
 
+  const userId = session?.user?.id;
+  const userEmail = session?.user?.email;
+
   useEffect(() => {
     if (!id) return;
     (async () => {
@@ -55,21 +58,21 @@ const ClaimPoi = () => {
         .maybeSingle();
       if (p) setPoi(p as Poi);
 
-      if (session?.user) {
+      if (userId) {
         const { data: c } = await supabase
           .from('poi_claims')
           .select('id,status,admin_note,created_at')
           .eq('poi_id', id)
-          .eq('requester_id', session.user.id)
+          .eq('requester_id', userId)
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
         if (c) setExisting(c as Claim);
-        setForm((f) => ({ ...f, contact_email: f.contact_email || session.user.email || '' }));
+        setForm((f) => ({ ...f, contact_email: f.contact_email || userEmail || '' }));
       }
       setLoading(false);
     })();
-  }, [id, session?.user?.id]);
+  }, [id, userId, userEmail]);
 
   const submit = async () => {
     if (!session?.user || !id) return;
