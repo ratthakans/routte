@@ -720,6 +720,8 @@
       "payUnavailable": "Can't load your payout details right now — check your connection.",
       "language": "Language",
       "settings": "Settings",
+      "privacyPolicy": "Privacy policy",
+      "terms": "Terms",
       "deleteAccount": "Delete account",
       "deleting": "Deleting…",
       "deleteConfirm": "Delete this account permanently? You will lose access to your venue's tools in Routte Merchant. Your venue's listing, perks history and payments stay on Routte. This cannot be undone.",

@@ -20,8 +20,8 @@ Thank you for the review. The information requested is below.
 1. SCREEN RECORDING
 Attached: a recording on a physical iPhone running ⟨iOS version⟩. It starts
 at launch and shows: sign in, the venue dashboard, the camera permission
-prompt, scanning a member's Routte Passport QR code to apply a perk, the
-Perks, My Place, Update and Insights tabs, contacting support, and deleting
+prompt, the scan screen, recording a perk without scanning, the Perks,
+My Place, Update and Insights tabs, contacting support, and deleting
 the account (More → Delete account).
 
 2. DEVICES TESTED
@@ -45,20 +45,27 @@ Demo account (already linked to a test venue, "Routte Review Café"):
   Password: entered in the Sign-In Information fields of App Review
 Steps:
   - Sign in with the demo account. The app opens on the venue dashboard.
-  - Scan: on Home, tap "Scan member passport", allow the camera, and scan
-    a member Passport QR code. A sample Passport QR is attached as an
-    image. If scanning is not convenient, tap "Record without scanning".
+  - Apply a perk: on Home, tap "Record without scanning", choose the perk
+    and save. No second device is needed.
+  - Scan screen: "Scan member passport" opens the camera. A member's
+    Passport QR code is only valid for 3 minutes and is shown on a member's
+    own phone, so a live scan needs a second device with a Routte member
+    account; the screen recording shows the camera and scan screen.
   - Perks tab: create or edit the venue's member perk.
   - My Place tab: edit the listing. Update tab: post a live note.
   - Insights tab: visits and perk use.
-  - Delete account: More → Delete account (bottom of the screen).
+  - Delete account: More → Delete account (bottom of the screen). Please
+    do not use it on the demo login; to test deletion, create a new account
+    from the sign-in screen first.
 New venues can also create an account from the sign-in screen; a venue then
 needs to be approved by Routte before it appears to members.
 
 5. EXTERNAL SERVICES
   - Supabase: sign-in, database and server functions
   - Stripe Connect: optional payouts and card charges for venues that
-    choose to take payments through Routte (onboarding opens in Safari)
+    choose to take payments through Routte (onboarding opens in Safari).
+    These are payments for in-person food and drink at the venue, made and
+    consumed at the venue, not digital goods (Guideline 3.1.3(e))
   - Resend: transactional email
 The merchant app has no in-app purchases and no subscriptions.
 
@@ -82,7 +89,6 @@ Routte team
 - [ ] Merge PR #13 (Delete account), build and upload Merchant build 17+
 - [x] Demo account hello@orions.agency is linked to Routte Review Café (demo venue)
 - [x] Its password is already in App Review → Sign-In Information (check it still signs in)
-- [ ] Sample Passport QR image ready to attach
 - [ ] Screen recording on a real iPhone, starting from launch, covering
       every flow named in point 1 (finish with Delete account on a
       throwaway account, not the demo one)
