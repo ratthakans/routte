@@ -1571,7 +1571,17 @@
     "poweredBy": "Made with Routte",
     "ctaTitle": "Want a day like this — made for you?",
     "ctaBody": "Routte turns your mood and your hours into a route worth living.",
-    "ctaButton": "Plan my own day"
+    "ctaButton": "Plan my own day",
+    "redeem": {
+      "refreshesIn": "refreshes in",
+      "secondsShort": "{{n}}s",
+      "rateLimited": "Too many refreshes — wait a moment and try again.",
+      "signInAgain": "Please sign in again.",
+      "offline": "You’re offline — this needs a connection. Ask staff for the wifi.",
+      "failed": "Couldn’t create your code. Tap retry.",
+      "retry": "Retry",
+      "close": "Close"
+    }
   },
   "support": {
     "title": "Routte support",
