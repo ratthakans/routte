@@ -14,7 +14,7 @@ const LampangThingsToDo = () => (
           North's most remarkable temples, Wat Phra That Lampang Luang.
         </p>
         <p>
-          Routte doesn't make Lampang days yet — it starts in Chiang Mai. These are the kinds of days we'd want it to
+          Routte doesn't make Lampang days yet — it is coming to Phuket Old Town in 2027 first. These are the kinds of days we'd want it to
           make once Lampang's places have been chosen and their stories told.
         </p>
       </>

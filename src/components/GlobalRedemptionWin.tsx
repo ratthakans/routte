@@ -14,7 +14,7 @@ import confetti from 'canvas-confetti';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
-import RedemptionWinSheet, { type RedemptionWin } from '@/components/RedemptionWinSheet';
+import RedeemSuccess, { type RedemptionWin } from '@/shared/redeem/RedeemSuccess';
 import { usePassportQR } from '@/components/PassportQRProvider';
 import { estimateSaved, getStamps } from '@/lib/passport';
 import { haptic } from '@/lib/haptic';
@@ -126,7 +126,13 @@ const GlobalRedemptionWin = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <RedemptionWinSheet win={win} onClose={() => setWin(null)} />;
+  return (
+    <RedeemSuccess
+      win={win}
+      onClose={() => setWin(null)}
+      onShare={({ amount, shared }) => track('redemption_shared', { amount, shared })}
+    />
+  );
 };
 
 export default GlobalRedemptionWin;

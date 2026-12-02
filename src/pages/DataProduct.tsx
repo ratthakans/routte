@@ -59,6 +59,7 @@ const DataProduct = () => {
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
       <PageMeta
         path="/data"
+        noindex
         title="Routte Data — where Thailand actually moves"
         description="Anonymised, aggregate travel demand for Thailand — city demand, category trends, spend signal and time-of-day flow — for tourism boards, hospitality and research."
       />

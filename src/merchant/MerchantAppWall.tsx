@@ -27,7 +27,7 @@ const MerchantAppWall = () => {
     <div className="w-16 h-16 rounded-2xl bg-gradient-accent text-accent-foreground flex items-center justify-center glow-accent mb-5">
       <Store className="w-8 h-8" />
     </div>
-    <p className="text-[10px] font-mono-data uppercase tracking-[0.28em] text-accent mb-2">{t('merchant.wall.eyebrow')}</p>
+    <p className="text-xs font-mono-data uppercase tracking-[0.28em] text-accent mb-2">{t('merchant.wall.eyebrow')}</p>
     <h1 className="text-2xl font-display font-bold text-foreground leading-tight">
       {t('merchant.wall.counterToolsTitle')}
     </h1>
@@ -36,7 +36,7 @@ const MerchantAppWall = () => {
     </p>
 
     <div className="mt-6 w-full max-w-[320px] rounded-2xl border border-border surface-2 p-4 text-left space-y-3">
-      <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('merchant.wall.installOnPhone')}</p>
+      <p className="text-xs font-mono-data uppercase tracking-[0.2em] text-muted-foreground">{t('merchant.wall.installOnPhone')}</p>
       <div className="flex items-start gap-2.5 text-[13px] text-foreground">
         <Share className="w-4 h-4 text-accent shrink-0 mt-0.5" />
         <span>{t('merchant.wall.iphonePrefix')} <b>{t('merchant.wall.actionShare')}</b> → <b>{t('merchant.wall.actionAddToHome')}</b></span>

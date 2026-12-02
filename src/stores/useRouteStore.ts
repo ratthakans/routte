@@ -5,7 +5,7 @@ import {
   dbUpsertSavedRoute, dbDeleteSavedRoute,
   dbAddToBucket, dbRemoveFromBucket,
 } from '@/lib/dbSync';
-import { track } from '@/lib/analytics';
+import { track, reportError } from '@/lib/analytics';
 import { haptic } from '@/lib/haptic';
 import { logPoiInteraction } from '@/lib/interactions';
 
@@ -397,7 +397,11 @@ export const useRouteStore = create<RouteStore>()(
             ? s.pickedPOIs.filter((p) => p.id !== poi.id)
             : [...s.pickedPOIs, poi].slice(0, 8),
         }));
-        if (uid) (exists ? dbRemoveFromBucket(uid, 'picks', poi.id) : dbAddToBucket(uid, 'picks', poi.id));
+        if (uid) {
+          // Optimistic UI: the toggle already applied locally; a failed sync is reported, not thrown.
+          (exists ? dbRemoveFromBucket(uid, 'picks', poi.id) : dbAddToBucket(uid, 'picks', poi.id))
+            .catch((e) => reportError('store.picks_sync', e, { poi_id: poi.id }));
+        }
         haptic('light');
         track(exists ? 'pick_removed' : 'pick_added', { poi_id: poi.id, name: poi.name });
         if (!exists) logPoiInteraction(poi as any, 'picked', (poi as any).city || get().lastLocation);
@@ -417,7 +421,11 @@ export const useRouteStore = create<RouteStore>()(
             ? s.wishlist.filter((p) => p.id !== poi.id)
             : [poi, ...s.wishlist].slice(0, 100),
         }));
-        if (uid) (exists ? dbRemoveFromBucket(uid, 'wishlist', poi.id) : dbAddToBucket(uid, 'wishlist', poi.id));
+        if (uid) {
+          // Optimistic UI: the toggle already applied locally; a failed sync is reported, not thrown.
+          (exists ? dbRemoveFromBucket(uid, 'wishlist', poi.id) : dbAddToBucket(uid, 'wishlist', poi.id))
+            .catch((e) => reportError('store.wishlist_sync', e, { poi_id: poi.id }));
+        }
         haptic('light');
         if (!exists) {
           track('wishlist_added', { poi_id: poi.id, name: poi.name });
