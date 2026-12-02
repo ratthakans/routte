@@ -12,6 +12,7 @@ import { resolvePhotoUrl } from '@/lib/photoUrl';
 import { isHttpUrl } from '@/admin/util';
 import { StoryFields } from '@/admin/StoryFields';
 import { cleanSample, type SampleStoryText } from '@/lib/sampleStories';
+import { useConfirm } from '@/admin/useConfirm';
 import {
   first300Status, hasLocalStory, hasOwnPhoto, isPlacePhotoProxy, photoFileProblem, storyPayload, uploadPoiPhoto,
   type First300Status, type StoryForm,
@@ -128,10 +129,8 @@ const AdminFirst300 = () => {
   const replaceRow = (next: Place) => setRows((rs) => rs.map((r) => (r.id === next.id ? next : r)));
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
+    <div className="space-y-5">
       <div>
-        <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Chiang Mai · real places</p>
-        <h1 className="text-2xl font-display font-bold tracking-tight">The First 300</h1>
         <p className="text-sm text-muted-foreground">
           Places we're listening to one by one. Visit, listen, write down what a local tells you, then replace the Google photo with our own.
           {!loading && rows.length < TARGET && <> {rows.length} activated so far.</>}
@@ -198,6 +197,7 @@ const AdminFirst300 = () => {
 };
 
 const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose: () => void; onSaved: (p: Place) => void }) => {
+  const confirm = useConfirm();
   const [form, setForm] = useState<Place | null>(place);
   const [saving, setSaving] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -238,7 +238,7 @@ const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose
         const msg = someoneElse
           ? 'Someone else saved a different story for this place since you opened it. Overwrite their story with yours?'
           : next ? 'This place already has a story. Replace it with the new one?' : 'This clears the existing story. Continue?';
-        if (!confirm(msg)) return;
+        if (!(await confirm({ title: 'Save over the existing story?', description: msg, confirmLabel: 'Save story', destructive: true }))) return;
       }
       const verbatim = sampleVerbatim(form, place.sample);
       if (verbatim) { toast.error(`The ${verbatim} is still the sample word for word — rewrite it with what you heard there.`); return; }
@@ -257,7 +257,7 @@ const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose
 
   const replacePhoto = async () => {
     if (!place || !file) return;
-    if (hasOwnPhoto(place.photo_url) && !confirm('This place already has our own photo. Replace it?')) return;
+    if (hasOwnPhoto(place.photo_url) && !(await confirm({ title: 'Replace our own photo?', description: 'This place already has our own photo.', confirmLabel: 'Replace photo', destructive: true }))) return;
     setUploading(true);
     try {
       const url = await uploadPoiPhoto(place.id, file);
@@ -276,8 +276,8 @@ const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose
 
   const before = place ? resolvePhotoUrl(place.photo_url, 800) : undefined;
   const dirty = !!(place && form) && JSON.stringify(storyPayload(form, place)) !== JSON.stringify(storyPayload(place, place));
-  const close = () => {
-    if (dirty && !confirm('Discard the unsaved story?')) return;
+  const close = async () => {
+    if (dirty && !(await confirm({ title: 'Discard the unsaved story?', confirmLabel: 'Discard', destructive: true }))) return;
     onClose();
   };
 
@@ -338,8 +338,8 @@ const PlaceEditor = ({ place, onClose, onSaved }: { place: Place | null; onClose
               </p>
               <p className="text-[11px] text-muted-foreground -mt-1">Only write what you heard there. Their words, not an ad — no "best", no "must-try".</p>
               {!hasLocalStory(place) && (
-                <SampleDraft sample={place.sample} onUse={(d) => {
-                  if (hasLocalStory(form) && !confirm('Replace what you have typed with the sample draft?')) return;
+                <SampleDraft sample={place.sample} onUse={async (d) => {
+                  if (hasLocalStory(form) && !(await confirm({ title: 'Replace what you have typed with the sample draft?', confirmLabel: 'Replace' }))) return;
                   setForm({ ...form, story: d.story, host_role: d.hostRole ?? null, best_moment: d.bestMoment ?? null, order_this: d.orderThis ?? null, insider_tip: d.insiderTip ?? null });
                 }} />
               )}

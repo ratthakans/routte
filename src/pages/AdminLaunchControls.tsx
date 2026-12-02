@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { useConfirm } from '@/admin/useConfirm';
+import { LoadingState, ErrorState } from '@/admin/ui';
 
 interface MinBuild { app: string; min_build: number; message: string | null; updated_at: string }
 interface AllowRow { email: string; note: string | null; created_at: string }
@@ -35,6 +37,7 @@ const Card = ({ title, hint, children }: { title: string; hint?: string; childre
 );
 
 const MinBuildRow = ({ app, row, onSaved }: { app: 'member' | 'merchant'; row?: MinBuild; onSaved: () => void }) => {
+  const confirm = useConfirm();
   const [build, setBuild] = useState(String(row?.min_build ?? 0));
   const [msg, setMsg] = useState(row?.message ?? '');
   const [busy, setBusy] = useState(false);
@@ -44,7 +47,12 @@ const MinBuildRow = ({ app, row, onSaved }: { app: 'member' | 'merchant'; row?: 
     const n = Number(build);
     if (!Number.isInteger(n) || n < 0) return toast.error('Build must be a whole number, 0 or more');
     if (n > (row?.min_build ?? 0)
-      && !window.confirm(`Raise the minimum ${app} build to ${n}? Every install older than build ${n} will be blocked until the person updates.`)) return;
+      && !(await confirm({
+        title: `Raise the minimum ${app} build to ${n}?`,
+        description: 'Every install older than this build is blocked until the person updates — including a venue mid-service.',
+        details: [{ label: 'App', value: app }, { label: 'From → to', value: `${row?.min_build ?? 0} → ${n}` }, { label: 'Effect', value: `Builds below ${n} are blocked` }],
+        confirmLabel: 'Raise minimum', destructive: true,
+      }))) return;
     setBusy(true);
     const { error } = await rpc('admin_set_min_build', { p_app: app, p_min_build: n, p_message: msg.trim() || null });
     setBusy(false);
@@ -64,6 +72,7 @@ const MinBuildRow = ({ app, row, onSaved }: { app: 'member' | 'merchant'; row?: 
 };
 
 const AdminLaunchControls = () => {
+  const confirm = useConfirm();
   const [state, setState] = useState<LaunchState | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -102,13 +111,21 @@ const AdminLaunchControls = () => {
     return true;
   };
 
-  const setGate = (open: boolean) => {
+  const setGate = async (open: boolean) => {
     if (!state) return;
     if (open) {
-      const typed = window.prompt('Launch is cancelled under direction v9 — the member app should stay closed.\n\nOpening it lets EVERYONE with the app sign in and use Routte straight away.\n\nType OPEN to confirm:');
-      if (typed?.trim() !== 'OPEN') { if (typed !== null) toast.error('Not opened — you must type OPEN exactly'); return; }
-    }
-    if (!open && !window.confirm('Close the member app again? Only admins, demo accounts, invited Routte 100 and the allowlist will get in.')) return;
+      const ok = await confirm({
+        title: 'Open the member app to everyone?',
+        description: 'Launch is cancelled under direction v9 — the member app should stay closed. Opening it lets anyone with the app sign in and use Routte straight away.',
+        details: [{ label: 'Effect', value: 'Everyone gets in, not just the allowlist' }],
+        confirmLabel: 'Open to everyone', destructive: true, typeToConfirm: 'OPEN',
+      });
+      if (!ok) return;
+    } else if (!(await confirm({
+      title: 'Close the member app again?',
+      description: 'Only admins, demo accounts, invited Routte 100 and the allowlist will get in.',
+      confirmLabel: 'Close the app',
+    }))) return;
     run('gate', 'admin_set_launch', {
       p_member_open: open, p_closed_title: title.trim() || null, p_closed_message: message.trim() || null,
     }, open ? 'Member app is open to everyone' : 'Member app is closed');
@@ -118,9 +135,13 @@ const AdminLaunchControls = () => {
     p_member_open: state.member_open, p_closed_title: title.trim() || null, p_closed_message: message.trim() || null,
   }, 'Closed-screen text saved');
 
-  const togglePreview = (on: boolean) => {
-    const note = 'Also change the route engine\'s PREVIEW_CATALOGUE secret in Supabase to match, or the engine and the app will disagree.';
-    if (!window.confirm(`${on ? 'Show' : 'Hide'} the sample venues ${on ? 'to all members' : '(back to admin and demo accounts only)'}?\n\n${note}`)) return;
+  const togglePreview = async (on: boolean) => {
+    if (!(await confirm({
+      title: `${on ? 'Show' : 'Hide'} the sample venues?`,
+      description: "Also change the route engine's PREVIEW_CATALOGUE secret in Supabase to match, or the engine and the app will disagree.",
+      details: [{ label: 'Effect', value: on ? 'All members see the sample venues' : 'Only admin and demo accounts see them' }],
+      confirmLabel: on ? 'Show sample venues' : 'Hide sample venues',
+    }))) return;
     run('preview', 'admin_set_preview_catalogue', { p_enabled: on }, `Sample catalogue ${on ? 'on' : 'off'}`);
   };
 
@@ -132,29 +153,26 @@ const AdminLaunchControls = () => {
     }
   };
 
-  const removeAllow = (email: string) => {
-    if (!window.confirm(`Remove ${email} from the allowlist?`)) return;
+  const removeAllow = async (email: string) => {
+    if (!(await confirm({ title: `Remove ${email} from the allowlist?`, description: 'They lose early access while the app is closed.', confirmLabel: 'Remove', destructive: true }))) return;
     run(`allow-${email}`, 'admin_allowlist_remove', { p_email: email }, `${email} removed`);
   };
 
   const setDemo = async (email: string, on: boolean) => {
     const e = email.trim().toLowerCase();
     if (!e) return toast.error('Enter an email');
+    if (!on && !(await confirm({ title: `Remove the demo role from ${e}?`, description: 'They stop seeing the sample venues and lose early access.', confirmLabel: 'Remove role', destructive: true }))) return;
     if (await run(`demo-${e}`, 'admin_set_demo_role', { p_email: e, p_on: on }, on ? `${e} is now a demo account` : `${e} is no longer a demo account`)) {
       if (on) setDemoEmail('');
     }
   };
 
-  if (loading) {
-    return <div className="p-10 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
-  }
+  if (loading) return <LoadingState />;
   if (loadError || !state) {
     return (
-      <div className="p-6 max-w-xl space-y-3">
-        <h1 className="font-display font-bold text-lg">Launch controls</h1>
-        <p className="text-sm text-destructive">Couldn't load: {loadError}</p>
+      <div className="space-y-2 max-w-xl">
+        <ErrorState message={loadError || 'No data'} onRetry={() => { setLoading(true); load(); }} />
         <p className="text-xs text-muted-foreground">If this says the function doesn't exist, the launch-controls migration hasn't been applied yet.</p>
-        <Button size="sm" variant="outline" onClick={() => { setLoading(true); load(); }}>Retry</Button>
       </div>
     );
   }
@@ -162,11 +180,7 @@ const AdminLaunchControls = () => {
   const mb = (app: string) => state.min_builds.find((r) => r.app === app);
 
   return (
-    <div className="p-4 md:p-6 max-w-3xl space-y-4">
-      <div className="flex items-center gap-2">
-        <Rocket className="w-5 h-5 text-accent" />
-        <h1 className="font-display font-bold text-lg">Launch controls</h1>
-      </div>
+    <div className="space-y-4 max-w-3xl">
       <div role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-medium">
         Launch cancelled under direction v9 — keep the member app closed.
       </div>

@@ -11,6 +11,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { PageActions, LoadingState } from '@/admin/ui';
 
 const ACCENT = 'hsl(24 95% 56%)';
 const GRID = 'hsl(0 0% 100% / 0.06)';
@@ -138,36 +139,27 @@ const AdminAnalytics = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-xl font-display font-bold">Analytics</h1>
-              <p className="text-xs text-muted-foreground">User behavior & popular places</p>
-            </div>
+      <div>
+        <PageActions>
+          {lastUpdated && (
+            <span className="text-[10px] text-muted-foreground tabular-nums">
+              Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+          <Button variant="ghost" size="icon" onClick={() => load()} disabled={loading} aria-label="Refresh">
+            <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+          <div className="flex gap-1 rounded-lg border border-border/60 p-0.5">
+            {[7, 30, 90].map((d) => (
+              <button key={d} onClick={() => setDays(d)}
+                className={`px-3 py-1 text-xs rounded-md transition-colors ${days === d ? 'bg-accent text-accent-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
+                {d}d
+              </button>
+            ))}
           </div>
-          <div className="flex items-center gap-2">
-            {lastUpdated && (
-              <span className="text-[10px] text-muted-foreground tabular-nums">
-                Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            )}
-            <Button variant="ghost" size="icon" onClick={() => load()} disabled={loading} aria-label="Refresh">
-              <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </Button>
-            <div className="flex gap-1 rounded-lg border border-border/60 p-0.5">
-              {[7, 30, 90].map((d) => (
-                <button key={d} onClick={() => setDays(d)}
-                  className={`px-3 py-1 text-xs rounded-md transition-colors ${days === d ? 'bg-accent text-accent-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
-                  {d}d
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        </PageActions>
 
-        {loading && <div className="text-center text-muted-foreground py-20 text-sm">Loading…</div>}
+        {loading && <LoadingState />}
 
         {!loading && authError && (
           <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">

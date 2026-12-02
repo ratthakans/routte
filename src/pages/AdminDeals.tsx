@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronLeft, CheckCircle2, XCircle, Loader2, Inbox, Pause, Play } from 'lucide-react';
+import { PageActions, LoadingState, EmptyState, ErrorState, ShowingMore, PAGE_SIZE } from '@/admin/ui';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -46,22 +47,28 @@ const AdminDeals = () => {
   const [tab, setTab] = useState<Tab>('pending');
   const [rows, setRows] = useState<DealRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [total, setTotal] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const load = async () => {
-    setLoading(true);
-    const { data, error } = await from('deals')
-      .select('id,title,kind,base_value,required_badges,limit_per_day,status,admin_note,created_at, pois(name,city), deal_badge_overrides(value, badges(icon,name))')
+    if (limit === PAGE_SIZE) setLoading(true);
+    const { data, error, count } = await from('deals')
+      .select('id,title,kind,base_value,required_badges,limit_per_day,status,admin_note,created_at, pois(name,city), deal_badge_overrides(value, badges(icon,name))', { count: 'exact' })
       .eq('status', tab)
       .order('created_at', { ascending: false })
-      .limit(200);
-    if (error) { toast.error(error.message); setLoading(false); return; }
+      .limit(limit);
+    if (error) { setLoadError(error.message); setLoading(false); return; }
+    setLoadError(null);
+    setTotal(count ?? null);
     setRows((data || []) as DealRow[]);
     setLoading(false);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [tab, limit]);
 
   const act = async (d: DealRow, action: 'approve' | 'reject' | 'pause' | 'unpause') => {
     setBusyId(d.id);
@@ -96,17 +103,12 @@ const AdminDeals = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-6xl mx-auto">
+      <div>
 
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Moderation</p>
-          <h1 className="font-display font-bold text-3xl text-foreground">Perks & deals</h1>
-          <p className="text-sm text-muted-foreground mt-1">Approve merchant perks before they go live. Pause anything that misbehaves.</p>
-        </motion.div>
 
         <div className="flex gap-1 mb-4 border-b hairline">
           {TABS.map((t) => (
-            <button key={t} onClick={() => setTab(t)}
+            <button key={t} onClick={() => { setTab(t); setLimit(PAGE_SIZE); }}
               className={`relative px-4 py-2 text-xs font-mono-data uppercase tracking-[0.18em] ${tab === t ? 'text-accent' : 'text-muted-foreground hover:text-foreground'}`}>
               {t}
               {tab === t && <motion.span layoutId="deals-tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" />}
@@ -115,12 +117,11 @@ const AdminDeals = () => {
         </div>
 
         {loading ? (
-          <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>
+          <LoadingState />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={load} />
         ) : rows.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
-            <Inbox className="w-10 h-10 mx-auto mb-3 opacity-50" />
-            <p className="text-sm">No {tab} deals.</p>
-          </div>
+          <EmptyState title={`No ${tab} deals.`} />
         ) : (
           <div className="space-y-3">
             {rows.map((d) => (
@@ -186,6 +187,7 @@ const AdminDeals = () => {
                 </div>
               </div>
             ))}
+            <ShowingMore shown={rows.length} total={total} onMore={() => setLimit((n) => n + PAGE_SIZE)} />
           </div>
         )}
       </div>
