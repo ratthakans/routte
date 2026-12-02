@@ -54,4 +54,6 @@ GRANT EXECUTE ON FUNCTION public.community_member_count(uuid) TO authenticated;
 INSERT INTO public.community_admins (community_id, user_id)
 SELECT c.id, 'a48ad285-08e0-4484-b5c1-ed3cd3dc60ce'::uuid
 FROM public.communities c WHERE c.slug = 'cnx'
+  -- production seed: skipped on a fresh database where that account doesn't exist
+  AND EXISTS (SELECT 1 FROM auth.users u WHERE u.id = 'a48ad285-08e0-4484-b5c1-ed3cd3dc60ce'::uuid)
 ON CONFLICT DO NOTHING;
