@@ -26,6 +26,9 @@ const AppOnlyWall = () => {
         <div className="flex items-center justify-center gap-2 h-12 rounded-2xl bg-foreground/10 border border-border text-muted-foreground text-sm font-semibold">
           <Play className="w-4 h-4" /> Google Play <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{t('site.wall.soon')}</span>
         </div>
+        <button onClick={() => navigate({ pathname: '/', hash: '#routte-100' })} className="h-12 rounded-2xl bg-gradient-accent text-accent-foreground text-sm font-bold">
+          {t('site.wall.join')}
+        </button>
         <button onClick={() => navigate('/')} className="mt-1 inline-flex items-center justify-center gap-1.5 h-11 text-[13px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-3.5 h-3.5" /> {t('site.wall.back')}
         </button>

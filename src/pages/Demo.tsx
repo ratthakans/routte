@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import PageMeta from '@/components/seo/PageMeta';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, MapPin, Clock, BookOpen } from 'lucide-react';
@@ -79,7 +80,10 @@ const Demo = () => {
   const l = (v: L) => (th ? v.th : v.en);
   const go = (where: string) => {
     track('demo_signup_click', { where, signed_in: !!session });
-    navigate(session ? '/home' : '/auth');
+    // Before launch the web has no sign-up: visitors go to the Routte 100 form.
+    if (session) navigate('/home');
+    else if (Capacitor.isNativePlatform()) navigate('/auth');
+    else navigate({ pathname: '/', hash: '#routte-100' });
   };
 
   return (

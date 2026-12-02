@@ -1150,8 +1150,8 @@
     },
     "download": {
       "title": "Routte opens to everyone in Chiang Mai on 22 December",
-      "body": "The Routte 100 are using it now on iPhone · Android is on its way — leave your email and we'll tell you when it's ready",
-      "ios": "Join the Routte 100",
+      "body": "iPhone opens to everyone on 22 December. Android is coming soon — leave your email and we'll tell you when it's ready.",
+      "ios": "Apply for the Routte 100",
       "androidSoon": "Android — coming soon",
       "email": "you@email.com",
       "notify": "Notify me",
@@ -1269,8 +1269,8 @@
     "r100": {
       "eyebrow": "Founding explorers",
       "title": "Join the Routte 100.",
-      "body": "A hundred people using Routte in Chiang Mai for real since 1 October. You shape what it knows — and on launch night, 19 December, you're the one showing everyone else.",
-      "p1": "Routte Pro, free until 31 January 2027",
+      "body": "A hundred people trying Routte in Chiang Mai before everyone else. Applying isn't instant access — we invite members in batches before launch, and you shape what Routte knows. On launch night, 19 December, you're the one showing everyone else.",
+      "p1": "Routte Pro, free until 31 January 2027 once you're invited",
       "p2": "Walk real Routtes and tell us what's true",
       "p3": "An invitation to launch night — 19 December, One Nimman",
       "name": "Your name",
@@ -1279,7 +1279,7 @@
       "cta": "Apply for Routte 100",
       "done": "You're on the list.",
       "already": "You're already on the list.",
-      "doneSub": "We'll email you with what happens next."
+      "doneSub": "Applying isn't instant access. We'll email you if you're invited in before 22 December."
     },
     "launchLink": "Launch night · 19 Dec · One Nimman · Register",
     "k": {
@@ -1994,7 +1994,7 @@
     "order": "Try:",
     "ctaTitle": "Your own day starts with one question",
     "ctaBody": "Say how long you have, how you feel and who's with you — Routte lays out a day from local stories.",
-    "ctaSignUp": "Sign up to make yours",
+    "ctaSignUp": "Apply for the Routte 100",
     "ctaSignedIn": "Make my Routte"
   },
   "howChooses": {
@@ -2048,9 +2048,10 @@
       "supportDesc": "Get help with Routte — payments, places, and your account."
     },
     "wall": {
-      "body": "Your Routtes, Passport and perks live in the Routte app — not in the browser. Get the app and pick up where you left off.",
+      "body": "Routte lives in the app, not the browser. It opens to everyone in Chiang Mai on 22 December — until then it's invite-only for the Routte 100.",
       "soon": "soon",
-      "back": "Back to routte.to"
+      "back": "Back to routte.to",
+      "join": "Apply for the Routte 100"
     },
     "pay": {
       "okTitle": "Done",
