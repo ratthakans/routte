@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.app.json --noEmit && vite build",
+    "build": "tsc -p tsconfig.app.json --noEmit && vite build && npm run build:web",
     "build:dev": "vite build --mode development",
     "build:admin": "tsc -p tsconfig.app.json --noEmit && vite build --config vite.admin.config.ts && mv dist-admin/admin.html dist-admin/index.html",
     "lint": "eslint .",
@@ -16,7 +16,8 @@
     "ios": "vite build && cap sync ios && cap open ios",
     "android": "vite build && cap sync android && cap open android",
     "build:merchant": "tsc -p tsconfig.app.json --noEmit && vite build --config vite.merchant.config.ts && mv dist-merchant/merchant.html dist-merchant/index.html",
-    "sync:merchant-ios": "npm run build:merchant && rm -rf ios-merchant/App/App/public/* && cp -R dist-merchant/. ios-merchant/App/App/public/"
+    "sync:merchant-ios": "npm run build:merchant && rm -rf ios-merchant/App/App/public/* && cp -R dist-merchant/. ios-merchant/App/App/public/",
+    "build:web": "vite build --config vite.web.config.ts && vite build --config vite.web.config.ts --ssr src/web/entry-server.tsx && node scripts/prerender.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.47",

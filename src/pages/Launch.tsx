@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CalendarX } from 'lucide-react';
-import { setLanguage, setDefaultLanguage } from '@/i18n';
-import { supabase } from '@/integrations/supabase/client';
+import { setLanguage } from '@/i18n';
+import { Link, useLocation } from 'react-router-dom';
 import PageMeta from '@/components/seo/PageMeta';
 
 // routte.to/launch — the 19 Dec 2026 launch night at One Nimman was cancelled
@@ -30,21 +30,22 @@ type Ticket = { no: number; name: string };
 
 const Launch = () => {
   const { t, i18n } = useTranslation();
-  useEffect(() => { setDefaultLanguage('th'); }, []);
   const lang = i18n.language === 'th' ? 'th' : 'en';
   const [ticket, setTicket] = useState<Ticket | null>(null);
+  const { pathname } = useLocation();
 
   // routte.to/launch?t=<code> — look the ticket up so its holder sees it was cancelled.
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('t');
     if (!code) return;
-    window.history.replaceState(null, '', '/launch');
-    // Call the method on the client (a detached `supabase.rpc` loses `this` and throws).
-    supabase.rpc('launch_ticket', { p_code: code }).then(({ data }) => {
+    window.history.replaceState(null, '', pathname);
+    // The Supabase client loads only for a ticket link, not for every visit. Call the method on the
+    // client itself (a detached `supabase.rpc` loses `this` and throws).
+    import('@/integrations/supabase/client').then(({ supabase }) => supabase.rpc('launch_ticket', { p_code: code })).then(({ data }) => {
       const row = data as { ticket_no: number; name: string } | null;
       if (row) setTicket({ no: row.ticket_no, name: row.name });
-    }, () => {});
-  }, []);
+    }).catch(() => {});
+  }, [pathname]);
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
@@ -54,7 +55,7 @@ const Launch = () => {
 
       <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/70 border-b border-border/50 safe-area-top">
         <div className="max-w-3xl mx-auto flex items-center justify-between px-5 h-14">
-          <a href="/" className="font-logo text-lg">ROUTTE</a>
+          <Link to="/" className="font-logo text-lg">ROUTTE</Link>
           <div className="flex items-center gap-0.5 p-0.5 rounded-full border border-border surface-2">
             {(['th', 'en'] as const).map((lng) => (
               <button key={lng} onClick={() => setLanguage(lng)}
@@ -87,18 +88,18 @@ const Launch = () => {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <a href="/" className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm">
+          <Link to="/" className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm">
             {t('launch.backHome')} <ArrowRight className="w-4 h-4" />
-          </a>
-          <a href="/support" className="text-[13px] text-muted-foreground hover:text-foreground">{t('launch.contact')}</a>
+          </Link>
+          <Link to="/support" className="text-[13px] text-muted-foreground hover:text-foreground">{t('launch.contact')}</Link>
         </div>
       </main>
 
       <footer className="border-t border-border/50">
         <div className="max-w-3xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-muted-foreground">
-          <a href="/" className="font-logo text-sm text-foreground">ROUTTE</a>
+          <Link to="/" className="font-logo text-sm text-foreground">ROUTTE</Link>
           <span>{t('site.descriptor')}</span>
-          <a href="/privacy" className="hover:text-foreground">{t('landing.footer.privacy')}</a>
+          <Link to="/privacy" className="hover:text-foreground">{t('landing.footer.privacy')}</Link>
         </div>
       </footer>
     </div>
