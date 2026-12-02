@@ -224,10 +224,8 @@ const AdminCurate = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
-        <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Curation · Chiang Mai</p>
-        <h1 className="font-display font-bold text-3xl">Field kit</h1>
         <p className="text-sm text-muted-foreground mt-1">
           <strong className="text-foreground">{counts.ready} / 300</strong> ready · {counts.candidate} candidates from OpenStreetMap waiting for a visit.
         </p>
