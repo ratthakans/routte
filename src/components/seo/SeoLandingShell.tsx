@@ -20,9 +20,6 @@ interface Props {
   faqs: FaqItem[];
 }
 
-// Where every CTA goes. The App Store build still describes the old app, so
-// until Landing's APP_STORE_READY flips, the way in is the Routte 100.
-const JOIN = { pathname: '/', hash: '#routte-100' };
 
 const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], storiesNote, faqs }: Props) => {
   const faqLd = {
@@ -45,12 +42,6 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
       <header className="sticky top-0 z-20 backdrop-blur-md bg-background/80 border-b border-border">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
           <Link to="/" className="font-logo text-lg">ROUTTE</Link>
-          <Link
-            to={JOIN}
-            className="px-4 py-2 rounded-full bg-gradient-accent text-accent-foreground text-xs font-bold flex items-center gap-1.5"
-          >
-            Join the Routte 100 <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
         </div>
       </header>
 
@@ -63,14 +54,8 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
           <h1 className="mt-4 text-4xl md:text-6xl font-black leading-[1.05] tracking-tight">{h1 || title}</h1>
           <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-2xl">{description}</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link
-              to={JOIN}
-              className="px-6 py-3.5 rounded-full bg-gradient-accent text-accent-foreground font-bold flex items-center gap-2"
-            >
-              Join the Routte 100 <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link to="/demo" className="px-6 py-3.5 rounded-full surface-2 border border-border font-bold">
-              See a sample Routte
+            <Link to="/demo" className="px-6 py-3.5 rounded-full bg-gradient-accent text-accent-foreground font-bold flex items-center gap-2">
+              See a sample Routte <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </motion.div>
@@ -144,12 +129,6 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
       <section className="max-w-3xl mx-auto px-5 pb-24 text-center">
         <h2 className="text-3xl md:text-4xl font-black">Don't search. Go and experience it.</h2>
         <p className="mt-3 text-muted-foreground">{OPENS_LINE} {PLANS_LINE}</p>
-        <Link
-          to={JOIN}
-          className="mt-7 inline-flex items-center gap-2 px-7 py-4 rounded-full bg-gradient-accent text-accent-foreground font-bold"
-        >
-          Join the Routte 100 <ArrowRight className="w-4 h-4" />
-        </Link>
       </section>
 
       <footer className="border-t border-border py-10 text-center text-xs text-muted-foreground">
