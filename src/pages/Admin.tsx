@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import AdminShell from '@/components/AdminShell';
 import {
-  LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2,
+  LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2, Archive, ArchiveRestore,
   ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity, Info, Tag, TrendingUp,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -488,15 +488,15 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
   const toggleActive = async (p: POI) => {
     const { error } = await supabase.from('pois').update({ is_active: !p.is_active } as any).eq('id', p.id);
     if (error) return toast.error(error.message);
+    toast.success(p.is_active ? 'Archived' : 'Unarchived');
     reload();
   };
 
-  const remove = async (id: string) => {
-    if (!confirm('Delete this POI?')) return;
-    const { error } = await supabase.from('pois').delete().eq('id', id);
-    if (error) return toast.error(error.message);
-    toast.success('Deleted');
-    reload();
+  // Venues are never hard-deleted: charges, deals, redemptions and stories hang off them.
+  // Archive = is_active=false (hidden from routes), Unarchive puts it back.
+  const archive = async (p: POI) => {
+    if (p.is_active && !confirm(`Archive "${p.name}"? It disappears from routes and the app, and can be unarchived later.`)) return;
+    await toggleActive(p);
   };
 
   const onUploadPhoto = async (file: File) => {
@@ -592,7 +592,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
             {filtered.map((p) => {
               const status = p.is_active
                 ? { label: 'Active', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' }
-                : { label: 'Inactive', cls: 'bg-muted text-muted-foreground border-border' };
+                : { label: 'Archived', cls: 'bg-muted text-muted-foreground border-border' };
               const layers = layerCount(p);
               const ready = isRouteReady(p);
               return (
@@ -613,7 +613,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
                   <TableCell>
                     <button
                       onClick={() => toggleActive(p)}
-                      title="Click to toggle active"
+                      title="Click to archive / unarchive"
                       className={`px-2 py-0.5 rounded-full border text-[10px] font-medium transition hover:opacity-80 ${status.cls}`}
                     >
                       ● {status.label}
@@ -624,8 +624,8 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
                       <BarChart3 className="w-4 h-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Edit className="w-4 h-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => remove(p.id)} className="text-muted-foreground hover:text-destructive">
-                      <Trash2 className="w-4 h-4" />
+                    <Button variant="ghost" size="icon" title={p.is_active ? 'Archive' : 'Unarchive'} aria-label={p.is_active ? 'Archive venue' : 'Unarchive venue'} onClick={() => archive(p)} className="text-muted-foreground hover:text-foreground">
+                      {p.is_active ? <Archive className="w-4 h-4" /> : <ArchiveRestore className="w-4 h-4" />}
                     </Button>
                   </TableCell>
                 </TableRow>

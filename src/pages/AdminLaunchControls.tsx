@@ -104,7 +104,10 @@ const AdminLaunchControls = () => {
 
   const setGate = (open: boolean) => {
     if (!state) return;
-    if (open && !window.confirm('Open the member app to EVERYONE?\n\nAnyone with the app will be able to sign in and use Routte straight away. Only do this at launch.')) return;
+    if (open) {
+      const typed = window.prompt('Launch is cancelled under direction v9 — the member app should stay closed.\n\nOpening it lets EVERYONE with the app sign in and use Routte straight away.\n\nType OPEN to confirm:');
+      if (typed?.trim() !== 'OPEN') { if (typed !== null) toast.error('Not opened — you must type OPEN exactly'); return; }
+    }
     if (!open && !window.confirm('Close the member app again? Only admins, demo accounts, invited Routte 100 and the allowlist will get in.')) return;
     run('gate', 'admin_set_launch', {
       p_member_open: open, p_closed_title: title.trim() || null, p_closed_message: message.trim() || null,
@@ -163,6 +166,9 @@ const AdminLaunchControls = () => {
       <div className="flex items-center gap-2">
         <Rocket className="w-5 h-5 text-accent" />
         <h1 className="font-display font-bold text-lg">Launch controls</h1>
+      </div>
+      <div role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-medium">
+        Launch cancelled under direction v9 — keep the member app closed.
       </div>
 
       <Card title="Member app gate" hint="Closed: only admins, demo accounts, invited Routte 100 and the allowlist get in. Open: everyone.">
