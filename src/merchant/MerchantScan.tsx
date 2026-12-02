@@ -62,6 +62,14 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   const awaitingIdRef = useRef<string | null>(null);
   // Staff tapped Cancel: a cancel that lands is "cancelled", not "timed out".
   const staffCancelledRef = useRef(false);
+  // A charge request is on the wire or being awaited. Set synchronously on the
+  // first tap — React state would lag a second tap landing in the same frame —
+  // so one tap can only ever send one request-charge.
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  // Identifies the current request. Bumped when staff leave the amount screen
+  // (scan again / close) so a reply that arrives late is recognised as stale.
+  const attemptRef = useRef(0);
 
   // Who/what the pending charge is for, so a re-check can still name them.
   const chargeInfoRef = useRef<{ amount: number; member_name?: string }>({ amount: 0 });
@@ -183,9 +191,21 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
     if (amt > MAX_CHARGE) {
       flashNote(t('merchant.scan.amountTooHigh'), 1800); return;
     }
-    {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    const attempt = ++attemptRef.current;
+    try {
       setPhase('verifying');
       const req = await requestCharge(token, venue.id, amt);
+      // Staff left this screen while the request was out, or another charge is
+      // already awaited: this reply belongs to nothing on screen. Don't let it
+      // replace the current screen — and if it created a charge, release it so
+      // the member can't approve a bill the shop has abandoned.
+      if (attemptRef.current !== attempt || awaitingIdRef.current) {
+        if (req.ok && req.charge_id && req.charge_id !== chargeIdRef.current) void cancelCharge(req.charge_id);
+        return;
+      }
       if (!req.ok || !req.charge_id) {
         // request-charge answers with a bare reason code and no message, so this
         // was rendering literals like "expired_or_used" at the counter. The
@@ -215,6 +235,9 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
       awaitingIdRef.current = null;
       if (outcome.status === 'timeout') outcome = await settleAbandoned(req.charge_id);
       showOutcome(outcome);
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -253,6 +276,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
   };
   const rescan = () => { dropPending(); setVerdict(null); setAmount(''); setPhase('scanning'); start(); };
   const closeScan = () => {
+    attemptRef.current++;
     dropPending();
     // Awaiting-approval charge: void it server-side so the member can't approve
     // a bill the shop already abandoned (best-effort; expires server-side too).
@@ -375,7 +399,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
             <div className="mt-auto flex flex-col gap-2">
               <button
                 onClick={submitCharge}
-                disabled={!billValid}
+                disabled={!billValid || submitting}
                 className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm disabled:opacity-40"
               >
                 {/* Bill first: this is the last thing read before money moves, and
@@ -386,7 +410,7 @@ const MerchantScan = ({ venue, onClose, onRecorded, commissionPct }: Props) => {
                   : t('merchant.scan.enterBillFirst')}
               </button>
               <button
-                onClick={() => { scannedTokenRef.current = null; setPayAmount(''); setNote(null); setPhase('scanning'); start(); }}
+                onClick={() => { attemptRef.current++; scannedTokenRef.current = null; setPayAmount(''); setNote(null); setPhase('scanning'); start(); }}
                 className="w-full h-11 text-[13px] text-muted-foreground"
               >
                 {t('merchant.scan.scanAgain')}

@@ -4,6 +4,7 @@ import { ArrowLeft, Activity } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAll } from '@/lib/fetchAll';
 import { Button } from '@/components/ui/button';
+import { PageActions, LoadingState } from '@/admin/ui';
 
 type Row = { metric_name: string; p50: number; p75: number; p95: number; count: number };
 
@@ -76,25 +77,21 @@ export default function AdminWebVitals() {
 
   return (
     <div className="w-full">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-3 mb-6">
-          <Activity className="w-5 h-5 text-primary" />
-          <h1 className="text-2xl font-bold">Web Vitals</h1>
-          <div className="ml-auto flex gap-2">
-            {[1, 7, 30].map((d) => (
-              <Button key={d} size="sm" variant={days === d ? 'default' : 'outline'} onClick={() => setDays(d)}>
-                {d}d
-              </Button>
-            ))}
-          </div>
-        </div>
+      <div>
+        <PageActions>
+          {[1, 7, 30].map((d) => (
+            <Button key={d} size="sm" variant={days === d ? 'default' : 'outline'} onClick={() => setDays(d)}>
+              {d}d
+            </Button>
+          ))}
+        </PageActions>
 
         <p className="text-sm text-muted-foreground mb-4">
           Sampled at 20% of sessions. p75 is the headline number Google uses for Core Web Vitals.
         </p>
 
         {loading ? (
-          <div className="text-muted-foreground">Loading…</div>
+          <LoadingState />
         ) : rows.length === 0 ? (
           <div className="text-muted-foreground">No metrics yet for the last {days}d window.</div>
         ) : (

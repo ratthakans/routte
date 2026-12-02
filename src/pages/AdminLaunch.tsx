@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Copy, Download, PartyPopper, ExternalLink, Mail, ScanLine, Settings2 } from 'lucide-react';
 import LaunchDoor from '@/components/LaunchDoor';
+import { PageActions, LoadingState } from '@/admin/ui';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAll } from '@/lib/fetchAll';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { downloadCsv, invokeErrorMessage } from '@/admin/util';
+import { useConfirm } from '@/admin/useConfirm';
 
 type Status = 'requested' | 'confirmed' | 'waitlist' | 'declined' | 'checked_in';
 interface Reg {
@@ -107,6 +109,7 @@ const pad = (n: number) => String(n).padStart(4, '0');
  * the confirmed emails for the details mail. On the night, check guests in.
  */
 const AdminLaunch = () => {
+  const confirm = useConfirm();
   const [rows, setRows] = useState<Reg[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | Status>('requested');
@@ -139,9 +142,9 @@ const AdminLaunch = () => {
   const setStatus = async (r: Reg, status: Status) => {
     // Confirming past the room's size is allowed (people drop out) — but never by accident.
     if (status === 'confirmed' && details?.capacity && seatsTaken >= details.capacity
-        && !window.confirm(`All ${details.capacity} seats are taken. Confirm ${r.full_name} anyway?`)) return;
+        && !(await confirm({ title: `Confirm ${r.full_name} anyway?`, description: `All ${details.capacity} seats are taken.`, confirmLabel: 'Confirm guest' }))) return;
     // Decline sits one button from Confirm and frees the guest's seat.
-    if (status === 'declined' && !window.confirm(`Decline ${r.full_name} (Nº ${pad(r.ticket_no)})?`)) return;
+    if (status === 'declined' && !(await confirm({ title: `Decline ${r.full_name} (Nº ${pad(r.ticket_no)})?`, description: "This frees the guest's seat.", confirmLabel: 'Decline', destructive: true }))) return;
     setBusy(r.id);
     const { error } = await (supabase as any)
       .from('launch_registrations').update({ status, updated_at: new Date().toISOString(), ...(status === 'checked_in' ? { checked_in_at: new Date().toISOString() } : {}) }).eq('id', r.id);
@@ -187,20 +190,16 @@ const AdminLaunch = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-5xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6 flex items-end justify-between gap-4 flex-wrap">
-          <div>
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Launch · 19 Dec · One Nimman</p>
-            <h1 className="font-display font-bold text-3xl text-foreground">Launch night guests</h1>
-            <p className="text-sm text-muted-foreground mt-1">Registrations from routte.to/launch. Each one is a request until you confirm it.</p>
-          </div>
+      <div>
+        <PageActions>
           <a href="https://routte.to/launch" target="_blank" rel="noreferrer" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
             Open the invitation <ExternalLink className="w-3 h-3" />
           </a>
-        </motion.div>
+        </PageActions>
+
 
         {loading ? (
-          <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>
+          <LoadingState />
         ) : (
           <>
             <div className="flex flex-wrap gap-2 mb-3">

@@ -49,18 +49,29 @@ Deno.serve(async (req) => {
     const event = JSON.parse(payload);
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-    // idempotency: skip if we've already processed this event id. Only a
-    // unique violation means "seen before" — any other insert error is a real
-    // fault, and answering 200 to it would lose the event for good.
+    // Idempotency. The marker records whether the event FINISHED, not just
+    // that it arrived: a crash or timeout mid-way leaves it 'processing', and
+    // Stripe's retry then runs it again instead of being taken for a duplicate.
     const { error: dupErr } = await admin.from('billing_events')
-      .insert({ provider: 'stripe', event_id: event.id, type: event.type });
-    if (dupErr?.code === '23505') return new Response('ok (dup)', { status: 200 });
-    if (dupErr) {
+      .insert({ provider: 'stripe', event_id: event.id, type: event.type, status: 'processing' });
+    if (dupErr && dupErr.code !== '23505') {
       console.error('stripe-webhook billing_events insert failed', dupErr.message);
       return new Response('error', { status: 500 });
     }
+    if (dupErr) {
+      const { data: seen } = await admin.from('billing_events')
+        .select('status, created_at').eq('provider', 'stripe').eq('event_id', event.id).maybeSingle();
+      if (!seen || seen.status === 'done') return new Response('ok (dup)', { status: 200 });
+      // Another delivery may still be working on it; ask Stripe to come back.
+      if (Date.now() - Date.parse(seen.created_at) < 5 * 60_000) return new Response('in progress', { status: 409 });
+    }
+    const markDone = () => admin.from('billing_events')
+      .update({ status: 'done', done_at: new Date().toISOString() })
+      .eq('provider', 'stripe').eq('event_id', event.id);
     try {
-      return await handle(event, admin);
+      const res = await handle(event, admin);
+      if (res.status < 500) await markDone();
+      return res;
     } catch (e) {
       // Let Stripe retry: forget the marker so the retry isn't taken for a duplicate.
       await admin.from('billing_events').delete().eq('provider', 'stripe').eq('event_id', event.id);

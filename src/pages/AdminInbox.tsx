@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { fetchAll } from '@/lib/fetchAll';
 import { downloadCsv, isHttpUrl } from '@/admin/util';
+import { PageActions, LoadingState } from '@/admin/ui';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
 
@@ -79,21 +80,13 @@ const AdminInbox = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-2xl font-display font-bold tracking-tight">Inbox</h1>
-              <p className="text-[12px] text-muted-foreground">Incoming waitlist signups & merchant venue requests.</p>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" onClick={load}><RotateCw className="w-4 h-4 mr-1.5" /> Refresh</Button>
-        </div>
+      <div>
+        <PageActions><Button variant="outline" size="sm" onClick={load}><RotateCw className="w-4 h-4 mr-1.5" /> Refresh</Button></PageActions>
 
-        {loading ? <div className="py-20 text-center text-muted-foreground">Loading…</div> : (
+        {loading ? <LoadingState /> : (
           <>
             {/* Waitlist */}
-            <Card className="mt-5 bg-card/40 border-border/60">
+            <Card className="bg-card/40 border-border/60">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-accent" /><h2 className="text-sm font-display font-bold">App waitlist</h2><span className="text-[11px] text-muted-foreground">{waitTotal !== null && waitTotal > waitlist.length ? `showing ${waitlist.length} of ${waitTotal}` : waitTotal === null ? `${waitlist.length}+` : waitlist.length}</span></div>

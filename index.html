@@ -15,21 +15,21 @@
     <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
-    <title>Routte — Chiang Mai, where to? Don&#39;t search. Go and experience it.</title>
-    <meta data-rh="true" name="description" content="Routte, the Local Experience Network, writes you a day from the stories of the people who live here — and every stop says why. Opens to everyone in Chiang Mai on 22 December." />
+    <title>Routte — Don&#39;t search. Go and experience it.</title>
+    <meta data-rh="true" name="description" content="Routte, the Local Experience Network, writes you a day from the stories of the people who live there — and every stop says why. Coming to Phuket Old Town in 2027." />
     <meta name="author" content="ROUTTE" />
     <!-- data-rh: each public page's <PageMeta> (react-helmet-async) replaces
          these for its own route instead of appending a second set. -->
 
     <meta data-rh="true" property="og:type" content="website" />
     <meta data-rh="true" property="og:url" content="https://routte.to/" />
-    <meta data-rh="true" property="og:title" content="Routte — Chiang Mai, where to? Don&#39;t search. Go and experience it." />
-    <meta data-rh="true" property="og:description" content="Routte, the Local Experience Network, writes you a day from the stories of the people who live here — and every stop says why. Opens to everyone in Chiang Mai on 22 December." />
+    <meta data-rh="true" property="og:title" content="Routte — Don&#39;t search. Go and experience it." />
+    <meta data-rh="true" property="og:description" content="Routte, the Local Experience Network, writes you a day from the stories of the people who live there — and every stop says why. Coming to Phuket Old Town in 2027." />
     <meta data-rh="true" property="og:image" content="https://routte.to/og-image.png" />
 
     <meta data-rh="true" name="twitter:card" content="summary_large_image" />
-    <meta data-rh="true" name="twitter:title" content="Routte — Chiang Mai, where to? Don&#39;t search. Go and experience it." />
-    <meta data-rh="true" name="twitter:description" content="Routte, the Local Experience Network, writes you a day from the stories of the people who live here — and every stop says why. Opens to everyone in Chiang Mai on 22 December." />
+    <meta data-rh="true" name="twitter:title" content="Routte — Don&#39;t search. Go and experience it." />
+    <meta data-rh="true" name="twitter:description" content="Routte, the Local Experience Network, writes you a day from the stories of the people who live there — and every stop says why. Coming to Phuket Old Town in 2027." />
     <meta data-rh="true" name="twitter:image" content="https://routte.to/og-image.png" />
 
     <link rel="preconnect" href="https://hykhcatdsydtdhtgwrrb.supabase.co" crossorigin />
@@ -44,19 +44,24 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "MobileApplication",
-        "name": "Routte",
-        "description": "Local Experience Network · เครือข่ายประสบการณ์ท้องถิ่น. Google knows where — Routte knows why: a day written from the stories of the people who live there, every stop saying why. Opens to everyone in Chiang Mai on 22 December 2026.",
-        "slogan": "Don't search. Go and experience it.",
-        "url": "https://routte.to/",
-        "applicationCategory": "TravelApplication",
-        "operatingSystem": "iOS",
-        "offers": [
-          { "@type": "Offer", "name": "Routte (Free)", "description": "10 Routtes and 1 perk a month", "price": "0", "priceCurrency": "THB" },
+        "@graph": [
           {
-            "@type": "Offer", "name": "Routte Pro", "description": "Unlimited Routtes, Walk Mode and perks (Walk Mode is free for everyone until 31 January 2027)",
-            "price": "249", "priceCurrency": "THB",
-            "priceSpecification": { "@type": "UnitPriceSpecification", "price": "249", "priceCurrency": "THB", "unitCode": "MON" }
+            "@type": "Organization",
+            "@id": "https://routte.to/#org",
+            "name": "Routte",
+            "alternateName": "ROUTTE",
+            "url": "https://routte.to/",
+            "logo": "https://routte.to/og-image.png",
+            "slogan": "Don't search. Go and experience it."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://routte.to/#site",
+            "name": "Routte",
+            "url": "https://routte.to/",
+            "description": "Local Experience Network · เครือข่ายประสบการณ์ท้องถิ่น. Coming to Phuket Old Town in 2027.",
+            "inLanguage": ["th", "en"],
+            "publisher": { "@id": "https://routte.to/#org" }
           }
         ]
       }

@@ -121,7 +121,7 @@ const ActiveTrip = () => {
       toast.success(t('activeTrip.reconnectedToast'), { duration: 1500 });
     }
     prevStatus.current = gps.status;
-  }, [gps.status]);
+  }, [gps.status, t]);
 
   const [swapOpen, setSwapOpen] = useState(false);
   const nextStop = !isLast ? stops[currentIndex + 1] : null;

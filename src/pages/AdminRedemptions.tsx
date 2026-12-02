@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, Loader2, AlertTriangle, TicketCheck, Users, Store, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { PageActions, LoadingState } from '@/admin/ui';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
 
@@ -57,13 +58,9 @@ const AdminRedemptions = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-6xl mx-auto">
+      <div>
 
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6 flex items-end justify-between">
-          <div>
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Analytics</p>
-            <h1 className="font-display font-bold text-3xl text-foreground">Redemptions</h1>
-          </div>
+        <PageActions>
           <div className="flex gap-1">
             {WINDOWS.map((w) => (
               <button key={w} onClick={() => setDays(w)}
@@ -72,10 +69,10 @@ const AdminRedemptions = () => {
               </button>
             ))}
           </div>
-        </motion.div>
+        </PageActions>
 
         {loading ? (
-          <div className="text-center py-16 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>
+          <LoadingState />
         ) : (
           <div className="space-y-6">
             {/* KPIs */}

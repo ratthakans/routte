@@ -10,7 +10,7 @@ const ChiangMaiDayTripAi = () => (
     intro={
       <>
         <p>
-          Chiang Mai is Routte's first city. The First 300 are places we're listening to, one by one: someone from
+          Chiang Mai is one of the cities Routte is working towards; Phuket Old Town comes first, in 2027. The First 300 are places we're listening to, one by one: someone from
           Routte goes and hears each story from the person behind it — the potter, the coffee roaster, the family that
           has run the same noodle shop for decades.
         </p>
@@ -34,7 +34,7 @@ const ChiangMaiDayTripAi = () => (
     ]}
     faqs={[
       { q: 'Where does Routte work?', a: WHERE_LINE },
-      { q: 'When can I use it?', a: 'Routte opens to everyone in Chiang Mai on 22 December 2026. Launch night is 19 December at One Nimman — register at routte.to/launch.' },
+      { q: 'When can I use it?', a: 'Routte is not open to the public yet. It is coming to Phuket Old Town in 2027; Chiang Mai follows when its places are ready.' },
       { q: 'Where do the descriptions come from?', a: 'From the people behind each place. If a place has no story from a local, Routte shows no description rather than inventing one.' },
       { q: 'Can a venue pay to be included?', a: 'No. Money buys venues tools, never people — there are no ads, sponsored spots or boost packages. The full rules are at routte.to/how-routte-chooses.' },
       { q: 'How much does it cost?', a: PLANS_LINE },

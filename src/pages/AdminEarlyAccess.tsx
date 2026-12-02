@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Copy, Users } from 'lucide-react';
+import { PageActions, LoadingState } from '@/admin/ui';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAll } from '@/lib/fetchAll';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { useConfirm } from '@/admin/useConfirm';
 
 interface Signup {
   id: string;
@@ -26,6 +28,7 @@ const TARGET = 100;
  * routte.to; inviting someone here marks them for the TestFlight list.
  */
 const AdminEarlyAccess = () => {
+  const confirm = useConfirm();
   const [rows, setRows] = useState<Signup[]>([]);
   const [loading, setLoading] = useState(true);
   const [missingTable, setMissingTable] = useState(false);
@@ -70,7 +73,7 @@ const AdminEarlyAccess = () => {
     // "Not now" on someone already invited isn't a soft no — it takes back the
     // Routte 100 Pro they were given.
     if (r.status === 'invited' && status === 'declined'
-        && !window.confirm(`${r.name || r.email} is already invited. Moving them to "Not now" revokes their Routte 100 Pro access. Continue?`)) return;
+        && !(await confirm({ title: `Move ${r.name || r.email} to "Not now"?`, description: 'They are already invited. This revokes their Routte 100 Pro access.', confirmLabel: 'Revoke access', destructive: true }))) return;
     setBusy(r.id);
     const { error } = await (supabase as any).from('early_access_signups').update({ status }).eq('id', r.id);
     setBusy(null);
@@ -91,18 +94,12 @@ const AdminEarlyAccess = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-5xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Launch</p>
-          <h1 className="font-display font-bold text-3xl text-foreground">Routte 100</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Founding explorers for the closed loop, 1 Oct – 9 Nov. They become the Routte Guides at the launch.
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Inviting someone gives Pro until 31 Jan 2027 to the account with the same email — now if they have one, or the moment they sign up.
-            Ask them to sign in with that email (Apple's “Hide my email” gives a different address).
-          </p>
-        </motion.div>
+      <div>
+        <p className="text-xs text-muted-foreground mb-4 max-w-2xl">
+          Inviting someone gives Pro until 31 Jan 2027 to the account with the same email — now if they have one, or the moment they sign up.
+          Ask them to sign in with that email (Apple's “Hide my email” gives a different address).
+        </p>
+
 
         {missingTable ? (
           <div className="space-y-3">
@@ -118,7 +115,7 @@ const AdminEarlyAccess = () => {
             )}
           </div>
         ) : loading ? (
-          <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…</div>
+          <LoadingState />
         ) : (
           <>
             <div className="surface-1 border hairline rounded-xl p-5 mb-4 flex items-end justify-between gap-4 flex-wrap">

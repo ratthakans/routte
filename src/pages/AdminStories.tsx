@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { fetchAll } from '@/lib/fetchAll';
 import { chunk } from '@/admin/util';
+import { useConfirm } from '@/admin/useConfirm';
 
 /**
  * Look up POIs by id in chunks — a long .in() list goes in the URL and fails
@@ -320,6 +321,7 @@ interface Writeup {
  * deletes the row; the next Routte through the place writes a fresh one.
  */
 const WriteupsTab = () => {
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [lang, setLang] = useState<'th' | 'en'>('th');
   const [q, setQ] = useState('');
@@ -402,7 +404,7 @@ const WriteupsTab = () => {
     // Deleting is the whole action — a locked row is someone's hand edit, and
     // there's no undo once it's gone.
     const edited = w.locked ? ' Your edited words will be lost.' : '';
-    if (!window.confirm(`Delete the ${w.lang.toUpperCase()} write-up for ${w.name || 'this place'} and let Routte write a new one?${edited}`)) return;
+    if (!(await confirm({ title: `Delete the ${w.lang.toUpperCase()} write-up for ${w.name || 'this place'}?`, description: `Routte will write a new one.${edited}`, confirmLabel: 'Delete write-up', destructive: true }))) return;
     setBusy(w.poi_id);
     const { error } = await (supabase as any).from('poi_writeups').delete().eq('poi_id', w.poi_id).eq('lang', w.lang);
     setBusy(null);
@@ -496,15 +498,10 @@ const AdminStories = () => {
   const [tab, setTab] = useState<Tab>('tocheck');
   return (
     <div className="w-full">
-      <div className="max-w-5xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent mb-1">Curation</p>
-          <h1 className="font-display font-bold text-3xl text-foreground">Stories</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Venue stories go live when the venue saves them. Check what went up, tidy the words, or take it down.
-            Place text is what Routte wrote about a place from its story — kept and reused, yours to edit.
-          </p>
-        </motion.div>
+      <div>
+        <p className="text-sm text-muted-foreground mb-4 max-w-2xl">
+          Place text is what Routte wrote about a place from its story — kept and reused, yours to edit.
+        </p>
 
         <TravellerReports />
 

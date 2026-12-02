@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Banknote, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { PageActions } from '@/admin/ui';
 
 interface PendingRow {
   poi_id: string; venue: string; city: string | null;
@@ -51,19 +52,11 @@ const AdminPayouts = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-display font-bold text-foreground flex items-center gap-2">
-            <Banknote className="w-5 h-5 text-accent" /> Payouts
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Scan-to-pay via direct charges — venues are paid to their Stripe balance instantly; this is the commission we earned and volume processed.
-          </p>
-        </div>
+      <PageActions>
         <button onClick={load} className="h-9 px-3 rounded-lg border border-border text-foreground text-xs font-medium inline-flex items-center gap-1.5">
           <RefreshCw className="w-3.5 h-3.5" /> Refresh
         </button>
-      </div>
+      </PageActions>
 
       {failed && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 flex items-center justify-between gap-3">

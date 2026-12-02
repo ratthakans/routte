@@ -1,17 +1,11 @@
-import { useState, useEffect, useRef, useId } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { setLanguage, setDefaultLanguage } from '@/i18n';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import {
-  MapPin, ArrowRight, Apple, Play, ChevronRight, Check, Loader2, Store, CalendarDays,
-  Footprints, Navigation, Users, Sparkles, ArrowUp, Wrench,
-} from 'lucide-react';
-import { toast } from 'sonner';
+import { MapPin, ArrowRight, ChevronRight, Check, Store, Footprints, Navigation, Users, Sparkles, ArrowUp, Wrench } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { getStoredRef, captureRef } from '@/lib/referral';
-import { track } from '@/lib/analytics';
 import PageMeta from '@/components/seo/PageMeta';
 // Real photographs of Chiang Mai (CC0 / public domain, the same set as the
 // launch keynote; credits on /how-routte-chooses). They replaced generated
@@ -31,127 +25,7 @@ import expCoffee from '@/assets/stop-coffee.webp';
 import expMarket from '@/assets/stop-market.webp';
 import expViewpoint from '@/assets/stop-viewpoint.webp';
 
-/** Android is still unreleased, so that half of the download band keeps a waitlist. */
-const WaitlistForm = () => {
-  const { t } = useTranslation();
-  const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  const emailId = useId();
-
-  const submit = async () => {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error(t('landing.download.invalidEmail')); return; }
-    setBusy(true);
-    captureRef(window.location.search);
-    const platform = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios'
-      : /Android/i.test(navigator.userAgent) ? 'android' : 'web';
-    const { data, error } = await (supabase.rpc as any)('join_waitlist', { p_email: email, p_platform: platform, p_ref: getStoredRef() || null });
-    setBusy(false);
-    if (error || !data?.ok) { toast.error(t('landing.download.failed')); return; }
-    setDone(true);
-  };
-
-  if (done) return (
-    <div className="mt-6 inline-flex items-center gap-2 h-12 px-5 rounded-2xl border border-accent/40 bg-accent/10 text-accent font-semibold text-sm">
-      <Check className="w-4 h-4" /> {t('landing.download.done')}
-    </div>
-  );
-
-  return (
-    <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 max-w-md mx-auto">
-      <label htmlFor={emailId} className="sr-only">{t('landing.download.email')}</label>
-      <input
-        id={emailId} autoComplete="email"
-        value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder={t('landing.download.email')}
-        onKeyDown={(e) => e.key === 'Enter' && submit()}
-        className="w-full sm:flex-1 h-12 px-4 rounded-2xl border border-border surface-2 text-sm text-foreground outline-none focus:border-accent"
-      />
-      <button onClick={submit} disabled={busy}
-        className="w-full sm:w-auto h-12 px-6 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null} {t('landing.download.notify')}
-      </button>
-    </div>
-  );
-};
-
-/**
- * Routte 100 — the founding explorers. Signs up through join_early_access()
- * (rate limited, same answer for a new or a known address, so it can't be used
- * to test emails). If that call fails outright — e.g. before the function is
- * deployed — it falls back to the general waitlist tagged 'routte100', so
- * nobody who signs up in the meantime is lost.
- */
-const Routte100Form = () => {
-  const { t } = useTranslation();
-  const [form, setForm] = useState({ name: '', email: '', city: 'Chiang Mai', why: '' });
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<'new' | 'already' | null>(null);
-  const fid = useId();
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const email = form.email.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error(t('landing.download.invalidEmail')); return; }
-    setBusy(true);
-    const { data, error } = await (supabase.rpc as any)('join_early_access', {
-      p_email: email,
-      p_name: form.name.trim() || null,
-      p_city: form.city.trim() || null,
-      p_why: form.why.trim() || null,
-      p_source: 'routte.to',
-    });
-    if (!error && data?.ok) {
-      setBusy(false);
-      track('early_access_signup', { via: 'early_access' });
-      setDone('new');
-      return;
-    }
-    if (!error && data?.reason === 'rate_limited') {
-      setBusy(false); toast.error(t('landing.download.failed')); return;
-    }
-    const { data: d2, error: e2 } = await (supabase.rpc as any)('join_waitlist', { p_email: email, p_platform: 'web', p_ref: 'routte100' });
-    setBusy(false);
-    if (e2 || !d2?.ok) { toast.error(t('landing.download.failed')); return; }
-    track('early_access_signup', { via: 'waitlist' });
-    setDone('new');
-  };
-
-  if (done) return (
-    <div className="rounded-2xl border border-accent/40 bg-accent/10 p-5 text-sm text-foreground">
-      <p className="font-display font-bold flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> {done === 'already' ? t('landing.r100.already') : t('landing.r100.done')}</p>
-      <p className="mt-1 text-muted-foreground">{t('landing.r100.doneSub')}</p>
-    </div>
-  );
-
-  const input = 'w-full h-12 px-4 rounded-2xl border border-border surface-2 text-sm text-foreground outline-none focus:border-accent';
-  return (
-    <form onSubmit={submit} className="space-y-2.5">
-      <div className="grid sm:grid-cols-2 gap-2.5">
-        <label htmlFor={`${fid}-name`} className="sr-only">{t('landing.r100.name')}</label>
-        <input id={`${fid}-name`} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('landing.r100.name')} maxLength={120} className={input} />
-        <label htmlFor={`${fid}-email`} className="sr-only">{t('landing.download.email')}</label>
-        <input id={`${fid}-email`} autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" required placeholder={t('landing.download.email')} maxLength={254} className={input} />
-      </div>
-      <label htmlFor={`${fid}-city`} className="sr-only">{t('landing.r100.city')}</label>
-      <input id={`${fid}-city`} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={t('landing.r100.city')} maxLength={80} className={input} />
-      <label htmlFor={`${fid}-why`} className="sr-only">{t('landing.r100.why')}</label>
-      <textarea id={`${fid}-why`} value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} placeholder={t('landing.r100.why')} maxLength={500} rows={3}
-        className="w-full px-4 py-3 rounded-2xl border border-border surface-2 text-sm text-foreground outline-none focus:border-accent resize-none" />
-      <button type="submit" disabled={busy}
-        className="w-full h-[52px] rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent active:scale-[0.99] transition-transform disabled:opacity-60">
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />} {t('landing.r100.cta')}
-      </button>
-    </form>
-  );
-};
-
 const BUSINESS = 'https://partner.routte.to';
-// The App Store still carries 1.0 from August, written before the current
-// direction. Until the new version is live there, the site sends people to
-// Routte 100 instead of to a download that isn't what the page describes.
-// Flip to true once 1.0.1 is approved and released.
-const APP_STORE_READY = false;
-const APP_STORE = 'https://apps.apple.com/th/app/routte-trips-with-a-story/id6792790230';
 
 const EXPERIENCES = [
   { img: phPotter, id: 'potter' }, { img: phChedi, id: 'chedi' },
@@ -167,11 +41,6 @@ const ARTIFACT = [
   { id: 's2', img: expMarket, time: '14:20' },
   { id: 's3', img: expCoffee, time: '15:15' },
   { id: 's4', img: expViewpoint, time: '16:10', hero: true },
-];
-
-const PRICING = [
-  { id: 'free', featured: false },
-  { id: 'pro', featured: true },
 ];
 
 /** Mouse-parallax 3D tilt. Pointer devices only — touch keeps the resting pose. */
@@ -275,13 +144,6 @@ const First300Counter = () => {
   );
 };
 
-// The keynote's timeline, and where today sits on it (Bangkok dates).
-const NOW_STEPS = [
-  { step: 't3', from: '2026-12-22T00:00:00+07:00' },
-  { step: 't2', from: '2026-12-19T00:00:00+07:00' },
-] as const;
-const currentStep = (now = Date.now()) => NOW_STEPS.find((s) => now >= new Date(s.from).getTime())?.step ?? 't1';
-
 const Eyebrow = ({ children }: { children: ReactNode }) => (
   <div className="text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent">{children}</div>
 );
@@ -292,17 +154,6 @@ const Landing = () => {
   // standing in Thailand. An explicit choice still wins, and persists.
   useEffect(() => { setDefaultLanguage('th'); }, []);
   const lang = i18n.language === 'th' ? 'th' : 'en';
-  const nowStep = currentStep();
-  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  // routte.to/#routte-100 from another page (/launch, the SEO pages): this page
-  // is lazy, so the browser's own jump to the anchor has already missed it.
-  useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (!id) return;
-    const timer = setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 60);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
       <PageMeta path="/" title={t('site.meta.landingTitle')} description={t('site.meta.landingDesc')} />
@@ -311,11 +162,7 @@ const Landing = () => {
         <div className="max-w-6xl mx-auto flex items-center justify-between px-5 h-14">
           <span className="font-logo text-lg">ROUTTE</span>
           <div className="flex items-center gap-2">
-            <button onClick={() => scrollTo('routte-100')} className="hidden md:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.r100')}</button>
             <a href={BUSINESS} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.business')}</a>
-            {/* Routte Data is a priced product with its own buyers (tourism
-                boards, chains), so it keeps a place in the nav. */}
-            <Link to="/data" className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.data')}</Link>
             <div className="flex items-center gap-0.5 p-0.5 rounded-full border border-border surface-2">
               {(['th', 'en'] as const).map((lng) => (
                 <button key={lng} onClick={() => setLanguage(lng)}
@@ -324,9 +171,6 @@ const Landing = () => {
                 </button>
               ))}
             </div>
-            <button onClick={() => scrollTo(APP_STORE_READY ? 'download' : 'routte-100')} className="px-4 h-9 rounded-full bg-gradient-accent text-accent-foreground text-[13px] font-bold flex items-center gap-1.5">
-              {t('landing.nav.getApp')} <ArrowRight className="w-3.5 h-3.5" />
-            </button>
           </div>
         </div>
       </header>
@@ -347,11 +191,6 @@ const Landing = () => {
         </div>
         <div className="relative max-w-6xl mx-auto px-5 pt-14 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            {/* The invitation, one tap from the top of the site. */}
-            <a href="/launch" className="mb-4 flex w-fit items-center gap-2 rounded-full border border-border surface-2 pl-2 pr-3 h-8 text-[12px] font-semibold text-foreground hover:border-accent/40 transition-colors">
-              <span className="inline-flex items-center justify-center h-5 px-2 rounded-full bg-gradient-accent text-accent-foreground text-[10px] font-bold">{t('landing.k.launchChip')}</span>
-              {t('landing.launchLink')} <ArrowRight className="w-3.5 h-3.5 text-accent" />
-            </a>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent border border-accent/30 bg-accent/10 rounded-full px-3 py-1">
               <MapPin className="w-3 h-3" /> {t('site.descriptor')}
             </div>
@@ -360,16 +199,8 @@ const Landing = () => {
               {t('landing.k.heroQ')}
             </h1>
             <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-lg">{t('landing.k.heroBody')}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              {APP_STORE_READY ? (
-                <a href={APP_STORE} target="_blank" rel="noreferrer" className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-                  <Apple className="w-4 h-4" /> {t('landing.download.ios')}
-                </a>
-              ) : (
-                <a href="#routte-100" onClick={(e) => { e.preventDefault(); scrollTo('routte-100'); }} className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-                  <Users className="w-4 h-4" /> {t('landing.hero.cta')}
-                </a>
-              )}
+            <p className="mt-6 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] font-semibold text-foreground max-w-lg">{t('landing.coming.line')}</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link to="/demo" className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-accent" /> {t('landing.hero.r100')}
               </Link>
@@ -570,33 +401,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* 7 · Plans — the same tiers the app sells, same numbers (src/lib/billing.ts) */}
-      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <div className="flex items-end justify-between mb-6">
-          <h2 className="text-2xl md:text-3xl font-display font-bold">{t('landing.pricing.title')}</h2>
-          <span className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">{t('landing.pricing.eyebrow')}</span>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {PRICING.map((p) => (
-            <div key={p.id} className={`relative rounded-3xl border p-6 ${p.featured ? 'border-accent/50 bg-gradient-to-br from-accent/12 to-transparent' : 'border-border surface-2'}`}>
-              <p className="text-[10px] font-mono-data uppercase tracking-[0.2em] text-accent">{t(`landing.pricing.${p.id}.pitch`)}</p>
-              <h3 className="mt-2 text-lg font-display font-bold">{t(`landing.pricing.${p.id}.name`)}</h3>
-              <p className="mt-1 text-3xl font-display font-bold tabular-nums">
-                {t(`landing.pricing.${p.id}.price`)}<span className="text-xs text-muted-foreground font-normal"> {t(`landing.pricing.${p.id}.cadence`)}</span>
-              </p>
-              <ul className="mt-5 space-y-2">
-                {(['p1', 'p2', 'p3'] as const).map((pt) => (
-                  <li key={pt} className="text-[13px] text-muted-foreground leading-relaxed flex gap-2">
-                    <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" />{t(`landing.pricing.${p.id}.${pt}`)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-[13px] text-muted-foreground flex items-start gap-2"><Footprints className="w-4 h-4 text-accent shrink-0 mt-0.5" /> {t('landing.k.walkFree')}</p>
-      </section>
-
       {/* 8 · The First 300 — places we're listening to, one by one */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <div className="rounded-3xl border border-border surface-2 p-6 md:p-12 grid md:grid-cols-[auto_1fr] gap-6 md:gap-12 items-center">
@@ -611,49 +415,8 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* 9 · From here — the timeline */}
-      <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
-        <Eyebrow>{t('landing.k.timeEyebrow')}</Eyebrow>
-        <ol className="mt-6 grid sm:grid-cols-2 md:grid-cols-4 gap-4">
-          {(['t1', 't2', 't3', 't4'] as const).map((k) => {
-            const isNow = k === nowStep;
-            return (
-              <li key={k} className={`relative rounded-3xl border p-5 ${isNow ? 'border-accent/60 bg-accent/10' : 'border-border'}`} aria-current={isNow ? 'step' : undefined}>
-                <p className={`font-mono-data text-[13px] font-bold ${isNow ? 'text-accent' : 'text-muted-foreground'}`}>
-                  {t(`landing.k.${k}d`)}{isNow && <span className="ml-2 text-[10px] uppercase tracking-wider">· {t('landing.k.now')}</span>}
-                </p>
-                <p className="mt-2 text-lg font-display font-bold">{t(`landing.k.${k}t`)}</p>
-                <p className="mt-1 text-[13px] text-muted-foreground">{t(`landing.k.${k}b`)}</p>
-                {k === 't2' && (
-                  <a href="/launch" className="mt-3 inline-flex items-center gap-1 text-[12px] font-bold text-accent">{t('landing.k.ctaLaunch')} <ChevronRight className="w-3.5 h-3.5" /></a>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      {/* Routte 100 */}
-      <section id="routte-100" className="max-w-6xl mx-auto px-5 pb-16 md:pb-24 scroll-mt-20">
-        <div className="relative rounded-3xl overflow-hidden border border-accent/30 bg-gradient-to-br from-accent/12 to-transparent p-6 md:p-12 grid md:grid-cols-2 gap-8 items-start">
-          <div>
-            <Eyebrow>{t('landing.r100.eyebrow')}</Eyebrow>
-            <h2 className="mt-3 text-2xl md:text-4xl font-display font-bold text-balance">{t('landing.r100.title')}</h2>
-            <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">{t('landing.r100.body')}</p>
-            <ul className="mt-5 space-y-2">
-              {(['p1', 'p2', 'p3'] as const).map((v) => (
-                <li key={v} className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed">
-                  <Check className="w-3.5 h-3.5 text-accent mt-0.5 shrink-0" /> {t(`landing.r100.${v}`)}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <Routte100Form />
-        </div>
-      </section>
-
-      {/* 10 · Close — don't search, just go and feel it */}
-      <section id="download" className="max-w-6xl mx-auto px-5 pb-20 scroll-mt-20">
+      {/* Close — where Routte is going next */}
+      <section className="max-w-6xl mx-auto px-5 pb-20">
         <div className="relative rounded-3xl overflow-hidden border border-border bg-card">
           <div className="absolute inset-0 noise opacity-40" />
           <div className="relative p-8 md:p-14 text-center">
@@ -661,28 +424,8 @@ const Landing = () => {
               <span className="block">{t('landing.k.close1')}</span>
               <span className="block font-serif-editorial italic font-normal text-accent">{t('landing.k.close2')}</span>
             </p>
-            <h2 className="mt-6 text-lg md:text-xl font-display font-bold text-balance">{t('landing.download.title')}</h2>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              {APP_STORE_READY ? (
-                <a href={APP_STORE} target="_blank" rel="noreferrer"
-                  className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-                  <Apple className="w-4 h-4" /> {t('landing.download.ios')}
-                </a>
-              ) : (
-                <a href="#routte-100" onClick={(e) => { e.preventDefault(); scrollTo('routte-100'); }}
-                  className="h-[52px] px-6 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm inline-flex items-center gap-2 glow-accent active:scale-[0.98] transition-transform">
-                  <Users className="w-4 h-4" /> {t('landing.hero.cta')}
-                </a>
-              )}
-              <a href="/launch" className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
-                <CalendarDays className="w-4 h-4 text-accent" /> {t('landing.k.ctaLaunch')}
-              </a>
-            </div>
-            <p className="mt-6 text-sm text-muted-foreground max-w-md mx-auto">{t('landing.download.body')}</p>
-            <p className="mt-4 text-[12px] font-semibold text-muted-foreground inline-flex items-center gap-1.5">
-              <Play className="w-3.5 h-3.5" /> {t('landing.download.androidSoon')}
-            </p>
-            <WaitlistForm />
+            <h2 className="mt-6 text-lg md:text-xl font-display font-bold text-balance">{t('landing.coming.title')}</h2>
+            <p className="mt-3 text-sm text-muted-foreground max-w-md mx-auto">{t('landing.coming.body')}</p>
           </div>
         </div>
       </section>
@@ -696,9 +439,7 @@ const Landing = () => {
           </div>
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground flex-wrap justify-center">
             <a href={BUSINESS} className="hover:text-foreground">{t('landing.nav.business')}</a>
-            <a href="/launch" className="hover:text-foreground">{t('launch.eyebrow')}</a>
             <Link to="/how-routte-chooses" className="hover:text-foreground">{t('howChooses.link')}</Link>
-            <Link to="/data" className="hover:text-foreground">{t('landing.footer.data')}</Link>
             <Link to="/support" className="hover:text-foreground">{t('legal.support.title')}</Link>
             <Link to="/privacy" className="hover:text-foreground">{t('landing.footer.privacy')}</Link>
             <Link to="/terms" className="hover:text-foreground">{t('landing.footer.terms')}</Link>
