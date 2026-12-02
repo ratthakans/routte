@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles, Clock, BookOpen, Scale } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PageMeta from './PageMeta';
+import AppLink from '@/web/AppLink';
 import { DESCRIPTOR, OPENS_LINE, PLANS_LINE } from './copy';
 
 interface FaqItem { q: string; a: string }
@@ -47,18 +47,18 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
 
       {/* Hero */}
       <section className="max-w-5xl mx-auto px-5 pt-16 pb-12">
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral-light text-accent text-[11px] font-bold tracking-wide uppercase">
             <Sparkles className="w-3 h-3" /> Google knows where. Routte knows why.
           </span>
           <h1 className="mt-4 text-4xl md:text-6xl font-black leading-[1.05] tracking-tight">{h1 || title}</h1>
           <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-2xl">{description}</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link to="/demo" className="px-6 py-3.5 rounded-full bg-gradient-accent text-accent-foreground font-bold flex items-center gap-2">
+            <AppLink to="/demo" className="px-6 py-3.5 rounded-full bg-gradient-accent text-accent-foreground font-bold flex items-center gap-2">
               See a sample Routte <ArrowRight className="w-4 h-4" />
-            </Link>
+            </AppLink>
           </div>
-        </motion.div>
+        </div>
       </section>
 
       {/* 3-pillar */}

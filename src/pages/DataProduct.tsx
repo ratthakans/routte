@@ -5,10 +5,13 @@ import {
   LineChart, Boxes, Check, Loader2, Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import PageMeta from '@/components/seo/PageMeta';
 
-const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
+// Loaded on submit, not on page load, so the Supabase client stays out of the page's first paint.
+const rpc = async (name: string, args?: Record<string, unknown>) => {
+  const { supabase } = await import('@/integrations/supabase/client');
+  return (supabase as unknown as { rpc: (fn: string, a?: object) => Promise<{ data: { ok?: boolean } | null; error: { message?: string } | null }> }).rpc(name, args);
+};
 
 // Illustrative snapshot — real figures are shared under NDA. Numbers are relative.
 const SAMPLE_CITIES = [

@@ -2,15 +2,16 @@ import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { setLanguage, setDefaultLanguage } from '@/i18n';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { setLanguage } from '@/i18n';
+import { useReveal } from '@/web/useReveal';
+import AppLink from '@/web/AppLink';
 import { MapPin, ArrowRight, ChevronRight, Check, Store, Footprints, Navigation, Users, Sparkles, ArrowUp, Wrench } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import PageMeta from '@/components/seo/PageMeta';
 // Real photographs of Chiang Mai (CC0 / public domain, the same set as the
 // launch keynote; credits on /how-routte-chooses). They replaced generated
 // images whose shop signs carried made-up Thai, and an elephant-camp tile.
 import heroImg from '@/assets/landing/lanterns.webp';
+import heroImg800 from '@/assets/landing/lanterns-800.webp';
 import phChedi from '@/assets/landing/chedi.webp';
 import phPalm from '@/assets/landing/palm.webp';
 import phPotter from '@/assets/landing/potter.webp';
@@ -43,28 +44,23 @@ const ARTIFACT = [
   { id: 's4', img: expViewpoint, time: '16:10', hero: true },
 ];
 
-/** Mouse-parallax 3D tilt. Pointer devices only — touch keeps the resting pose. */
+/** Mouse-parallax 3D tilt (CSS variables, no animation library). Pointer devices only — touch keeps the resting pose. */
 const TiltCard = ({ children }: { children: ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const mx = useMotionValue(0.5);
-  const my = useMotionValue(0.5);
-  const rx = useSpring(useTransform(my, [0, 1], [6, -6]), { stiffness: 150, damping: 18 });
-  const ry = useSpring(useTransform(mx, [0, 1], [-6, 6]), { stiffness: 150, damping: 18 });
+  const set = (rx: number, ry: number) => { ref.current?.style.setProperty('--rx', `${rx}deg`); ref.current?.style.setProperty('--ry', `${ry}deg`); };
   return (
-    <motion.div
+    <div
       ref={ref}
       onPointerMove={(e) => {
         if (e.pointerType === 'touch' || !ref.current) return;
         const r = ref.current.getBoundingClientRect();
-        mx.set((e.clientX - r.left) / r.width);
-        my.set((e.clientY - r.top) / r.height);
+        set(6 - ((e.clientY - r.top) / r.height) * 12, ((e.clientX - r.left) / r.width) * 12 - 6);
       }}
-      onPointerLeave={() => { mx.set(0.5); my.set(0.5); }}
-      style={{ rotateX: rx, rotateY: ry, transformPerspective: 1200 }}
-      className="[transform-style:preserve-3d] will-change-transform"
+      onPointerLeave={() => set(0, 0)}
+      className="tilt"
     >
       {children}
-    </motion.div>
+    </div>
   );
 };
 
@@ -121,14 +117,22 @@ const readFirst300 = (data: unknown): First300 | null => {
 const First300Counter = () => {
   const { t } = useTranslation();
   const [s, setS] = useState<First300 | null>(null);
+  const anchor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let off = false;
-    Promise.resolve((supabase.rpc as any)('heard_stats', { p_city: 'Chiang Mai' }))
-      .then(({ data, error }: { data: unknown; error: unknown }) => { if (!off && !error) setS(readFirst300(data)); })
-      .catch(() => {});
-    return () => { off = true; };
+    const load = () => {
+      // The Supabase client is fetched only when this section scrolls into view, so it stays off first paint.
+      import('@/integrations/supabase/client').then(({ supabase }) => (supabase as unknown as { rpc: (fn: string, args: object) => Promise<{ data: unknown; error: unknown }> }).rpc('heard_stats', { p_city: 'Chiang Mai' }))
+        .then(({ data, error }: { data: unknown; error: unknown }) => { if (!off && !error) setS(readFirst300(data)); })
+        .catch(() => {});
+    };
+    const el = anchor.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { load(); return () => { off = true; }; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '200px' });
+    io.observe(el);
+    return () => { off = true; io.disconnect(); };
   }, []);
-  if (!s) return null;
+  if (!s) return <div ref={anchor} aria-hidden />;
   const pct = Math.min(100, (s.heard / s.target) * 100);
   return (
     <div className="mt-8">
@@ -150,13 +154,14 @@ const Eyebrow = ({ children }: { children: ReactNode }) => (
 
 const Landing = () => {
   const { t, i18n } = useTranslation();
-  // Thai first here, unlike the app: everyone this page is written for is
-  // standing in Thailand. An explicit choice still wins, and persists.
-  useEffect(() => { setDefaultLanguage('th'); }, []);
+  useReveal();
   const lang = i18n.language === 'th' ? 'th' : 'en';
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
-      <PageMeta path="/" title={t('site.meta.landingTitle')} description={t('site.meta.landingDesc')} />
+      <PageMeta path="/" title={t('site.meta.landingTitle')} description={t('site.meta.landingDesc')}>
+        {/* Start the hero image (the LCP element) before the stylesheet and scripts finish. */}
+        <link rel="preload" as="image" {...{ imagesrcset: `${heroImg800} 800w, ${heroImg} 1800w`, imagesizes: '100vw', fetchpriority: 'high' }} href={heroImg800} />
+      </PageMeta>
       {/* Nav */}
       <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/70 border-b border-border/50 safe-area-top">
         <div className="max-w-6xl mx-auto flex items-center justify-between px-5 h-14">
@@ -178,19 +183,19 @@ const Landing = () => {
       {/* 1 · The opening question — the keynote's first and last slide */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
-          <img src={heroImg} alt="" className="w-full h-full object-cover opacity-35" />
+          {/* LCP image: 800w for phones, full size for wide screens, fetched at high priority. */}
+          <img src={heroImg800} srcSet={`${heroImg800} 800w, ${heroImg} 1800w`} sizes="100vw" width={1800} height={1271} alt="" decoding="async"
+            {...{ fetchpriority: 'high' }} className="w-full h-full object-cover opacity-35" />
           <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/90 to-background" />
-          <motion.div
+          <div
             aria-hidden
-            className="absolute inset-0 pointer-events-none"
-            animate={{ opacity: [0.45, 0.8, 0.45] }}
-            transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+            className="glow-pulse absolute inset-0 pointer-events-none"
             style={{ background: 'radial-gradient(55% 45% at 72% 28%, hsl(var(--accent) / 0.20), transparent 70%)' }}
           />
           <div className="absolute inset-0 noise opacity-50" />
         </div>
         <div className="relative max-w-6xl mx-auto px-5 pt-14 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
-          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+          <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent border border-accent/30 bg-accent/10 rounded-full px-3 py-1">
               <MapPin className="w-3 h-3" /> {t('site.descriptor')}
             </div>
@@ -201,14 +206,14 @@ const Landing = () => {
             <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-lg">{t('landing.k.heroBody')}</p>
             <p className="mt-6 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] font-semibold text-foreground max-w-lg">{t('landing.coming.line')}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link to="/demo" className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
+              <AppLink to="/demo" className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-accent" /> {t('landing.hero.r100')}
-              </Link>
+              </AppLink>
             </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}>
+          </div>
+          <div>
             <TiltCard><RouteArtifact /></TiltCard>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -311,16 +316,15 @@ const Landing = () => {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           {EXPERIENCES.map((e, i) => (
-            <motion.div key={e.id}
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 4) * 0.06 }}
-              className="group relative rounded-2xl overflow-hidden aspect-[3/4] border border-border">
+            <div key={e.id} style={{ ['--d' as string]: `${(i % 4) * 0.06}s` }}
+              className="reveal group relative rounded-2xl overflow-hidden aspect-[3/4] border border-border">
               <img src={e.img} alt={t(`landing.exp.${e.id}`)} loading="lazy" decoding="async"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-3">
                 <p className="text-sm font-display font-bold text-foreground leading-tight">{t(`landing.exp.${e.id}`)}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
         <p className="mt-3 text-[11px] text-muted-foreground">{t('landing.exp.credit')}</p>
@@ -410,7 +414,7 @@ const Landing = () => {
             <h2 className="mt-3 text-2xl md:text-4xl font-display font-bold text-balance">{t('landing.k.f300Title')}</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">{t('landing.k.f300Body')}</p>
             <First300Counter />
-            <a href="/demo" className="mt-4 inline-flex items-center gap-1 text-[13px] font-bold text-accent">{t('landing.cities.sample')} <ChevronRight className="w-3.5 h-3.5" /></a>
+            <AppLink to="/demo" className="mt-4 inline-flex items-center gap-1 text-[13px] font-bold text-accent">{t('landing.cities.sample')} <ChevronRight className="w-3.5 h-3.5" /></AppLink>
           </div>
         </div>
       </section>

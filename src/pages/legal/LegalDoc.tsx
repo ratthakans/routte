@@ -6,6 +6,7 @@
 // its terms in English is not really explaining them. Both live as structured
 // data rather than JSX so the two languages sit side by side and cannot drift.
 import { Link, useNavigate } from 'react-router-dom';
+import { setLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
@@ -47,7 +48,7 @@ const LegalDoc = ({ doc, backTo = '/' }: { doc: 'terms' | 'privacy'; backTo?: st
           <p className="text-[11px] leading-relaxed text-muted-foreground border border-border rounded-xl p-3 mb-8">
             {t('legal.translationNote')}{' '}
             <button
-              onClick={() => { void i18n.changeLanguage('en'); }}
+              onClick={() => setLanguage('en')}
               className="text-accent underline underline-offset-2"
             >
               {t('legal.readEnglish')}
