@@ -93,7 +93,7 @@ const CapacityCard = ({ poiId }: { poiId: string }) => {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {t('merchant.capacity.fairNote')}{' '}
-        <button onClick={() => void openExternal('https://routte.to/how-routte-chooses')} className="underline text-accent">{t('howChooses.link')}</button>
+        <button onClick={() => void openExternal('https://routte.to/how-routte-chooses')} className="underline text-accent inline-flex items-center min-h-11">{t('howChooses.link')}</button>
       </p>
     </section>
   );
