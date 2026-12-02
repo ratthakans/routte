@@ -8,7 +8,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { bangkokWallClock, checkRateLimit, hoursAt, hoursTodayText, openDuring, openForStay } from '../_shared/rate-limit.ts';
-import { hasSecret } from '../_shared/auth.ts';
+import { hasSecret, memberGate } from '../_shared/auth.ts';
 import { gmapsFetch } from '../_shared/google-maps.ts';
 import { aiJson } from '../_shared/anthropic.ts';
 
@@ -912,6 +912,8 @@ Deno.serve(async (req) => {
       });
     }
     if (userId) {
+      const closed = await memberGate(req, wantsStream);
+      if (closed) return closed;
       const rlUser = await checkRateLimit(req, { name: 'generate-route', userId, userMax: 6, windowSec: 60, userOnly: true });
       if (!rlUser.ok && rlUser.response) return rlUser.response;
     }
