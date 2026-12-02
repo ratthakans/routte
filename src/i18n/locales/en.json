@@ -1050,10 +1050,7 @@
   },
   "landing": {
     "nav": {
-      "business": "For business",
-      "getApp": "Routte 100",
-      "data": "Data",
-      "r100": "Routte 100"
+      "business": "For business"
     },
     "lang": {
       "th": "ไทย",
@@ -1061,10 +1058,7 @@
     },
     "hero": {
       "eyebrow": "Local Experience Network · เครือข่ายประสบการณ์ท้องถิ่น",
-      "title": "Don't search the city.",
       "body": "Tell Routte how much time you have. It turns local stories — told by the people behind each place — into a route you can actually go and do.",
-      "cta": "Join the Routte 100",
-      "title2": "Experience it.",
       "r100": "See a sample Routte"
     },
     "exp": {
@@ -1114,28 +1108,6 @@
       "script": "Fak Kham inscription",
       "hands": "Hands teaching hands"
     },
-    "pricing": {
-      "eyebrow": "Pricing",
-      "title": "Start free",
-      "free": {
-        "name": "Routte",
-        "pitch": "Start here",
-        "price": "Free",
-        "cadence": "",
-        "p1": "10 Routtes a month",
-        "p2": "See every local perk — redeem one a month",
-        "p3": "A Passport of every place you've been"
-      },
-      "pro": {
-        "name": "Routte Pro",
-        "pitch": "Everything, uncounted",
-        "price": "฿249",
-        "cadence": "/month",
-        "p1": "Unlimited Routtes · Walk Mode unlimited after 31 Jan",
-        "p2": "Everything in Free — the same days for everyone; Routte doesn't grade quality by plan",
-        "p3": "Every local perk, as often as you like"
-      }
-    },
     "business": {
       "eyebrow": "For local businesses",
       "title": "You shouldn't have to become a digital marketer just to be discovered.",
@@ -1148,19 +1120,7 @@
       "p4": "Set how many Routte guests you can take a day, or pause today — free, the same for every venue",
       "p5": "No ads, no paying for position — ever. Money buys tools, never people."
     },
-    "download": {
-      "title": "Routte opens to everyone in Chiang Mai on 22 December",
-      "body": "The Routte 100 are using it now on iPhone · Android is on its way — leave your email and we'll tell you when it's ready",
-      "ios": "Join the Routte 100",
-      "androidSoon": "Android — coming soon",
-      "email": "you@email.com",
-      "notify": "Notify me",
-      "done": "You're on the list — we'll email you the day it lands.",
-      "invalidEmail": "Enter a valid email.",
-      "failed": "Could not sign up — try again."
-    },
     "footer": {
-      "data": "Data",
       "privacy": "Privacy",
       "terms": "Terms",
       "rights": "© 2026 Routte"
@@ -1266,27 +1226,10 @@
       "early": "First places being chosen · Routte 100 from 1 October",
       "sample": "See a sample Routte"
     },
-    "r100": {
-      "eyebrow": "Founding explorers",
-      "title": "Join the Routte 100.",
-      "body": "A hundred people using Routte in Chiang Mai for real since 1 October. You shape what it knows — and on launch night, 19 December, you're the one showing everyone else.",
-      "p1": "Routte Pro, free until 31 January 2027",
-      "p2": "Walk real Routtes and tell us what's true",
-      "p3": "An invitation to launch night — 19 December, One Nimman",
-      "name": "Your name",
-      "city": "Where you'll be this season",
-      "why": "What kind of days do you love? (optional)",
-      "cta": "Apply for Routte 100",
-      "done": "You're on the list.",
-      "already": "You're already on the list.",
-      "doneSub": "We'll email you with what happens next."
-    },
-    "launchLink": "Launch night · 19 Dec · One Nimman · Register",
     "k": {
       "heroPre": "The last time you typed",
-      "heroQ": "“Chiang Mai — where to?”",
+      "heroQ": "“Where to today?”",
       "heroBody": "Routte doesn't hand you a list. It writes you a day from the stories of the people who live here — and every stop says why.",
-      "launchChip": "19.12",
       "problemEyebrow": "The problem",
       "same1": "Same list.",
       "same2": "Same places.",
@@ -1305,7 +1248,7 @@
       "s3b": "Under every place: “Why Routte picked this”, told by the owner and the people who are there every day — and it has to be true.",
       "silent": "If no local has told us a place's story yet, Routte stays quiet. We don't make stories up.",
       "walkT": "Walk Mode — no plan needed",
-      "walkB": "An hour on foot around where you're standing. Routte finds the nearest stories. Free for everyone until 31 January 2027.",
+      "walkB": "An hour on foot around where you’re standing. Routte finds the nearest stories.",
       "passT": "Routte Passport — one Passport, the whole network",
       "passB": "Show it at the counter to use a perk or pay at a partner venue, all in one place.",
       "moneyEyebrow": "How Routte earns",
@@ -1318,29 +1261,13 @@
       "fullPrice": "Guests pay the full price",
       "noFee": "Walk-ins and perk redemptions carry no fee",
       "only": "Only on bills a guest pays through the Routte app.",
-      "walkFree": "Walk Mode is free for everyone until 31 January 2027, then part of Pro.",
       "f300Eyebrow": "The First 300",
       "f300Title": "The First 300 — places we're listening to, one by one.",
       "f300Body": "Before a place goes into the app, someone from Routte goes and hears its story from the person behind it. One place at a time.",
       "heard": "heard",
-      "timeEyebrow": "From here",
-      "t1d": "1 Oct",
-      "t1t": "Routte 100",
-      "t1b": "The first members use it for real",
-      "t2d": "19 Dec",
-      "t2t": "Launch night",
-      "t2b": "One Nimman, Chiang Mai",
-      "t3d": "22 Dec",
-      "t3t": "Open to everyone",
-      "t3b": "Starting in Chiang Mai",
-      "t4d": "Then",
-      "t4t": "City by city",
-      "t4b": "Starting from the stories of the people there",
-      "now": "We're here",
       "close1": "Don't search.",
       "close2": "Go and experience it.",
-      "closeSub": "Routte opens to everyone in Chiang Mai on 22 December.",
-      "ctaLaunch": "Register for launch night"
+      "closeSub": "Routte opens to everyone in Chiang Mai on 22 December."
     },
     "city": {
       "eyebrow": "The city",
@@ -1376,6 +1303,11 @@
       "t3": "Multiple branches and staff accounts",
       "t4": "Faster payouts, and your existing POS",
       "note": "Doesn't affect who gets recommended — venues that don't pay get the same guests. It's in the contract."
+    },
+    "coming": {
+      "line": "Routte is coming to Phuket Old Town in 2027.",
+      "title": "Routte is coming to Phuket Old Town in 2027.",
+      "body": "We’re choosing the first places with the people behind them. Nothing to download or sign up for yet — we’ll share more here when it’s ready."
     }
   },
   "generating": {
@@ -1860,95 +1792,17 @@
     "pickOpen": "Choose an open city"
   },
   "launch": {
-    "metaTitle": "You're invited · Routte Launch Night, Chiang Mai",
-    "metaDesc": "19 December at One Nimman, Chiang Mai — the night Routte opens its first city. Register for your ticket.",
-    "eyebrow": "Invitation · Launch Night",
-    "body": "You're invited to the launch of Routte — the local experience network that turns what the people behind each place know into a route you can actually go and do. One city at a time, and Chiang Mai is first.",
-    "when": "When",
-    "where": "Where",
-    "city": "Nimmanhaemin, Chiang Mai",
-    "countdown": "Countdown",
-    "daysLeft": "{{n}} days",
-    "tonight": "Tonight",
-    "timeSoon": "Time announced soon",
-    "cta": "Register for a ticket",
-    "seeTicket": "See my ticket",
-    "limited": "Seats are limited",
-    "regEyebrow": "Ticket",
-    "regTitle": "Register for your ticket",
-    "regBody": "It takes a minute. Registering requests a seat — seats are limited, so the team confirms each guest, and your ticket shows where it stands.",
-    "steps": {
-      "s1": "Register here and get your ticket straight away",
-      "s2": "The team confirms your seat — your ticket turns “confirmed” and shows your entry QR",
-      "s3": "On the night, show the QR at the door — straight from your phone"
-    },
-    "roles": {
-      "local": "I live in Chiang Mai",
-      "guest": "Visiting / curious",
-      "venue": "Venue owner",
-      "creator": "Creator",
-      "press": "Press",
-      "partner": "Partner / investor"
-    },
-    "form": {
-      "name": "Full name",
-      "namePh": "As it should appear on your ticket",
-      "email": "Email",
-      "phone": "Phone",
-      "optional": "optional",
-      "role": "You are",
-      "company": "Venue / organisation",
-      "submit": "Get my ticket",
-      "consent": "We use these details only to confirm your seat and send you the event details. Never sold, never shared.",
-      "nameErr": "Please add your name.",
-      "emailErr": "That email doesn't look right.",
-      "failed": "Couldn't register just now — please try again.",
-      "already": "This email is already registered — open the ticket on the device you registered with, or give your name at the door."
-    },
-    "ticket": {
-      "kind": "Launch Night · Chiang Mai",
-      "guest": "Guest",
-      "status": "Requested · waiting for your seat to be confirmed",
-      "save": "Save ticket",
-      "invite": "Invite a friend",
-      "another": "Register someone else",
-      "saved": "Ticket saved",
-      "saveFailed": "Couldn't save the ticket — take a screenshot instead.",
-      "linkCopied": "Invitation link copied",
-      "st": {
-        "requested": "Request received · the team will confirm your seat",
-        "confirmed": "Seat confirmed · show this QR at the door",
-        "waitlist": "On the waitlist · if a seat opens, this ticket turns confirmed",
-        "declined": "Sorry, the room is full · everyone can use Routte from 22 December",
-        "checked_in": "Checked in · welcome"
-      },
-      "qrNote": "This QR is yours alone — please don't share it",
-      "calendar": "Add to calendar",
-      "refresh": "Refresh",
-      "openOther": "Open on another device: copy the ticket link",
-      "linkTicketCopied": "Ticket link copied — it is your ticket, keep it to yourself",
-      "notFound": "No ticket found for this link"
-    },
-    "shareText": "Routte Launch Night — 19 Dec, One Nimman, Chiang Mai. Register for a ticket:",
-    "detailsEyebrow": "The night",
-    "detailsTitle": "Event details",
-    "comingSoon": "Coming soon",
-    "details": {
-      "time": "Time",
-      "programme": "Programme",
-      "dress": "Dress code",
-      "travel": "Getting there & parking"
-    },
-    "detailsNote": "Details appear on this page, and on your ticket, as soon as they're set.",
-    "afterTitle": "Everyone in Chiang Mai can use Routte from 22 December.",
-    "afterBody": "Want in before the night? The Routte 100 are using it for real now — and get Routte Pro until 31 January 2027.",
-    "afterCta": "Join the Routte 100",
-    "title1": "Chiang Mai,",
-    "title2": "the night the city starts talking.",
-    "at": "{{time}}",
-    "doorsAt": "Doors {{time}}",
-    "startsAt": "Starts {{time}}",
-    "published": "Announced"
+    "metaTitle": "Routte Launch Night — cancelled",
+    "metaDesc": "The Routte launch night planned for 19 December at One Nimman, Chiang Mai has been cancelled, and registration is closed.",
+    "eyebrow": "Launch night · Cancelled",
+    "title": "The 19 December launch night is cancelled.",
+    "body": "We’re sorry. The launch night at One Nimman and the 22 December opening in Chiang Mai will not go ahead, and we’ve closed registration. Routte is changing direction — we’ll share what’s next as it’s ready.",
+    "ticketLabel": "Ticket #{{n}}",
+    "ticketCancelled": "This ticket is cancelled. There’s nothing you need to do.",
+    "ifRegistered": "Did you register for a ticket?",
+    "ifRegisteredBody": "We’re emailing everyone who registered. You don’t need to do anything, and your details are handled as described in our privacy policy. Questions? Write to us from the support page.",
+    "backHome": "Back to routte.to",
+    "contact": "Contact support"
   },
   "perksMap": {
     "loading": "Loading perks…",
@@ -2041,15 +1895,14 @@
   },
   "site": {
     "meta": {
-      "landingTitle": "Routte — Chiang Mai, where to? Don't search. Go and experience it.",
-      "landingDesc": "Routte, the Local Experience Network, writes you a day from the stories of the people who live here — and every stop says why. Opens to everyone in Chiang Mai on 22 December.",
+      "landingTitle": "Routte — Don't search. Go and experience it.",
+      "landingDesc": "Routte, the Local Experience Network, writes you a day from the stories of the people who live there — and every stop says why. Coming to Phuket Old Town in 2027.",
       "privacyDesc": "What Routte collects, why, who processes it for us, and how to get a copy or delete it.",
       "termsDesc": "The terms for using Routte — the app, Routte Pro, local perks and paying at a venue.",
       "supportDesc": "Get help with Routte — payments, places, and your account."
     },
     "wall": {
-      "body": "Your Routtes, Passport and perks live in the Routte app — not in the browser. Get the app and pick up where you left off.",
-      "soon": "soon",
+      "body": "Routte isn’t open to the public yet — it’s coming to Phuket Old Town in 2027. Nothing to download for now.",
       "back": "Back to routte.to"
     },
     "pay": {

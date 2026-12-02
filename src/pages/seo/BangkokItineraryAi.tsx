@@ -7,7 +7,7 @@ const BangkokItineraryAi = () => (
   <SeoLandingShell
     path="/bangkok-itinerary-ai"
     title="Bangkok with Routte — not yet, and why | Routte"
-    description="Routte makes days from local stories, one city at a time. It starts in Chiang Mai; Bangkok opens when its places are ready."
+    description="Routte makes days from local stories, one city at a time. Routte is coming to Phuket Old Town in 2027; Bangkok opens when its places are ready."
     h1="Bangkok is coming — when its places are ready."
     intro={
       <>
@@ -17,8 +17,7 @@ const BangkokItineraryAi = () => (
           city at a time.
         </p>
         <p>
-          We start in Chiang Mai. Bangkok comes after that, when it's ready rather than when it's convenient. Join the
-          Routte 100 to hear first.
+          We start in Phuket Old Town in 2027. Bangkok comes after that, when it's ready rather than when it's convenient.
         </p>
       </>
     }

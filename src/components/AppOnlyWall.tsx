@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Apple, Play, ArrowLeft, Smartphone } from 'lucide-react';
+import { ArrowLeft, Smartphone } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
 
 /** Shown on the web browser for any in-app screen — Routte runs on the app only.
@@ -20,12 +20,6 @@ const AppOnlyWall = () => {
         {t('site.wall.body')}
       </p>
       <div className="mt-7 flex flex-col gap-2 w-full max-w-[260px]">
-        <div className="flex items-center justify-center gap-2 h-12 rounded-2xl bg-foreground/10 border border-border text-muted-foreground text-sm font-semibold">
-          <Apple className="w-4 h-4" /> App Store <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{t('site.wall.soon')}</span>
-        </div>
-        <div className="flex items-center justify-center gap-2 h-12 rounded-2xl bg-foreground/10 border border-border text-muted-foreground text-sm font-semibold">
-          <Play className="w-4 h-4" /> Google Play <span className="text-[10px] font-mono-data uppercase tracking-wider text-accent">{t('site.wall.soon')}</span>
-        </div>
         <button onClick={() => navigate('/')} className="mt-1 inline-flex items-center justify-center gap-1.5 h-11 text-[13px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-3.5 h-3.5" /> {t('site.wall.back')}
         </button>
