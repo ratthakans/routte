@@ -9,9 +9,7 @@
 // Callers: pg_cron nightly (x-payout-secret) or an admin from the dashboard
 // (their JWT, user_roles admin). {dry_run:true} previews without moving money.
 // Config: STRIPE_SECRET_KEY, PAYOUT_SECRET (its own secret: the one that moves
-// money is not shared with push/maintenance). Until PAYOUT_SECRET is set the
-// old shared PUSH_SECRET in x-maint-secret is still accepted, with a warning,
-// so the nightly run doesn't stop the day this ships.
+// money is not shared with push/maintenance).
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { hasSecret, isAdmin } from '../_shared/auth.ts';
@@ -28,13 +26,8 @@ Deno.serve(async (req) => {
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
     // Auth: internal secret (cron) OR an admin user (dashboard button).
-    let authorized = false;
-    if (Deno.env.get('PAYOUT_SECRET')) {
-      authorized = hasSecret(req, 'x-payout-secret', 'PAYOUT_SECRET');
-    } else if (hasSecret(req, 'x-maint-secret', 'PUSH_SECRET')) {
-      console.warn('payout-merchants: authorized with the shared PUSH_SECRET — set PAYOUT_SECRET (env + vault payout_secret) to retire it');
-      authorized = true;
-    }
+    // Only its own secret: the shared PUSH_SECRET no longer moves money.
+    let authorized = hasSecret(req, 'x-payout-secret', 'PAYOUT_SECRET');
     if (!authorized) {
       const authHeader = req.headers.get('Authorization');
       if (authHeader) {

@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import AdminShell from '@/components/AdminShell';
+import { useConfirm } from '@/admin/useConfirm';
+import { passApi } from '@/admin/passApi';
+import { useAuthSession } from '@/hooks/useAuthSession';
 import {
-  LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2,
+  LayoutDashboard, MapPin, Users, ShieldOff, Loader2, Plus, Search, Trash2, Archive, ArchiveRestore,
   ArrowLeft, ExternalLink, Upload, Edit, Star, MessageSquare, FileUp, BarChart3, Inbox, Activity, Info, Tag, TrendingUp,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -129,9 +131,9 @@ const Admin = () => {
     setSectionState(s);
     setSearchParams({ tab: s }, { replace: true });
   };
-  const [authChecking, setAuthChecking] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [selfId, setSelfId] = useState<string | null>(null);
+  // Access is enforced once by <Protected> in AdminApp; only the signed-in id is needed here.
+  const { session } = useAuthSession();
+  const selfId = session?.user.id ?? null;
   const [pois, setPois] = useState<POI[]>([]);
   const [users, setUsers] = useState<ProfileRow[]>([]);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
@@ -139,26 +141,6 @@ const Admin = () => {
   const [reviewsHasMore, setReviewsHasMore] = useState(false);
   const [reviewsLoadingMore, setReviewsLoadingMore] = useState(false);
   const [poiStoryPreset, setPoiStoryPreset] = useState<'missing' | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const check = async () => {
-      const { data: sessionRes } = await supabase.auth.getSession();
-      if (!sessionRes.session) { navigate('/admin/login', { replace: true }); return; }
-      const { data: adminFlag } = await supabase.rpc('has_role', {
-        _user_id: sessionRes.session.user.id,
-        _role: 'admin',
-      });
-      const admin = !!adminFlag;
-      if (cancelled) return;
-      setSelfId(sessionRes.session.user.id);
-      setIsAdmin(admin);
-      setAuthChecking(false);
-    };
-    const { data: sub } = supabase.auth.onAuthStateChange(() => { check(); });
-    check();
-    return () => { cancelled = true; sub.subscription.unsubscribe(); };
-  }, [navigate]);
 
   // Paged: PostgREST stops at 1000 rows whatever the query asks for, and the
   // POI table and user list are both past that — the overview counts and the
@@ -206,31 +188,12 @@ const Admin = () => {
   };
 
   useEffect(() => {
-    if (isAdmin) {
-      setLoading(true);
-      Promise.all([loadPois(), loadUsers(), loadReviews()]).finally(() => setLoading(false));
-    }
-  }, [isAdmin]);
-
-  if (authChecking) {
-    return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-5 h-5 animate-spin text-accent" /></div>;
-  }
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-6 text-center gap-3">
-        <ShieldOff className="w-8 h-8 text-muted-foreground" />
-        <h1 className="text-lg font-display font-bold text-foreground">Admin only</h1>
-        <p className="text-sm text-muted-foreground max-w-xs">You need the admin role to manage POIs and users.</p>
-        <div className="flex gap-2 mt-2">
-          <Button variant="outline" onClick={async () => { await supabase.auth.signOut(); navigate('/admin/login', { replace: true }); }}>Sign out</Button>
-          <Button onClick={async () => { await supabase.auth.signOut(); navigate('/admin/login', { replace: true }); }}>Switch account</Button>
-        </div>
-      </div>
-    );
-  }
+    setLoading(true);
+    Promise.all([loadPois(), loadUsers(), loadReviews()]).finally(() => setLoading(false));
+  }, []);
 
   return (
-    <AdminShell>
+    <>
       {/* Dashboard sub-views — the rest of the admin lives in the shared sidebar */}
       <div className="flex gap-1 mb-5 border-b hairline overflow-x-auto">
         {sectionItems.map((it) => (
@@ -259,7 +222,7 @@ const Admin = () => {
           hasMore={reviewsHasMore} loadingMore={reviewsLoadingMore} onLoadMore={loadMoreReviews} />
       )}
       {section === 'users' && <UsersView users={users} reload={loadUsers} loading={loading} selfId={selfId} />}
-    </AdminShell>
+    </>
   );
 };
 
@@ -292,7 +255,7 @@ const Overview = ({ pois, users, reviews, onJump }: { pois: POI[]; users: Profil
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-display font-bold tracking-tight">The First 300</h1>
+        <h2 className="text-lg font-display font-semibold tracking-tight">The First 300</h2>
         <p className="text-sm text-muted-foreground">
           {LAUNCH_CITY} places that are ready to route on — they know where, why and when. Handpicked to teach Routte what the city really feels like.
         </p>
@@ -374,6 +337,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
   pois: POI[]; reload: () => void; loading: boolean;
   storyPreset: 'missing' | null; onStoryPresetApplied: () => void;
 }) => {
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'public' | 'commercial'>('all');
@@ -488,15 +452,34 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
   const toggleActive = async (p: POI) => {
     const { error } = await supabase.from('pois').update({ is_active: !p.is_active } as any).eq('id', p.id);
     if (error) return toast.error(error.message);
+    toast.success(p.is_active ? 'Archived' : 'Unarchived');
     reload();
   };
 
-  const remove = async (id: string) => {
-    if (!confirm('Delete this POI?')) return;
-    const { error } = await supabase.from('pois').delete().eq('id', id);
-    if (error) return toast.error(error.message);
-    toast.success('Deleted');
-    reload();
+  // Venues are never hard-deleted: charges, deals, redemptions and stories hang off them.
+  // Archive = is_active=false (hidden from routes), Unarchive puts it back.
+  const archive = async (p: POI) => {
+    if (p.is_active) {
+      // A venue that is a stop on a route people have bought (or that is live) must not just disappear.
+      const used: Awaited<ReturnType<typeof passApi.routesUsingPoi>> = await passApi.routesUsingPoi(p.id).catch(() => []);
+      const live = used.filter((r) => r.status === 'live');
+      const sold = used.reduce((n, r) => n + r.sold, 0);
+      const risky = live.length > 0 || sold > 0;
+      const ok = await confirm({
+        title: `Archive "${p.name}"?`,
+        description: risky
+          ? `This venue is a stop on ${live.length ? `a live route (${live.map((r) => r.title).join(', ')})` : 'a route with sold passes'}. Archiving hides it from routes and can break passes people already bought. Pause the route and replace the stop first.`
+          : 'The venue stops appearing in routes and the app. Nothing is deleted, and you can unarchive it any time.',
+        details: [
+          { label: 'Venue', value: `${p.name}${p.city ? ` · ${p.city}` : ''}` },
+          ...(used.length ? [{ label: 'Used on routes', value: used.map((r) => `${r.title} (${r.status}${r.sold ? `, ${r.sold} sold` : ''})`).join('; ') }] : []),
+          { label: 'Effect', value: 'Hidden from routes and the app' },
+        ],
+        confirmLabel: risky ? 'Archive anyway' : 'Archive venue', destructive: true, typeToConfirm: risky ? 'ARCHIVE' : undefined,
+      });
+      if (!ok) return;
+    }
+    await toggleActive(p);
   };
 
   const onUploadPhoto = async (file: File) => {
@@ -535,7 +518,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-display font-bold tracking-tight">Points of Interest</h1>
+          <h2 className="text-lg font-display font-semibold tracking-tight">Points of Interest</h2>
           <p className="text-sm text-muted-foreground">Manage the places Routte can pick from.</p>
         </div>
         <div className="flex gap-2">
@@ -592,7 +575,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
             {filtered.map((p) => {
               const status = p.is_active
                 ? { label: 'Active', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' }
-                : { label: 'Inactive', cls: 'bg-muted text-muted-foreground border-border' };
+                : { label: 'Archived', cls: 'bg-muted text-muted-foreground border-border' };
               const layers = layerCount(p);
               const ready = isRouteReady(p);
               return (
@@ -613,7 +596,7 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
                   <TableCell>
                     <button
                       onClick={() => toggleActive(p)}
-                      title="Click to toggle active"
+                      title="Click to archive / unarchive"
                       className={`px-2 py-0.5 rounded-full border text-[10px] font-medium transition hover:opacity-80 ${status.cls}`}
                     >
                       ● {status.label}
@@ -624,8 +607,8 @@ const POIsView = ({ pois, reload, loading, storyPreset, onStoryPresetApplied }: 
                       <BarChart3 className="w-4 h-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Edit className="w-4 h-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => remove(p.id)} className="text-muted-foreground hover:text-destructive">
-                      <Trash2 className="w-4 h-4" />
+                    <Button variant="ghost" size="icon" title={p.is_active ? 'Archive' : 'Unarchive'} aria-label={p.is_active ? 'Archive venue' : 'Unarchive venue'} onClick={() => archive(p)} className="text-muted-foreground hover:text-foreground">
+                      {p.is_active ? <Archive className="w-4 h-4" /> : <ArchiveRestore className="w-4 h-4" />}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -946,6 +929,7 @@ const ReviewsView = ({ reviews, reload, loading, hasMore, loadingMore, onLoadMor
   reviews: ReviewRow[]; reload: () => void; loading: boolean;
   hasMore: boolean; loadingMore: boolean; onLoadMore: () => void;
 }) => {
+  const confirm = useConfirm();
   // Auto-load on scroll — the sentinel at the list end fetches the next page.
   // IO + passive scroll fallback (IO can be throttled), re-armed per page.
   const autoLoadRef = useRef<HTMLDivElement>(null);
@@ -969,7 +953,7 @@ const ReviewsView = ({ reviews, reload, loading, hasMore, loadingMore, onLoadMor
   }, [hasMore, loadingMore, onLoadMore]);
 
   const remove = async (id: string) => {
-    if (!confirm('Delete this review?')) return;
+    if (!(await confirm({ title: 'Delete this review?', description: 'The review is removed for good.', confirmLabel: 'Delete review', destructive: true }))) return;
     const { error } = await supabase.from('poi_reviews').delete().eq('id', id);
     if (error) return toast.error(error.message);
     toast.success('Deleted');
@@ -978,7 +962,7 @@ const ReviewsView = ({ reviews, reload, loading, hasMore, loadingMore, onLoadMor
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-display font-bold tracking-tight">Reviews</h1>
+        <h2 className="text-lg font-display font-semibold tracking-tight">Reviews</h2>
         <p className="text-sm text-muted-foreground">User-submitted POI reviews.</p>
       </div>
       <div className="surface-1 border hairline rounded-xl overflow-hidden shadow-card">
@@ -1026,6 +1010,7 @@ const ReviewsView = ({ reviews, reload, loading, hasMore, loadingMore, onLoadMor
 
 /* ---------- Users ---------- */
 const UsersView = ({ users, reload, loading, selfId }: { users: ProfileRow[]; reload: () => void; loading: boolean; selfId: string | null }) => {
+  const confirm = useConfirm();
   const [q, setQ] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user'>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -1042,14 +1027,14 @@ const UsersView = ({ users, reload, loading, selfId }: { users: ProfileRow[]; re
   const toggle = async (r: ProfileRow) => {
     if (r.is_admin) {
       if (selfId && r.user_id === selfId) return toast.error('You cannot revoke your own admin role');
-      if (!confirm(`Revoke admin from ${r.display_name || 'this user'}?`)) return;
+      if (!(await confirm({ title: `Revoke admin from ${r.display_name || 'this user'}?`, description: 'They lose back-office access immediately.', confirmLabel: 'Revoke admin', destructive: true }))) return;
       const { error } = await supabase.from('user_roles').delete().eq('user_id', r.user_id).eq('role', 'admin');
       if (error) return toast.error(error.message);
     } else {
       // Profiles carry no email client-side, so name the user by display name
       // and id — enough to catch a click on the wrong row.
       const who = `${r.display_name || 'Unnamed user'} (${r.user_id.slice(0, 8)})`;
-      if (!confirm(`Make ${who} an admin? They will get full back-office access.`)) return;
+      if (!(await confirm({ title: `Make ${who} an admin?`, description: 'They get full back-office access, including refunds and payouts.', confirmLabel: 'Make admin', typeToConfirm: 'ADMIN' }))) return;
       const { error } = await supabase.from('user_roles').insert({ user_id: r.user_id, role: 'admin' } as any);
       if (error) return toast.error(error.message);
     }
@@ -1070,7 +1055,7 @@ const UsersView = ({ users, reload, loading, selfId }: { users: ProfileRow[]; re
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-display font-bold tracking-tight">Users</h1>
+        <h2 className="text-lg font-display font-semibold tracking-tight">Users</h2>
         <p className="text-sm text-muted-foreground">People exploring with ROUTTE.</p>
       </div>
       <div className="flex items-center gap-2">

@@ -49,18 +49,29 @@ Deno.serve(async (req) => {
     const event = JSON.parse(payload);
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-    // idempotency: skip if we've already processed this event id. Only a
-    // unique violation means "seen before" — any other insert error is a real
-    // fault, and answering 200 to it would lose the event for good.
+    // Idempotency. The marker records whether the event FINISHED, not just
+    // that it arrived: a crash or timeout mid-way leaves it 'processing', and
+    // Stripe's retry then runs it again instead of being taken for a duplicate.
     const { error: dupErr } = await admin.from('billing_events')
-      .insert({ provider: 'stripe', event_id: event.id, type: event.type });
-    if (dupErr?.code === '23505') return new Response('ok (dup)', { status: 200 });
-    if (dupErr) {
+      .insert({ provider: 'stripe', event_id: event.id, type: event.type, status: 'processing' });
+    if (dupErr && dupErr.code !== '23505') {
       console.error('stripe-webhook billing_events insert failed', dupErr.message);
       return new Response('error', { status: 500 });
     }
+    if (dupErr) {
+      const { data: seen } = await admin.from('billing_events')
+        .select('status, created_at').eq('provider', 'stripe').eq('event_id', event.id).maybeSingle();
+      if (!seen || seen.status === 'done') return new Response('ok (dup)', { status: 200 });
+      // Another delivery may still be working on it; ask Stripe to come back.
+      if (Date.now() - Date.parse(seen.created_at) < 5 * 60_000) return new Response('in progress', { status: 409 });
+    }
+    const markDone = () => admin.from('billing_events')
+      .update({ status: 'done', done_at: new Date().toISOString() })
+      .eq('provider', 'stripe').eq('event_id', event.id);
     try {
-      return await handle(event, admin);
+      const res = await handle(event, admin);
+      if (res.status < 500) await markDone();
+      return res;
     } catch (e) {
       // Let Stripe retry: forget the marker so the retry isn't taken for a duplicate.
       await admin.from('billing_events').delete().eq('provider', 'stripe').eq('event_id', event.id);
@@ -82,6 +93,24 @@ async function handle(event: any, admin: any): Promise<Response> {
     const userId = meta.user_id;
     const tier = meta.tier;
     const passDays = parseInt(meta.pass_days ?? '', 10);
+
+    // Route Pass (guest checkout from pass-checkout). PromptPay and other
+    // async methods complete first and settle later, so both events can pay.
+    if (meta.kind === 'pass_order' && meta.order_id) {
+      return await handlePassOrder(event, obj, meta.order_id, admin);
+    }
+    if (event.type === 'charge.refunded' && obj.payment_intent) {
+      const { data: po } = await admin.from('pass_orders').select('id, amount_satang')
+        .eq('stripe_payment_intent_id', obj.payment_intent).maybeSingle();
+      if (po) {
+        const refunded = Number(obj.amount_refunded ?? 0);
+        await admin.from('pass_orders').update({
+          refunded_satang: refunded,
+          ...(refunded >= Number(po.amount_satang) ? { status: 'refunded' } : {}),
+        }).eq('id', po.id);
+        return new Response('ok', { status: 200 });
+      }
+    }
 
     // Scan-to-pay direct charge on a connected account → reconcile the pos_charge.
     // confirm-charge leaves a 'processing' PaymentIntent (Thai cards needing
@@ -283,4 +312,56 @@ async function handle(event: any, admin: any): Promise<Response> {
 
     return new Response('ok', { status: 200 });
   }
+}
+
+
+// ---------------------------------------------------------------- Route Pass
+async function handlePassOrder(event: any, obj: any, orderId: string, admin: any): Promise<Response> {
+  const { data: order } = await admin.from('pass_orders')
+    .select('id, status, buyer_email, buyer_name, locale, access_token_enc, route_id, pass_routes(title_th, title_en, valid_days)')
+    .eq('id', orderId).maybeSingle();
+  if (!order) return new Response('ok (unknown order)', { status: 200 });
+
+  const paidNow = (event.type === 'checkout.session.completed' && ['paid', 'no_payment_required'].includes(String(obj.payment_status)))
+    || event.type === 'checkout.session.async_payment_succeeded';
+  const failed = event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired';
+
+  if (failed && order.status === 'pending') {
+    await admin.from('pass_orders').update({ status: 'expired' }).eq('id', order.id);
+    return new Response('ok', { status: 200 });
+  }
+  if (!paidNow) return new Response('ok (waiting)', { status: 200 });
+  if (order.status === 'paid') return new Response('ok (already paid)', { status: 200 });
+
+  const now = new Date();
+  const validDays = Number(order.pass_routes?.valid_days ?? 30);
+  const bangkokDate = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  const { error } = await admin.from('pass_orders').update({
+    status: 'paid',
+    paid_at: now.toISOString(),
+    valid_from: bangkokDate,
+    expires_at: new Date(now.getTime() + validDays * 86_400_000).toISOString(),
+    stripe_payment_intent_id: obj.payment_intent ?? null,
+  }).eq('id', order.id).eq('status', 'pending');
+  if (error) throw new Error(`pass order update failed: ${error.message}`);
+
+  // The wallet link goes out once; a failed email is logged, not retried by Stripe.
+  try {
+    const { openToken } = await import('../_shared/passToken.ts');
+    const { sendEmail } = await import('../_shared/email.ts');
+    const token = await openToken(order.access_token_enc);
+    const site = (Deno.env.get('SITE_URL') || 'https://routte.to').replace(/\/$/, '');
+    const link = `${site}/pass/w/${token}`;
+    const th = order.locale === 'th';
+    const title = th ? order.pass_routes?.title_th : order.pass_routes?.title_en;
+    const subject = th ? `บัตรเส้นทางของคุณ: ${title}` : `Your Route Pass: ${title}`;
+    const html = th
+      ? `<p>ขอบคุณที่ซื้อ ${title}</p><p><a href="${link}">เปิดบัตรเส้นทางของคุณ</a></p><p>เก็บอีเมลนี้ไว้ ลิงก์นี้คือบัตรของคุณ อย่าส่งต่อให้คนอื่น</p>`
+      : `<p>Thanks for buying ${title}.</p><p><a href="${link}">Open your Route Pass</a></p><p>Keep this email: the link is your pass. Don't share it.</p>`;
+    const r = await sendEmail(order.buyer_email, subject, html);
+    if (!r.sent) console.error('pass email not sent', order.id, r.error);
+  } catch (e) {
+    console.error('pass email failed', order.id, String((e as Error)?.message ?? e).slice(0, 200));
+  }
+  return new Response('ok', { status: 200 });
 }

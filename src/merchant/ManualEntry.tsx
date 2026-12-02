@@ -43,16 +43,16 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
       <motion.div
         initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
         transition={{ type: 'tween', duration: 0.22 }}
-        className="w-full max-w-lg bg-card rounded-t-3xl md:rounded-3xl p-5 pb-8 safe-area-bottom space-y-4"
+        className="w-full max-w-lg bg-card rounded-t-3xl md:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-display font-bold text-foreground">{t('merchant.common.recordWithoutScanning')}</h3>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center text-muted-foreground"><X className="w-4 h-4" /></button>
+          <button onClick={onClose} className="w-11 h-11 -mr-2 flex items-center justify-center text-muted-foreground"><X className="w-5 h-5" /></button>
         </div>
 
         {!navigator.onLine && (
-          <div className="flex items-center gap-2 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+          <div className="flex items-center gap-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
             <CloudOff className="w-3.5 h-3.5" /> {t('merchant.manualEntry.offlineSync')}
           </div>
         )}
@@ -62,14 +62,14 @@ const ManualEntry = ({ venue, deals, onClose, onRecorded }: Props) => {
         ) : (
           <>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.perk')}</label>
+              <label className="text-xs font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.perk')}</label>
               <select value={dealId} onChange={(e) => setDealId(e.target.value)}
-                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-sm text-foreground appearance-none">
+                className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground appearance-none">
                 {deals.map((d) => <option key={d.id} value={d.id}>{d.title || t('merchant.common.memberPerk')} — {d.value_desc}</option>)}
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.billOptional')}</label>
+              <label className="text-xs font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{t('merchant.manualEntry.billOptional')}</label>
               <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t('merchant.common.billPlaceholder')}
                 className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
             </div>

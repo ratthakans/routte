@@ -2,6 +2,7 @@
 // Talks to the Phase-1 RPCs (migration 20260705000000_passport_phase1.sql),
 // not yet in the generated types, so we go through thin `as any` casts.
 import { supabase } from '@/integrations/supabase/client';
+import i18n from '@/i18n';
 
 const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as any)(name, args);
 const from = supabase.from.bind(supabase) as typeof supabase.from;
@@ -199,12 +200,24 @@ export async function getMyVenues(userId: string): Promise<Venue[]> {
   return (data || []) as Venue[];
 }
 
+/** Redemption rows store the English description ("10% off", "Free cake") the
+ *  server wrote. Show it in the staff member's language when it is one of the
+ *  two shapes we generate; anything else is the venue's own text and stays. */
+export function localizeValue(s: string | null | undefined): string | null {
+  if (!s) return null;
+  const pct = s.match(/^(\d+(?:\.\d+)?)% off$/);
+  if (pct) return i18n.t('merchant.deals.valuePct', { pct: pct[1] });
+  const free = s.match(/^Free (.+)$/);
+  if (free) return i18n.t('merchant.deals.valueFree', { item: free[1] });
+  return s;
+}
+
 function describe(v: any): string {
   if (v && typeof v === 'object') {
-    if ('pct' in v) return `${v.pct}% off`;
-    if ('item' in v) return `Free ${v.item}`;
+    if ('pct' in v) return i18n.t('merchant.deals.valuePct', { pct: v.pct });
+    if ('item' in v) return i18n.t('merchant.deals.valueFree', { item: v.item });
   }
-  return 'perk';
+  return i18n.t('merchant.deals.valuePerk');
 }
 
 /** Published deals at a venue + per-badge overrides, for the staff quick-view. */
@@ -287,14 +300,14 @@ export async function getBadgeCatalog(): Promise<BadgeOption[]> {
   const { data, error } = await from('badges')
     .select('id,name,icon,source,tier').eq('status', 'active').order('source');
   // An empty catalogue lets a merchant build a perk with no targeting and never
-  // learn why the badge list was blank.
-  if (error) console.error('getBadgeCatalog failed', error.message);
+  // learn why the badge list was blank — so a failure is thrown, not hidden.
+  if (error) throw new Error(error.message);
   return (data || []) as BadgeOption[];
 }
 
 export async function createDeal(d: DealDraft, submit = false): Promise<{ ok: boolean; error?: string }> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: 'Not signed in.' };
+  if (!user) return { ok: false, error: 'not_signed_in' };
 
   // An emptied % box arrives as 0 (or NaN), which valueOf would store as a
   // "0% off" perk. Refuse it here as well as in the builder.
@@ -362,14 +375,16 @@ export async function getMyDeals(userId: string): Promise<MyDeal[]> {
     .select('id,title,base_value,status,admin_note,required_badges, pois(name), deal_badge_overrides(value, badges(icon))')
     .eq('created_by', userId)
     .order('created_at', { ascending: false });
-  if (error) console.error('getMyDeals failed', error.message);
+  // A failure must not render as "No perks yet" — that invites a duplicate of a
+  // perk the merchant already has. Throw; the screen offers a retry.
+  if (error) throw new Error(error.message);
   return ((data || []) as any[]).map((d) => ({
     id: d.id,
     title: d.title,
     value_desc: describe(d.base_value),
     status: d.status,
     admin_note: d.admin_note,
-    venue: d.pois?.name ?? 'Venue',
+    venue: d.pois?.name ?? i18n.t('merchant.common.venue'),
     required: (d.required_badges || []).length,
     overrides: (d.deal_badge_overrides || []).map((o: any) => ({
       icon: o.badges?.icon ?? '🎫', value_desc: describe(o.value),
@@ -383,7 +398,8 @@ export async function searchPois(q: string): Promise<Venue[]> {
     .select('id,name,city').ilike('name', `%${q.trim()}%`).eq('is_active', true).limit(20);
   // No results is rendered as "we don't have your venue — request we add it", so
   // a failed search makes merchants file duplicates of venues we already list.
-  if (error) console.error('searchPois failed', error.message);
+  // Throw; the screen offers a retry.
+  if (error) throw new Error(error.message);
   return (data || []) as Venue[];
 }
 
@@ -391,7 +407,7 @@ export async function submitClaim(
   poiId: string, businessName: string, email: string, phone: string, message: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: 'Not signed in.' };
+  if (!user) return { ok: false, error: 'not_signed_in' };
   const { error } = await from('poi_claims').insert({
     poi_id: poiId,
     requester_id: user.id,
@@ -413,7 +429,7 @@ export async function requestVenue(
   const { data, error } = await rpc('request_venue', {
     p_name: name, p_city: city || null, p_google_url: googleUrl || null, p_note: note || null, p_type: type || null,
   });
-  if (error || !data?.ok) return { ok: false, error: error?.message || 'Could not send request.' };
+  if (error || !data?.ok) return { ok: false, error: error?.message || 'request_failed' };
   return { ok: true };
 }
 

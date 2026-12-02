@@ -508,7 +508,13 @@
       "merchant": "Merchant",
       "more": "More",
       "recordWithoutScanning": "Record without scanning",
-      "billPlaceholder": "e.g. 120"
+      "billPlaceholder": "e.g. 120",
+      "retry": "Retry",
+      "loadFailed": "Couldn't load this. Check your connection and try again.",
+      "venue": "Venue",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "needHelp": "Need help?"
     },
     "status": {
       "draft": "draft",
@@ -616,7 +622,11 @@
       "badgesRequired_other": "· {{count}} badges required",
       "rejectedNote": "Rejected: {{note}}",
       "delete": "Delete",
-      "deleteConfirm": "Delete this perk? This cannot be undone."
+      "deleteConfirm": "Delete this perk? This cannot be undone.",
+      "valuePct": "{{pct}}% off",
+      "valueFree": "Free {{item}}",
+      "valuePerk": "Perk",
+      "loadFailed": "Couldn't load your perks. Check your connection and try again."
     },
     "dealBuilder": {
       "validDiscount": "Enter a valid discount %.",
@@ -637,7 +647,8 @@
       "free": "free",
       "itemPlaceholder": "item",
       "addOverride": "Add override",
-      "saveDraft": "Save draft"
+      "saveDraft": "Save draft",
+      "badgesFailed": "Couldn't load the badge list, so targeting is unavailable."
     },
     "manualEntry": {
       "pickPerk": "Pick a perk.",
@@ -682,7 +693,8 @@
       "sendClaim": "Send claim",
       "pendingTitle": "Your claim is being reviewed",
       "pendingSubmitted": "Submitted {{date}}",
-      "claimAnother": "Claim another venue"
+      "claimAnother": "Claim another venue",
+      "searchFailed": "Couldn't search right now. Check your connection and try again."
     },
     "login": {
       "accountCreated": "Account created. Check your email to confirm, then sign in.",
@@ -693,7 +705,26 @@
       "newHere": "New here? Create a merchant account",
       "alreadyHaveAccount": "Already have an account? Sign in",
       "afterCreating": "After creating your account you can claim your venue (free).",
-      "signInLinked": "Sign in with the account linked to your venue."
+      "signInLinked": "Sign in with the account linked to your venue.",
+      "forgotPassword": "Forgot password?",
+      "resetTitle": "Reset your password",
+      "resetIntro": "Enter your account email. We'll send a reset link and a 6-digit code.",
+      "resetSend": "Send reset email",
+      "resetSentTitle": "Check your email",
+      "resetCode": "6-digit code",
+      "newPassword": "New password",
+      "passwordHint": "At least 8 characters",
+      "resetUpdate": "Set new password",
+      "resetDoneTitle": "Password updated",
+      "resetDoneBody": "Sign in with your new password.",
+      "resetLinkExpired": "This reset link has expired. Request a new one.",
+      "checkEmailTitle": "Check your email",
+      "checkEmailBody": "We sent a confirmation link to {{email}}. Open it, then come back and sign in.",
+      "resend": "Send it again",
+      "resent": "Sent again.",
+      "wrongEmail": "Wrong email? Start over",
+      "backToSignIn": "Back to sign in",
+      "resetCodeHint": "Open the email on this phone and type the code, or tap the link."
     },
     "more": {
       "refundConfirm": "Refund ฿{{amount}} in full? The member gets everything back, including our commission.",
@@ -723,7 +754,9 @@
       "deleteAccount": "Delete account",
       "deleting": "Deleting…",
       "deleteConfirm": "Delete this account permanently? You will lose access to your venue's tools in Routte Merchant. Your venue's listing, perks history and payments stay on Routte. This cannot be undone.",
-      "deleteFailed": "Could not delete account. Please try again or contact support."
+      "deleteFailed": "Could not delete account. Please try again or contact support.",
+      "privacyPolicy": "Privacy policy",
+      "terms": "Terms"
     },
     "insights": {
       "couldNotLoad": "Could not load insights.",
@@ -904,7 +937,8 @@
         "special": "e.g. Khao soi with slow-braised beef, today only",
         "live_music": "e.g. Acoustic set from 8pm",
         "closing_early": "e.g. Closing at 6pm today"
-      }
+      },
+      "loadFailed": "Couldn't load your live notes. Check your connection and try again."
     },
     "place": {
       "loadFailed": "Couldn't load your place",
@@ -987,7 +1021,8 @@
         "sunset": "Sunset",
         "late-night": "Late night",
         "slow-morning": "Slow morning"
-      }
+      },
+      "loadFailedBody": "Couldn't load your place. Check your connection and try again."
     },
     "capacity": {
       "title": "Routte guests today",
@@ -1008,6 +1043,65 @@
       "noCapToast": "No limit now",
       "pausedToast": "Paused — Routte won't suggest you until tomorrow",
       "fairNote": "Same for every venue — nobody can pay for more guests · counted from members who start a Routte that includes you"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "No connection — check your signal and try again.",
+      "invalidCredentials": "Wrong email or password.",
+      "emailNotConfirmed": "Confirm your email first — check your inbox.",
+      "userExists": "That email already has an account. Sign in instead.",
+      "weakPassword": "Password is too weak — use at least 8 characters.",
+      "rateLimited": "Too many tries. Wait a minute and try again.",
+      "notSignedIn": "You were signed out. Please sign in again.",
+      "invalidValue": "Enter a valid perk value.",
+      "invalidOverride": "Enter a valid value for each badge.",
+      "notDeleted": "That perk can't be deleted.",
+      "codeInvalid": "That code is wrong or has expired."
+    },
+    "conn": {
+      "offline": "You're offline. Perks recorded now sync later; scanning and charging need signal.",
+      "backOnline": "Back online"
+    },
+    "pass": {
+      "title": "Route Pass",
+      "today": "Route Pass · Today",
+      "live": "Live",
+      "reconnecting": "Reconnecting…",
+      "mockBanner": "Preview data — the Route Pass backend is not connected yet.",
+      "simulate": "Simulate arrival",
+      "staleError": "Couldn't refresh. What you see may be out of date.",
+      "noStops": "Your venue isn't a stop on a live Route Pass yet.",
+      "serve": "Serve",
+      "waiting": "No redemptions yet today.",
+      "proofHint": "The guest shows a one-time screen. Watch it — the redemption appears here too. No scanning needed.",
+      "historyAndStatement": "History and payout statement",
+      "arrived": "A pass was just redeemed",
+      "redeemed": "Redeemed",
+      "loadError": "Can't load Route Pass right now — check your connection.",
+      "fallbackTitle": "Can't see the guest's screen?",
+      "scan": "Scan passport",
+      "tab": {
+        "history": "History",
+        "statement": "Statement"
+      },
+      "from": "From",
+      "to": "To",
+      "emptyHistory": "No redemptions in this range.",
+      "historySummary": "{{count}} redemptions · {{amount}}",
+      "voided": "voided",
+      "payoutHint": "Paid every two weeks on actual redemptions.",
+      "emptyPayouts": "No payouts yet. Redemptions are paid every two weeks.",
+      "payoutRun": "Payout",
+      "paid": "Paid {{date}}",
+      "approved": "Approved",
+      "preparing": "Being prepared",
+      "redemptions_one": "{{count}} redemption",
+      "redemptions_other": "{{count}} redemptions",
+      "wht": "Withholding tax 3%",
+      "vat": "VAT",
+      "net": "Net payout",
+      "counter": "{{served}} served today · {{toCome}} passes still to come",
+      "servedWorth": "Worth {{amount}} to you today"
     }
   },
   "route": {

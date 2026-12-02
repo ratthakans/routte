@@ -6,6 +6,8 @@ import { Loader2, TrendingUp, Users, Tag, Eye, MousePointerClick, Footprints, St
 import { getVenueInsights, getHomeStats, type Venue, type VenueInsights, type HomeStats } from '@/lib/merchant';
 import MerchantNav from './MerchantNav';
 import { useMyVenue } from './useMyVenue';
+import { errorText } from './errors';
+import { useOnResume } from './useOnResume';
 
 const WINDOWS = [7, 30, 90] as const;
 
@@ -27,11 +29,12 @@ const MerchantInsights = () => {
       setData(ins);
       setHome(hs);
     }
-    catch (e: any) { setErr(e?.message || t('merchant.insights.couldNotLoad')); }
+    catch (e) { setErr(errorText(t, e, 'merchant.insights.couldNotLoad')); }
     finally { setLoading(false); }
   }, []);
 
   useEffect(() => { if (venue) load(venue, days); }, [venue, days, load]);
+  useOnResume(() => { if (venue) load(venue, days); });
   // No venue list means nothing will ever load — say so instead of spinning.
   useEffect(() => {
     if (venueError) { setErr(t('merchant.insights.couldNotLoad')); setLoading(false); }
@@ -42,12 +45,12 @@ const MerchantInsights = () => {
   const trendMax = Math.max(1, ...(data?.redemptionDaily.map((x) => x.n) || [1]));
 
   return (
-    <div className="min-h-screen bg-background safe-area-top pb-24">
+    <div className="min-h-screen bg-background safe-area-top pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <div className="w-full max-w-[480px] mx-auto px-5">
         {/* Header */}
         <header className="pt-5">
           <h1 className="text-lg font-display font-bold text-foreground">{t('merchant.common.insights')}</h1>
-          <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent">{t('merchant.insights.venuePerformance')}</p>
+          <p className="text-xs font-mono-data uppercase tracking-[0.22em] text-accent">{t('merchant.insights.venuePerformance')}</p>
         </header>
 
         {/* Venue selector */}
@@ -59,7 +62,7 @@ const MerchantInsights = () => {
             <div className="w-9 h-9 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Store className="w-4.5 h-4.5" /></div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-display font-bold text-foreground truncate">{venue?.name || '…'}</p>
-              {venue?.city && <p className="text-[11px] text-muted-foreground">{venue.city}</p>}
+              {venue?.city && <p className="text-xs text-muted-foreground">{venue.city}</p>}
             </div>
             {venues.length > 1 && <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
           </button>
@@ -79,7 +82,7 @@ const MerchantInsights = () => {
         <div className="mt-4 flex gap-2">
           {WINDOWS.map((d) => (
             <button key={d} onClick={() => setDays(d)}
-              className={`flex-1 h-9 rounded-xl text-[12px] font-bold transition-colors ${
+              className={`flex-1 h-11 rounded-xl text-[12px] font-bold transition-colors ${
                 days === d ? 'bg-gradient-accent text-accent-foreground' : 'surface-2 border border-border text-muted-foreground'
               }`}>
               {t('merchant.insights.days', { n: d })}
@@ -104,7 +107,7 @@ const MerchantInsights = () => {
 
             {/* Discovery funnel */}
             <section className="mt-4 rounded-2xl border border-border surface-2 p-4">
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.discoveryFunnel')}</h2>
+              <h2 className="text-xs font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.discoveryFunnel')}</h2>
               {/* merchant_home_stats counts both keys a venue is logged under;
                   the older funnel below only matched Google-sourced ones, so a
                   catalog venue read zero. It stays as the fallback until the
@@ -114,14 +117,14 @@ const MerchantInsights = () => {
                   <FunnelRow icon={<Eye className="w-3.5 h-3.5" />} label={t('merchant.dashboard.stat.discovered')} n={home.discovered} base={home.discovered} />
                   <FunnelRow icon={<MousePointerClick className="w-3.5 h-3.5" />} label={t('merchant.dashboard.stat.added')} n={home.added} base={home.discovered} />
                   <FunnelRow icon={<Footprints className="w-3.5 h-3.5" />} label={t('merchant.dashboard.stat.arrived')} n={home.arrived} base={home.discovered} />
-                  <p className="text-[10px] text-muted-foreground pt-1">{t('merchant.insights.savedCount', { n: home.saved })}</p>
+                  <p className="text-xs text-muted-foreground pt-1">{t('merchant.insights.savedCount', { n: home.saved })}</p>
                 </div>
               ) : f?.matched ? (
                 <div className="space-y-2.5">
                   <FunnelRow icon={<Eye className="w-3.5 h-3.5" />} label={t('merchant.insights.appearedInRoutes')} n={f.appeared ?? 0} base={f.appeared ?? 0} />
                   <FunnelRow icon={<MousePointerClick className="w-3.5 h-3.5" />} label={t('merchant.insights.chosen')} n={f.picked ?? 0} base={f.appeared ?? 0} />
                   <FunnelRow icon={<Footprints className="w-3.5 h-3.5" />} label={t('merchant.insights.visited')} n={f.visited ?? 0} base={f.appeared ?? 0} />
-                  <p className="text-[10px] text-muted-foreground pt-1">
+                  <p className="text-xs text-muted-foreground pt-1">
                     {(f.appeared ?? 0) > 0
                       ? t('merchant.insights.pickRate', { pct: Math.round(((f.picked ?? 0) / (f.appeared ?? 1)) * 100), skipped: f.skipped ?? 0 })
                       : t('merchant.insights.noRouteAppearances')}
@@ -136,7 +139,7 @@ const MerchantInsights = () => {
 
             {/* Who found you — personas, only in groups of 3+ */}
             <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.whoFoundYou')}</h2>
+              <h2 className="text-xs font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.whoFoundYou')}</h2>
               {home && home.travellers.length ? (
                 <div className="flex flex-wrap gap-1.5">
                   {home.travellers.map((p) => (
@@ -152,7 +155,7 @@ const MerchantInsights = () => {
 
             {/* Peak hours */}
             <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.peakHours')}</h2>
+              <h2 className="text-xs font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.peakHours')}</h2>
               {data.peakHours.length ? (
                 <div className="flex items-end gap-1 h-16">
                   {Array.from({ length: 24 }, (_, h) => {
@@ -161,7 +164,7 @@ const MerchantInsights = () => {
                     return (
                       <div key={h} className="flex-1 flex flex-col items-center gap-1" title={`${h}:00 — ${n}`}>
                         <div className={`w-full rounded-t ${n ? 'bg-gradient-accent' : 'bg-secondary/40'}`} style={{ height: `${(n / peakMax) * 100}%`, minHeight: n ? 3 : 2 }} />
-                        {h % 6 === 0 && <span className="text-[7px] text-muted-foreground">{h}</span>}
+                        {h % 6 === 0 && <span className="text-xs text-muted-foreground">{h}</span>}
                       </div>
                     );
                   })}
@@ -173,7 +176,7 @@ const MerchantInsights = () => {
 
             {/* Daily trend */}
             <section className="mt-3 rounded-2xl border border-border surface-2 p-4">
-              <h2 className="text-[10px] font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.redemptionsOverTime')}</h2>
+              <h2 className="text-xs font-mono-data font-bold uppercase tracking-[0.24em] text-muted-foreground mb-3">{t('merchant.insights.redemptionsOverTime')}</h2>
               {data.redemptionDaily.length ? (
                 <div className="flex items-end gap-0.5 h-16">
                   {data.redemptionDaily.map((x) => (
@@ -187,7 +190,7 @@ const MerchantInsights = () => {
               )}
             </section>
 
-            <p className="mt-4 text-center text-[10px] text-muted-foreground/70">
+            <p className="mt-4 text-center text-xs text-muted-foreground/70">
               {t('merchant.insights.figuresNote')}
             </p>
           </>
@@ -202,7 +205,7 @@ const Kpi = ({ icon, value, label, accent }: { icon: React.ReactNode; value: str
   <div className="rounded-2xl border border-border surface-2 p-3">
     <div className={`w-7 h-7 rounded-lg flex items-center justify-center mb-2 ${accent ? 'bg-gradient-accent text-accent-foreground' : 'bg-secondary text-muted-foreground'}`}>{icon}</div>
     <p className={`text-lg font-display font-bold tabular-nums leading-none ${accent ? 'text-accent' : 'text-foreground'}`}>{value}</p>
-    <p className="text-[9px] text-muted-foreground uppercase tracking-wider mt-1 leading-tight">{label}</p>
+    <p className="text-xs text-muted-foreground uppercase tracking-wider mt-1 leading-tight">{label}</p>
   </div>
 );
 

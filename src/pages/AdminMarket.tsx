@@ -6,6 +6,8 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGri
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { PageActions, LoadingState } from '@/admin/ui';
+import { useConfirm } from '@/admin/useConfirm';
 
 const ACCENT = 'hsl(24 95% 56%)';
 const GRID = 'hsl(0 0% 100% / 0.06)';
@@ -44,6 +46,7 @@ type LeadRow = { id: string; org: string; email: string; contact_name: string | 
 type KeyRow = { id: string; org: string; key_prefix: string; plan: string; active: boolean; created_at: string; last_used_at: string | null; call_count: number };
 
 const AdminMarket = () => {
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<Intel | null>(null);
@@ -78,7 +81,7 @@ const AdminMarket = () => {
   };
 
   const revokeKey = async (id: string) => {
-    if (!window.confirm('Revoke this key? API calls with it will start failing immediately.')) return;
+    if (!(await confirm({ title: 'Revoke this API key?', description: 'API calls with it will start failing immediately.', confirmLabel: 'Revoke key', destructive: true }))) return;
     const { error } = await rpc('revoke_data_api_key', { p_id: id });
     if (error) { toast.error(error.message); return; }
     toast.success('Key revoked'); loadKeys();
@@ -130,20 +133,11 @@ const AdminMarket = () => {
 
   return (
     <div className="w-full">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-2xl font-display font-bold tracking-tight flex items-center gap-2"><TrendingUp className="w-5 h-5 text-accent" /> Market Intelligence</h1>
-              <p className="text-[12px] text-muted-foreground">Anonymized platform demand — the data product you sell to tourism boards & chains.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => load(days)}><RotateCw className="w-4 h-4 mr-1.5" /> Refresh</Button>
-            <Button size="sm" onClick={exportCsv} disabled={!data}><Download className="w-4 h-4 mr-1.5" /> Export CSV</Button>
-          </div>
-        </div>
+      <div>
+        <PageActions>
+          <Button variant="outline" size="sm" onClick={() => load(days)}><RotateCw className="w-4 h-4 mr-1.5" /> Refresh</Button>
+          <Button size="sm" onClick={exportCsv} disabled={!data}><Download className="w-4 h-4 mr-1.5" /> Export CSV</Button>
+        </PageActions>
 
         {/* Window tabs */}
         <div className="mt-4 flex gap-2">
@@ -156,7 +150,7 @@ const AdminMarket = () => {
         </div>
 
         {loading ? (
-          <div className="py-24 text-center text-muted-foreground">Loading…</div>
+          <LoadingState />
         ) : !data ? (
           <div className="py-24 text-center text-muted-foreground">No data.</div>
         ) : (
