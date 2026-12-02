@@ -1940,5 +1940,121 @@
       "freeD": "Claiming your venue, telling your story, posting updates, setting a perk and your daily guest limit are free. Nothing a venue pays for changes when it is recommended — that includes the Routte for Venues tools when they arrive.",
       "billingD": "Routte charges 10% only on bills a Routte guest pays through the app, card fees included, netted before the nightly payout — ฿90 of every ฿100 reaches you. Walk-ins and perk redemptions carry no fee. There is no other fee."
     }
+  },
+  "pass": {
+    "meta": {
+      "salesTitle": "{{title}} — Routte Route Pass",
+      "salesDesc": "Four stops in one neighbourhood, chosen by Vibe. One pass, ฿1,290, worth ฿1,550 at the stops. No app, no account.",
+      "walletTitle": "Your Route Pass — Routte"
+    },
+    "vibe": {
+      "slow_architectural": {
+        "name": "Slow & Architectural",
+        "tagline": "Shophouses, light and unhurried hours."
+      },
+      "heritage_local": {
+        "name": "Heritage & Local",
+        "tagline": "Recipes and streets that stayed the same."
+      },
+      "craft_zero_proof": {
+        "name": "Craft & Zero-Proof",
+        "tagline": "Made by hand, poured without alcohol."
+      }
+    },
+    "common": {
+      "loading": "Loading…",
+      "back": "Back",
+      "close": "Close",
+      "tryAgain": "Try again",
+      "lang": "EN",
+      "notFoundTitle": "We can’t find this pass",
+      "notFoundBody": "The link may be old, or the pass isn’t on sale yet.",
+      "home": "Go to routte.to",
+      "baht": "THB"
+    },
+    "sales": {
+      "eyebrow": "Route Pass · {{city}} {{area}}",
+      "vibeLabel": "Vibe",
+      "stopsTitle": "Four stops, one unhurried day",
+      "halfTitle": "Three stops, half a day",
+      "storeValue": "Store value at the stops",
+      "youPay": "You pay",
+      "saveLine": "{{save}} more to spend than you pay",
+      "stopMeta": "Stop {{n}} · {{time}}",
+      "youGet": "You get",
+      "valueAt": "{{value}} store value",
+      "buy": "Buy the pass",
+      "buying": "Opening secure checkout…",
+      "buyNote": "Pay once with a card. No account, no app — your pass link arrives by email.",
+      "checkoutFailed": "Checkout isn’t available right now. Please try again in a moment.",
+      "howTitle": "How it works",
+      "how1t": "Buy",
+      "how1b": "One payment. We email your pass link.",
+      "how2t": "Walk",
+      "how2b": "Open the link on your phone. Each stop has directions and its story.",
+      "how3t": "Show",
+      "how3b": "At each stop, show your one-time screen to staff and slide to confirm.",
+      "rules": "Self-guided: you walk it in your own time. Drinks are zero-proof (0.5% ABV or less). Each stop can be redeemed once.",
+      "fromHotel": "Your hotel’s recommendation",
+      "trust": "Routte pays each stop for what you actually redeem."
+    },
+    "wallet": {
+      "title": "Your Route Pass",
+      "hello": "Hello {{name}}",
+      "validFrom": "Valid from {{date}}",
+      "progress": "{{done}} of {{total}} stops redeemed",
+      "stopN": "Stop {{n}}",
+      "time": "{{time}}",
+      "menu": "You get",
+      "value": "{{value}} store value",
+      "story": "The story",
+      "listen": "Listen · 30 sec",
+      "directions": "Directions",
+      "redeem": "Redeem this stop",
+      "redeemed": "Redeemed {{time}}",
+      "redeemedBadge": "Redeemed",
+      "locked": "Redeem the earlier stop first, or just go — the order is a suggestion.",
+      "guestbook": "Digital Guestbook",
+      "guestbookHint": "Leave a postcard note for the people behind this place (no stars, just words).",
+      "notePlaceholder": "Write a few words…",
+      "noteSend": "Leave note",
+      "noteSaved": "Thank you — your note is on their guestbook.",
+      "noteEdit": "Edit note",
+      "noteFailed": "Couldn’t save the note. Try again.",
+      "recapCta": "See your Recap Card",
+      "recapPartial": "Make a Recap Card from the stops so far",
+      "recapDone": "All four stamped — see your Recap Card",
+      "help": "Having trouble? support@routte.to"
+    },
+    "redeem": {
+      "title": "Redeem",
+      "forStaff": "Show this screen to the staff",
+      "oneTime": "One-time code",
+      "expiresIn": "Expires in {{s}} s",
+      "live": "LIVE",
+      "slide": "Slide to confirm",
+      "slideHint": "Staff: watch the guest slide — a screenshot won’t work.",
+      "expired": "This code expired",
+      "getNew": "Get a new code",
+      "failedStart": "Couldn’t start. Check your connection and try again.",
+      "failedConfirm": "Couldn’t confirm. Get a new code.",
+      "alreadyRedeemed": "This stop is already redeemed.",
+      "done": "Redeemed",
+      "doneBody": "Enjoy — {{menu}}",
+      "continue": "Back to my pass"
+    },
+    "recap": {
+      "title": "Your Recap Card",
+      "sub": "Made to post to your Story.",
+      "stamp": "stamps",
+      "save": "Save image",
+      "share": "Share",
+      "saving": "Preparing…",
+      "failed": "Couldn’t make the image.",
+      "dateLine": "{{date}} · {{place}}",
+      "site": "routte.to",
+      "saved": "Saved",
+      "shareTitle": "My Routte day in {{area}}"
+    }
   }
 }

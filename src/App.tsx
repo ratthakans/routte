@@ -75,6 +75,8 @@ const Upgrade = lazy(() => import("./pages/Upgrade"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
 const SharedRoute = lazy(() => import("./pages/SharedRoute"));
+const PassSales = lazy(() => import("./pages/pass/PassSales"));
+const PassWallet = lazy(() => import("./pages/pass/PassWallet"));
 const PerksMap = lazy(() => import("./pages/PerksMap"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 // SEO landing pages — full-bleed, public, English-first
@@ -110,12 +112,14 @@ const queryClient = new QueryClient({
 const FULL_BLEED = new Set(['/', '/pay-return', '/auth', '/auth/recovery', '/welcome', '/end-trip', '/onboarding', '/generating', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/walk', '/launch', '/privacy', '/terms', '/support', '/how-routte-chooses', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 // /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
 const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
-const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname);
+// /pass/* is the Route Pass web product (sales page, wallet): public, full-width.
+const isPassPath = (pathname: string) => pathname.startsWith('/pass/');
+const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname) || isPassPath(pathname);
 
 // Routte is app-only: on a web browser (not the native app) only the public
 // marketing/legal pages are reachable — every in-app screen shows the download wall.
 const WEB_OK = new Set(['/', '/welcome', '/privacy', '/terms', '/support', '/how-routte-chooses', '/demo', '/data', '/data-terms', '/pay-return', '/launch', '/chiang-mai-live', ...SEO_PATHS]);
-const isWebOkPath = (pathname: string) => WEB_OK.has(pathname) || isSharedRoutePath(pathname);
+const isWebOkPath = (pathname: string) => WEB_OK.has(pathname) || isSharedRoutePath(pathname) || isPassPath(pathname);
 
 // Every in-app route (keep in step with <Routes> below). On the web these show
 // the download wall; any path that is neither this nor WEB_OK is a real 404.
@@ -291,6 +295,8 @@ const ShellSwitch = () => {
           <Route path="/terms" element={<Terms />} />
           <Route path="/demo" element={<Demo />} />
           <Route path="/r/:id" element={<SharedRoute />} />
+          <Route path="/pass/w/:token" element={<PassWallet />} />
+          <Route path="/pass/:slug" element={<PassSales />} />
           <Route path="/data" element={<DataProduct />} />
           <Route path="/launch" element={<Launch />} />
           {/* The earlier launch-night draft; invitations go to /launch now. */}
@@ -314,7 +320,7 @@ const ShellSwitch = () => {
   // (the WEB_OK set: landing, privacy, terms, data…) stay full-width.
   if (!known) return routes;
   if (fullBleed) {
-    return WEB_OK.has(pathname)
+    return WEB_OK.has(pathname) || isPassPath(pathname)
       ? routes
       : <div className="relative mx-auto w-full max-w-[480px] min-h-dvh bg-background overflow-x-hidden">{routes}</div>;
   }
