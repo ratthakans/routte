@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Search, Loader2, MapPin, CheckCircle2, LogOut, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import AccountFooter from './AccountFooter';
+import LoadError from './LoadError';
 import { searchPois, submitClaim, requestVenue, getMyVenues, type Venue } from '@/lib/merchant';
+import { errorText } from './errors';
 
 interface PendingClaim { id: string; created_at: string; venue: string | null }
 
@@ -16,6 +19,8 @@ const MerchantRegister = () => {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Venue[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [searchTick, setSearchTick] = useState(0);
   const [picked, setPicked] = useState<Venue | null>(null);
   const [business, setBusiness] = useState('');
   const [email, setEmail] = useState('');
@@ -36,7 +41,7 @@ const MerchantRegister = () => {
     setReqBusy(true);
     const res = await requestVenue(q.trim(), reqCity.trim(), reqUrl.trim(), '', (bizType as any) || null);
     setReqBusy(false);
-    if (!res.ok) { toast.error(res.error || t('merchant.register.couldNotSend')); return; }
+    if (!res.ok) { toast.error(errorText(t, res.error, 'merchant.register.couldNotSend')); return; }
     setReqSent(true);
   };
 
@@ -67,20 +72,21 @@ const MerchantRegister = () => {
 
   useEffect(() => {
     const t = setTimeout(async () => {
-      if (q.trim().length < 2) { setResults([]); return; }
+      if (q.trim().length < 2) { setResults([]); setSearchFailed(false); return; }
       setSearching(true);
-      setResults(await searchPois(q));
+      try { setResults(await searchPois(q)); setSearchFailed(false); }
+      catch { setResults([]); setSearchFailed(true); }
       setSearching(false);
     }, 300);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, searchTick]);
 
   const submit = async () => {
     if (!picked || !business.trim() || !email.trim()) { toast.error(t('merchant.register.fillBusinessEmail')); return; }
     setSaving(true);
     const res = await submitClaim(picked.id, business.trim(), email.trim(), phone, message);
     setSaving(false);
-    if (!res.ok) { toast.error(res.error || t('merchant.register.couldNotSubmit')); return; }
+    if (!res.ok) { toast.error(errorText(t, res.error, 'merchant.register.couldNotSubmit')); return; }
     setDone(true);
   };
 
@@ -95,19 +101,20 @@ const MerchantRegister = () => {
           {t('merchant.register.reviewClaim')}
         </p>
         <button onClick={logout} className="mt-6 px-5 h-11 rounded-xl border border-border text-foreground font-semibold text-sm">{t('merchant.common.signOut')}</button>
+        <AccountFooter />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background safe-area-top pb-10">
+    <div className="min-h-screen bg-background safe-area-top pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-lg mx-auto px-5">
         <header className="flex items-center justify-between pt-5">
           <div>
             <span className="font-logo text-lg tracking-[0.2em] text-foreground">ROUTTE</span>
-            <p className="text-[10px] font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.register.registerYourVenue')}</p>
+            <p className="text-xs font-mono-data uppercase tracking-[0.22em] text-accent mt-0.5">{t('merchant.register.registerYourVenue')}</p>
           </div>
-          <button onClick={logout} className="w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-destructive" aria-label={t('merchant.common.signOut')}>
+          <button onClick={logout} className="w-11 h-11 -mr-2 flex items-center justify-center text-muted-foreground hover:text-destructive" aria-label={t('merchant.common.signOut')}>
             <LogOut className="w-[18px] h-[18px]" />
           </button>
         </header>
@@ -126,7 +133,7 @@ const MerchantRegister = () => {
                 <div className="min-w-0">
                   {c.venue && <p className="text-sm font-display font-bold text-foreground truncate">{c.venue}</p>}
                   <p className="text-sm text-amber-400">{t('merchant.register.pendingTitle')}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {t('merchant.register.pendingSubmitted', { date: new Date(c.created_at).toLocaleDateString() })}
                   </p>
                 </div>
@@ -164,16 +171,19 @@ const MerchantRegister = () => {
               <button key={v.id} onClick={() => { setPicked(v); setBusiness(v.name); setResults([]); setQ(v.name); }}
                 className="w-full px-4 py-3 text-left hover:bg-secondary/50 border-b border-border/50 last:border-0">
                 <p className="text-sm text-foreground">{v.name}</p>
-                {v.city && <p className="text-[11px] text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" />{v.city}</p>}
+                {v.city && <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" />{v.city}</p>}
               </button>
             ))}
           </div>
         )}
-        {!picked && q.trim().length >= 2 && !searching && results.length === 0 && !reqMode && !reqSent && (
+        {!picked && searchFailed && !searching && (
+          <div className="mt-2"><LoadError compact message={t('merchant.register.searchFailed')} onRetry={() => setSearchTick((n) => n + 1)} /></div>
+        )}
+        {!picked && q.trim().length >= 2 && !searching && !searchFailed && results.length === 0 && !reqMode && !reqSent && (
           <div className="mt-2 rounded-2xl border border-dashed border-border p-4 text-center">
             <p className="text-[12px] text-muted-foreground">{t('merchant.register.noMatch', { q: q.trim() })}</p>
             <button onClick={() => { setReqMode(true); setReqCity(''); setReqUrl(''); }}
-              className="mt-2 inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-accent text-accent-foreground text-[12px] font-bold">
+              className="mt-2 inline-flex items-center gap-1.5 h-11 px-4 rounded-xl bg-accent text-accent-foreground text-[12px] font-bold">
               {t('merchant.register.requestWeAddIt')}
             </button>
           </div>
@@ -207,7 +217,7 @@ const MerchantRegister = () => {
           <div className="mt-5 space-y-3">
             <div className="rounded-xl border border-accent/40 bg-coral-light/40 p-3">
               <p className="text-sm font-display font-bold text-accent">{picked.name}</p>
-              {picked.city && <p className="text-[11px] text-muted-foreground">{picked.city}</p>}
+              {picked.city && <p className="text-xs text-muted-foreground">{picked.city}</p>}
             </div>
             <input value={business} onChange={(e) => setBusiness(e.target.value)} placeholder={t('merchant.register.businessNamePlaceholder')}
               className="w-full h-12 rounded-xl border border-border bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40" />
@@ -225,6 +235,7 @@ const MerchantRegister = () => {
         )}
         </>
         )}
+        <AccountFooter />
       </div>
     </div>
   );

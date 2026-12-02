@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { getRoutteCapacity, setRoutteCapacity, type RoutteCapacity } from '@/lib/merchant';
 import { haptic } from '@/lib/haptic';
 import { openExternal } from '@/lib/openExternal';
+import { errorText } from './errors';
 
 const STEP = 5;
 
@@ -33,7 +34,7 @@ const CapacityCard = ({ poiId }: { poiId: string }) => {
       toast.success(pause ? t('merchant.capacity.pausedToast') : cap == null ? t('merchant.capacity.noCapToast') : t('merchant.capacity.savedToast', { n: cap }));
       await load();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorText(t, e));
     } finally {
       setBusy(false);
     }
@@ -53,21 +54,21 @@ const CapacityCard = ({ poiId }: { poiId: string }) => {
       <div className="flex items-center gap-2">
         <Users className={`w-4 h-4 ${c.paused || c.full ? 'text-amber-500' : 'text-accent'}`} />
         <h2 className="text-[13px] font-display font-bold text-foreground flex-1">{t('merchant.capacity.title')}</h2>
-        <span className={`text-[11px] font-bold ${c.paused || c.full ? 'text-amber-500' : 'text-muted-foreground'}`}>{status}</span>
+        <span className={`text-xs font-bold ${c.paused || c.full ? 'text-amber-500' : 'text-muted-foreground'}`}>{status}</span>
       </div>
-      <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">{t('merchant.capacity.sub')}</p>
+      <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{t('merchant.capacity.sub')}</p>
 
       <div className="mt-3 flex items-center gap-2">
         <button onClick={() => setDraft((d) => (d == null ? 20 : Math.max(0, d - STEP)))} disabled={busy}
-          className="w-10 h-10 rounded-xl border border-border flex items-center justify-center" aria-label={t('merchant.capacity.less')}>
+          className="w-11 h-11 rounded-xl border border-border flex items-center justify-center" aria-label={t('merchant.capacity.less')}>
           <Minus className="w-4 h-4" />
         </button>
         <div className="flex-1 text-center">
           <p className="text-xl font-display font-bold tabular-nums text-foreground">{draft == null ? t('merchant.capacity.noCap') : draft}</p>
-          <p className="text-[10px] text-muted-foreground">{t('merchant.capacity.perDay')}</p>
+          <p className="text-xs text-muted-foreground">{t('merchant.capacity.perDay')}</p>
         </div>
         <button onClick={() => setDraft((d) => (d == null ? 20 : Math.min(500, d + STEP)))} disabled={busy}
-          className="w-10 h-10 rounded-xl border border-border flex items-center justify-center" aria-label={t('merchant.capacity.more')}>
+          className="w-11 h-11 rounded-xl border border-border flex items-center justify-center" aria-label={t('merchant.capacity.more')}>
           <Plus className="w-4 h-4" />
         </button>
       </div>
@@ -75,22 +76,22 @@ const CapacityCard = ({ poiId }: { poiId: string }) => {
       <div className="mt-3 grid grid-cols-2 gap-2">
         {changed ? (
           <button onClick={() => save(draft, c.paused)} disabled={busy}
-            className="h-10 rounded-xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
+            className="h-11 rounded-xl bg-gradient-accent text-accent-foreground text-[12px] font-bold flex items-center justify-center gap-1.5">
             {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {t('merchant.capacity.save')}
           </button>
         ) : (
           <button onClick={() => { setDraft(null); save(null, c.paused); }} disabled={busy || c.cap == null}
-            className="h-10 rounded-xl border border-border text-[12px] font-bold text-muted-foreground disabled:opacity-40">
+            className="h-11 rounded-xl border border-border text-[12px] font-bold text-muted-foreground disabled:opacity-40">
             {t('merchant.capacity.removeCap')}
           </button>
         )}
         <button onClick={() => save(c.cap, !c.paused)} disabled={busy}
-          className={`h-10 rounded-xl text-[12px] font-bold flex items-center justify-center gap-1.5 border ${c.paused ? 'border-accent text-accent' : 'border-amber-500/50 text-amber-500'}`}>
+          className={`h-11 rounded-xl text-[12px] font-bold flex items-center justify-center gap-1.5 border ${c.paused ? 'border-accent text-accent' : 'border-amber-500/50 text-amber-500'}`}>
           {c.paused ? <PlayCircle className="w-4 h-4" /> : <PauseCircle className="w-4 h-4" />}
           {c.paused ? t('merchant.capacity.resume') : t('merchant.capacity.pauseToday')}
         </button>
       </div>
-      <p className="mt-2 text-[10px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         {t('merchant.capacity.fairNote')}{' '}
         <button onClick={() => void openExternal('https://routte.to/how-routte-chooses')} className="underline text-accent">{t('howChooses.link')}</button>
       </p>
