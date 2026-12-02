@@ -92,7 +92,7 @@ export async function renderRecap(route: PassRoute, labels: RecapLabels): Promis
     ctx.fillStyle = done ? ACCENT : MUTED; ctx.font = `600 26px ${mono}`;
     ctx.fillText(`${String(s.position).padStart(2, '0')} · ${s.timeSlot}`, cx, cy + r + 52);
     ctx.fillStyle = done ? FG : MUTED; ctx.font = `600 34px ${display}`;
-    wrap(ctx, s.placeName || s.title, cell - 30, 2).forEach((l, k) => ctx.fillText(l, cx, cy + r + 98 + k * 42));
+    wrap(ctx, s.venue || s.title, cell - 30, 2).forEach((l, k) => ctx.fillText(l, cx, cy + r + 98 + k * 42));
     ctx.textAlign = 'left';
   });
 

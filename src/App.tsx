@@ -75,7 +75,6 @@ const Upgrade = lazy(() => import("./pages/Upgrade"));
 // Admin back-office lives in a separate web app — not bundled in the mobile build.
 const ClaimPoi = lazy(() => import("./pages/ClaimPoi"));
 const SharedRoute = lazy(() => import("./pages/SharedRoute"));
-const PassSales = lazy(() => import("./pages/pass/PassSales"));
 const PassWallet = lazy(() => import("./pages/pass/PassWallet"));
 const PerksMap = lazy(() => import("./pages/PerksMap"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -112,8 +111,9 @@ const queryClient = new QueryClient({
 const FULL_BLEED = new Set(['/', '/pay-return', '/auth', '/auth/recovery', '/welcome', '/end-trip', '/onboarding', '/generating', '/active-trip', '/route', '/route-map', '/perks-map', '/concierge', '/walk', '/launch', '/privacy', '/terms', '/support', '/how-routte-chooses', '/demo', '/data', '/data-terms', ...SEO_PATHS]);
 // /r/:id (public shared routes) is dynamic, so it can't live in the exact-match sets.
 const isSharedRoutePath = (pathname: string) => pathname.startsWith('/r/');
-// /pass/* is the Route Pass web product (sales page, wallet): public, full-width.
-const isPassPath = (pathname: string) => pathname.startsWith('/pass/');
+// /pass/w/:token is the Route Pass wallet (client-only, noindex): public, full-width. The sales page
+// /pass/:slug is prerendered by the public entry (src/web), not by this app.
+const isPassPath = (pathname: string) => pathname.startsWith('/pass/w/');
 const isFullBleed = (pathname: string) => FULL_BLEED.has(pathname) || isSharedRoutePath(pathname) || isPassPath(pathname);
 
 // Routte is app-only: on a web browser (not the native app) only the public
@@ -296,7 +296,6 @@ const ShellSwitch = () => {
           <Route path="/demo" element={<Demo />} />
           <Route path="/r/:id" element={<SharedRoute />} />
           <Route path="/pass/w/:token" element={<PassWallet />} />
-          <Route path="/pass/:slug" element={<PassSales />} />
           <Route path="/data" element={<DataProduct />} />
           <Route path="/launch" element={<Launch />} />
           {/* The earlier launch-night draft; invitations go to /launch now. */}

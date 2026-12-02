@@ -1970,7 +1970,9 @@
       "notFoundTitle": "We can’t find this pass",
       "notFoundBody": "The link may be old, or the pass isn’t on sale yet.",
       "home": "Go to routte.to",
-      "baht": "THB"
+      "baht": "THB",
+      "offlineTitle": "No connection",
+      "offlineBody": "We can’t reach Routte right now. Your pass is safe — check your signal and try again."
     },
     "sales": {
       "eyebrow": "Route Pass · {{city}} {{area}}",
@@ -1986,7 +1988,6 @@
       "buy": "Buy the pass",
       "buying": "Opening secure checkout…",
       "buyNote": "Pay once with a card. No account, no app — your pass link arrives by email.",
-      "checkoutFailed": "Checkout isn’t available right now. Please try again in a moment.",
       "howTitle": "How it works",
       "how1t": "Buy",
       "how1b": "One payment. We email your pass link.",
@@ -1996,7 +1997,20 @@
       "how3b": "At each stop, show your one-time screen to staff and slide to confirm.",
       "rules": "Self-guided: you walk it in your own time. Drinks are zero-proof (0.5% ABV or less). Each stop can be redeemed once.",
       "fromHotel": "Your hotel’s recommendation",
-      "trust": "Routte pays each stop for what you actually redeem."
+      "trust": "Routte pays each stop for what you actually redeem.",
+      "checkoutTitle": "Get your pass",
+      "emailLabel": "Your email",
+      "emailPh": "you@email.com",
+      "nameLabel": "Your name (optional)",
+      "namePh": "As you’d like it on the pass",
+      "includesVat": "VAT included",
+      "validDays": "Use it within {{n}} days of buying",
+      "fromPartner": "Recommended by {{code}}",
+      "sellerLine": "Sold by {{name}}, {{country}}.",
+      "taxId": "Tax ID {{id}}",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "refundNote": "Refunds and cancellations follow our Terms of Service. If something goes wrong, write to us and we’ll make it right."
     },
     "wallet": {
       "title": "Your Route Pass",
@@ -2007,8 +2021,6 @@
       "time": "{{time}}",
       "menu": "You get",
       "value": "{{value}} store value",
-      "story": "The story",
-      "listen": "Listen · 30 sec",
       "directions": "Directions",
       "redeem": "Redeem this stop",
       "redeemed": "Redeemed {{time}}",
@@ -2024,7 +2036,20 @@
       "recapCta": "See your Recap Card",
       "recapPartial": "Make a Recap Card from the stops so far",
       "recapDone": "All four stamped — see your Recap Card",
-      "help": "Having trouble? support@routte.to"
+      "help": "Need help? {{email}}",
+      "why": "Why Routte picked this",
+      "validUntil": "Valid until {{date}}",
+      "pendingTitle": "Confirming your payment…",
+      "pendingBody": "This usually takes a few seconds. Stay on this page.",
+      "pendingLate": "Your payment is taking longer than usual. We’ll email this link as soon as it’s confirmed.",
+      "paidTitle": "Payment received",
+      "paidBody": "We’ve also emailed this link. Keep it — it’s your pass. Open it at each stop.",
+      "status": {
+        "expired": "This pass has expired.",
+        "refunded": "This pass was refunded.",
+        "cancelled": "This payment was cancelled."
+      },
+      "statusHelp": "Questions? Write to us and we’ll help."
     },
     "redeem": {
       "title": "Redeem",
@@ -2041,7 +2066,11 @@
       "alreadyRedeemed": "This stop is already redeemed.",
       "done": "Redeemed",
       "doneBody": "Enjoy — {{menu}}",
-      "continue": "Back to my pass"
+      "continue": "Back to my pass",
+      "readyTitle": "Are you at the counter with staff?",
+      "readyBody": "Only continue when you’re with the staff. The code works for 90 seconds; after that you’ll need a new one.",
+      "readyYes": "Yes, show my code",
+      "readyNo": "Not yet"
     },
     "recap": {
       "title": "Your Recap Card",
@@ -2055,6 +2084,24 @@
       "site": "routte.to",
       "saved": "Saved",
       "shareTitle": "My Routte day in {{area}}"
+    },
+    "err": {
+      "network": "No connection. Check your signal and try again.",
+      "not_found": "We can’t find this pass.",
+      "not_paid": "This pass isn’t paid yet. If you just paid, wait a moment and try again.",
+      "expired": "This pass has expired.",
+      "wrong_stop": "This stop isn’t part of your pass.",
+      "already_redeemed": "This stop is already redeemed.",
+      "too_many": "Too many codes were requested for this stop. Please wait a few minutes.",
+      "code_invalid_or_expired": "That code expired. Get a new one.",
+      "expired_code": "This code expired",
+      "not_redeemed": "Redeem this stop first, then leave a note.",
+      "bad_email": "Enter a valid email address.",
+      "missing_slug": "This pass isn’t on sale right now.",
+      "route_not_available": "This pass isn’t on sale right now.",
+      "payments_not_configured": "Payments aren’t available yet. Please try again later.",
+      "server_error": "Something went wrong on our side. Please try again.",
+      "unknown": "Something went wrong. Please try again."
     }
   }
 }
