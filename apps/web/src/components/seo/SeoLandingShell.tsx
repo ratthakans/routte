@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Clock, BookOpen, Scale } from 'lucide-react';
 import type { ReactNode } from 'react';
 import ThaiSafe from '@/compat/ThaiSafe';
+import { AI_PRODUCT } from '@/web/flags';
 import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from './PageMeta';
 import AppLink from '@/compat/AppLink';
@@ -56,11 +57,11 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
           </span>
           <h1 className="mt-4 text-4xl md:text-6xl font-black leading-[1.05] tracking-tight">{h1 || title}</h1>
           <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-2xl">{description}</p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          {AI_PRODUCT && <div className="mt-7 flex flex-wrap items-center gap-3">
             <AppLink to="/demo" className="px-6 py-3.5 rounded-full bg-gradient-accent text-accent-foreground font-bold flex items-center gap-2">
               See a sample Routte <ArrowRight className="w-4 h-4" />
             </AppLink>
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -138,7 +139,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
         <OperatorBlock className="mb-2" />
         <p>© {new Date().getFullYear()} Routte · <ThaiSafe text={DESCRIPTOR} /></p>
         <p className="mt-2 space-x-4">
-          <Link to="/how-routte-chooses" className="hover:text-foreground">How Routte chooses</Link>
+          {AI_PRODUCT && <Link to="/how-routte-chooses" className="hover:text-foreground">How Routte chooses</Link>}
           <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link to="/terms" className="hover:text-foreground">Terms</Link>
           <Link to="/support" className="hover:text-foreground">Support</Link>

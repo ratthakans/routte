@@ -251,7 +251,11 @@ export const REF_WINDOW_DAYS = 30;
 export function captureRef(now = Date.now()): string | null {
   try {
     let cur: { code: string; ts: number } | null = null;
-    try { cur = JSON.parse(localStorage.getItem(REF_KEY) || 'null'); } catch { cur = null; }
+    const stored = localStorage.getItem(REF_KEY);
+    try { cur = JSON.parse(stored || 'null'); } catch {
+      // The Vite site used to store the bare code: keep it, and start its window now.
+      if (stored && /^[a-z0-9-]+$/.test(stored)) { cur = { code: stored, ts: now }; localStorage.setItem(REF_KEY, JSON.stringify(cur)); }
+    }
     if (cur && (typeof cur.code !== 'string' || now - cur.ts > REF_WINDOW_DAYS * 864e5)) cur = null;
     const q = new URLSearchParams(window.location.search).get('ref');
     const clean = q?.trim().toLowerCase().slice(0, 40);

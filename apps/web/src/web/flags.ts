@@ -8,3 +8,6 @@ export const RESEND_LINK = process.env.NEXT_PUBLIC_RESEND_LINK === 'on';
 
 /** The OTA (Klook / GetYourGuide) voucher hand-off page: an email request only until real issuance exists (docs/ota-voucher-contract.md). */
 export const OTA_HANDOFF = process.env.NEXT_PUBLIC_OTA_HANDOFF === 'on';
+
+/** The AI route product (AI routes, Explore, Passport, Pro) is cut from the public site for the pilot; its code stays. */
+export const AI_PRODUCT = process.env.NEXT_PUBLIC_AI_PRODUCT === 'on';
