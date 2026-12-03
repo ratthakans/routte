@@ -35,6 +35,8 @@ class PassWallet {
     required this.expiresAt,
     required this.validFrom,
     required this.title,
+    this.titleEn,
+    this.titleTh,
     required this.area,
     required this.city,
     required this.storeValueSatang,
@@ -48,6 +50,9 @@ class PassWallet {
   final String? buyerName;
   final DateTime? expiresAt, validFrom;
   final String title, area, city;
+
+  /// Both languages, so a saved pass reads correctly after switching.
+  final String? titleEn, titleTh;
   final String slug, vibe; // the route page and its Vibe id
   final int storeValueSatang;
   final List<PassStop> stops;
@@ -131,6 +136,8 @@ class PassApi {
             ? null
             : DateTime.tryParse(order['valid_from'].toString()),
         title: _pick(route, 'title', lang),
+        titleEn: route['title_en']?.toString(),
+        titleTh: route['title_th']?.toString(),
         area: (route['area'] ?? '').toString(),
         city: (route['city'] ?? '').toString(),
         storeValueSatang: ((route['store_value_satang'] ?? 0) as num).toInt(),
