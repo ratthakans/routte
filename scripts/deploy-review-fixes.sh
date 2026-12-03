@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-off deploy for PR #2 (review fixes). Order matters:
-#   1. migration (stripe-webhook / payout-merchants read needs_review)
+#   1. migration (stripe-webhook reads needs_review)
 #   2. edge functions
 # Merging the PR (Vercel) comes after this succeeds.
 set -euo pipefail
@@ -23,8 +23,8 @@ echo "   migration applied"
 
 echo "== 2/2 edge functions"
 FUNCS=(
-  stripe-webhook payout-merchants confirm-charge reconcile-pos-charges request-charge refund-pos-charge
-  revenuecat-webhook send-email launch-email create-connect-account
+  stripe-webhook
+  revenuecat-webhook send-email launch-email
   generate-route swap-stop discover-pois recompute-route geocode-address reverse-geocode
   structure-story maintenance send-push push-nudges refresh-taste-profile poi-import
 )

@@ -25,8 +25,8 @@ verify_jwt = false
 verify_jwt = false
 
 # pg_cron invokes these with only an x-push-secret / x-maint-secret header and no
-# JWT — without this the gateway 401s them and the retention pushes / payout
-# sweep silently never run.
+# JWT — without this the gateway 401s them and the retention pushes
+# silently never run.
 [functions.push-nudges]
 verify_jwt = false
 
@@ -37,12 +37,6 @@ verify_jwt = false
 [functions.curate-city]
 verify_jwt = false
 
-[functions.payout-merchants]
-verify_jwt = false
-
-[functions.reconcile-pos-charges]
-verify_jwt = false
-
 # These are live with verify_jwt = false and check the caller themselves
 # (auth.getUser on the bearer token, or an API key for data-api). Pinned here
 # so a redeploy from this checkout can't silently flip them back to the
@@ -51,22 +45,7 @@ verify_jwt = false
 [functions.generate-route]
 verify_jwt = false
 
-[functions.request-charge]
-verify_jwt = false
-
-[functions.confirm-charge]
-verify_jwt = false
-
-[functions.cancel-charge]
-verify_jwt = false
-
-[functions.refund-pos-charge]
-verify_jwt = false
-
 [functions.create-card-setup-session]
-verify_jwt = false
-
-[functions.create-connect-account]
 verify_jwt = false
 
 [functions.data-api]
