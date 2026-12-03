@@ -7,6 +7,7 @@
 //   • Supabase and analytics are imported on demand: the public sales page must not ship them
 //     on first paint.
 import { SAMPLE_ROUTE } from '@/lib/passSample';
+import { captureRef } from '@/lib/passRef';
 
 /* ------------------------------------------------------------------ types */
 
@@ -227,16 +228,8 @@ export async function addGuestbookNote(token: string, stopId: string, body: stri
 
 /* ------------------------------------------------------------ attribution */
 
-const REF_KEY = 'routte_pass_ref';
-/** `?ref=` (hotel, creator, OTA partner code) is remembered so it survives a language switch or a reload before checkout. */
-export function passRef(): string | null {
-  try {
-    const q = new URLSearchParams(window.location.search).get('ref');
-    const clean = q?.trim().toLowerCase().slice(0, 40);
-    if (clean && /^[a-z0-9-]+$/.test(clean)) localStorage.setItem(REF_KEY, clean);
-    return localStorage.getItem(REF_KEY);
-  } catch { return null; }
-}
+/** The partner code to attribute this buyer to (first touch, 30 days). */
+export const passRef = (): string | null => captureRef();
 
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
