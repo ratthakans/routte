@@ -109,8 +109,8 @@ class _WalletScreenState extends State<WalletScreen> {
         PassStore.remember(
           SavedPass(
             token: widget.token,
-            titleEn: _lang == 'th' ? null : w.title,
-            titleTh: _lang == 'th' ? w.title : null,
+            titleEn: w.titleEn ?? (_lang == 'th' ? null : w.title),
+            titleTh: w.titleTh ?? (_lang == 'th' ? w.title : null),
             status: w.status,
             expiresAt: w.expiresAt,
             buyerName: w.buyerName,
