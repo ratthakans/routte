@@ -1,41 +1,127 @@
 {
-  "app": {"name": "Routte Merchant"},
+  "app": {
+    "name": "Routte Merchant"
+  },
   "auth": {
-    "email": "Email", "password": "Password", "signIn": "Sign in", "showPassword": "Show password", "hidePassword": "Hide password",
-    "forgot": "Forgot password?", "resetSent": "If that email has an account, a reset link is on its way.",
-    "wrong": "Wrong email or password.", "network": "No connection — check your signal and try again.", "generic": "Something went wrong. Please try again.",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgot": "Forgot password?",
+    "resetSent": "If that email has an account, a reset link is on its way.",
+    "wrong": "Wrong email or password.",
+    "network": "No connection — check your signal and try again.",
+    "generic": "Something went wrong. Please try again.",
     "noConfig": "This build has no backend key. Run with --dart-define-from-file=env.json."
   },
   "venue": {
     "noneTitle": "Your venue isn't linked yet",
     "noneBody": "Routte adds your venue to your account. If you already agreed to join, wait a few minutes and pull to refresh — or contact Routte.",
-    "refresh": "Check again", "signOut": "Sign out", "loadError": "Couldn't load your venue. Check your connection and try again."
+    "refresh": "Check again",
+    "signOut": "Sign out",
+    "loadError": "Couldn't load your venue. Check your connection and try again."
   },
-  "tabs": {"today": "Today", "money": "Money"},
+  "tabs": {
+    "today": "Today",
+    "money": "Money"
+  },
   "today": {
-    "title": "Today", "live": "Live", "reconnecting": "Reconnecting…", "serve": "Serve", "counter": "{{served}} served today · {{toCome}} passes still to come",
-    "worth": "Worth {{amount}} to you today", "waiting": "No redemptions yet today.", "proofHint": "The guest shows a one-time screen. Watch it — the redemption appears here too. No scanning needed.",
-    "noStops": "Your venue isn't a stop on a live Route Pass yet.", "redeemed": "Redeemed", "arrived": "A pass was just redeemed",
-    "loadError": "Can't load today's passes. Check your connection.", "staleError": "Couldn't refresh. What you see may be out of date.",
-    "offlineSince": "Offline — showing the last update at {{time}}", "demo": "Sample data (demo mode)"
+    "title": "Today",
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "serve": "Serve",
+    "counter": "{{served}} served today · {{toCome}} passes still to come",
+    "worth": "Worth {{amount}} to you today",
+    "waiting": "No redemptions yet today.",
+    "proofHint": "The guest shows a one-time screen. Watch it — the redemption appears here too. No scanning needed.",
+    "noStops": "Your venue isn't a stop on a live Route Pass yet.",
+    "redeemed": "Redeemed",
+    "arrived": "A pass was just redeemed",
+    "loadError": "Can't load today's passes. Check your connection.",
+    "staleError": "Couldn't refresh. What you see may be out of date.",
+    "offlineSince": "Offline — showing the last update at {{time}}",
+    "demo": "Sample data (demo mode)"
   },
   "redeem": {
-    "open": "Guest's phone not working?", "title": "Redeem with pass ref", "intro": "Ask the guest for the 8-character pass ref from their wallet or booking email.",
-    "field": "Pass ref", "hint": "8 characters", "scan": "Scan QR", "submit": "Redeem", "offline": "You're offline. Redeeming needs a connection.",
-    "confirmTitle": "Redeem pass {{ref}}?", "confirmBody": "This records your stop on the guest's pass as used. Serve them after you confirm.", "confirm": "Redeem", "cancel": "Cancel",
-    "doneTitle": "Redeemed — serve this", "done": "Done", "another": "Redeem another",
-    "scanTitle": "Scan the guest's pass QR", "scanWrong": "That isn't a Route Pass ref.", "scanNoCamera": "Camera isn't available. Allow camera access in Settings → Routte Merchant, or type the ref.",
+    "open": "Guest's phone not working?",
+    "title": "Redeem with pass ref",
+    "intro": "Ask the guest for the 8-character pass ref from their wallet or booking email.",
+    "field": "Pass ref",
+    "hint": "8 characters",
+    "scan": "Scan QR",
+    "submit": "Redeem",
+    "offline": "You're offline. Redeeming needs a connection.",
+    "confirmTitle": "Redeem pass {{ref}}?",
+    "confirmBody": "This records your stop on the guest's pass as used. Serve them after you confirm.",
+    "confirm": "Redeem",
+    "cancel": "Cancel",
+    "doneTitle": "Redeemed — serve this",
+    "done": "Done",
+    "another": "Redeem another",
+    "scanTitle": "Scan the guest's pass QR",
+    "scanWrong": "That isn't a Route Pass ref.",
+    "scanNoCamera": "Camera isn't available. Allow camera access in Settings → Routte Merchant, or type the ref.",
     "errors": {
-      "notStaff": "This account isn't staff of this venue.", "tooMany": "Too many tries. Wait a minute and try again.", "badRef": "That ref isn't complete. It has 8 characters.",
-      "notFound": "No active pass with that ref. Check the characters; it may have expired or been refunded.", "ambiguous": "More than one pass starts like that. Ask the guest for their full order ID.",
-      "wrongVenue": "That pass doesn't include your venue.", "alreadyRedeemed": "Already redeemed at your venue. Check today's list before serving.",
-      "network": "Couldn't confirm. Check today's list; it's safe to try again.", "unknown": "Couldn't redeem. Try again, or contact Routte."
+      "notStaff": "This account isn't staff of this venue.",
+      "tooMany": "Too many tries. Wait a minute and try again.",
+      "badRef": "That ref isn't complete. It has 8 characters.",
+      "notFound": "No active pass with that ref. Check the characters; it may have expired or been refunded.",
+      "ambiguous": "More than one pass starts like that. Ask the guest for their full order ID.",
+      "wrongVenue": "That pass doesn't include your venue.",
+      "alreadyRedeemed": "Already redeemed at your venue. Check today's list before serving.",
+      "network": "Couldn't confirm. Check today's list; it's safe to try again.",
+      "unknown": "Couldn't redeem. Try again, or contact Routte."
     }
   },
-  "money": {"title": "Money", "soon": "Your bi-weekly statement will appear here."},
+  "money": {
+    "title": "Money",
+    "loadError": "Couldn't load your money. Check your connection.",
+    "addAccount": "Add your bank account",
+    "addAccountSub": "So Routte can pay you.",
+    "byDay": "Redemptions · last {{days}} days",
+    "redemptions_one": "1 redemption",
+    "redemptions_other": "{{count}} redemptions",
+    "noRedemptions": "No redemptions in this period.",
+    "statements": "Statements",
+    "noStatements": "No statements yet. They're prepared every two weeks.",
+    "statementAdded": "Statement added {{date}}",
+    "paid": "Paid {{date}}",
+    "approved": "Approved",
+    "preparing": "Being prepared",
+    "passStop": "Pass stop",
+    "adjustment": "Adjustment (refund or void)",
+    "net_one": "Net · 1 redemption",
+    "net_other": "Net · {{count}} redemptions",
+    "account": {
+      "title": "Payout account",
+      "intro": "Routte pays by bank transfer every two weeks. Only your venue's staff can change this.",
+      "bank": "Bank",
+      "name": "Account holder name",
+      "number": "Account number",
+      "taxId": "Tax ID (optional)",
+      "required": "Required",
+      "badNumber": "Check the account number.",
+      "save": "Save",
+      "errors": {
+        "notStaff": "This account isn't staff of this venue.",
+        "network": "No connection — check your signal and try again.",
+        "unknown": "Couldn't save. Try again or contact Routte."
+      }
+    }
+  },
   "settings": {
-    "title": "Settings", "venue": "Venue", "language": "Language", "signOut": "Sign out", "deleteAccount": "Delete account", "deleting": "Deleting…",
-    "deleteTitle": "Delete this account?", "deleteBody": "You will lose access to your venue in Routte Merchant. Your venue's listing and payment history stay on Routte. This cannot be undone.",
-    "deleteConfirm": "Delete", "cancel": "Cancel", "deleteFailed": "Could not delete the account. Try again or contact support.", "version": "Version"
+    "title": "Settings",
+    "venue": "Venue",
+    "language": "Language",
+    "signOut": "Sign out",
+    "deleteAccount": "Delete account",
+    "deleting": "Deleting…",
+    "deleteTitle": "Delete this account?",
+    "deleteBody": "You will lose access to your venue in Routte Merchant. Your venue's listing and payment history stay on Routte. This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "cancel": "Cancel",
+    "deleteFailed": "Could not delete the account. Try again or contact support.",
+    "version": "Version"
   }
 }

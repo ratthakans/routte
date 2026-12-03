@@ -4,6 +4,7 @@ import 'package:routte_core/routte_core.dart';
 
 import 'auth/auth_gate.dart';
 import 'core/connectivity.dart';
+import 'money/demo_money.dart';
 import 'shell/app_shell.dart';
 import 'today/demo_source.dart';
 import 'today/today_cache.dart';
@@ -46,6 +47,7 @@ class MerchantApp extends StatelessWidget {
         venues: const [Venue(id: 'demo', name: 'Routte Review Café', city: 'Phuket')],
         onPickVenue: (_) {},
         source: DemoPassSource(),
+        money: DemoMoneySource(),
         cache: MemoryTodayCache(),
         monitor: monitor,
         onSignOut: () async {},
