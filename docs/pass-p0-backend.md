@@ -11,7 +11,7 @@ All money is integer satang. Errors from RPCs come back as `error.message` = the
 - `pass_wallet(p_token)` unchanged, plus `order.ref`.
 - `my_passes()` → a list of rows (newest first) for the signed-in account's **confirmed** email (paid or refunded orders): `wallet_token, title_en, title_th, status, expires_at, route_slug, stops_redeemed, stops_total, order_id, ref, buyer_name, amount_satang, created_at`. `wallet_token` is stable per account and order and works everywhere an emailed token does (`pass_wallet`, `pass_redeem_*`, `pass_guestbook_add`, `/pass/w/<token>`, `routte://pass/w/<token>`); it stops working if the account's email no longer matches the buyer's.
 - `my_pass_wallet(p_order_id)` → the same JSON as `pass_wallet`, for an order the signed-in email owns (null otherwise).
-- `my_pass_redeem_start(p_order_id, p_stop_id)` / `my_pass_redeem_confirm(p_order_id, p_stop_id, p_code)` → same JSON as the token versions (`{code, expires_at}` / `{ok, redemption_id}` / `{error}`), so the app can run the redeem screen without the emailed link.
+- `my_pass_redeem(p_order_id, p_stop_id)` → the account version of `pass_redeem` (below). The older `my_pass_redeem_start` / `my_pass_redeem_confirm` are **deprecated**.
 - `pass_resend_link(p_email text)` → always `{ok: true}` (anon allowed). Limits: 3 per email and 10 per IP per hour; over the limit it silently does nothing. Emails every live (paid, unexpired) wallet link for the address, each with the https link and the `routte://pass/w/<token>` link. The stripe-webhook purchase email has both links too.
 
 ## Analytics (guests allowed)
@@ -23,6 +23,14 @@ All money is integer satang. Errors from RPCs come back as `error.message` = the
 ## Public reads (routte.to; anon allowed)
 - `pass_routes_public()` → jsonb array of the **live** routes only (never draft or paused), each in the same shape as `pass_route_public(slug)` (slug, title_th/en, area, price_satang, stops, ...), ordered by city, area, vibe. Empty array when none.
 - `partner_public(p_ref text)` → **text**: the partner's display name, or null for an unknown or inactive ref (ref is matched lower-case). Never rates, contacts or bank details.
+
+## Redeeming a stop (single step, 3 Dec 2026; migration `20261207110000`, not applied)
+There is **no one-time code any more**. The guest taps "with staff", slides to confirm, and the live success screen is what staff look at; the merchant app receives the same redemption (push + realtime).
+- `pass_redeem(p_token text, p_stop_id uuid)` (anon + authenticated, wallet token) and `my_pass_redeem(p_order_id uuid, p_stop_id uuid)` (authenticated, the signed-in account's confirmed email) → `{ok: true, redemption_id, redeemed_at}` or `{error}`: `not_found`, `not_paid`, `expired`, `wrong_stop`, `already_redeemed`, `too_many`.
+- Limit: 6 attempts per order and stop per 10 minutes (`too_many`). A stop is redeemed once (unique per order and stop); a stop an admin voided can be redeemed again.
+- Each redemption writes an `admin_actions` row (`pass.redeem`) and pushes to the venue.
+- **Deprecated, still working** for shipped clients: `pass_redeem_start` / `pass_redeem_confirm` and the `my_` versions.
+- What this changes for fraud: the server no longer sees anything that proves staff were present. Anyone holding the wallet link can redeem from anywhere; the venue's push and admin void are the backstop.
 
 ## Admin
 - `admin_pass_void_redemption(p_redemption_id uuid, p_reason text)` → `{ok, payout: 'none'|'line_removed'|'clawback_queued'}`. Errors: `reason_required`, `not_found`, `already_voided`.
