@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../home/account_sheet.dart' show LegalLinks;
 import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -307,6 +308,15 @@ class _SignInScreenState extends State<SignInScreen> {
         ),
       ),
     ),
+    Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        context.tr('auth.terms'),
+        textAlign: TextAlign.center,
+        style: rtText(context, size: 12, color: RT.mutedForeground),
+      ),
+    ),
+    const Center(child: LegalLinks()),
   ];
 }
 

@@ -7,12 +7,60 @@
     "optional": "optional",
     "makeSoon": "Making a Routte arrives in the next update.",
     "openPass": "Open my Route Pass",
-    "account": "Account"
+    "account": "Account",
+    "myPass": "My pass",
+    "myPasses": "My passes",
+    "passEyebrow": "Route Pass · Phuket Old Town",
+    "passTitle": "Phuket Old Town Vibes",
+    "passLine": "Four stops in one neighbourhood, chosen by Vibe. ฿1,290, worth ฿1,550 at the stops.",
+    "buyPass": "Buy the pass",
+    "buyNote": "Opens routte.to in your browser",
+    "myPassOne": "Open my pass",
+    "myPassNone": "Find the pass you bought",
+    "myPassNoneSub": "Your pass link is in your email — or sign in to see it here",
+    "myPassMany": "{{n}} passes on this device",
+    "orMake": "Or make a day for today",
+    "terms": "Terms",
+    "privacy": "Privacy"
   },
   "auth": {
     "or": "or"
   },
   "routeMap": {
     "streetMap": "Street map"
+  },
+  "passes": {
+    "title": "My passes",
+    "empty": "No pass here yet",
+    "emptyBody": "Open the link from your purchase email and your pass is kept here. If you bought with the email you signed in with, it appears on its own.",
+    "open": "Open",
+    "remove": "Remove from this device",
+    "fromAccount": "From your account",
+    "onDevice": "On this device",
+    "refresh": "Refresh",
+    "offlineList": "Showing the passes saved on this device",
+    "status": {
+      "paid": "Ready to use",
+      "pending": "Waiting for payment",
+      "expired": "Expired",
+      "refunded": "Refunded",
+      "cancelled": "Cancelled"
+    },
+    "until": "Until {{date}}"
+  },
+  "support": {
+    "help": "Need a hand?",
+    "line": "Need a hand? Email {{email}}"
+  },
+  "account": {
+    "deleteTitle": "Delete account",
+    "deleteCta": "Delete my account",
+    "cancel": "Cancel",
+    "legal": "Terms and Privacy"
+  },
+  "pass": {
+    "common": {
+      "offlineSaved": "Showing your pass as last saved — no signal. Redeeming needs a connection."
+    }
   }
 }
