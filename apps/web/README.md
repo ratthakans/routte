@@ -32,6 +32,16 @@ Use Node 20+. Vercel: a separate project, Root Directory `apps/web`, framework N
 - `?mock=1` runs the whole flow on sample data (no backend). `src/lib/pass.ts` is the only code that talks to Supabase.
 - Stripe test mode needs the edge function's `SITE_URL` secret to be the preview's origin, so the success URL lands back on the preview.
 
+## Analytics, vitals, security headers
+- `src/lib/analytics.ts` writes `analytics_events` rows like the app (session id, first-touch UTMs); `pass_*` events use it. `src/lib/webVitals.ts`
+  samples 20% of visits to `log-web-vital`. Both load after the page is idle. The wallet path is reported as `/pass/w/:token`, never with the token.
+- Headers (`next.config.ts`): the Vite site's set, incl. `Content-Security-Policy-Report-Only` (script-src also allows inline: Next hydration scripts).
+  The wallet route is `no-store`, `noindex`, `no-referrer`.
+
+## First-load JS (gzip, modern browser)
+React DOM 72 KB + Next client 49 KB + runtime 4 KB is the floor for an App Router page (~125 KB); the rest is the page, lucide icons and the small
+i18n provider. Dropping i18next/react-i18next saved 22 KB. `next build` also emits a ~39 KB `noModule` polyfill chunk that modern browsers never fetch.
+
 ## Environment
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); `APPLE_TEAM_ID` (Universal Links file), optional `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). Without them the pages still render;
 the First 300 counter, ticket lookup and /data form simply don't reach a backend.

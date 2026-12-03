@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '../globals.css';
+import Analytics from '@/web/Analytics';
 import '@/web/web.css';
 
 export const dynamicParams = false;
@@ -31,7 +32,7 @@ export default async function RootLayout({ children, params }: { children: React
         <link rel="stylesheet" href="/fonts.css" />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
-      <body>{children}</body>
+      <body>{children}<Analytics /></body>
     </html>
   );
 }
