@@ -40,7 +40,7 @@ YOUR PASS
 
 AT THE COUNTER
 • Tap Redeem when you are with the staff
-• Show the one-time code and slide to confirm
+• Slide to confirm and show staff the live screen
 • Redeeming needs a connection
 
 AFTERWARDS
@@ -59,7 +59,7 @@ Privacy: https://routte.to/privacy
 Routte has been rebuilt around the Route Pass.
 • Phuket Old Town Route Pass on the home screen
 • Your passes in one place, readable offline
-• Redeem each stop with a one-time code
+• Redeem each stop with one slide in front of staff
 • Recap Card to share your day
 ```
 
@@ -95,7 +95,7 @@ Route Pass คือสี่จุดในย่านเดียว ทุ�
 
 ที่เคาน์เตอร์
 • กดใช้สิทธิ์เมื่ออยู่กับพนักงาน
-• ให้ดูรหัสใช้ครั้งเดียว แล้วเลื่อนเพื่อยืนยัน
+• เลื่อนเพื่อยืนยัน แล้วให้พนักงานดูหน้าจอสด
 • การใช้สิทธิ์ต้องต่ออินเทอร์เน็ต
 
 หลังจบวัน
@@ -114,13 +114,13 @@ Route Pass คือสี่จุดในย่านเดียว ทุ�
 Routte ออกแบบใหม่โดยมี Route Pass เป็นหลัก
 • Route Pass เมืองเก่าภูเก็ตอยู่บนหน้าแรก
 • รวมพาสของคุณไว้ที่เดียว เปิดอ่านได้แม้ไม่มีสัญญาณ
-• ใช้สิทธิ์ทีละจุดด้วยรหัสใช้ครั้งเดียว
+• ใช้สิทธิ์ทีละจุด เลื่อนครั้งเดียวต่อหน้าพนักงาน
 • แชร์วันของคุณด้วย Recap Card
 ```
 
 ## Screenshot order
 
-1. Home with the pass · 2. Wallet · 3. Redeem code · 4. Recap Card
+1. Home with the pass · 2. Wallet · 3. Redeem confirmation · 4. Recap Card
 
 Support URL, marketing URL, age rating and category: carry over from v1.0 and
 re-check the age rating questionnaire.

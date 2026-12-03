@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:routte_core/routte_core.dart';
 
 /// The pass's short reference (`order.ref`). Staff type it to redeem by hand
-/// when the on-screen code will not go through. Tap to copy.
+/// when redeeming on the guest's screen will not go through. Tap to copy.
 class PassRefLine extends StatefulWidget {
   const PassRefLine({super.key, required this.passRef, this.center = false});
   final String passRef;

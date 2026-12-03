@@ -65,6 +65,23 @@
     "wallet": {
       "ref": "Pass ref {{ref}}",
       "refCopied": "Copied {{ref}}"
+    },
+    "redeem": {
+      "readyTitle": "Are you at the counter with staff?",
+      "readyBody": "Only continue when you’re with the staff. A stop can be used once.",
+      "readyYes": "I’m with staff",
+      "slideTitle": "Slide while staff watch",
+      "slideBody": "This uses the stop. It can’t be undone.",
+      "slide": "Slide to confirm",
+      "sending": "Confirming…",
+      "slideHint": "The next screen is what staff check.",
+      "unsure": "We couldn’t confirm it. Check your signal and slide again — a stop is never used twice.",
+      "stopOf": "Stop {{n}} of {{total}}",
+      "agoSec": "{{s}} s ago",
+      "agoMin": "{{m}} min {{s}} s ago"
+    },
+    "err": {
+      "too_many": "Too many tries for this stop. Please wait a few minutes."
     }
   },
   "share": {

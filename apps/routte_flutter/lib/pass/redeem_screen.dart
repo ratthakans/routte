@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:routte_core/routte_core.dart';
@@ -11,7 +12,7 @@ import '../widgets/common.dart';
 import 'pass_api.dart';
 import 'pass_ref_line.dart';
 import 'support_line.dart';
-import 'wallet_screen.dart' show thb;
+import 'wallet_screen.dart' show fmtDate, thb;
 
 const _fatal = {
   'not_paid',
@@ -20,15 +21,16 @@ const _fatal = {
   'already_redeemed',
   'not_found',
 };
-const _windowSec = 90;
 
-enum _Stage { ask, code, confirming, done }
+/// No clear answer: the stop may or may not have been used.
+const _unsure = {'network', 'server_error', 'unknown'};
 
-/// The Dynamic Redeem Screen. The guest first confirms they are with staff (a
-/// code is spent the moment it is issued; six in ten minutes lock the stop),
-/// then a one-time code is minted and shown with a countdown ring, a live clock
-/// and drifting stripes — things only a live phone does, so a screenshot is
-/// obvious. Staff watch the guest slide to confirm.
+enum _Stage { ask, slide, sending, done }
+
+/// Redeeming a stop. The guest says they are with staff, slides in front of
+/// them, and on the server's `ok` the whole screen becomes the proof: a clock
+/// running to the hundredth, the time since redeeming, moving stripes, the
+/// venue, the stop and the set menu — things a screenshot can't fake.
 class RedeemScreen extends StatefulWidget {
   const RedeemScreen({
     super.key,
@@ -37,6 +39,8 @@ class RedeemScreen extends StatefulWidget {
     this.total = 4,
     this.shareUrl,
     this.passRef,
+    this.redeem,
+    this.reload,
   });
   final String token;
   final PassStop stop;
@@ -45,133 +49,118 @@ class RedeemScreen extends StatefulWidget {
   /// The route's public page (with `?ref`); no Share without it.
   final Uri? shareUrl;
 
-  /// Shown with the code, for staff to type if redeeming by code fails.
+  /// Shown for staff to note if redeeming on this screen fails.
   final String? passRef;
+
+  /// Stand-ins for [PassApi.redeem] and [PassApi.wallet] in tests.
+  final Future<PassResult<DateTime>> Function()? redeem;
+  final Future<PassResult<PassWallet>> Function()? reload;
+
   @override
   State<RedeemScreen> createState() => _RedeemScreenState();
 }
 
-class _RedeemScreenState extends State<RedeemScreen>
-    with TickerProviderStateMixin {
+class _RedeemScreenState extends State<RedeemScreen> {
   _Stage _stage = _Stage.ask;
-  RedeemCode? _code;
-  bool _minting = false;
   String? _fatalCode;
-  String? _notice; // non-fatal error key
-  int _remainingMs = 0;
-  Timer? _tick;
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3200),
-  )..repeat();
+  String? _notice; // non-fatal error code
+  int _attempt = 0; // a new slider for every try
+  DateTime? _unansweredSince;
+  DateTime? _redeemedAt; // the server's time
+  DateTime? _shownSince; // this phone's clock, for "n s ago"
 
-  bool get _live =>
-      _code != null &&
-      _remainingMs > 0 &&
-      (_stage == _Stage.code || _stage == _Stage.confirming);
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    _drift.dispose();
-    super.dispose();
+  void _withStaff() {
+    Analytics.track('pass_redeem_started', {
+      'stop': widget.stop.position,
+    }, widget.token);
+    HapticFeedback.mediumImpact();
+    setState(() => _stage = _Stage.slide);
   }
 
-  Future<void> _mint() async {
-    if (_minting) return;
+  Future<void> _redeem() async {
+    if (_stage != _Stage.slide) return;
+    final sentAt = DateTime.now();
     setState(() {
-      _minting = true;
+      _stage = _Stage.sending;
       _notice = null;
-      _code = null;
-      _stage = _Stage.code;
     });
-    final r = await PassApi.redeemStart(widget.token, widget.stop.id);
+    final r =
+        await (widget.redeem?.call() ??
+            PassApi.redeem(widget.token, widget.stop.id));
     if (!mounted) return;
-    if (r.ok) {
-      Analytics.track('pass_redeem_started', {
-        'stop': widget.stop.position,
-      }, widget.token);
-      HapticFeedback.mediumImpact();
-      setState(() {
-        _minting = false;
-        _code = r.data;
-        _remainingMs = math.max(
-          0,
-          r.data!.expiresAt.difference(DateTime.now()).inMilliseconds,
-        );
-      });
-      _tick?.cancel();
-      _tick = Timer.periodic(const Duration(milliseconds: 250), (_) {
-        if (!mounted || _code == null) return;
-        final ms = math.max(
-          0,
-          _code!.expiresAt.difference(DateTime.now()).inMilliseconds,
-        );
-        setState(() => _remainingMs = ms);
-        if (ms == 0) _tick?.cancel();
-      });
-    } else {
-      final c = r.code ?? 'unknown';
-      Analytics.track('pass_redeem_failed', {
-        'step': 'start',
-        'code': c,
-        'stop': widget.stop.position,
-      }, widget.token);
-      setState(() {
-        _minting = false;
-        if (_fatal.contains(c)) {
-          _fatalCode = c;
-        } else {
-          _notice = c == 'network' ? 'network' : c;
-        }
-      });
+    if (r.ok) return _succeed(r.data!, DateTime.now());
+    var c = r.code ?? 'unknown';
+    // An earlier slide got no answer but did reach the server: the wallet says
+    // when, and staff still need to see the proof.
+    if (c == 'already_redeemed' && _unansweredSince != null) {
+      final at = await _recordedSince(_unansweredSince!);
+      if (!mounted) return;
+      if (at != null) return _succeed(at, at);
     }
-  }
-
-  Future<void> _confirm() async {
-    if (_stage != _Stage.code || _code == null) return;
-    setState(() => _stage = _Stage.confirming);
-    final r = await PassApi.redeemConfirm(
-      widget.token,
-      widget.stop.id,
-      _code!.code,
-    );
-    if (!mounted) return;
-    if (r.ok) {
-      Analytics.track('pass_redeemed', {
-        'stop': widget.stop.position,
-      }, widget.token);
-      HapticFeedback.heavyImpact();
-      _tick?.cancel();
-      setState(() => _stage = _Stage.done);
-      return;
-    }
-    final c = r.code ?? 'unknown';
     Analytics.track('pass_redeem_failed', {
-      'step': 'confirm',
+      'step': 'redeem',
       'code': c,
       'stop': widget.stop.position,
     }, widget.token);
-    if (_fatal.contains(c)) {
-      setState(() {
+    if (_unsure.contains(c)) _unansweredSince ??= sentAt;
+    setState(() {
+      _stage = _Stage.slide;
+      _attempt++;
+      if (_fatal.contains(c)) {
         _fatalCode = c;
-        _stage = _Stage.code;
-      });
-    } else {
-      // The code lapsed or the signal dropped: say so and mint a fresh one.
-      setState(() {
+      } else {
         _notice = c;
-        _stage = _Stage.code;
-        _code = null;
-      });
-      _mint();
+      }
+    });
+  }
+
+  /// When this stop was redeemed, if the live wallet shows it happened around
+  /// or after [since] (five minutes of slack for a phone clock that is off).
+  Future<DateTime?> _recordedSince(DateTime since) async {
+    final r =
+        await (widget.reload?.call() ??
+            PassApi.wallet(widget.token, I18nScope.of(context).lang));
+    final w = r.data;
+    if (w == null || w.cached) return null;
+    for (final s in w.stops) {
+      final at = s.id == widget.stop.id ? s.redeemedAt : null;
+      if (at != null &&
+          at.isAfter(since.subtract(const Duration(minutes: 5)))) {
+        return at;
+      }
     }
+    return null;
+  }
+
+  void _succeed(DateTime at, DateTime shownSince) {
+    Analytics.track('pass_redeemed', {
+      'stop': widget.stop.position,
+    }, widget.token);
+    HapticFeedback.heavyImpact();
+    Future<void>.delayed(
+      const Duration(milliseconds: 180),
+      HapticFeedback.heavyImpact,
+    );
+    setState(() {
+      _redeemedAt = at;
+      _shownSince = shownSince;
+      _stage = _Stage.done;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_stage == _Stage.done) {
+      return _Proof(
+        stop: widget.stop,
+        total: widget.total,
+        passRef: widget.passRef,
+        shareUrl: widget.shareUrl,
+        redeemedAt: _redeemedAt!,
+        shownSince: _shownSince!,
+      );
+    }
     final stop = widget.stop;
-    final showCode = _stage == _Stage.code || _stage == _Stage.confirming;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -181,45 +170,12 @@ class _RedeemScreenState extends State<RedeemScreen>
               SizedBox(
                 height: 44,
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    if (_live && _fatalCode == null)
-                      Row(
-                        children: [
-                          _Pulse(),
-                          const SizedBox(width: 8),
-                          Text(
-                            context.tr('pass.redeem.live'),
-                            style: rtText(
-                              context,
-                              family: RTFont.mono,
-                              size: 12,
-                              weight: FontWeight.w700,
-                              color: RT.accent,
-                              letterSpacing: 2.4,
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      const SizedBox.shrink(),
-                    GestureDetector(
-                      onTap: () =>
-                          Navigator.of(context).pop(_stage == _Stage.done),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: RT.surface2,
-                          border: Border.all(color: RT.border),
-                        ),
-                        child: Icon(
-                          Icons.close,
-                          size: 18,
-                          color: RT.foreground,
-                        ),
-                      ),
+                    _CloseButton(
+                      background: RT.surface2,
+                      color: RT.foreground,
+                      onTap: () => Navigator.of(context).pop(false),
                     ),
                   ],
                 ),
@@ -280,12 +236,10 @@ class _RedeemScreenState extends State<RedeemScreen>
               ),
               Expanded(
                 child: Center(
-                  child: SingleChildScrollView(
-                    child: _middle(context, showCode),
-                  ),
+                  child: SingleChildScrollView(child: _middle(context)),
                 ),
               ),
-              _bottom(context, showCode),
+              _bottom(context),
             ],
           ),
         ),
@@ -293,7 +247,7 @@ class _RedeemScreenState extends State<RedeemScreen>
     );
   }
 
-  Widget _middle(BuildContext context, bool showCode) {
+  Widget _middle(BuildContext context) {
     if (_fatalCode != null) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -321,186 +275,68 @@ class _RedeemScreenState extends State<RedeemScreen>
         ],
       );
     }
-    if (_stage == _Stage.ask) {
-      return ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 300),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              context.tr('pass.redeem.readyTitle'),
-              textAlign: TextAlign.center,
-              style: rtText(
-                context,
-                family: RTFont.display,
-                size: 21,
-                weight: FontWeight.w700,
-                height: 1.2,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.tr('pass.redeem.readyBody'),
-              textAlign: TextAlign.center,
-              style: rtText(
-                context,
-                size: 14,
-                color: RT.mutedForeground,
-                height: 1.5,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    if (_stage == _Stage.done) {
-      return Column(
+    final ask = _stage == _Stage.ask;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 300),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              gradient: RT.gradientAccent,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.check, size: 52, color: RT.accentForeground),
-          ),
-          const SizedBox(height: 20),
           Text(
-            context.tr('pass.redeem.done'),
+            context.tr(
+              ask ? 'pass.redeem.readyTitle' : 'pass.redeem.slideTitle',
+            ),
+            textAlign: TextAlign.center,
             style: rtText(
               context,
               family: RTFont.display,
-              size: 26,
+              size: 21,
               weight: FontWeight.w700,
+              height: 1.2,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
-            context.tr('pass.redeem.doneBody', {'menu': widget.stop.menu}),
+            context.tr(ask ? 'pass.redeem.readyBody' : 'pass.redeem.slideBody'),
             textAlign: TextAlign.center,
-            style: rtText(context, size: 16, color: RT.mutedForeground),
-          ),
-        ],
-      );
-    }
-    // code stage
-    final expired = _code != null && _remainingMs == 0;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_code != null && !expired)
-          _CodeRing(code: _code!.code, remainingMs: _remainingMs, drift: _drift)
-        else if (_minting)
-          SizedBox(
-            width: 296,
-            height: 296,
-            child: Center(child: CircularProgressIndicator(color: RT.accent)),
-          )
-        else
-          SizedBox(
-            width: 296,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  expired
-                      ? context.tr('pass.redeem.expired')
-                      : context.tr('pass.redeem.failedStart'),
-                  textAlign: TextAlign.center,
-                  style: rtText(
-                    context,
-                    size: 16,
-                    color: const Color(0xFFFCA5A5),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                PrimaryButton(
-                  label: context.tr('pass.redeem.getNew'),
-                  expand: false,
-                  height: 48,
-                  onTap: _mint,
-                ),
-              ],
+            style: rtText(
+              context,
+              size: 14,
+              color: RT.mutedForeground,
+              height: 1.5,
             ),
           ),
-        if (_notice != null && !_minting)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              context.tr('pass.err.$_notice'),
+          if (_notice != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              context.tr(
+                _unsure.contains(_notice)
+                    ? 'pass.redeem.unsure'
+                    : 'pass.err.$_notice',
+              ),
               textAlign: TextAlign.center,
-              style: rtText(context, size: 13, color: const Color(0xFFFCA5A5)),
-            ),
-          ),
-        if (_notice != null && !_minting)
-          const SupportLine(subject: 'Route Pass redeem'),
-        if (widget.passRef != null)
-          PassRefLine(passRef: widget.passRef!, center: true),
-        if (_live)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Container(
-              width: 296,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: RT.card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: RT.border),
-              ),
-              child: Text(
-                I18nScope.of(context).lang == 'th'
-                    ? 'ดูผู้เยี่ยมชมเลื่อนปุ่มยืนยันต่อหน้าคุณ แล้วเสิร์ฟ: ${widget.stop.menu}'
-                    : 'Watch the guest slide to confirm, then serve: ${widget.stop.menu}',
-                textAlign: TextAlign.center,
-                style: rtText(
-                  context,
-                  size: 13,
-                  weight: FontWeight.w600,
-                  height: 1.4,
-                ),
+              style: rtText(
+                context,
+                size: 13,
+                color: const Color(0xFFFCA5A5),
+                height: 1.4,
               ),
             ),
-          ),
-      ],
+            if (widget.passRef != null)
+              PassRefLine(passRef: widget.passRef!, center: true),
+            const SupportLine(subject: 'Route Pass redeem'),
+          ],
+        ],
+      ),
     );
   }
 
-  Widget _bottom(BuildContext context, bool showCode) {
-    if (_stage == _Stage.done && widget.shareUrl != null) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Builder(
-            builder: (b) => SoftButton(
-              label: context.tr('share.cta'),
-              icon: Icons.ios_share,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                Sharer.text(
-                  b,
-                  '${context.tr('share.stop', {'n': widget.stop.position, 'total': widget.total})} ${widget.shareUrl}',
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          PrimaryButton(
-            label: context.tr('pass.redeem.continue'),
-            height: 56,
-            onTap: () => Navigator.of(context).pop(true),
-          ),
-        ],
-      );
-    }
-    if (_fatalCode != null || _stage == _Stage.done) {
+  Widget _bottom(BuildContext context) {
+    if (_fatalCode != null) {
       return PrimaryButton(
         label: context.tr('pass.redeem.continue'),
         height: 56,
         onTap: () =>
-            Navigator.of(context)
-                .pop(_stage == _Stage.done || _fatalCode == 'already_redeemed'),
+            Navigator.of(context).pop(_fatalCode == 'already_redeemed'),
       );
     }
     if (_stage == _Stage.ask) {
@@ -509,7 +345,7 @@ class _RedeemScreenState extends State<RedeemScreen>
           PrimaryButton(
             label: context.tr('pass.redeem.readyYes'),
             height: 56,
-            onTap: _mint,
+            onTap: _withStaff,
           ),
           const SizedBox(height: 12),
           SoftButton(
@@ -519,25 +355,342 @@ class _RedeemScreenState extends State<RedeemScreen>
         ],
       );
     }
-    if (_live) {
-      return Column(
-        children: [
-          _SlideToConfirm(
-            label: context.tr('pass.redeem.slide'),
-            disabled: _stage == _Stage.confirming,
-            onConfirm: _confirm,
+    final sending = _stage == _Stage.sending;
+    return Column(
+      children: [
+        _SlideToConfirm(
+          key: ValueKey(_attempt),
+          label: context.tr(
+            sending ? 'pass.redeem.sending' : 'pass.redeem.slide',
           ),
-          const SizedBox(height: 10),
-          Text(
-            context.tr('pass.redeem.slideHint'),
-            textAlign: TextAlign.center,
-            style: rtText(context, size: 13, color: RT.mutedForeground),
+          disabled: sending,
+          onConfirm: _redeem,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          context.tr('pass.redeem.slideHint'),
+          textAlign: TextAlign.center,
+          style: rtText(context, size: 13, color: RT.mutedForeground),
+        ),
+      ],
+    );
+  }
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({
+    required this.background,
+    required this.color,
+    required this.onTap,
+  });
+  final Color background, color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: context.tr('pass.common.close'),
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: background),
+        child: Icon(Icons.close, size: 18, color: color),
+      ),
+    ),
+  );
+}
+
+/// The full-screen success staff look at. Everything on it keeps moving.
+class _Proof extends StatefulWidget {
+  const _Proof({
+    required this.stop,
+    required this.total,
+    required this.passRef,
+    required this.shareUrl,
+    required this.redeemedAt,
+    required this.shownSince,
+  });
+  final PassStop stop;
+  final int total;
+  final String? passRef;
+  final Uri? shareUrl;
+  final DateTime redeemedAt, shownSince;
+
+  @override
+  State<_Proof> createState() => _ProofState();
+}
+
+class _ProofState extends State<_Proof> with SingleTickerProviderStateMixin {
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _drift.dispose();
+    super.dispose();
+  }
+
+  String _ago(BuildContext context) {
+    final s = math.max(
+      0,
+      DateTime.now().difference(widget.shownSince).inSeconds,
+    );
+    return s < 60
+        ? context.tr('pass.redeem.agoSec', {'s': s})
+        : context.tr('pass.redeem.agoMin', {'m': s ~/ 60, 's': s % 60});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stop = widget.stop;
+    final lang = I18nScope.of(context).lang;
+    final ink = RT.accentForeground;
+    final at = widget.redeemedAt.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(decoration: BoxDecoration(gradient: RT.gradientAccent)),
+          AnimatedBuilder(
+            animation: _drift,
+            builder: (_, _) =>
+                CustomPaint(painter: _StripePainter(_drift.value)),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 44,
+                    child: Row(
+                      children: [
+                        _Pulse(),
+                        const SizedBox(width: 8),
+                        Text(
+                          context.tr('pass.redeem.live'),
+                          style: rtText(
+                            context,
+                            family: RTFont.mono,
+                            size: 12,
+                            weight: FontWeight.w700,
+                            color: ink,
+                            letterSpacing: 2.4,
+                          ),
+                        ),
+                        const Spacer(),
+                        _CloseButton(
+                          background: ink.withValues(alpha: 0.12),
+                          color: ink,
+                          onTap: () => Navigator.of(context).pop(true),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ScaleTransition(
+                              scale: _drift.drive(const _Breathe()),
+                              child: Container(
+                                width: 88,
+                                height: 88,
+                                decoration: BoxDecoration(
+                                  color: ink,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.check,
+                                  size: 50,
+                                  color: RT.accentGlow,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              context.tr('pass.redeem.done'),
+                              textAlign: TextAlign.center,
+                              style: rtText(
+                                context,
+                                family: RTFont.display,
+                                size: 34,
+                                weight: FontWeight.w700,
+                                color: ink,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFFAF5),
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: Column(
+                                children: [
+                                  const _LiveClock(),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    fmtDate(DateTime.now(), lang),
+                                    style: rtText(
+                                      context,
+                                      size: 13,
+                                      color: const Color(0xFF525252),
+                                    ),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 12),
+                                    child: Divider(
+                                      height: 1,
+                                      color: Color(0x1F000000),
+                                    ),
+                                  ),
+                                  Text(
+                                    stop.venue,
+                                    textAlign: TextAlign.center,
+                                    style: rtText(
+                                      context,
+                                      family: RTFont.display,
+                                      size: 22,
+                                      weight: FontWeight.w700,
+                                      color: const Color(0xFF171717),
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    context.tr('pass.redeem.stopOf', {
+                                      'n': stop.position,
+                                      'total': widget.total,
+                                    }),
+                                    style: rtText(
+                                      context,
+                                      size: 13,
+                                      weight: FontWeight.w700,
+                                      color: const Color(0xFFC2410C),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    stop.menu,
+                                    textAlign: TextAlign.center,
+                                    style: rtText(
+                                      context,
+                                      size: 18,
+                                      weight: FontWeight.w600,
+                                      color: const Color(0xFF171717),
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                  Text(
+                                    thb(stop.storeValueSatang),
+                                    style: rtText(
+                                      context,
+                                      family: RTFont.mono,
+                                      size: 13,
+                                      color: const Color(0xFF525252),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              '${context.tr('pass.wallet.redeemed', {'time': '${two(at.hour)}:${two(at.minute)}:${two(at.second)}'})}'
+                              '${widget.passRef == null ? '' : ' · ${widget.passRef}'}',
+                              textAlign: TextAlign.center,
+                              style: rtText(
+                                context,
+                                size: 13,
+                                weight: FontWeight.w600,
+                                color: ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            AnimatedBuilder(
+                              animation: _drift,
+                              builder: (context, _) => Text(
+                                _ago(context),
+                                style: rtText(context, size: 13, color: ink),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (widget.shareUrl != null) ...[
+                    Builder(
+                      builder: (b) => TextButton.icon(
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          Sharer.text(
+                            b,
+                            '${context.tr('share.stop', {'n': stop.position, 'total': widget.total})} ${widget.shareUrl}',
+                          );
+                        },
+                        icon: Icon(Icons.ios_share, size: 18, color: ink),
+                        label: Text(
+                          context.tr('share.cta'),
+                          style: rtText(
+                            context,
+                            size: 14,
+                            weight: FontWeight.w700,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  Semantics(
+                    button: true,
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(true),
+                      child: Container(
+                        height: 56,
+                        width: double.infinity,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: ink,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Text(
+                          context.tr('pass.redeem.continue'),
+                          style: rtText(
+                            context,
+                            size: 16,
+                            weight: FontWeight.w700,
+                            color: const Color(0xFFFFFAF5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
-      );
-    }
-    return const SizedBox(height: 56);
+      ),
+    );
   }
+}
+
+/// One slow swell per turn of the stripes.
+class _Breathe extends Animatable<double> {
+  const _Breathe();
+  @override
+  double transform(double t) => 1 + 0.08 * math.sin(2 * math.pi * t);
 }
 
 class _Pulse extends StatefulWidget {
@@ -562,130 +715,21 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
     child: Container(
       width: 8,
       height: 8,
-      decoration: BoxDecoration(color: RT.accent, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: RT.accentForeground,
+        shape: BoxShape.circle,
+      ),
     ),
   );
 }
 
-/// The code in a ring that drains over the window; drifting stripes and a
-/// clock ticking to the hundredth sit behind/under the digits.
-class _CodeRing extends StatelessWidget {
-  const _CodeRing({
-    required this.code,
-    required this.remainingMs,
-    required this.drift,
-  });
-  final String code;
-  final int remainingMs;
-  final Animation<double> drift;
-
-  @override
-  Widget build(BuildContext context) {
-    final frac = (remainingMs / (_windowSec * 1000)).clamp(0.0, 1.0);
-    return Semantics(
-      label: '${context.tr('pass.redeem.oneTime')} $code',
-      child: SizedBox(
-        width: 296,
-        height: 296,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            CustomPaint(
-              size: const Size(296, 296),
-              painter: _RingPainter(frac),
-            ),
-            ClipOval(
-              child: Container(
-                width: 252,
-                height: 252,
-                color: const Color(0xFFFFFAF5),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AnimatedBuilder(
-                      animation: drift,
-                      builder: (_, _) => CustomPaint(
-                        size: const Size(252, 252),
-                        painter: _StripePainter(drift.value),
-                      ),
-                    ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          code,
-                          style: const TextStyle(
-                            fontFamily: RTFont.mono,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 40,
-                            letterSpacing: 4,
-                            color: Color(0xFF171717),
-                            height: 1,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        const _LiveClock(),
-                        const SizedBox(height: 4),
-                        Text(
-                          context.tr('pass.redeem.expiresIn', {
-                            's': (remainingMs / 1000).ceil(),
-                          }),
-                          style: const TextStyle(
-                            fontFamily: RTFont.mono,
-                            fontSize: 11,
-                            color: Color(0xFF525252),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.frac);
-  final double frac;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2 - 8;
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 8
-      ..color = RT.border;
-    canvas.drawCircle(c, r, track);
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 8
-      ..strokeCap = StrokeCap.round
-      ..color = frac < 0.2 ? const Color(0xFFF87171) : RT.accent;
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r),
-      -math.pi / 2,
-      2 * math.pi * frac,
-      false,
-      arc,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.frac != frac;
-}
-
+/// Drifting diagonal stripes behind the proof.
 class _StripePainter extends CustomPainter {
   _StripePainter(this.t);
   final double t;
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0xFFF97316).withValues(alpha: 0.16);
+    final p = Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.18);
     const period = 88.27;
     canvas.save();
     canvas.translate(t * period, 0);
@@ -705,6 +749,7 @@ class _StripePainter extends CustomPainter {
   bool shouldRepaint(_StripePainter old) => old.t != t;
 }
 
+/// The time now, to the hundredth.
 class _LiveClock extends StatefulWidget {
   const _LiveClock();
   @override
@@ -713,32 +758,46 @@ class _LiveClock extends StatefulWidget {
 
 class _LiveClockState extends State<_LiveClock>
     with SingleTickerProviderStateMixin {
-  late final _ticker = createTicker((_) => setState(() {}))..start();
+  late final Ticker _ticker;
+
+  // Started here: a lazy `late final` that build never reads would not run.
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((_) => setState(() {}))..start();
+  }
+
   @override
   void dispose() {
     _ticker.dispose();
     super.dispose();
   }
 
-  String _p(int n, [int w = 2]) => n.toString().padLeft(w, '0');
+  String _p(int n) => n.toString().padLeft(2, '0');
   @override
   Widget build(BuildContext context) {
     final n = DateTime.now();
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: '${_p(n.hour)}:${_p(n.minute)}:${_p(n.second)}'),
-          TextSpan(
-            text: '.${_p(n.millisecond ~/ 10)}',
-            style: const TextStyle(color: Color(0xFFEA580C)),
-          ),
-        ],
-      ),
-      style: const TextStyle(
-        fontFamily: RTFont.mono,
-        fontSize: 12,
-        color: Color(0xFF525252),
-        fontFeatures: [FontFeature.tabularFigures()],
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text.rich(
+        key: const Key('proof-clock'),
+        TextSpan(
+          children: [
+            TextSpan(text: '${_p(n.hour)}:${_p(n.minute)}:${_p(n.second)}'),
+            TextSpan(
+              text: '.${_p(n.millisecond ~/ 10)}',
+              style: const TextStyle(fontSize: 22, color: Color(0xFFEA580C)),
+            ),
+          ],
+        ),
+        style: const TextStyle(
+          fontFamily: RTFont.mono,
+          fontWeight: FontWeight.w700,
+          fontSize: 46,
+          color: Color(0xFF171717),
+          height: 1.1,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
       ),
     );
   }
@@ -747,6 +806,7 @@ class _LiveClockState extends State<_LiveClock>
 /// Slide to confirm: the knob must reach the end (≥92%).
 class _SlideToConfirm extends StatefulWidget {
   const _SlideToConfirm({
+    super.key,
     required this.label,
     required this.disabled,
     required this.onConfirm,
@@ -761,14 +821,6 @@ class _SlideToConfirm extends StatefulWidget {
 class _SlideToConfirmState extends State<_SlideToConfirm> {
   double _x = 0;
   static const _knob = 56.0;
-
-  @override
-  void didUpdateWidget(_SlideToConfirm old) {
-    super.didUpdateWidget(old);
-    if (widget.disabled && !old.disabled) {
-      /* keep position while confirming */
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
