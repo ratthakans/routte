@@ -19,6 +19,19 @@
     "loadError": "Can't load today's passes. Check your connection.", "staleError": "Couldn't refresh. What you see may be out of date.",
     "offlineSince": "Offline — showing the last update at {{time}}", "demo": "Sample data (demo mode)"
   },
+  "redeem": {
+    "open": "Guest's phone not working?", "title": "Redeem with pass ref", "intro": "Ask the guest for the 8-character pass ref from their wallet or booking email.",
+    "field": "Pass ref", "hint": "8 characters", "scan": "Scan QR", "submit": "Redeem", "offline": "You're offline. Redeeming needs a connection.",
+    "confirmTitle": "Redeem pass {{ref}}?", "confirmBody": "This records your stop on the guest's pass as used. Serve them after you confirm.", "confirm": "Redeem", "cancel": "Cancel",
+    "doneTitle": "Redeemed — serve this", "done": "Done", "another": "Redeem another",
+    "scanTitle": "Scan the guest's pass QR", "scanWrong": "That isn't a Route Pass ref.", "scanNoCamera": "Camera isn't available. Allow camera access in Settings → Routte Merchant, or type the ref.",
+    "errors": {
+      "notStaff": "This account isn't staff of this venue.", "tooMany": "Too many tries. Wait a minute and try again.", "badRef": "That ref isn't complete. It has 8 characters.",
+      "notFound": "No active pass with that ref. Check the characters; it may have expired or been refunded.", "ambiguous": "More than one pass starts like that. Ask the guest for their full order ID.",
+      "wrongVenue": "That pass doesn't include your venue.", "alreadyRedeemed": "Already redeemed at your venue. Check today's list before serving.",
+      "network": "Couldn't confirm. Check today's list; it's safe to try again.", "unknown": "Couldn't redeem. Try again, or contact Routte."
+    }
+  },
   "money": {"title": "Money", "soon": "Your bi-weekly statement will appear here."},
   "settings": {
     "title": "Settings", "venue": "Venue", "language": "Language", "signOut": "Sign out", "deleteAccount": "Delete account", "deleting": "Deleting…",

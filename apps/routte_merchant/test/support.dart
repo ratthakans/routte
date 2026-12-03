@@ -31,6 +31,20 @@ class FakeSource implements PassSource {
     return data;
   }
 
+  final redeemCalls = <String>[];
+  RedeemError? redeemError;
+  Completer<void>? redeemGate;
+
+  @override
+  Future<PassRedemption> redeem(String poiId, String ref) async {
+    redeemCalls.add(ref);
+    if (redeemGate != null) await redeemGate!.future;
+    if (redeemError != null) throw RedeemException(redeemError!);
+    final r = redemption('new', at: DateTime.utc(2026, 12, 2, 4));
+    data = today(redeemed: [r, ...data.redeemedToday], active: data.activePasses - 1, stops: data.stops);
+    return r;
+  }
+
   @override
   Unsubscribe subscribe(String poiId, {required void Function() onChange, required void Function(bool live) onStatus}) {
     _onChange = onChange;
