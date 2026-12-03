@@ -38,6 +38,9 @@ Deno.serve(async (req) => {
       refunded_satang: refunded,
       ...(refunded >= Number(o.amount_satang) ? { status: 'refunded' } : {}),
     }).eq('id', o.id);
+    // Commission follows the refund: shrink the partner's share and fix or claw back the payout line.
+    const { error: cbErr } = await admin.rpc('_pass_apply_refund_clawback', { p_order_id: o.id });
+    if (cbErr) console.error('pass-refund: clawback failed', o.id, cbErr.message);
     await admin.from('admin_actions').insert({
       actor: auth.userId, action: 'order.refund', target_kind: 'pass_order', target_id: o.id,
       detail: { amount_satang: amount, reason, stripe_refund_id: r?.id ?? null },
