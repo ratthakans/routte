@@ -349,15 +349,14 @@ async function handlePassOrder(event: any, obj: any, orderId: string, admin: any
   try {
     const { openToken } = await import('../_shared/passToken.ts');
     const { sendEmail } = await import('../_shared/email.ts');
+    const { passLinks, passEmailHtml } = await import('../_shared/passEmail.ts');
     const token = await openToken(order.access_token_enc);
-    const site = (Deno.env.get('SITE_URL') || 'https://routte.to').replace(/\/$/, '');
-    const link = `${site}/pass/w/${token}`;
+    const site = Deno.env.get('SITE_URL') || 'https://routte.to';
     const th = order.locale === 'th';
-    const title = th ? order.pass_routes?.title_th : order.pass_routes?.title_en;
+    const title = (th ? order.pass_routes?.title_th : order.pass_routes?.title_en) ?? '';
     const subject = th ? `บัตรเส้นทางของคุณ: ${title}` : `Your Route Pass: ${title}`;
-    const html = th
-      ? `<p>ขอบคุณที่ซื้อ ${title}</p><p><a href="${link}">เปิดบัตรเส้นทางของคุณ</a></p><p>เก็บอีเมลนี้ไว้ ลิงก์นี้คือบัตรของคุณ อย่าส่งต่อให้คนอื่น</p>`
-      : `<p>Thanks for buying ${title}.</p><p><a href="${link}">Open your Route Pass</a></p><p>Keep this email: the link is your pass. Don't share it.</p>`;
+    // Both the https link and the routte:// link (opens the app when installed).
+    const html = passEmailHtml(th ? 'th' : 'en', title, passLinks(site, token));
     const r = await sendEmail(order.buyer_email, subject, html);
     if (!r.sent) console.error('pass email not sent', order.id, r.error);
   } catch (e) {

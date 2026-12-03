@@ -11,6 +11,7 @@ import {
 import { Field, MockBanner, selectCls, InlineError, AuditTrail } from '@/admin/PassBits';
 import { PageActions, LoadingState, ErrorState, EmptyState } from '@/admin/ui';
 import { useConfirm } from '@/admin/useConfirm';
+import { PnlTable } from '@/admin/PnlTable';
 
 const blankRoute = (): PassRoute => ({
   id: '', slug: '', city: 'Phuket', area: 'Old Town', vibe: 'heritage_local', kind: 'full', title_th: '', title_en: '',
@@ -73,6 +74,7 @@ const Editor = ({ initial, initialStops, onClose, onSaved }: {
   // Stops keep their id (redemptions point at them). Once the route is live or passes have
   // been sold, venues, order and money are frozen; texts stay editable.
   const frozen = !!route.id && (route.status === 'live' || sold > 0);
+  const frozenForGood = sold > 0;       // pausing does not unlock what guests already bought
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (initial.id) passApi.countSold(initial.id).then(setSold, () => setSold(0)); }, [initial.id]);
@@ -97,7 +99,11 @@ const Editor = ({ initial, initialStops, onClose, onSaved }: {
   };
   const run = async (fn: () => Promise<void>) => {
     setSaving(true); setError(null);
-    try { await fn(); } catch (e) { setError((e as Error).message); top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    try { await fn(); } catch (e) {
+      const m = (e as Error).message;
+      setError(m.includes('route_locked') ? 'Passes have been sold on this route: venues, slots, order and money can no longer change. Nothing was saved.' : m);
+      top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     setSaving(false);
   };
   const save = () => run(async () => { const s = await persist(); if (s) { toast.success('Route saved'); onSaved(); } });
@@ -121,8 +127,9 @@ const Editor = ({ initial, initialStops, onClose, onSaved }: {
       {frozen && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm flex items-start gap-2">
           <Lock className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>{sold > 0 ? `${sold} pass${sold === 1 ? ' has' : 'es have'} been sold on this route` : 'This route is live'}: venues, order and money are locked.
-            {route.status === 'live' ? ' Pause it to change them. ' : ' '}Texts, titles and stories can still be edited.</span>
+          <span>{frozenForGood
+            ? `${sold} pass${sold === 1 ? ' has' : 'es have'} been sold on this route: venues, order and money can't change any more, because they are what guests bought. Texts, titles and stories can still be edited. To change the route itself, make a new one.`
+            : 'This route is live: pause it to change venues, order and money. Texts, titles and stories can be edited now.'}</span>
         </div>
       )}
 
@@ -156,7 +163,7 @@ const Editor = ({ initial, initialStops, onClose, onSaved }: {
           <div className="text-[11px] text-muted-foreground">route {thb(route.store_value_satang)}</div></div>
         <div><div className="text-[11px] text-muted-foreground">Merchant budget</div><b className={t.budget >= route.price_satang ? 'text-destructive' : ''}>{thb(t.budget)}</b></div>
         <div><div className="text-[11px] text-muted-foreground">Left after merchants</div><b>{thb(t.margin)}</b>
-          <div className="text-[11px] text-muted-foreground">before hotel 15% ({thb(route.price_satang * 0.15)})</div></div>
+          <div className="text-[11px] text-muted-foreground">channels below</div></div>
         <ul className="text-xs space-y-0.5">
           {t.checks.map((c) => (
             <li key={c.key} className={`flex items-center gap-1.5 ${c.ok ? 'text-muted-foreground' : 'text-destructive'}`}>
@@ -165,6 +172,8 @@ const Editor = ({ initial, initialStops, onClose, onSaved }: {
           ))}
         </ul>
       </section>
+
+      <PnlTable priceSatang={route.price_satang} merchantSatang={t.budget} />
 
       {stops.map((s, i) => (
         <section key={s.id || `new-${i}`} className="rounded-xl border hairline surface-1 p-4 space-y-3">

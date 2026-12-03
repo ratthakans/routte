@@ -9,6 +9,8 @@ import {
   type OrderRow, type PassRoute, type PassStop, type Partner, type Redemption, type OrderStatus,
 } from '@/admin/passApi';
 import { MockBanner, selectCls, InlineError, AuditTrail, ShowingMore } from '@/admin/PassBits';
+import { ReasonDialog } from '@/admin/ReasonDialog';
+import { useConfirm } from '@/admin/useConfirm';
 import { LoadingState, ErrorState, EmptyState, PAGE_SIZE } from '@/admin/ui';
 
 const CLS: Record<OrderStatus, string> = {
@@ -31,7 +33,8 @@ const RefundDialog = ({ order, redeemed, onClose, onDone }: { order: OrderRow; r
     setBusy(true); setError(null);
     try {
       const r = await passApi.refundOrder(order.id, full ? undefined : sat, reason.trim());
-      toast.success(`Refunded ${thb(r.refunded_satang)}${r.full ? ' — pass ended' : ''}`); onDone();
+      // The server reports the order's cumulative refunded total; say what THIS refund was.
+      toast.success(`Refunded ${thb(full ? left : sat)}${r.full ? ' — pass ended' : ` · ${thb(r.refundedTotalSatang)} refunded in total`}`); onDone();
     } catch (e) {
       const code = (e as { code?: string }).code || (e as Error).message;
       setError(REFUND_ERRORS[code] || `Refund failed: ${(e as Error).message}`);
@@ -53,7 +56,8 @@ const RefundDialog = ({ order, redeemed, onClose, onDone }: { order: OrderRow; r
             <div key={k} className="flex justify-between gap-4 px-3 py-2"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium text-right break-words">{v}</dd></div>
           ))}
         </dl>
-        {redeemed > 0 && <p className="text-xs text-amber-600">{redeemed} stop(s) were already redeemed: merchants keep their payout for those. Partner commission on this order is not clawed back automatically.</p>}
+        {redeemed > 0 && <p className="text-xs text-amber-600">{redeemed} stop(s) were already redeemed: merchants keep their payout for those.</p>}
+        <p className="text-xs text-muted-foreground">The partner's commission on this order shrinks with the refund. If it was already in a locked or paid payout run, a clawback line is taken off their next run.</p>
         <div className="space-y-3">
           <label className="block space-y-1"><span className="text-xs text-muted-foreground">Amount (฿)</span>
             <Input type="number" min={0} step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} className="text-base" /></label>
@@ -86,7 +90,10 @@ const AdminPassOrders = () => {
   const [reds, setReds] = useState<Redemption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const confirm = useConfirm();
   const [refunding, setRefunding] = useState<OrderRow | null>(null);
+  const [fix, setFix] = useState<{ order: OrderRow; stop: PassStop; redemption: Redemption | null } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [auditKey, setAuditKey] = useState(0);
 
   const load = useCallback(async () => {
@@ -101,6 +108,19 @@ const AdminPassOrders = () => {
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
   useEffect(() => { setLimit(PAGE_SIZE); }, [q, status]);
   useEffect(() => { if (open) passApi.listRedemptions(open).then(setReds, () => setReds([])); }, [open, rows]);
+
+  const refreshReds = (id: string) => passApi.listRedemptions(id).then(setReds, () => setReds([]));
+  const resend = async (o: OrderRow) => {
+    setActionError(null);
+    if (!(await confirm({ title: 'Resend the wallet link?', description: 'Emails the buyer their pass links again.',
+      details: [{ label: 'To', value: o.buyer_email }], confirmLabel: 'Send email' }))) return;
+    try { await passApi.resendLink(o.id); toast.success('Link sent'); setAuditKey((k) => k + 1); }
+    catch (e) { setActionError((e as Error).message); }
+  };
+  const PAYOUT_NOTE: Record<string, string> = {
+    line_removed: ' The merchant payout line was removed.', clawback_queued: ' The merchant was already in a locked or paid run: a clawback is queued for their next run.',
+    needs_payout_fix: ' This stop had a clawback that was already netted: the merchant payout needs a manual correction.',
+  };
 
   const routeBySlug = useMemo(() => new Map(routes.map((r) => [r.slug, r])), [routes]);
   const partnerByRef = useMemo(() => new Map(partners.map((p) => [p.ref_code, p])), [partners]);
@@ -147,7 +167,13 @@ const AdminPassOrders = () => {
                       return (
                         <li key={s.id} className="py-1.5 flex justify-between gap-3">
                           <span>{s.position}. {s.poi_name || s.title_en || 'Stop'} · {s.time_slot}</span>
-                          <span className={r ? 'text-emerald-600' : 'text-muted-foreground'}>{r ? `Redeemed ${new Date(r.redeemed_at).toLocaleString()}` : 'Not redeemed'}</span>
+                          <span className="flex items-center gap-2">
+                            <span className={r ? 'text-emerald-600' : 'text-muted-foreground'}>
+                              {r ? `Redeemed ${new Date(r.redeemed_at).toLocaleString()}${r.manual ? ' · by hand' : ''}` : 'Not redeemed'}
+                            </span>
+                            {r && <Button size="sm" variant="ghost" className="h-7 text-destructive" onClick={() => setFix({ order: o, stop: s, redemption: r })}>Void…</Button>}
+                            {!r && o.status === 'paid' && <Button size="sm" variant="ghost" className="h-7" onClick={() => setFix({ order: o, stop: s, redemption: null })}>Redeem by hand…</Button>}
+                          </span>
                         </li>
                       );
                     })}
@@ -155,7 +181,11 @@ const AdminPassOrders = () => {
                   </ul>
                   <div className="text-xs text-muted-foreground">Order {o.id}{o.paid_at ? ` · paid ${new Date(o.paid_at).toLocaleString()}` : ''}{o.expires_at ? ` · expires ${new Date(o.expires_at).toLocaleDateString()}` : ''}{o.partner_commission_satang ? ` · partner commission ${thb(o.partner_commission_satang)}` : ''}</div>
                   <AuditTrail kind="pass_order" id={o.id} refreshKey={auditKey} />
-                  {canRefund && <div className="flex justify-end"><Button size="sm" variant="outline" className="text-destructive" onClick={() => setRefunding(o)}>Refund…</Button></div>}
+                  <InlineError message={actionError} />
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {o.status === 'paid' && <Button size="sm" variant="outline" onClick={() => resend(o)}>Resend link…</Button>}
+                    {canRefund && <Button size="sm" variant="outline" className="text-destructive" onClick={() => setRefunding(o)}>Refund…</Button>}
+                  </div>
                 </div>
               )}
             </li>
@@ -163,6 +193,22 @@ const AdminPassOrders = () => {
         })}
       </ul>
       {rows && rows.length > 0 && <ShowingMore shown={rows.length} total={total} onMore={() => setLimit((n) => n + PAGE_SIZE)} />}
+      {fix && (
+        <ReasonDialog
+          title={fix.redemption ? 'Void this redemption?' : 'Redeem this stop by hand?'}
+          description={fix.redemption
+            ? 'The stop counts as not redeemed again and the guest can redeem it. The merchant is not paid for it.'
+            : 'Marks the stop redeemed without the guest screen (their phone failed and the venue could not enter the pass ref). The merchant is paid for it.'}
+          details={[['Guest', fix.order.buyer_email], ['Stop', `${fix.stop.position}. ${fix.stop.poi_name || fix.stop.title_en}`], ['Merchant budget', thb(fix.stop.merchant_budget_satang)]]}
+          confirmLabel={fix.redemption ? 'Void redemption' : 'Redeem stop'} destructive={!!fix.redemption}
+          onClose={() => setFix(null)}
+          onConfirm={async (reason) => {
+            const res = fix.redemption ? await passApi.voidRedemption(fix.redemption.id, reason) : await passApi.manualRedeem(fix.order.id, fix.stop.id, reason);
+            toast.success(`${fix.redemption ? 'Redemption voided' : 'Stop redeemed'}.${PAYOUT_NOTE[res.payout] ?? ''}`);
+            setFix(null); setAuditKey((k) => k + 1); await refreshReds(fix.order.id); load();
+          }}
+        />
+      )}
       {refunding && (
         <RefundDialog order={refunding} redeemed={refunding.redeemed_stops} onClose={() => setRefunding(null)}
           onDone={() => { setRefunding(null); setAuditKey((k) => k + 1); load(); }} />
