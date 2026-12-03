@@ -3,18 +3,13 @@
 The short, do-it-in-order version of [web-cutover.md](web-cutover.md). Once part A is done, part B takes about 10 minutes.
 Nothing here happens by itself: creating the project, merging and moving the domain are the owner's actions.
 
-## A0. First: routte.to is not resolving to Vercel (seen 3 Dec 2026)
+## A0. First: check routte.to resolves to Vercel
 
-On 3 Dec 2026 around 15:30 Bangkok time, `routte.to`, `www`, `app`, `admin` and `partner` all resolved to a domain-parking
-page (nameservers `ns1/ns2.lander.d.parity.domains`). The registrar is Namecheap; the registry showed the domain in
-`autoRenewPeriod`, changed that morning, one year to the day after registration. That points to a renewal that did not
-go through at Namecheap, but only the Namecheap account can confirm it. The `*.vercel.app` URLs still served the sites.
-
-- [ ] In Namecheap: renew `routte.to`, turn auto-renew on, check the payment method and the contact email verification.
-- [ ] Check the DNS records came back. Vercel needs the apex and `www`, `app`, `admin`, `partner` (use the values each
-      Vercel project shows under Settings → Domains). The mail records for the sending domain (`resend._domainkey`,
-      `send`, `_dmarc`, and any MX for `hello@`) must match what Resend and the mail provider show.
-- [ ] Screenshot or export the working record list. It is what a rollback relies on.
+- [ ] The domain is registered and renewing, and the apex, `www`, `app`, `admin` and `partner` have the DNS values each
+      Vercel project shows under Settings → Domains.
+- [ ] The mail records for the sending domain (`resend._domainkey`, `send`, `_dmarc`, and any MX for `hello@`) match what
+      Resend and the mail provider show.
+- [ ] Keep your own export of the working record list (not in this repository). It is what a rollback relies on.
 
 ```bash
 dig +short NS routte.to
@@ -24,7 +19,7 @@ dig +short NS routte.to
 curl -sI https://routte.to/en/
 ```
 
-Good: the nameservers are no longer `parity.domains`, and the second command returns `server: Vercel`.
+Good: the nameservers are the ones you set (not a registrar parking page), and the second command returns `server: Vercel`.
 Resolvers may keep the old answer for up to an hour. **Do not start part B until this is true.**
 
 ## A1. Merge the code
@@ -70,7 +65,18 @@ All are read at **build time** (`NEXT_PUBLIC_*`): after changing one, redeploy.
 | `NEXT_PUBLIC_RESEND_LINK` | none | `on` to show "send my link again" (`pass_resend_link`) | leave unset until decided |
 | `NEXT_PUBLIC_AI_PRODUCT` | none | `on` restores the AI route CTAs and links (cut for the pilot) | leave unset |
 | `NEXT_PUBLIC_OTA_HANDOFF` | none | `on` to open `/<lang>/pass/redeem-voucher` | leave unset |
-| `NEXT_PUBLIC_CHECKOUT` | **Preview only, if at all** | `on` shows Buy before `operator.ts` is filled, for Stripe test mode | never on Production |
+| `NEXT_PUBLIC_OPERATOR_KIND` | Production | `individual` (default) or `company` | only if a company |
+| `NEXT_PUBLIC_OPERATOR_NAME` | Production | The owner: trading name (individual) or legal name (company) | **required to sell** |
+| `NEXT_PUBLIC_OPERATOR_ADDRESS` | Production | The owner: registered business address | **required to sell** |
+| `NEXT_PUBLIC_OPERATOR_COMMERCIAL_REG_NO` | Production | The commercial registration certificate (individual) | **required to sell** as an individual |
+| `NEXT_PUBLIC_OPERATOR_TAX_ID` | Production | Company registration (company) | required to sell as a company |
+| `NEXT_PUBLIC_OPERATOR_SUPPORT_EMAIL` | Production | A mailbox that works; default `hello@routte.to` (individual) | optional |
+| `NEXT_PUBLIC_OPERATOR_DBD_NO` | Production | DBD Registered number | optional |
+| `NEXT_PUBLIC_OPERATOR_DBD_MARK_URL` | Production | `https://` URL of the mark image DBD issues | optional |
+| `NEXT_PUBLIC_CHECKOUT` | **Preview only, if at all** | `on` shows Buy before the operator variables are set, for Stripe test mode | never on Production |
+
+The `NEXT_PUBLIC_OPERATOR_*` values are printed on the public site, but they are typed only into Vercel: this repository
+is public, so never write them in a file, commit, PR or issue.
 
 No secrets belong on this project. The Apple Team ID, bundle id and app scheme are constants in the code.
 The Content-Security-Policy in `next.config.ts` names the Supabase host; change it there if the Supabase project changes.
@@ -119,7 +125,7 @@ Both projects are in the same team, so **no DNS change is needed**; Vercel only 
 4. Leave `app.routte.to` on `routte-app`, `admin.routte.to` on `routte-admin`, `partner.routte.to` on `routte-merchant`.
 5. Run part C with `H=https://routte.to`.
 
-If Vercel shows different DNS values for the new project, add them in Namecheap and keep the old ones noted.
+If Vercel shows different DNS values for the new project, add them at the DNS host and keep the old ones noted.
 
 ### Rollback
 
@@ -192,7 +198,7 @@ In a private browser window:
 - [ ] `/en/pass/<live slug>` and `/th/pass/<live slug>` show the live route. With no live route yet, use
       `/en/pass/sample?mock=1`, which must be labelled as a sample; `/en/pass/sample` without it must show "not found"
       (the response itself is 200).
-- [ ] **Checkout is off** while `apps/web/src/web/operator.ts` is empty: a live route shows "Coming soon" with an email
+- [ ] **Checkout is off** while the required `NEXT_PUBLIC_OPERATOR_*` variables are unset: a live route shows "Coming soon" with an email
       field and **no Buy button**. (`?mock=1` shows the sample flow with Buy; it charges nothing.)
 - [ ] Open `/en?ref=smoke-test`, then in the console `localStorage.getItem('routte_pass_ref')` contains `smoke-test`.
       Open `/en?ref=other`: it still says `smoke-test` (first touch wins for 30 days).

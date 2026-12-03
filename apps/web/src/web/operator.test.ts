@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { OPERATOR, OPERATOR_KIND, RECEIPT_TITLE, SUPPORT_EMAIL, checkoutOpen, dbdFilled, operatorFilled, operatorLine, receiptTitle, showVat } from './operator';
@@ -31,7 +31,7 @@ describe('operator line', () => {
 });
 
 describe('operator config', () => {
-  it('ships as an individual with every field empty: nothing shown, checkout closed', () => {
+  it('with no environment variables: an individual with nothing filled, nothing shown, checkout closed', () => {
     expect(OPERATOR_KIND).toBe('individual');
     expect(Object.values(OPERATOR.individual).every((v) => v === '')).toBe(true);
     expect(Object.values(OPERATOR.company).every((v) => v === '')).toBe(true);
@@ -55,5 +55,31 @@ describe('operator config', () => {
       const s = fs.readFileSync(path.resolve(__dirname, `../i18n/web/${l}.json`), 'utf8');
       expect(s).not.toMatch(/ใบกำกับภาษี|tax invoice/i);
     }
+  });
+});
+
+describe('values from the environment', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+  const load = async (vars: Record<string, string>) => {
+    vi.resetModules();
+    for (const [k, v] of Object.entries(vars)) vi.stubEnv(`NEXT_PUBLIC_OPERATOR_${k}`, v);
+    return import('./operator');
+  };
+  it('an individual opens checkout once name, registration number and address are set', async () => {
+    const o = await load({ NAME: ' a ', COMMERCIAL_REG_NO: 'b', ADDRESS: 'c', SUPPORT_EMAIL: 's@example.com' });
+    expect(o.operatorLine('en')).toBe('a · Commercial registration no. b · c');
+    expect(o.SUPPORT_EMAIL).toBe('s@example.com');
+    expect(o.checkoutOpen()).toBe(true);
+  });
+  it('a company uses the tax ID instead', async () => {
+    const o = await load({ KIND: 'company', NAME: 'x', TAX_ID: 'y', ADDRESS: 'z', DBD_NO: 'd' });
+    expect(o.operatorLine('en')).toBe('x · Tax ID y · z');
+    expect(o.showVat()).toBe(true);
+    expect(o.dbdFilled()).toBe(true);
+  });
+  it('stays closed while one required value is missing', async () => {
+    const o = await load({ NAME: 'a', ADDRESS: 'c' });
+    expect(o.operatorLine('en')).toBe('');
+    expect(o.checkoutOpen()).toBe(false);
   });
 });
