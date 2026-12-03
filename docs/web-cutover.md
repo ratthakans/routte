@@ -71,7 +71,7 @@ Either way the AASA file lists only `/pass/w/*` (+ `/th`, `/en` forms), so `/r/:
 - [ ] `/sitemap.xml` lists every indexable page in each language with hreflang; `/robots.txt` points at it.
 - [ ] `/.well-known/apple-app-site-association` → 200, `application/json`, no redirect, real Team ID.
 - [ ] Smart App Banner shows on iPhone Safari; the App Store button and QR open the app page.
-- [ ] **Pass, Stripe test mode, whole path:** sales page → email → Checkout (test card) → back on `/pass/w/<token>?paid=1` (pending → paid) → redeem a stop → code → slide → guestbook → recap. Then the same from the emailed link on a second device.
+- [ ] **Pass, Stripe test mode, whole path:** sales page → email → Checkout (test card) → back on `/pass/w/<token>?paid=1` (pending → paid) → redeem a stop → "I’m with staff" → slide → live proof screen (clock running) → guestbook → recap. Then the same from the emailed link on a second device.
 - [ ] Wallet link responses: `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`.
 - [ ] Lighthouse / WebPageTest on `/en` and `/en/pass/<slug>` on a throttled phone: LCP, JS size (B1 note: first-load JS is larger than the Vite site's).
 - [ ] CSP: the live site sends `Content-Security-Policy-Report-Only` (see root `vercel.json`); the Next site sends none yet. Add the same policy to `next.config.ts` (allow `connect-src` the Supabase URL, `frame-src` Stripe) and watch reports before enforcing.

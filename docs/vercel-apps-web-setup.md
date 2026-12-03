@@ -25,7 +25,8 @@ Resolvers may keep the old answer for up to an hour. **Do not start part B until
 ## A1. Merge the code
 
 `apps/web` is not on the trunk (`passport-phase1`) yet, and Vercel imports from there. The stack is
-#42 → #43 → #44 → #45 → #47 → #48 → #52 → #54 → #65 → #69 → #71 → the pilot-scope PR, each based on the one before.
+#42 → #43 → #44 → #45 → #47 → #48 → #52 → #54 → #65 → #69 → #71 → #74 → #78 → the redeem-flow PR, each based on the one before.
+The redeem flow calls `pass_redeem(p_token, p_stop_id)`: that function must be live before the site is.
 The simplest way in: change the base of the top PR to `passport-phase1`, merge it with a merge commit, close the others.
 Merging redeploys the existing Vercel projects (as every trunk merge does) but does not put the new site anywhere.
 
@@ -204,7 +205,8 @@ In a private browser window:
       Open `/en?ref=other`: it still says `smoke-test` (first touch wins for 30 days).
 - [ ] `/pass/w/smoke-test` shows the "pass not found" page, not an error.
 - [ ] With a real pass (after checkout opens): the emailed link opens the wallet, shows the 8-character pass ref, and on
-      an iPhone with the app installed it opens the app.
+      an iPhone with the app installed it opens the app. Redeeming a stop ("I'm with staff" → slide) shows the proof
+      screen with a running clock. With `?mock=1` the same flow runs on sample data.
 - [ ] `/launch?t=anything` renders (old ticket emails point there).
 - [ ] After A4: `/r/<a shared route id>`, `/pay-return?status=ok` and `/auth/recovery` land in the React app.
 - [ ] `admin.routte.to` and `partner.routte.to` still load.

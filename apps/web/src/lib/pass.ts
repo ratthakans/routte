@@ -19,6 +19,7 @@ export interface PassStop {
   timeSlot: string;            // '09:00'
   title: string;
   menu: string;                // what the guest is served
+  menuTh: string;              // the same in Thai, for the staff line on the redeem screen
   why: string;                 // "why Routte picked this"
   venue: string;
   lat: number | null;
@@ -47,7 +48,7 @@ export interface PassRoute {
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'refunded' | 'cancelled';
 export interface PassOrder {
   id: string;
-  ref: string | null;          // 8-character pass ref staff can type if the code fails (merchant_pass_redeem)
+  ref: string | null;          // 8-character pass ref staff can type if the redeem screen fails (merchant_pass_redeem)
   status: OrderStatus;
   buyerName: string | null;
   locale: Lang;
@@ -58,14 +59,14 @@ export interface PassOrder {
 
 export interface GuestbookNote { stopId: string; body: string }
 export interface PassWallet { order: PassOrder; route: PassRoute; notes: GuestbookNote[] }
-export interface RedeemStart { code: string; expiresAt: number /* epoch ms */ }
+export interface Redemption { redeemedAt: number /* epoch ms, server clock */ }
 
 /** Error codes the backend returns (`{error}` from the RPCs, `{error, code}` from pass-checkout) plus client-side ones. */
 export type PassErrorCode =
-  | 'not_found' | 'not_paid' | 'expired' | 'wrong_stop' | 'already_redeemed' | 'too_many' | 'code_invalid_or_expired'
+  | 'not_found' | 'not_paid' | 'expired' | 'wrong_stop' | 'already_redeemed' | 'too_many'
   | 'not_redeemed' | 'bad_email' | 'missing_slug' | 'route_not_available' | 'payments_not_configured' | 'server_error'
   | 'network' | 'unknown';
-const KNOWN: PassErrorCode[] = ['not_found', 'not_paid', 'expired', 'wrong_stop', 'already_redeemed', 'too_many', 'code_invalid_or_expired',
+const KNOWN: PassErrorCode[] = ['not_found', 'not_paid', 'expired', 'wrong_stop', 'already_redeemed', 'too_many',
   'not_redeemed', 'bad_email', 'missing_slug', 'route_not_available', 'payments_not_configured', 'server_error'];
 
 // (tsconfig is not strict, so a discriminated union doesn't narrow: both arms declare both fields.)
@@ -97,7 +98,7 @@ export const isMock = (): boolean => {
 export const passLink = (path: string): string => (isMock() ? `${path}${path.includes('?') ? '&' : '?'}mock=1` : path);
 
 const MOCK_STATE_KEY = 'routte_pass_mock_state_v2';
-interface MockState { redeemed: Record<string, string>; notes: Record<string, string>; code?: { stopId: string; code: string; expiresAt: number }; pendingPolls: number }
+interface MockState { redeemed: Record<string, string>; notes: Record<string, string>; pendingPolls: number }
 const readMock = (): MockState => {
   try { const m = JSON.parse(sessionStorage.getItem(MOCK_STATE_KEY) || '') as MockState; return { ...m, pendingPolls: m.pendingPolls ?? 0 }; } catch { return { redeemed: {}, notes: {}, pendingPolls: 0 }; }
 };
@@ -130,7 +131,7 @@ const num = (v: unknown): number | null => (v == null || v === '' || !Number.isF
 
 export const toStop = (s: Raw, lang: Lang, redeemedAt: string | null = null): PassStop => ({
   id: String(s.id), position: Number(s.position), timeSlot: String(s.time_slot ?? ''),
-  title: pick(s, 'title', lang), menu: pick(s, 'menu', lang), why: pick(s, 'why', lang),
+  title: pick(s, 'title', lang), menu: pick(s, 'menu', lang), menuTh: pick(s, 'menu', 'th'), why: pick(s, 'why', lang),
   venue: String(s.venue ?? ''), lat: num(s.lat), lng: num(s.lng),
   photoUrl: safeUrl(s.photo_url),
   storeValueSatang: Number(s.store_value_satang ?? 0), redeemedAt,
@@ -194,33 +195,21 @@ export async function fetchWallet(token: string, lang: Lang): Promise<PassResult
   return { ok: true, data: toWallet(data, lang) };
 }
 
-export async function redeemStart(token: string, stopId: string): Promise<PassResult<RedeemStart>> {
+/** Spends a stop (pass_redeem): the guest slides this with the staff watching. It cannot be undone. */
+export async function redeemStop(token: string, stopId: string): Promise<PassResult<Redemption>> {
   if (isMock()) {
     const s = readMock();
     if (s.redeemed[stopId]) return fail('already_redeemed');
-    const code = String(100000 + Math.floor(Math.random() * 900000));
-    const expiresAt = Date.now() + 90_000;
-    s.code = { stopId, code, expiresAt };
-    writeMock(s);
-    return { ok: true, data: { code, expiresAt } };
-  }
-  const { data, error } = await rpc('pass_redeem_start', { p_token: token, p_stop_id: stopId });
-  if (error || !data || data.error || !data.code) return fail(errorCode(data, error));
-  const expiresAt = data.expires_at ? new Date(String(data.expires_at)).getTime() : Date.now() + 90_000;
-  return { ok: true, data: { code: String(data.code), expiresAt } };
-}
-
-export async function redeemConfirm(token: string, stopId: string, code: string): Promise<PassResult<null>> {
-  if (isMock()) {
-    const s = readMock();
-    if (!s.code || s.code.stopId !== stopId || s.code.code !== code || Date.now() > s.code.expiresAt) return fail('code_invalid_or_expired');
     s.redeemed[stopId] = new Date().toISOString();
-    delete s.code;
     writeMock(s);
-    return { ok: true, data: null };
+    return { ok: true, data: { redeemedAt: Date.parse(s.redeemed[stopId]) } };
   }
-  const { data, error } = await rpc('pass_redeem_confirm', { p_token: token, p_stop_id: stopId, p_code: code });
-  return !error && data?.ok ? { ok: true, data: null } : fail(errorCode(data, error));
+  let reply: { data: Raw | null; error: unknown };
+  try { reply = await rpc('pass_redeem', { p_token: token, p_stop_id: stopId }); } catch { return fail('network'); }
+  const { data, error } = reply;
+  if (error || !data?.ok) return fail(errorCode(data, error));
+  const at = Date.parse(String(data.redeemed_at));
+  return { ok: true, data: { redeemedAt: Number.isFinite(at) ? at : Date.now() } };
 }
 
 export async function addGuestbookNote(token: string, stopId: string, body: string): Promise<PassResult<null>> {

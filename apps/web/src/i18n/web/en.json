@@ -70,7 +70,7 @@
           "title": "Validity and using the pass",
           "p": [
             "A pass is valid for the number of days shown on the route page when you buy (30 days from purchase unless it says otherwise). You can use the stops on different days within that time; you don’t have to do the whole route in one day, or in order.",
-            "To use a stop, go to the venue, open “Redeem this stop” while you are with the staff, show the one-time screen and slide to confirm. A code works for 90 seconds. The stop can’t be redeemed from another place or from a screenshot.",
+            "To use a stop, go to the venue and open the stop while you are with the staff. Confirm you are with them, then slide to confirm while they watch. Show them the live screen that follows, with its running clock; a screenshot or recording of it is not accepted. Once you slide, the stop counts as used.",
             "Drinks on our routes are zero-proof (0.5% alcohol by volume or less)."
           ]
         },
@@ -205,7 +205,7 @@
       "ref": "Pass ref:"
     },
     "redeem": {
-      "refFallback": "Code not working? Staff can enter your pass ref:"
+      "refFallback": "Screen not working? Staff can enter your pass ref:"
     }
   },
   "win": {
@@ -247,7 +247,7 @@
       },
       {
         "q": "How do I use a stop?",
-        "a": "At the venue, open the stop, show the one-time screen to the staff and slide to confirm."
+        "a": "At the venue, open the stop, slide to confirm in front of the staff, then show them the live screen."
       }
     ]
   },

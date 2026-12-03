@@ -59,7 +59,7 @@ const GuestbookBox = ({ token, stop, initial }: { token: string; stop: PassStop;
   );
 };
 
-// The redeem screen (shared countdown + QR lib) and the recap (canvas, share) load when they are opened, not with the wallet.
+// The redeem screen and the recap (canvas, share) load when they are opened, not with the wallet.
 const RedeemScreen = dynamic(() => import('./RedeemScreen'), { ssr: false });
 const RecapCard = dynamic(() => import('./RecapCard'), { ssr: false });
 
