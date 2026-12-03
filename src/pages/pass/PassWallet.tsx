@@ -190,7 +190,7 @@ const PassWallet = () => {
       </main>
 
       {redeeming && (
-        <RedeemScreen token={token} stop={redeeming} onClose={() => setRedeeming(null)} onDone={() => { setRedeeming(null); load(); }} />
+        <RedeemScreen token={token} stop={redeeming} total={total} onClose={() => setRedeeming(null)} onDone={() => { setRedeeming(null); load(); }} />
       )}
       {recap && <RecapCard route={route} onClose={() => setRecap(false)} />}
     </div>

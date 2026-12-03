@@ -1,22 +1,17 @@
-// The Dynamic Redeem Screen. Before a code exists the guest confirms they are with staff (a code
-// is spent the moment it is issued; six in ten minutes lock the stop). Then the shared
-// CountdownCode mints a one-time code (pass_redeem_start) and shows it with a countdown ring;
-// the guest slides to confirm while staff watch (pass_redeem_confirm).
+// Redeeming a stop, in three steps: the guest confirms they are with staff, slides to confirm while
+// the staff watch (pass_redeem), then shows them the live proof screen (RedeemProof).
 //
-// Any state without a live code — starting, expired, offline, a refused stop — shows no LIVE
-// label and no "for staff" card (docs/ui-rules.md, States).
-import { useCallback, useRef, useState } from 'react';
+// A refused or offline attempt shows no LIVE label and no "for staff" card (docs/ui-rules.md, States).
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Check, ChevronsRight, X } from 'lucide-react';
-import CountdownCode, { type MintResult } from '@/shared/redeem/CountdownCode';
-import StaffCard from '@/shared/redeem/StaffCard';
+import { AlertTriangle, ChevronsRight, Loader2, X } from 'lucide-react';
 import RedeemSuccess, { type RedemptionWin } from '@/shared/redeem/RedeemSuccess';
-import { redeemConfirm, redeemStart, thb, trackPass, type PassErrorCode, type PassStop } from '@/lib/pass';
-import PassCode from './PassCode';
+import { fetchWallet, redeemStop, thb, trackPass, type PassErrorCode, type PassStop } from '@/lib/pass';
+import RedeemProof from './RedeemProof';
+import { useLang } from './useLang';
 
-/** After these, another code would be refused too: show the reason and a way out, not a retry. */
+/** After these, another try would be refused too: show the reason and a way out. */
 const FATAL: PassErrorCode[] = ['not_paid', 'expired', 'wrong_stop', 'already_redeemed', 'not_found'];
 
 const SlideToConfirm = ({ label, disabled, onConfirm }: { label: string; disabled: boolean; onConfirm: () => void }) => {
@@ -52,65 +47,89 @@ const SlideToConfirm = ({ label, disabled, onConfirm }: { label: string; disable
   );
 };
 
-type Stage = 'ask' | 'code' | 'confirming' | 'done';
+type Stage = 'ask' | 'slide' | 'confirming' | 'done';
 
-const RedeemScreen = ({ token, stop, onClose, onDone }: { token: string; stop: PassStop; onClose: () => void; onDone: () => void }) => {
+const RedeemScreen = ({ token, stop, total, onClose, onDone }: { token: string; stop: PassStop; total: number; onClose: () => void; onDone: () => void }) => {
   const { t } = useTranslation();
+  const lang = useLang();
   const [stage, setStage] = useState<Stage>('ask');
-  const [live, setLive] = useState(false);          // a code is on screen right now
   const [fatal, setFatal] = useState<PassErrorCode | null>(null);
   const [notice, setNotice] = useState<PassErrorCode | null>(null);
-  const [epoch, setEpoch] = useState(0);            // remounting CountdownCode mints a fresh code
+  const [proof, setProof] = useState<{ redeemedAt: number; offset: number } | null>(null);
   const [win, setWin] = useState<RedemptionWin | null>(null);
-  const codeRef = useRef('');
+  const busy = useRef(false);
+  const unanswered = useRef(false);   // a slide went out and no answer came back
 
-  const mint = useCallback(async (): Promise<MintResult> => {
-    const r = await redeemStart(token, stop.id);
-    if (r.ok) { setNotice(null); trackPass('pass_redeem_started', { stop: stop.position }); return { token: r.data!.code, expiresAt: r.data!.expiresAt }; }
-    const code = r.code ?? 'unknown';
-    if (FATAL.includes(code)) setFatal(code);
-    return { error: code === 'too_many' ? 'rate_limited' : code === 'network' ? 'offline' : 'failed' };
-  }, [token, stop.id, stop.position]);
+  // Keep the screen on while staff are looking at it. Re-acquired when the tab returns.
+  useEffect(() => {
+    type Lock = { release: () => Promise<void> };
+    const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<Lock> } }).wakeLock;
+    if (!wl) return;
+    let lock: Lock | null = null;
+    let off = false;
+    const acquire = () => { wl.request('screen').then((l) => { if (off) l.release().catch(() => {}); else lock = l; }).catch(() => { /* denied or low battery */ }); };
+    acquire();
+    const onVis = () => { if (document.visibilityState === 'visible') acquire(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { off = true; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}); };
+  }, []);
 
-  const confirm = async () => {
-    if (stage !== 'code' || !codeRef.current) return;
-    setStage('confirming');
-    const r = await redeemConfirm(token, stop.id, codeRef.current);
-    if (r.ok) {
-      trackPass('pass_redeemed', { stop: stop.position });
-      setStage('done');
-      setWin({ amount: Math.round(stop.storeValueSatang / 100), valueDesc: stop.menu, poiName: stop.venue });
-      return;
-    }
-    const code = r.code ?? 'unknown';
-    if (FATAL.includes(code)) { setFatal(code); setStage('code'); return; }
-    // The code lapsed (or the signal dropped): say so and mint a fresh one.
-    setNotice(code); setStage('code'); setEpoch((n) => n + 1);
+  const start = () => { trackPass('pass_redeem_started', { stop: stop.position }); setStage('slide'); };
+
+  const succeed = (redeemedAt: number, offset: number) => {
+    trackPass('pass_redeemed', { stop: stop.position });
+    setNotice(null); setProof({ redeemedAt, offset }); setStage('done');
   };
 
-  const showCode = stage === 'code' || stage === 'confirming';
+  const confirm = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setStage('confirming'); setNotice(null);
+    const r = await redeemStop(token, stop.id);
+    busy.current = false;
+    if (r.ok) { succeed(r.data!.redeemedAt, r.data!.redeemedAt - Date.now()); return; }
+    const code = r.code ?? 'unknown';
+    // The stop was spent by an earlier slide whose answer got lost: the guest still needs the proof,
+    // stamped with the real redemption time.
+    if (code === 'already_redeemed' && unanswered.current) {
+      const w = await fetchWallet(token, lang).catch(() => null);
+      const at = Date.parse(w?.data?.route.stops.find((s) => s.id === stop.id)?.redeemedAt ?? '');
+      if (Number.isFinite(at)) { succeed(at, 0); return; }
+      setNotice('network'); setStage('slide'); return;
+    }
+    if (code === 'network' || code === 'unknown') unanswered.current = true;
+    if (FATAL.includes(code)) setFatal(code); else setNotice(code);
+    setStage('slide');
+  };
+
+  const sliding = stage === 'slide' || stage === 'confirming';
+  const done = stage === 'done';
+  // Leaving the proof screen offers the share sheet first, so it never covers what staff are checking.
+  const leave = () => { if (!win) setWin({ amount: Math.round(stop.storeValueSatang / 100), valueDesc: stop.menu, poiName: stop.venue }); };
   return (
     <div className="fixed inset-0 z-50 bg-background text-foreground overflow-y-auto" role="dialog" aria-modal="true" aria-label={t('pass.redeem.title')}>
       <div className="relative max-w-md mx-auto min-h-full px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col">
         <div className="flex items-center justify-between min-h-11">
-          {live && showCode && !fatal ? (
+          {done ? (
             <span className="inline-flex items-center gap-2 text-xs font-mono-data font-bold tracking-[0.2em] text-accent">
               <span className="w-2 h-2 rounded-full bg-accent animate-pulse" /> {t('pass.redeem.live')}
             </span>
           ) : <span />}
-          <button onClick={onClose} aria-label={t('pass.common.close')} className="w-11 h-11 rounded-full border border-border surface-2 flex items-center justify-center"><X className="w-4 h-4" /></button>
+          <button onClick={done ? leave : fatal === 'already_redeemed' ? onDone : onClose} aria-label={t('pass.common.close')} className="w-11 h-11 rounded-full border border-border surface-2 flex items-center justify-center"><X className="w-4 h-4" /></button>
         </div>
 
-        <div className="mt-4 text-center">
-          <h2 className="text-2xl font-display font-bold leading-tight text-balance">{stop.title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{stop.venue}</p>
-          <div className="mt-4 mx-auto max-w-xs rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
-            <p className="text-lg font-semibold leading-snug">{stop.menu}</p>
-            <p className="mt-0.5 text-sm font-mono-data text-muted-foreground tabular-nums">{thb(stop.storeValueSatang)}</p>
+        {!done && (
+          <div className="mt-4 text-center">
+            <h2 className="text-2xl font-display font-bold leading-tight text-balance">{stop.title}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{stop.venue}</p>
+            <div className="mt-4 mx-auto max-w-xs rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
+              <p className="text-lg font-semibold leading-snug">{stop.menu}</p>
+              <p className="mt-0.5 text-sm font-mono-data text-muted-foreground tabular-nums">{thb(stop.storeValueSatang)}</p>
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="mt-6 flex-1 flex flex-col items-center justify-center text-center">
+        <div className="mt-4 flex-1 flex flex-col items-center justify-center text-center">
           {stage === 'ask' && !fatal && (
             <div className="max-w-xs">
               <h3 className="text-xl font-display font-bold">{t('pass.redeem.readyTitle')}</h3>
@@ -125,51 +144,37 @@ const RedeemScreen = ({ token, stop, onClose, onDone }: { token: string; stop: P
             </div>
           )}
 
-          {showCode && !fatal && (
-            <>
-              <CountdownCode
-                key={epoch}
-                active
-                windowSec={90}
-                mint={mint}
-                retryLabel={t('pass.redeem.getNew')}
-                renderCode={(code) => { codeRef.current = code; return <PassCode code={code} onLive={setLive} />; }}
-              />
-              {notice && <p role="alert" className="mt-3 text-sm text-red-300">{t(`pass.err.${notice}`)}</p>}
-              {live && <StaffCard className="mt-5"
-                th={`ดูผู้เยี่ยมชมเลื่อนปุ่มยืนยันต่อหน้าคุณ แล้วเสิร์ฟ: ${stop.menu}`}
-                en={`Watch the guest slide to confirm, then serve: ${stop.menu}`} />}
-            </>
-          )}
-
-          {stage === 'done' && (
-            <div>
-              <div className="mx-auto w-24 h-24 rounded-full bg-gradient-accent text-accent-foreground flex items-center justify-center"><Check className="w-12 h-12" /></div>
-              <p className="mt-5 text-2xl font-display font-bold">{t('pass.redeem.done')}</p>
-              <p className="mt-1 text-base text-muted-foreground">{t('pass.redeem.doneBody', { menu: stop.menu })}</p>
+          {sliding && !fatal && (
+            <div className="max-w-xs">
+              {stage === 'confirming'
+                ? <Loader2 className="w-8 h-8 mx-auto animate-spin text-accent" aria-label={t('pass.redeem.confirming')} />
+                : <p className="text-lg font-semibold leading-snug">{t('pass.redeem.slideTitle')}</p>}
+              {notice && <p role="alert" className="mt-3 text-sm text-red-300">{notice === 'network' ? t('pass.redeem.failedConfirm') : t(`pass.err.${notice}`)}</p>}
             </div>
           )}
+
+          {done && proof && <RedeemProof stop={stop} total={total} redeemedAt={proof.redeemedAt} offset={proof.offset} />}
         </div>
 
         <div className="mt-6 space-y-3">
           {stage === 'ask' && !fatal && (
             <>
-              <button onClick={() => setStage('code')} className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold">{t('pass.redeem.readyYes')}</button>
+              <button onClick={start} className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold">{t('pass.redeem.readyYes')}</button>
               <button onClick={onClose} className="w-full h-12 rounded-2xl border border-border surface-2 text-sm font-bold">{t('pass.redeem.readyNo')}</button>
             </>
           )}
-          {showCode && !fatal && live && (
+          {sliding && !fatal && (
             <>
               <SlideToConfirm label={t('pass.redeem.slide')} disabled={stage === 'confirming'} onConfirm={confirm} />
               <p className="text-center text-sm text-muted-foreground">{t('pass.redeem.slideHint')}</p>
             </>
           )}
-          {(fatal || stage === 'done') && (
-            <button onClick={stage === 'done' || fatal === 'already_redeemed' ? onDone : onClose} className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold">{t('pass.redeem.continue')}</button>
+          {(fatal || done) && (
+            <button onClick={done ? leave : fatal === 'already_redeemed' ? onDone : onClose} className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-bold">{t('pass.redeem.continue')}</button>
           )}
         </div>
       </div>
-      <RedeemSuccess win={win} onClose={() => setWin(null)} shareUrl="https://routte.to" />
+      <RedeemSuccess win={win} onClose={onDone} shareUrl="https://routte.to" />
     </div>
   );
 };
