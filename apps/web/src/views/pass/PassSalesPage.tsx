@@ -11,7 +11,7 @@ import { PassHeader, PassLoading, PassNotFound } from '@/views/pass/PassChrome';
 import StopThumb from '@/views/pass/StopThumb';
 import { useLang } from '@/views/pass/useLang';
 import { PASS_SLUGS } from '@/web/pass/slugs';
-import { OPERATOR, SUPPORT_EMAIL, checkoutOpen, operatorFilled } from '@/web/operator';
+import { SUPPORT_EMAIL, checkoutOpen, operatorFilled, operatorLine, operatorName, showVat } from '@/web/operator';
 import OperatorBlock from '@/web/OperatorBlock';
 
 const PassSalesPage = () => {
@@ -98,7 +98,7 @@ const PassSalesPage = () => {
               </div>
             </div>
             {save > 0 && <p className="mt-4 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold">{t('pass.sales.saveLine', { save: thb(save) })}</p>}
-            <p className="mt-3 text-xs text-muted-foreground">{t('pass.sales.includesVat')} · {t('pass.sales.validDays', { n: route.validDays })}</p>
+            <p className="mt-3 text-xs text-muted-foreground">{showVat() ? `${t('pass.sales.includesVat')} · ` : ''}{t('pass.sales.validDays', { n: route.validDays })}</p>
           </div>
         </div>
       </section>
@@ -187,8 +187,8 @@ const PassSalesPage = () => {
 
         {/* Before paying: who sells it, what's included, validity, refunds, support, payment. */}
         <div className="mt-5 rounded-2xl border border-border p-4 text-sm text-muted-foreground space-y-2.5">
-          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{operatorFilled() ? <>{t('operator.soldBy', { name: OPERATOR.legalName })} · {t('operator.taxId', { id: OPERATOR.taxId })} · {OPERATOR.address}</> : t('operator.soldByBrand')}</span></p>
-          <p>{t('pass.sales.includesVat')} · {t('pass.sales.validDays', { n: route.validDays })}</p>
+          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{operatorFilled() ? <>{t('operator.soldBy', { name: operatorName() })} · {operatorLine(lang).split(' · ').slice(1).join(' · ')}</> : t('operator.soldByBrand')}</span></p>
+          <p>{showVat() ? `${t('pass.sales.includesVat')} · ` : ''}{t('pass.sales.validDays', { n: route.validDays })}</p>
           <p>{t('pass.sales.included', { value: thb(route.storeValueSatang), n: route.stops.length })}</p>
           <p>{t('pass.sales.paymentMethods')}</p>
           <p>{t('pass.sales.trust')}</p>
