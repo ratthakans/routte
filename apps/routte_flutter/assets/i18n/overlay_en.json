@@ -62,5 +62,15 @@
     "common": {
       "offlineSaved": "Showing your pass as last saved — no signal. Redeeming needs a connection."
     }
+  },
+  "share": {
+    "cta": "Share",
+    "stop": "Stop {{n}} of {{total}} done with Routte."
+  },
+  "push": {
+    "enable": "Turn on notifications",
+    "on": "Notifications are on",
+    "off": "Notifications are off — open Settings",
+    "failed": "Couldn’t turn on notifications. Try again."
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
@@ -75,7 +76,10 @@ class GlassChip extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
         behavior: HitTestBehavior.opaque,
         child: active
             ? Container(
@@ -193,11 +197,14 @@ class PrimaryButton extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: rtText(
                         context,
                         family: RTFont.display,
                         size: 15,
+                        height: 1.2,
                         weight: FontWeight.w700,
                         color: RT.accentForeground,
                       ),

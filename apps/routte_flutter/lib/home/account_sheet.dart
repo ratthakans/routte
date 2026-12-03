@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/push.dart';
 import '../core/site.dart';
 import '../i18n/i18n.dart';
 import '../pass/pass_store.dart';
@@ -74,6 +75,40 @@ class _AccountSheet extends StatefulWidget {
 class _AccountSheetState extends State<_AccountSheet> {
   bool _deleting = false;
   bool _failed = false;
+  PushStatus _push = PushStatus.unsupported;
+  bool _pushBusy = false;
+  bool _pushFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Push.status().then((s) {
+      if (mounted) setState(() => _push = s);
+    });
+  }
+
+  /// Allowed by iOS but not saved to the account: offer the same button again.
+  PushStatus get _shownPush => _pushFailed ? PushStatus.notAsked : _push;
+
+  Future<void> _notifications() async {
+    if (_push == PushStatus.off) {
+      await Site.open(Uri.parse('app-settings:'));
+      return;
+    }
+    setState(() {
+      _pushBusy = true;
+      _pushFailed = false;
+    });
+    final ok = await Push.enable();
+    final s = await Push.status();
+    if (mounted) {
+      setState(() {
+        _pushBusy = false;
+        _pushFailed = !ok && s != PushStatus.off;
+        _push = s;
+      });
+    }
+  }
 
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
@@ -200,6 +235,30 @@ class _AccountSheetState extends State<_AccountSheet> {
             ),
             const SizedBox(height: 4),
             const LegalLinks(),
+            if (_push != PushStatus.unsupported) ...[
+              const SizedBox(height: 8),
+              SoftButton(
+                label: context.tr(switch (_shownPush) {
+                  PushStatus.on => 'push.on',
+                  PushStatus.off => 'push.off',
+                  _ => 'push.enable',
+                }),
+                icon: _shownPush == PushStatus.on
+                    ? Icons.notifications_active
+                    : Icons.notifications_none,
+                onTap: _pushBusy || _shownPush == PushStatus.on
+                    ? null
+                    : _notifications,
+              ),
+              if (_pushFailed)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    context.tr('push.failed'),
+                    style: rtText(context, size: 13, color: RT.destructive),
+                  ),
+                ),
+            ],
             const SizedBox(height: 8),
             SoftButton(
               label: context.tr('profile.signOut'),
@@ -208,6 +267,7 @@ class _AccountSheetState extends State<_AccountSheet> {
                   ? null
                   : () async {
                       Navigator.pop(context);
+                      await Push.unregister();
                       await Supabase.instance.client.auth.signOut();
                     },
             ),

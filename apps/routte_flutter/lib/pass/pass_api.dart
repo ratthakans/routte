@@ -41,11 +41,14 @@ class PassWallet {
     required this.stops,
     required this.notes,
     this.cached = false,
+    this.slug = '',
+    this.vibe = '',
   });
   final String status; // pending | paid | expired | refunded | cancelled
   final String? buyerName;
   final DateTime? expiresAt, validFrom;
   final String title, area, city;
+  final String slug, vibe; // the route page and its Vibe id
   final int storeValueSatang;
   final List<PassStop> stops;
   final Map<String, String> notes; // stopId → note
@@ -117,6 +120,8 @@ class PassApi {
       ]..sort((a, b) => (a['position'] as num).compareTo(b['position'] as num));
       return PassWallet(
         cached: cached,
+        slug: (route['slug'] ?? '').toString(),
+        vibe: (route['vibe'] ?? '').toString(),
         status: (order['status'] ?? 'pending').toString(),
         buyerName: order['buyer_name']?.toString(),
         expiresAt: order['expires_at'] == null
@@ -342,6 +347,7 @@ class PassApi {
       'route': {
         'id': 'mock-route',
         'slug': 'phuket-old-town-slow',
+        'vibe': 'slow_architectural',
         'city': 'Phuket',
         'area': 'Old Town',
         'store_value_satang': 155000,

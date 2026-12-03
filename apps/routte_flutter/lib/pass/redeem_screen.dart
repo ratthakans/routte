@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/analytics.dart';
+import '../core/share.dart';
 import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -30,9 +31,19 @@ enum _Stage { ask, code, confirming, done }
 /// and drifting stripes — things only a live phone does, so a screenshot is
 /// obvious. Staff watch the guest slide to confirm.
 class RedeemScreen extends StatefulWidget {
-  const RedeemScreen({super.key, required this.token, required this.stop});
+  const RedeemScreen({
+    super.key,
+    required this.token,
+    required this.stop,
+    this.total = 4,
+    this.shareUrl,
+  });
   final String token;
   final PassStop stop;
+  final int total;
+
+  /// The route's public page (with `?ref`); no Share without it.
+  final Uri? shareUrl;
   @override
   State<RedeemScreen> createState() => _RedeemScreenState();
 }
@@ -446,6 +457,32 @@ class _RedeemScreenState extends State<RedeemScreen>
   }
 
   Widget _bottom(BuildContext context, bool showCode) {
+    if (_stage == _Stage.done && widget.shareUrl != null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Builder(
+            builder: (b) => SoftButton(
+              label: context.tr('share.cta'),
+              icon: Icons.ios_share,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                Sharer.text(
+                  b,
+                  '${context.tr('share.stop', {'n': widget.stop.position, 'total': widget.total})} ${widget.shareUrl}',
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            label: context.tr('pass.redeem.continue'),
+            height: 56,
+            onTap: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      );
+    }
     if (_fatalCode != null || _stage == _Stage.done) {
       return PrimaryButton(
         label: context.tr('pass.redeem.continue'),

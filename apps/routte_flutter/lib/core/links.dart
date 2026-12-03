@@ -4,6 +4,7 @@ import 'package:app_links/app_links.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../pass/wallet_screen.dart';
+import 'ref.dart';
 
 /// One navigator for the whole app, so a link can open a screen from anywhere.
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -39,6 +40,7 @@ class LinkHandler {
   static Future<void> start() async {
     final links = AppLinks();
     void handle(Uri uri) {
+      PassRef.capture(uri);
       final token = walletTokenFromUri(uri);
       if (token != null) openWallet(token);
     }

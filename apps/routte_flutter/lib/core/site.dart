@@ -12,7 +12,8 @@ class Site {
   /// The Phuket Old Town Vibes pass, on the web sales page (buying in the app
   /// itself is a later decision — see docs/product-review-2026-12-03.md).
   static const passSlug = 'phuket-old-town-slow';
-  static Uri get passSales => Uri.parse('$origin/pass/$passSlug');
+  static Uri passSales(String? ref) =>
+      Uri.parse('$origin/pass/$passSlug${ref == null ? '' : '?ref=$ref'}');
   static Uri get terms => Uri.parse('$origin/terms');
   static Uri get privacy => Uri.parse('$origin/privacy');
 
