@@ -5,11 +5,9 @@ import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:routte_core/routte_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import 'passport_api.dart';
 
 /// The member's dynamic passport QR: a single-use code minted on the server,

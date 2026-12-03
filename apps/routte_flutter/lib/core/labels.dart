@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../i18n/i18n.dart';
+import 'package:routte_core/routte_core.dart';
 
 // Labels that arrive as English words from outside the app (Google place types,
 // the engine's mood tags, its dayparts), shown to a Thai member. Same tables as

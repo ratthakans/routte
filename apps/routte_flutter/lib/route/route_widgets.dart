@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import 'route_models.dart';
 
 /// A pulsing placeholder that holds the space the writing is going to take.

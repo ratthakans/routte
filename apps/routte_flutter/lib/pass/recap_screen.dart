@@ -1,12 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
 import '../core/analytics.dart';
 import '../core/ref.dart';
 import '../core/share.dart';
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'pass_api.dart';
 import 'recap_image.dart';

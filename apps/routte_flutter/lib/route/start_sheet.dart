@@ -1,8 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
+import 'package:routte_core/routte_core.dart';
 
 /// Where Routte Mode and Walk Mode meet: the choice is made here, at the
 /// moment of going.

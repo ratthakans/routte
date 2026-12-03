@@ -1,5 +1,5 @@
 name: routte_core
-description: "Shared Routte Flutter core: design tokens, fonts, theme, TH/EN i18n, Supabase bootstrap. Used by apps/routte_merchant (and, when it adopts it, apps/routte_flutter)."
+description: "Shared Routte Flutter core: design tokens, fonts, theme, TH/EN i18n, Supabase bootstrap. Used by apps/routte_merchant and apps/routte_flutter."
 publish_to: 'none'
 version: 0.1.0
 
@@ -47,6 +47,10 @@ flutter:
     - family: Unbounded
       fonts:
         - {asset: assets/fonts/Unbounded-500.ttf, weight: 500}
+    - family: InstrumentSerif
+      fonts:
+        - {asset: assets/fonts/InstrumentSerif-Regular.ttf, weight: 400}
+        - {asset: assets/fonts/InstrumentSerif-Italic.ttf, weight: 400, style: italic}
     - family: IBMPlexMono
       fonts:
         - {asset: assets/fonts/IBMPlexMono-Regular.ttf, weight: 400}

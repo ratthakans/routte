@@ -84,6 +84,14 @@ class I18n extends ChangeNotifier {
     return cur;
   }
 
+  /// A JSON array of strings ("generating.phases"); falls back to English,
+  /// then to an empty list.
+  List<String> list(String key) {
+    var v = _lookup(_lang, key);
+    v ??= _lookup('en', key);
+    return v is List ? v.map((e) => '$e').toList() : const [];
+  }
+
   /// Translate [key]; falls back to English, then to the key itself.
   String t(String key, [Map<String, Object?> vars = const {}]) {
     var v = _lookup(_lang, key);
@@ -110,6 +118,7 @@ class I18nScope extends InheritedNotifier<I18n> {
 }
 
 extension I18nContext on BuildContext {
+  List<String> trList(String key) => I18nScope.of(this).list(key);
   String tr(String key, [Map<String, Object?> vars = const {}]) =>
       I18nScope.of(this).t(key, vars);
 }

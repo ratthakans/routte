@@ -5,10 +5,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:geolocator/geolocator.dart';
+import 'package:routte_core/routte_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import '../core/config.dart';
 
 /// A server state or a transport failure. [code] carries the server's
 /// structured code (free_limit, no_pois, daily_limit…) so callers can branch.

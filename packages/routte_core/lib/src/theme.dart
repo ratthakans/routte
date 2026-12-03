@@ -12,6 +12,7 @@ class RTFont {
   static const display = '${_p}SpaceGrotesk';
   static const logo = '${_p}Unbounded';
   static const mono = '${_p}IBMPlexMono';
+  static const serif = '${_p}InstrumentSerif';
   static const thai = '${_p}Anuphan';
 }
 
@@ -29,6 +30,7 @@ TextStyle rtText(
   Color? color,
   double? height,
   double letterSpacing = 0,
+  FontStyle? style, // ignored in Thai (Anuphan has no italic)
   bool latinOnly = false, // the wordmark stays Unbounded in Thai too
 }) {
   final th = !latinOnly && Localizations.localeOf(context).languageCode == 'th';
@@ -37,6 +39,7 @@ TextStyle rtText(
     fontFamilyFallback: const [RTFont.thai, RTFont.body],
     fontSize: size,
     fontWeight: weight,
+    fontStyle: th ? FontStyle.normal : style,
     color: color ?? RT.foreground,
     height: height,
     letterSpacing: th ? 0 : letterSpacing,

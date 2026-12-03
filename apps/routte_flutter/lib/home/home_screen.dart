@@ -3,18 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
 import '../core/analytics.dart';
 import '../core/links.dart';
 import '../core/ref.dart';
 import '../core/site.dart';
-import '../i18n/i18n.dart';
 import '../pass/pass_store.dart';
 import '../pass/passes_screen.dart';
 import '../route/generating_screen.dart';
 import '../walk/walk_screen.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'account_sheet.dart';
 import 'home_state.dart';

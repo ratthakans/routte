@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
 import '../core/site.dart';
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 
 /// "Need a hand? hello@routte.to" — shown where a redeem or a wallet fails, so
 /// a guest standing at a counter is never left with only an error.

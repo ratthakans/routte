@@ -1,11 +1,9 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../core/config.dart';
 import '../shell/app_shell.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import 'sign_in_screen.dart';
 
 /// Signed in → Home. Signed out → sign-in. (A pass wallet opens without either:

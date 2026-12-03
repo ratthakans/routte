@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../home/account_sheet.dart' show LegalLinks;
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import '../widgets/common.dart';
 
 /// Where the system browser sends the member back after Google/Apple. The

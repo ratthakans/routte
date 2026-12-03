@@ -1,9 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
+import 'package:routte_core/routte_core.dart';
 
 /// The pass's short reference (`order.ref`). Staff type it to redeem by hand
 /// when the on-screen code will not go through. Tap to copy.

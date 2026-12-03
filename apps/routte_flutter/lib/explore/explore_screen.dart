@@ -2,17 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/labels.dart';
-import '../i18n/i18n.dart';
 import '../route/generating_screen.dart';
 import '../route/route_api.dart';
 import '../route/route_models.dart';
 import '../route/stop_sheet.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/stop_photo.dart';
 
