@@ -61,6 +61,10 @@
   "pass": {
     "common": {
       "offlineSaved": "Showing your pass as last saved — no signal. Redeeming needs a connection."
+    },
+    "wallet": {
+      "ref": "Pass ref {{ref}}",
+      "refCopied": "Copied {{ref}}"
     }
   },
   "share": {

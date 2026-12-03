@@ -49,7 +49,7 @@ class Push {
       if (c.auth.currentUser == null) return false;
       final r = await c.rpc(
         'register_push_token',
-        params: {'p_token': token, 'p_platform': 'ios'},
+        params: {'p_token': token, 'p_platform': 'ios', 'p_app': 'member'},
       );
       return r is Map && r['ok'] == true;
     } catch (e) {
