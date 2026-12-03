@@ -31,7 +31,8 @@ flutter run --dart-define=DEMO_MODE=true
 
 ## F4: alerts and access
 - Push: raw APNs token via a small Swift channel (the backend's `send-push` talks to APNs directly; no Firebase),
-  stored with `register_push_token(token, 'ios', 'merchant')`, removed on sign-out.
+  stored with `register_push_token(token, 'ios', 'merchant')`, and removed on sign-out with
+  `unregister_my_push_tokens()` (all of that account's devices — the table has no client delete policy).
 - A new redemption chimes once, whether realtime, the poll or a push found it (`assets/sounds/arrival.wav`,
   synthesised for this app). Settings can turn it off.
 - Face ID / passcode lock (off by default; Settings). TestFlight: see `TESTFLIGHT.md` — prepared, not uploaded.

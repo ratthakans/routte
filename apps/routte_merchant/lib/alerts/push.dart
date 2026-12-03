@@ -62,7 +62,9 @@ class NativePushChannel implements PushChannel {
 /// Where tokens are stored.
 abstract class PushBackend {
   Future<void> register(String token);
-  Future<void> unregister(String token);
+
+  /// Stop pushes to the signed-in account's devices.
+  Future<void> unregisterAll();
 }
 
 class SupabasePushBackend implements PushBackend {
@@ -74,15 +76,18 @@ class SupabasePushBackend implements PushBackend {
     await _client.rpc('register_push_token', params: {'p_token': token, 'p_platform': 'ios', 'p_app': 'merchant'});
   }
 
-  /// Only this device's token (owner RLS): other phones and the member app stay registered.
+  /// `device_tokens` has only an owner SELECT policy, so a client-side delete
+  /// matches nothing and *looks* successful. The one RPC that removes tokens
+  /// drops every device of this account; phones still signed in register again
+  /// on their next launch. (A per-token RPC would narrow this.)
   @override
-  Future<void> unregister(String token) async {
-    await _client.from('device_tokens').delete().eq('token', token);
+  Future<void> unregisterAll() async {
+    await _client.rpc('unregister_my_push_tokens');
   }
 }
 
 /// Registers this device after sign-in and takes it off again before sign-out,
-/// so a shared till doesn't keep pinging whoever signed out.
+/// so a shared till doesn't keep pinging for the account that signed out.
 class PushRegistrar {
   PushRegistrar(this.channel, this.backend);
   final PushChannel channel;
@@ -101,10 +106,9 @@ class PushRegistrar {
   }
 
   Future<void> unregister() async {
-    final t = _token;
-    if (t == null) return;
+    if (_token == null) return;
     try {
-      await backend.unregister(t);
+      await backend.unregisterAll();
     } catch (_) {/* signing out must not be blocked */}
     _token = null;
   }

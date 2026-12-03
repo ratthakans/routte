@@ -10,7 +10,7 @@ class FakeChannel extends NoPush {
 
 class FakeBackend implements PushBackend {
   final registered = <String>[];
-  final removed = <String>[];
+  int removals = 0;
   bool fail = false;
   @override
   Future<void> register(String t) async {
@@ -19,22 +19,22 @@ class FakeBackend implements PushBackend {
   }
 
   @override
-  Future<void> unregister(String t) async {
+  Future<void> unregisterAll() async {
     if (fail) throw Exception('x');
-    removed.add(t);
+    removals++;
   }
 }
 
 void main() {
-  test('registers this device and removes only its own token on sign-out', () async {
+  test('registers this device and takes the account off push once on sign-out', () async {
     final b = FakeBackend();
     final r = PushRegistrar(FakeChannel('abc123'), b);
     await r.register();
     expect(b.registered, ['abc123']);
     await r.unregister();
-    expect(b.removed, ['abc123']);
+    expect(b.removals, 1);
     await r.unregister();
-    expect(b.removed.length, 1);
+    expect(b.removals, 1);
   });
 
   test('permission refused or no push (simulator): nothing is sent', () async {
@@ -43,7 +43,7 @@ void main() {
     await r.register();
     await r.unregister();
     expect(b.registered, isEmpty);
-    expect(b.removed, isEmpty);
+    expect(b.removals, 0);
   });
 
   test('a backend failure never blocks the counter or sign-out', () async {
