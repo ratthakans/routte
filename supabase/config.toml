@@ -20,6 +20,10 @@ verify_jwt = false
 [functions.send-push]
 verify_jwt = false
 
+# Called only by the database (pass_resend_link / admin_pass_resend_link) with x-push-secret.
+[functions.pass-resend-link]
+verify_jwt = false
+
 # pg_cron invokes these with only an x-push-secret / x-maint-secret header and no
 # JWT — without this the gateway 401s them and the retention pushes / payout
 # sweep silently never run.

@@ -58,20 +58,11 @@ const DWELL_MIN: Record<string, number> = {
 // venue's "special tonight" still reaches the next Routte straight away.
 const ROUTE_CACHE_TTL_H = 72;
 
-// Walk Mode is free for everyone during the launch period (launch keynote,
-// owner decision 2026-10-17): until the end of 31 January 2027, Bangkok time,
-// a free member's Walk Mode is neither limited by nor counted against the
-// monthly allowance (FREE_MONTHLY_ROUTES); it is recorded as kind 'walk_free'
-// and held to a daily ceiling (WALK_FREE_DAILY, default 20) like Pro's.
-// Afterwards Walk Mode is Pro-only: a free member is answered
-// `code: 'walk_pro'` before any paid call. The secret
-// WALK_FREE_UNTIL (ISO 8601) moves the date; the app uses the same constant
-// client-side (it must agree with this default).
-const WALK_FREE_UNTIL_DEFAULT = '2027-01-31T23:59:59+07:00';
-const walkFreeUntil = (): number => {
-  const t = Date.parse(Deno.env.get('WALK_FREE_UNTIL') || WALK_FREE_UNTIL_DEFAULT);
-  return Number.isFinite(t) ? t : Date.parse(WALK_FREE_UNTIL_DEFAULT);
-};
+// Walk Mode is open to everyone, with no end date (product review 3 Dec 2026: the
+// 31 January 2027 Pro cutoff fell mid-pilot). A free member's Walk Mode is neither
+// limited by nor counted against the monthly allowance (FREE_MONTHLY_ROUTES); it is
+// recorded as kind 'walk_free' and held to a daily ceiling (WALK_FREE_DAILY, default 20)
+// like Pro's.
 
 /** A facts card for a stop with no local story: plain data, never prose. */
 // `hours` is the place's weekly hours as the catalogue has them — the app works
@@ -938,7 +929,6 @@ Deno.serve(async (req) => {
     let userTier = 'free';
     let overFreeLimit = false;
     let overDailyLimit = false;
-    let walkProOnly = false;
     let meteringDown = false;
     let reservationId: string | null = null;
     let placesMs = 0;
@@ -1016,11 +1006,11 @@ Deno.serve(async (req) => {
         // nobody set one.
         // The system re-warm (no member) is not metered.
         if (userId) {
-          // Launch period: a free member's Walk Mode is free (see WALK_FREE_UNTIL).
-          const walkFree = walkMode && userTier === 'free' && Date.now() <= walkFreeUntil();
+          // A free member's Walk Mode is free (see above).
+          const walkFree = walkMode && userTier === 'free';
           // Pro is "unlimited" to a person, not to a script: a daily ceiling
           // (PRO_DAILY_ROUTES, default 60, Bangkok day) that no one planning
-          // real days ever meets. A launch-free walk has its own (WALK_FREE_DAILY).
+          // real days ever meets. A free walk has its own (WALK_FREE_DAILY).
           if (userTier !== 'free' || walkFree) {
             const daily = walkFree
               ? (parseInt(Deno.env.get('WALK_FREE_DAILY') ?? '20', 10) || 20)
@@ -1033,10 +1023,8 @@ Deno.serve(async (req) => {
             const { count } = await q;
             if ((count ?? 0) >= daily) overDailyLimit = true;
           }
-          // After the launch period Walk Mode is part of Pro.
-          if (walkMode && userTier === 'free' && !walkFree) walkProOnly = true;
           const limit = userTier === 'free' && !walkFree ? parseInt(Deno.env.get('FREE_MONTHLY_ROUTES') ?? '10', 10) : null;
-          if (!overDailyLimit && !walkProOnly) {
+          if (!overDailyLimit) {
             // kind 'walk_free' rows are not counted against the monthly
             // allowance (reserve_route_generation / my_routte_allowance).
             const { data: rsv, error: rsvErr } = await admin.rpc('reserve_route_generation',
@@ -1227,7 +1215,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.warn(`[generate-route ${rid}] db enrichment failed:`, (e as Error).message);
       // The meter never ran — don't hand a free member an uncounted day.
-      if (userId && userTier === 'free' && !reservationId && !overFreeLimit && !walkProOnly) meteringDown = true;
+      if (userId && userTier === 'free' && !reservationId && !overFreeLimit) meteringDown = true;
     }
 
     // Couldn't count this day (free tier) or Pro's daily ceiling reached →
@@ -1241,14 +1229,6 @@ Deno.serve(async (req) => {
       return wantsStream
         ? new Response(JSON.stringify(body) + '\n', { status, headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } })
         : new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-
-    // Walk Mode after the launch period, free member → Pro only.
-    if (walkProOnly) {
-      const body = { error: 'Walk Mode is part of Routte Pro.', code: 'walk_pro' };
-      return wantsStream
-        ? new Response(JSON.stringify(body) + '\n', { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } })
-        : new Response(JSON.stringify(body), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     // Free-tier monthly cap reached → stop here, before any paid Places or
