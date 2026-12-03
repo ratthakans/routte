@@ -36,3 +36,10 @@ flutter run --dart-define=DEMO_MODE=true
 - A new redemption chimes once, whether realtime, the poll or a push found it (`assets/sounds/arrival.wav`,
   synthesised for this app). Settings can turn it off.
 - Face ID / passcode lock (off by default; Settings). TestFlight: see `TESTFLIGHT.md` — prepared, not uploaded.
+
+## F5: staff access
+Staff share the owner's sign-in on the counter phone. With an **owner PIN** set (migration
+`20261207090000_merchant_owner_pin.sql`), Today and the fallback redeem stay open; Money, Settings and account
+deletion ask for the PIN, and bank details are refused by the server without it. Setting or replacing the PIN
+needs the account password. Face ID can be turned on per phone for the owner area (biometrics only, no passcode
+fallback); bank details still need the PIN. Until the migration is applied the app behaves as before.

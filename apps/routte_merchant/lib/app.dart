@@ -9,6 +9,7 @@ import 'core/connectivity.dart';
 import 'lock/authenticator.dart';
 import 'lock/lock_gate.dart';
 import 'money/demo_money.dart';
+import 'owner/owner_backend.dart';
 import 'services.dart';
 import 'shell/app_shell.dart';
 import 'today/demo_source.dart';
@@ -38,6 +39,7 @@ class _MerchantAppState extends State<MerchantApp> {
       sound: AssetArrivalSound(),
       push: push,
       auth: LocalAuthenticator(),
+      owner: demoMode ? DemoOwnerBackend() : Config.hasSupabase ? SupabaseOwnerBackend(RoutteSupabase.client) : const UnsupportedOwnerBackend(),
       registrar: !demoMode && Config.hasSupabase ? PushRegistrar(push, SupabasePushBackend(RoutteSupabase.client)) : null,
     );
   }

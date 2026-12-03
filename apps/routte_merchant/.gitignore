@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# The repo is public: build keys and Apple signing material never go in it.
+env.json
+*.p8
+*.p12
+*.cer
+*.pem
+*.mobileprovision
+*.keystore
+*.jks
+key.properties

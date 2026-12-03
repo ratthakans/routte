@@ -106,7 +106,8 @@
       "errors": {
         "notStaff": "This account isn't staff of this venue.",
         "network": "No connection — check your signal and try again.",
-        "unknown": "Couldn't save. Try again or contact Routte."
+        "unknown": "Couldn't save. Try again or contact Routte.",
+        "ownerRequired": "Enter the owner PIN first."
       }
     }
   },
@@ -134,5 +135,43 @@
     "unlock": "Unlock",
     "reason": "Unlock Routte Merchant",
     "signOut": "Sign out instead"
+  },
+  "owner": {
+    "title": "Owner only",
+    "body": "Enter the owner PIN to see money and settings. Today and redeeming stay open to staff.",
+    "pin": "Owner PIN",
+    "unlock": "Unlock",
+    "useFace": "Use Face ID",
+    "reason": "Open the owner area",
+    "forgot": "Forgot the PIN? Set a new one",
+    "unknown": "Couldn't check who can open this. Connect and try again.",
+    "section": "Staff access",
+    "set": "Set an owner PIN",
+    "change": "Change the owner PIN",
+    "offSub": "Staff using this phone can open Money and Settings.",
+    "onSub": "Money, bank details, settings and account deletion need you.",
+    "faceToggle": "Use Face ID for the owner area",
+    "faceWarn": "Only if nobody else's face or finger is enrolled on this phone.",
+    "setTitle": "Owner PIN",
+    "setIntro": "Staff will only see Today and redeeming. To prove it's you, enter the account password. The PIN has 6 digits.",
+    "password": "Account password",
+    "newPin": "New PIN",
+    "repeatPin": "Repeat the PIN",
+    "mismatch": "The PINs don't match.",
+    "save": "Save PIN",
+    "bankHidden": "Bank details hidden",
+    "bankNeedsPin": "Enter the owner PIN to see or change them.",
+    "pinNeeded": "Enter the owner PIN first.",
+    "errors": {
+      "wrongPin": "Wrong PIN.",
+      "tooMany": "Too many tries. Wait 15 minutes, or set a new PIN with the password.",
+      "noPin": "No PIN is set.",
+      "passwordRequired": "Enter the account password again.",
+      "wrongPassword": "Wrong password.",
+      "badPin": "The PIN has 6 digits.",
+      "notOwner": "Only the venue's owner account can do this.",
+      "network": "No connection — check your signal and try again.",
+      "unknown": "That didn't work. Try again."
+    }
   }
 }

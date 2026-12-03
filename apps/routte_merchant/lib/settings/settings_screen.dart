@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:routte_core/routte_core.dart';
 
 import '../alerts/prefs.dart';
+import '../owner/owner_access.dart';
+import '../owner/set_pin_screen.dart';
 import '../services.dart';
 import '../venue/venue_repository.dart';
 
@@ -13,6 +15,7 @@ class SettingsScreen extends StatefulWidget {
     required this.onPickVenue,
     required this.onSignOut,
     required this.onDeleteAccount,
+    this.owner,
   });
 
   final Venue venue;
@@ -20,6 +23,9 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<Venue> onPickVenue;
   final Future<void> Function() onSignOut;
   final Future<void> Function() onDeleteAccount;
+
+  /// Null or unsupported: no staff-access section.
+  final OwnerAccess? owner;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -75,10 +81,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await widget.onDeleteAccount();
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('settings.deleteFailed'))));
+      // The server refuses while a PIN-protected venue isn't unlocked with the PIN.
+      final key = '$e'.contains('owner_required') ? 'owner.pinNeeded' : 'settings.deleteFailed';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr(key))));
     }
   }
 
@@ -129,6 +137,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: _lock,
             onChanged: _setLock,
           ),
+          if (widget.owner != null && widget.owner!.supported) ...[
+            const SizedBox(height: 16),
+            _Label(context.tr('owner.section')),
+            ListenableBuilder(
+              listenable: widget.owner!,
+              builder: (context, _) {
+                final o = widget.owner!;
+                return Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      minTileHeight: 64,
+                      title: Text(context.tr(o.pinSet ? 'owner.change' : 'owner.set')),
+                      subtitle: Text(context.tr(o.pinSet ? 'owner.onSub' : 'owner.offSub')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SetPinScreen(access: o))),
+                    ),
+                    if (o.pinSet)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.tr('owner.faceToggle')),
+                        subtitle: Text(context.tr('owner.faceWarn')),
+                        value: o.biometricEnabled,
+                        onChanged: (v) async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final needPin = context.tr('owner.pinNeeded');
+                          if (!await o.setBiometric(v, context.tr('owner.reason')) && o.serverLocked) {
+                            messenger.showSnackBar(SnackBar(content: Text(needPin)));
+                          }
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
           const SizedBox(height: 16),
           _Label(context.tr('settings.language')),
           SegmentedButton<String>(
