@@ -81,5 +81,5 @@ Terms and Privacy stay Thai/English (the sales page says so and links to the Eng
 `/<lang>/pass/redeem-voucher`, behind `NEXT_PUBLIC_OTA_HANDOFF` (off, 404). It only composes an email to support; the backend needed for real issuance is in `docs/ota-voucher-contract.md`.
 
 ## Environment
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); `APPLE_TEAM_ID` (Universal Links file), optional `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). Without them the pages still render;
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); the other variables and the Vercel settings are in `docs/vercel-apps-web-setup.md`. Without them the pages still render;
 the First 300 counter, ticket lookup and /data form simply don't reach a backend.

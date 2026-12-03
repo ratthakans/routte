@@ -1,5 +1,8 @@
 # Cutover: routte.to from the Vite site to Next.js (`apps/web`)
 
+> Setting up the project and moving the domain: follow [vercel-apps-web-setup.md](vercel-apps-web-setup.md). Where the two
+> differ, that file is current.
+
 A checklist, not a script. **Nothing here is done by merging.** Merging to the trunk auto-deploys the current `routte-app`
 project, and the new site only goes live when the domain is moved in step 5. That step waits for the user's go.
 
@@ -23,7 +26,7 @@ the new site: pages it served on the web today need a decision (step 2).
   production branch = the trunk. No domain on it yet (it has its `*.vercel.app` URL).
 - [ ] Environment variables on `routte-web` (Production **and** Preview):
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the same values as `routte-app`'s `VITE_SUPABASE_*`),
-  optionally `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). The Apple Team ID (`MYNF6Z8PY6`) is a constant in the AASA route.
+  the rest are listed in `vercel-apps-web-setup.md` A3. The Apple Team ID (`MYNF6Z8PY6`) is a constant in the AASA route.
 - [ ] Operator filled in `apps/web/src/web/operator.ts` (individual by default: display name, commercial registration number, address, support email;
   optional DBD number). Checkout stays off until it is. Support email default `hello@routte.to` confirmed as a real mailbox.
 - [ ] The pass Terms / Privacy / Support text approved by the owner and the accountant; Chinese strings (`src/i18n/web/zh.json`, machine-drafted) reviewed.
@@ -85,7 +88,7 @@ Either way the AASA file lists only `/pass/w/*` (+ `/th`, `/en` forms), so `/r/:
 In the Vercel dashboard (or via the Vercel MCP/API), in this order:
 
 1. `routte-web` → Settings → Domains → add `routte.to` and `www.routte.to`. Vercel will say the domain is on another project: choose **move**.
-   (Or first remove them from `routte-app`, then add to `routte-web`.) Set `routte.to` as primary, `www` → redirect to `routte.to` (match today).
+   (Or first remove them from `routte-app`, then add to `routte-web`.) Both serve the site directly, as today: the app claims `applinks:www.routte.to`, and Apple does not follow redirects for the association file.
 2. Wait for the certificate to be issued (usually under a minute); `curl -sI https://routte.to/en` should now be served by `routte-web` (`x-vercel-id`, and `x-powered-by` absent).
 3. Run the verification block in step 6 immediately.
 4. Do **not** touch `admin.routte.to` or `partner.routte.to`.
