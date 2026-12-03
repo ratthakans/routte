@@ -1,6 +1,7 @@
 {
  "home": [
   "common",
+  "getapp",
   "howChooses",
   "landing",
   "legal",
@@ -44,5 +45,9 @@
  ],
  "notfound": [
   "system"
+ ],
+ "app": [
+  "getapp",
+  "site"
  ]
 }
