@@ -2,7 +2,7 @@
 // (Ported from the Vite site's src/web/routes.ts. Each entry has a folder under src/app/[lang].)
 import { APP_LIVE } from './flags';
 
-export type Lang = 'th' | 'en';
+export type Lang = 'th' | 'en' | 'zh';
 export const LANGS: Lang[] = ['th', 'en'];
 
 export interface WebRoute {
@@ -18,6 +18,7 @@ export interface WebRoute {
 
 const both: Lang[] = ['th', 'en'];
 const en: Lang[] = ['en'];
+const withZh: Lang[] = ['th', 'en', 'zh']; // the Route Pass pages
 
 export const WEB_ROUTES: WebRoute[] = [
   { id: 'home', path: '', langs: both, index: true, priority: 1.0, changefreq: 'weekly' },
@@ -35,7 +36,8 @@ export const WEB_ROUTES: WebRoute[] = [
   { id: 'seo-bangkok', path: '/bangkok-itinerary-ai', langs: en, index: false, priority: 0.5, changefreq: 'monthly' },
   { id: 'seo-lampang', path: '/lampang-things-to-do', langs: en, index: false, priority: 0.5, changefreq: 'monthly' },
   // Route Pass sales pages (prerendered per slug, noindex until passes are on sale).
-  { id: 'pass', path: '/pass/[slug]', langs: both, index: false, priority: 0.9, changefreq: 'weekly' },
+  { id: 'pass', path: '/pass/[slug]', langs: withZh, index: false, priority: 0.9, changefreq: 'weekly' },
+  { id: 'voucher', path: '/pass/redeem-voucher', langs: withZh, index: false, priority: 0.3, changefreq: 'monthly' },
 ];
 
 export const routeFor = (id: string) => WEB_ROUTES.find((r) => r.id === id);

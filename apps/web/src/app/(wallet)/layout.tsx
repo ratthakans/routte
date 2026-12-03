@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '../globals.css';
+import '@/web/web.css';
 import Analytics from '@/web/Analytics';
 import { APP_LIVE } from '@/web/flags';
 

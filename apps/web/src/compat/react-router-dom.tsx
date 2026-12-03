@@ -11,7 +11,9 @@ const withLang = (lang: string, to: string) => (to === '/' ? `/${lang}` : `/${la
 export function Link({ to, children, ...rest }: { to: string | { pathname: string; hash?: string }; children?: ReactNode } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>) {
   const { lang } = useWeb();
   const t = typeof to === 'string' ? to : `${to.pathname}${to.hash ?? ''}`;
-  return <NextLink href={withLang(lang, t)} {...rest}>{children}</NextLink>;
+  // Chinese exists only for the pass; everything else (home, legal, support) is linked in English.
+  const l = lang === 'zh' && !t.startsWith('/pass') ? 'en' : lang;
+  return <NextLink href={withLang(l, t)} {...rest}>{children}</NextLink>;
 }
 
 export function useNavigate() {
@@ -28,5 +30,5 @@ export const useParams = <T extends Record<string, string> = Record<string, stri
 /** Path without the language prefix, like react-router's location under a basename. */
 export function useLocation() {
   const pathname = usePathname() ?? '/';
-  return { pathname: pathname.replace(/^\/(th|en)(?=\/|$)/, '') || '/', search: typeof window !== 'undefined' ? window.location.search : '', hash: '' };
+  return { pathname: pathname.replace(/^\/(th|en|zh)(?=\/|$)/, '') || '/', search: typeof window !== 'undefined' ? window.location.search : '', hash: '' };
 }

@@ -1,0 +1,286 @@
+{
+  "_meta": {
+    "status": "MACHINE-DRAFTED zh-Hans strings (3 Dec 2026). Review by a native Chinese reader before launch. Route content from the backend has no zh fields yet: titles, menus and stories show in English."
+  },
+  "pass": {
+    "meta": {
+      "salesTitle": "{{title}} — Routte 路线通票",
+      "salesDesc": "同一街区的四个站点，按氛围挑选。一张通票 ฿1,290，到店价值 ฿1,550。无需下载应用，无需注册账号。",
+      "walletTitle": "你的路线通票 — Routte"
+    },
+    "vibe": {
+      "slow_architectural": {
+        "name": "慢游·老建筑",
+        "tagline": "骑楼、光影与不赶时间的午后。"
+      },
+      "heritage_local": {
+        "name": "传承·本地味",
+        "tagline": "多年未变的味道与街巷。"
+      },
+      "craft_zero_proof": {
+        "name": "手作·无酒精",
+        "tagline": "亲手制作，无酒精调饮。"
+      }
+    },
+    "common": {
+      "loading": "加载中…",
+      "back": "返回",
+      "close": "关闭",
+      "tryAgain": "重试",
+      "lang": "中文",
+      "notFoundTitle": "找不到这张通票",
+      "notFoundBody": "链接可能已过期，或该通票尚未开售。",
+      "home": "前往 routte.to",
+      "baht": "泰铢",
+      "offlineTitle": "没有网络",
+      "offlineBody": "暂时无法连接 Routte。你的通票是安全的，请检查信号后重试。"
+    },
+    "sales": {
+      "eyebrow": "路线通票 · {{city}} {{area}}",
+      "vibeLabel": "氛围",
+      "stopsTitle": "四个站点，从容的一天",
+      "halfTitle": "三个站点，半天行程",
+      "storeValue": "到店价值",
+      "youPay": "支付",
+      "saveLine": "到店可享比支付金额多 {{save}}",
+      "stopMeta": "第 {{n}} 站 · {{time}}",
+      "youGet": "包含",
+      "valueAt": "价值 {{value}}",
+      "buy": "购买通票",
+      "buying": "正在打开安全支付页面…",
+      "buyNote": "刷卡一次支付。无需账号、无需应用，通票链接会发送到你的邮箱。",
+      "howTitle": "使用方法",
+      "how1t": "购买",
+      "how1b": "支付一次，我们把通票链接发到你的邮箱。",
+      "how2t": "漫步",
+      "how2b": "在手机上打开链接，每一站都有路线导航和故事。",
+      "how3t": "出示",
+      "how3b": "在每一站向店员出示一次性页面，并滑动确认。",
+      "rules": "自助游览，节奏由你决定。饮品为无酒精（酒精度 0.5% 以下）。每个站点只能兑换一次。",
+      "fromHotel": "酒店推荐",
+      "trust": "Routte 按你实际兑换的内容向各店付款。",
+      "checkoutTitle": "获取通票",
+      "emailLabel": "你的邮箱",
+      "emailPh": "you@email.com",
+      "nameLabel": "你的姓名（选填）",
+      "namePh": "希望显示在通票上的名字",
+      "includesVat": "含增值税",
+      "validDays": "购买后 {{n}} 天内使用",
+      "fromPartner": "由 {{code}} 推荐",
+      "sellerLine": "销售方：{{name}}，{{country}}。",
+      "taxId": "税号：{{id}}",
+      "terms": "条款",
+      "privacy": "隐私",
+      "refundNote": "退款、门店关闭与未使用站点按通票条款处理。",
+      "included": "包含 {{n}} 个站点，可在合作门店享用价值 {{value}} 的内容。",
+      "paymentMethods": "通过 Stripe 安全刷卡支付，我们不会看到你的卡号。",
+      "readTerms": "阅读通票条款",
+      "legalNote": "条款与隐私政策仅提供泰文和英文版本。"
+    },
+    "wallet": {
+      "title": "你的路线通票",
+      "hello": "你好，{{name}}",
+      "validFrom": "生效日期 {{date}}",
+      "progress": "已兑换 {{done}} / {{total}} 站",
+      "stopN": "第 {{n}} 站",
+      "time": "{{time}}",
+      "menu": "包含",
+      "value": "价值 {{value}}",
+      "directions": "导航",
+      "redeem": "兑换本站",
+      "redeemed": "已于 {{time}} 兑换",
+      "redeemedBadge": "已兑换",
+      "locked": "建议按顺序前往，但顺序只是参考。",
+      "guestbook": "电子留言簿",
+      "guestbookHint": "给这家店背后的人写张明信片式留言（没有星级评分，只写文字）。",
+      "notePlaceholder": "写几句话…",
+      "noteSend": "留言",
+      "noteSaved": "谢谢，你的留言已写入他们的留言簿。",
+      "noteEdit": "编辑留言",
+      "noteFailed": "留言保存失败，请重试。",
+      "recapCta": "查看回顾卡片",
+      "recapPartial": "用目前的站点生成回顾卡片",
+      "recapDone": "四站全部完成 — 查看回顾卡片",
+      "help": "需要帮助？{{email}}",
+      "why": "Routte 为什么选这里",
+      "validUntil": "有效期至 {{date}}",
+      "pendingTitle": "正在确认付款…",
+      "pendingBody": "通常只需几秒，请停留在本页面。",
+      "pendingLate": "付款确认比平时慢，一旦确认我们会把链接发到你的邮箱。",
+      "paidTitle": "付款成功",
+      "paidBody": "链接也已发送到你的邮箱。请妥善保存，这就是你的通票，到每一站打开使用。",
+      "status": {
+        "expired": "这张通票已过期。",
+        "refunded": "这张通票已退款。",
+        "cancelled": "这笔付款已取消。"
+      },
+      "statusHelp": "有问题？写信给我们，我们会协助。",
+      "copyLink": "复制通票链接",
+      "linkCopied": "链接已复制",
+      "addHome": "添加到主屏幕",
+      "addHome_ios": "在 Safari 中点分享按钮，然后选择“添加到主屏幕”。",
+      "addHome_android": "打开浏览器菜单（⋮），然后选择“添加到主屏幕”。",
+      "addHome_other": "收藏本页，一键即可打开通票。",
+      "noEmail": "还没收到邮件？请查看垃圾邮件箱，或写信给我们：",
+      "helpLead": "需要帮助？"
+    },
+    "redeem": {
+      "title": "兑换",
+      "forStaff": "请向店员出示此页面",
+      "oneTime": "一次性兑换码",
+      "expiresIn": "{{s}} 秒后失效",
+      "live": "实时",
+      "slide": "滑动确认",
+      "slideHint": "店员会看着你滑动，截图无效。",
+      "expired": "兑换码已失效",
+      "getNew": "获取新码",
+      "failedStart": "无法开始，请检查网络后重试。",
+      "failedConfirm": "无法确认，请获取新码。",
+      "alreadyRedeemed": "本站已兑换过。",
+      "done": "已兑换",
+      "doneBody": "请享用：{{menu}}",
+      "continue": "返回我的通票",
+      "readyTitle": "你现在在柜台、店员面前吗？",
+      "readyBody": "请在店员面前继续。兑换码有效 90 秒，过期后需要重新获取。",
+      "readyYes": "是的，显示兑换码",
+      "readyNo": "还没有"
+    },
+    "recap": {
+      "title": "你的回顾卡片",
+      "sub": "适合发到限时动态。",
+      "stamp": "枚印章",
+      "save": "保存图片",
+      "share": "分享",
+      "saving": "生成中…",
+      "failed": "图片生成失败。",
+      "dateLine": "{{date}} · {{place}}",
+      "site": "routte.to",
+      "saved": "已保存",
+      "shareTitle": "我在 {{area}} 的 Routte 一天"
+    },
+    "err": {
+      "network": "没有网络，请检查信号后重试。",
+      "not_found": "找不到这张通票。",
+      "not_paid": "这张通票尚未付款。若刚付款，请稍候再试。",
+      "expired": "这张通票已过期。",
+      "wrong_stop": "这个站点不属于你的通票。",
+      "already_redeemed": "本站已兑换过。",
+      "too_many": "本站获取兑换码过于频繁，请稍等几分钟。",
+      "code_invalid_or_expired": "兑换码已失效，请获取新码。",
+      "expired_code": "兑换码已失效",
+      "not_redeemed": "请先兑换本站，再留言。",
+      "bad_email": "请输入有效的邮箱地址。",
+      "missing_slug": "这张通票目前未开售。",
+      "route_not_available": "这张通票目前未开售。",
+      "payments_not_configured": "暂时无法支付，请稍后再试。",
+      "server_error": "我们这边出了问题，请重试。",
+      "unknown": "出了点问题，请重试。"
+    },
+    "lost": {
+      "title": "通票链接丢了？",
+      "body": "输入购买时使用的邮箱，我们重新发送链接。",
+      "cta": "发送链接",
+      "done": "如果该邮箱有通票，链接正在发送，请同时查看垃圾邮件箱。",
+      "write": "链接丢了？请用购买时的邮箱写信给我们："
+    },
+    "sampleNote": "示例路线 — 地点和图片均为虚构，仅供预览。"
+  },
+  "shared": {
+    "redeem": {
+      "refreshesIn": "刷新倒计时",
+      "secondsShort": "{{n}} 秒",
+      "rateLimited": "刷新过于频繁，请稍候再试。",
+      "signInAgain": "请重新登录。",
+      "offline": "当前离线，兑换需要网络。请向店员询问 Wi-Fi。",
+      "failed": "兑换码生成失败，请点重试。",
+      "retry": "重试",
+      "close": "关闭"
+    }
+  },
+  "win": {
+    "eyebrow": "已兑换",
+    "saved": "已完成 {{n}} / {{total}} 站",
+    "applied": "本站完成",
+    "at": "于 {{venue}}",
+    "share": "分享我的一天",
+    "later": "以后再说",
+    "shareTitle": "我在普吉老城的一天",
+    "shareSaved": "我刚用 Routte 通票完成了第 {{n}} / {{total}} 站{{where}}",
+    "shareUnlocked": "我刚用 Routte 通票享用了 {{perk}}{{where}}",
+    "shareTail": " — 四个站点，从容的一天。无需应用，无需账号。",
+    "aPerk": "本地好味道",
+    "runningTotal": ""
+  },
+  "operator": {
+    "soldBy": "销售方：{{name}}",
+    "soldByBrand": "销售方：Routte",
+    "taxId": "税号：{{id}}",
+    "soonTitle": "即将开售",
+    "soonBody": "这张通票尚未开售。留下邮箱，开售当天通知你。",
+    "soonCta": "开售时邮件通知我",
+    "soonDone": "谢谢，开售当天我们会发邮件通知你。",
+    "soonNote": "你的邮箱仅用于开售通知。",
+    "soonPrice": "预计价格 {{price}}，到店价值 {{value}}。"
+  },
+  "faq": {
+    "title": "须知",
+    "items": [
+      {
+        "q": "需要下载应用或注册账号吗？",
+        "a": "不需要。用邮箱购买，我们把链接发给你，整天都在手机浏览器里完成。"
+      },
+      {
+        "q": "฿1,290 是可以随处消费的储值吗？",
+        "a": "不是。它是四个站点各一份预付的套餐或体验。“到店价值”指这些内容的价值，并非可自由消费的金额。"
+      },
+      {
+        "q": "有效期多久？可以分几天使用吗？",
+        "a": "自购买起 30 天。可以分不同日子使用，顺序随意。"
+      },
+      {
+        "q": "如果某家店关门了呢？",
+        "a": "请告诉我们。我们会提供价值相近的替代，或退还该站金额。"
+      },
+      {
+        "q": "链接丢了怎么办？",
+        "a": "用购买时的邮箱重新申请（支持页面），或写信给我们。"
+      },
+      {
+        "q": "怎么兑换每个站点？",
+        "a": "到店后打开该站点，向店员出示一次性页面并滑动确认。"
+      }
+    ]
+  },
+  "system": {
+    "offline": "离线中，部分功能不可用",
+    "notFound": "页面未找到",
+    "returnHome": "返回首页",
+    "notFoundBody": "该页面不存在或已移动。",
+    "seePasses": "查看路线通票",
+    "support": "帮助与支持"
+  },
+  "common": {
+    "close": "关闭",
+    "back": "返回"
+  },
+  "getapp": {
+    "openInApp": "在 Routte 应用中打开"
+  },
+  "ota": {
+    "metaTitle": "兑换 Klook 或 GetYourGuide 凭证 — Routte",
+    "eyebrow": "凭证兑换",
+    "title": "在 Klook 或 GetYourGuide 购买的？",
+    "body": "把凭证码和邮箱发给我们，核实后回复你的 Routte 通票链接。目前由人工处理，并非即时发放。",
+    "platform": "购买平台",
+    "other": "其他",
+    "code": "凭证码",
+    "codePh": "按凭证上显示的填写",
+    "email": "你的邮箱",
+    "cta": "用邮件发送凭证",
+    "opened": "邮件应用应已打开并填好信息。发送后我们会回复你的通票。",
+    "fallback": "没有打开？请把以下信息发送到",
+    "errCode": "请输入凭证码。",
+    "note": "这些信息仅用于查找订单并发送通票。",
+    "mailSubject": "凭证兑换：{{platform}}"
+  }
+}

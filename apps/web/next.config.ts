@@ -46,7 +46,12 @@ const config: NextConfig = {
       ...langRules(`/:path(${BOTH})`, (l) => `/${l}/:path`),
       { source: `/:path(${EN_ONLY})`, destination: '/en/:path', permanent: false },
       { source: `/th/:path(${EN_ONLY})`, destination: '/en/:path', permanent: false },
+      // Chinese exists for the pass pages only (cookie or device language), everything else stays th/en.
+      { source: '/pass/:slug', has: [{ type: 'cookie' as const, key: 'routte-lang', value: 'zh' }], destination: '/zh/pass/:slug', permanent: false },
+      { source: '/pass/:slug', missing: [{ type: 'cookie' as const, key: 'routte-lang' }], has: [{ type: 'header' as const, key: 'accept-language', value: '^\\s*zh.*' }], destination: '/zh/pass/:slug', permanent: false },
       ...langRules('/pass/:slug', (l) => `/${l}/pass/:slug`),
+      { source: '/zh', destination: '/en', permanent: false },
+      { source: `/zh/:path(${BOTH}|${EN_ONLY}|app)`, destination: '/en/:path', permanent: false },
       { source: '/welcome', destination: '/', permanent: true },
       { source: '/chiang-mai-live', destination: '/launch', permanent: true },
     ];
@@ -55,13 +60,13 @@ const config: NextConfig = {
     // One static shell serves every wallet link; the token never reaches the server's page code.
     return [
       { source: '/pass/w/:token', destination: '/pass/w/_' },
-      { source: '/:lang(th|en)/pass/w/:token', destination: '/pass/w/_' },
+      { source: '/:lang(th|en|zh)/pass/w/:token', destination: '/pass/w/_' },
     ];
   },
   async headers() {
     return [{
       // The wallet link carries the secret token: no caching, no indexing, no Referer.
-      source: '/:prefix(th|en)?/pass/w/:token',
+      source: '/:prefix(th|en|zh)?/pass/w/:token',
       headers: [
         { key: 'Referrer-Policy', value: 'no-referrer' },
         { key: 'Cache-Control', value: 'private, no-store' },
@@ -75,7 +80,7 @@ const config: NextConfig = {
       source: '/fonts/(.*)',
       headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
     }, {
-      source: '/((?!pass/w/|th/pass/w/|en/pass/w/).*)',
+      source: '/((?!pass/w/|th/pass/w/|en/pass/w/|zh/pass/w/).*)',
       headers: [
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },

@@ -11,4 +11,4 @@ html.js .reveal.in { opacity: 1; transform: none; }
 }
 
 /* Thai is never letter-spaced: not on Thai pages, not on Thai runs inside English labels. */
-html:lang(th) [class*="tracking-"], [lang="th"] { letter-spacing: normal !important; }
+html:lang(th) [class*="tracking-"], [lang="th"], html:lang(zh) [class*="tracking-"], [lang="zh-Hans"] { letter-spacing: normal !important; }

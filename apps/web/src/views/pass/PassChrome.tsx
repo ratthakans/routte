@@ -16,10 +16,10 @@ export const PassHeader = ({ right }: { right?: ReactNode }) => {
         <div className="flex items-center gap-3">
           {right}
           <div className="flex items-center gap-0.5 p-0.5 rounded-full border border-border surface-2">
-            {(['th', 'en'] as const).map((l) => (
-              <button key={l} onClick={() => setLanguage(l)} aria-pressed={lang === l}
+            {(['th', 'en', 'zh'] as const).map((l) => (
+              <button key={l} onClick={() => setLanguage(l)} lang={l === 'zh' ? 'zh-Hans' : undefined} aria-pressed={lang === l}
                 className={`px-3 h-9 rounded-full text-xs font-bold transition-colors ${lang === l ? 'bg-gradient-accent text-accent-foreground' : 'text-muted-foreground'}`}>
-                {l.toUpperCase()}
+                {l === 'zh' ? '中文' : l.toUpperCase()}
               </button>
             ))}
           </div>

@@ -105,7 +105,7 @@ const PassWallet = () => {
   const done = route.stops.filter((s) => s.redeemedAt).length;
   const allDone = done === total;
   const usable = order.status === 'paid';
-  const locale = lang === 'th' ? 'th-TH' : 'en-GB';
+  const locale = lang === 'th' ? 'th-TH' : lang === 'zh' ? 'zh-CN' : 'en-GB';
   const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
   // What a share points at: the route's page with the buyer's partner ref, so a friend's purchase is attributed to the same hotel/creator.

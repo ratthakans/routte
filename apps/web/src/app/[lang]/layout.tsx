@@ -7,7 +7,7 @@ import '@/web/web.css';
 
 // No `dynamicParams = false` here: it would also forbid the pass route pages' runtime slugs. Every fixed page sets its own; the dynamic
 // pass page validates `lang` itself.
-export const generateStaticParams = () => [{ lang: 'th' }, { lang: 'en' }];
+export const generateStaticParams = () => [{ lang: 'th' }, { lang: 'en' }, { lang: 'zh' }]; // zh: pass pages only
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0a0a0a', colorScheme: 'dark light' };
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ const BOOT = "document.documentElement.classList.add('js');try{if(localStorage.g
 export default async function RootLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   return (
-    <html lang={lang} className="dark" suppressHydrationWarning>
+    <html lang={lang === 'zh' ? 'zh-Hans' : lang} className="dark" suppressHydrationWarning>
       <head>
         <link rel="preload" href="/fonts/SpaceGrotesk-normal-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/InterTight-normal-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />

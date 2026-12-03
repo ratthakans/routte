@@ -8,7 +8,7 @@ export function setLanguage(lang: Lang) {
   const { pathname, search, hash } = window.location;
   // The wallet link has no language prefix (it is fixed by the purchase email): switch in place.
   if (pathname.startsWith('/pass/w/')) { window.dispatchEvent(new CustomEvent('routte:lang', { detail: lang })); return; }
-  const next = /^\/(th|en)(\/|$)/.test(pathname) ? pathname.replace(/^\/(th|en)/, `/${lang}`) : `/${lang}${pathname}`;
+  const next = /^\/(th|en|zh)(\/|$)/.test(pathname) ? pathname.replace(/^\/(th|en|zh)/, `/${lang}`) : `/${lang}${pathname}`;
   if (next !== pathname) window.location.assign(`${next}${search}${hash}`);
 }
 

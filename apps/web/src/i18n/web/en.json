@@ -274,5 +274,28 @@
     "terms": "Terms",
     "rights": "© 2026 Routte",
     "nameLabel": "Name"
+  },
+  "system": {
+    "notFound": "Page not found",
+    "notFoundBody": "This page doesn’t exist or has moved.",
+    "seePasses": "See the Route Passes",
+    "support": "Help & support"
+  },
+  "ota": {
+    "metaTitle": "Use your Klook or GetYourGuide voucher — Routte",
+    "eyebrow": "Voucher hand-off",
+    "title": "Bought on Klook or GetYourGuide?",
+    "body": "Send us your voucher code and email. We check it and reply with your Routte pass link. This is done by hand for now, so it isn’t instant.",
+    "platform": "Where you bought",
+    "other": "Other",
+    "code": "Voucher code",
+    "codePh": "As shown on your voucher",
+    "email": "Your email",
+    "cta": "Email us my voucher",
+    "opened": "Your email app should have opened with the details. Send the message and we’ll reply with your pass.",
+    "fallback": "Nothing opened? Email these details to",
+    "errCode": "Enter the voucher code.",
+    "note": "We use these details only to find your booking and send your pass.",
+    "mailSubject": "Voucher hand-off: {{platform}}"
   }
 }

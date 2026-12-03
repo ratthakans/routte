@@ -1,7 +1,7 @@
 'use client';
 // /pass/:slug — the Route Pass sales page (prerendered; the sample pass is its first paint,
 // then the live route from pass_route_public replaces it). noindex until passes are on sale.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Clock, Loader2, MapPin, ShieldCheck, Ticket } from 'lucide-react';
@@ -38,10 +38,19 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
     setOpen(checkoutOpen() || isMock());
     fetchRoute(slug, lang).then((r) => {
       if (off) return;
-      if (r) { setRoute(r); setState('ready'); setSample(isMock()); trackPass('pass_sales_viewed', { slug }); } else if (!initial) setState('missing');
+      if (r) { setRoute(r); setState('ready'); setSample(isMock());  } else if (!initial) setState('missing');
     }).catch(() => { if (!off && !initial) setState('missing'); });
     return () => { off = true; };
   }, [slug, lang, initial]);
+
+  // One view per page, whether the pass is on sale or still "coming soon" (the event says which).
+  const viewed = useRef(false);
+  const shown = route !== null && state === 'ready';
+  useEffect(() => {
+    if (!shown || viewed.current) return;
+    viewed.current = true;
+    trackPass('pass_sales_viewed', { slug, state: checkoutOpen() || isMock() ? 'on_sale' : 'coming_soon', lang });
+  }, [shown, slug, lang]);
 
   const notify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +89,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
   const input = 'w-full h-12 px-4 rounded-2xl border border-border surface-2 text-base text-foreground outline-none focus:border-accent';
   return (
     <div className="min-h-dvh bg-background text-foreground pb-28">
-      <PageMeta path={`/pass/${slug}`} title={t('pass.meta.salesTitle', { title: route.title })} description={t('pass.meta.salesDesc')} noindex />
+      <PageMeta path={`/pass/${slug}`} title={t('pass.meta.salesTitle', { title: route.title })} description={t('pass.meta.salesDesc')} noindex alternates />
       <PassHeader />
 
       <section className="relative overflow-hidden">
@@ -183,6 +192,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
             <Link to="/privacy" className="text-accent underline underline-offset-2">{t('pass.sales.privacy')}</Link>{' · '}
             <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent underline underline-offset-2">{SUPPORT_EMAIL}</a>
           </p>
+          {lang === 'zh' && <p className="text-xs text-muted-foreground text-center" lang="zh-Hans">{t('pass.sales.legalNote')}</p>}
         </form>
       ) : (
       <form onSubmit={buy} id="buy" className="max-w-xl mx-auto px-5 mt-10 scroll-mt-20">
@@ -202,7 +212,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
 
         {/* Before paying: who sells it, what's included, validity, refunds, support, payment. */}
         <div className="mt-5 rounded-2xl border border-border p-4 text-sm text-muted-foreground space-y-2.5">
-          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{operatorFilled() ? <>{t('operator.soldBy', { name: operatorName() })} · {operatorLine(lang).split(' · ').slice(1).join(' · ')}</> : t('operator.soldByBrand')}</span></p>
+          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{operatorFilled() ? <>{t('operator.soldBy', { name: operatorName() })} · {operatorLine(lang === 'th' ? 'th' : 'en').split(' · ').slice(1).join(' · ')}</> : t('operator.soldByBrand')}</span></p>
           <p>{showVat() ? `${t('pass.sales.includesVat')} · ` : ''}{t('pass.sales.validDays', { n: route.validDays })}</p>
           <p>{t('pass.sales.included', { value: thb(route.storeValueSatang), n: route.stops.length })}</p>
           <p>{t('pass.sales.paymentMethods')}</p>
@@ -213,6 +223,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
             <Link to="/privacy" className="text-accent underline underline-offset-2">{t('pass.sales.privacy')}</Link>{' · '}
             <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent underline underline-offset-2">{SUPPORT_EMAIL}</a>
           </p>
+          {lang === 'zh' && <p className="text-xs text-muted-foreground text-center" lang="zh-Hans">{t('pass.sales.legalNote')}</p>}
         </div>
       </form>
       )}
