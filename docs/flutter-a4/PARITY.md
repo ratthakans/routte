@@ -19,7 +19,7 @@
 v1.0 side-by-sides for the ported screens are in `docs/flutter-a2/` and `docs/flutter-p0/`.
 
 ## Open before release
-- Home hero photo is still a mountain scene; it needs a licensed Old Town photo.
+- Home hero is now a CC0 Soi Rommanee photo (see `apps/routte_flutter/assets/images/CREDITS.md`). The screenshots on this page predate it; see `docs/flutter-p0/` for the new Home.
 - Not tested with real data: purchase, `my_passes`, offline cache round trip, `delete_account`, saving the push token, a real push, a real Phuket generation.
 - Not tested on a device: haptics, universal links, signing with the Push Notifications capability (`aps-environment` is `development`).
 - Hidden by decision: Explore, Passport, scan-to-pay, Pro and purchases.
