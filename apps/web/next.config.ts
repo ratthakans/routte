@@ -13,6 +13,27 @@ const langRules = (source: string, dest: (l: string) => string) => [
   { source, destination: dest('en'), permanent: false },
 ];
 
+// Carried over from the Vite site's vercel.json (the non-admin hosts), report-only like there. Differences: Next
+// injects inline scripts for hydration, so script-src needs 'unsafe-inline' (a nonce policy would force every page
+// to render dynamically); everything else is the same list. Tighten after watching the reports.
+const SUPABASE = 'https://hykhcatdsydtdhtgwrrb.supabase.co';
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob:",
+  `connect-src 'self' ${SUPABASE} wss://hykhcatdsydtdhtgwrrb.supabase.co`,
+  'frame-src \'self\' https://checkout.stripe.com https://js.stripe.com',
+  "form-action 'self' https://checkout.stripe.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -48,7 +69,11 @@ const config: NextConfig = {
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+        { key: 'Content-Security-Policy-Report-Only', value: CSP },
       ],
+    }, {
+      source: '/fonts/(.*)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
     }, {
       source: '/((?!pass/w/|th/pass/w/|en/pass/w/).*)',
       headers: [
@@ -56,6 +81,7 @@ const config: NextConfig = {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+        { key: 'Content-Security-Policy-Report-Only', value: CSP },
         { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), browsing-topics=()' },
       ],
     }];

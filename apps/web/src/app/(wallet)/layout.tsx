@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '../globals.css';
+import Analytics from '@/web/Analytics';
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0a0a0a', colorScheme: 'dark light' };
 // The wallet URL is a secret (the token): never indexed, never sent on as a Referer.
@@ -24,7 +25,7 @@ export default function WalletRootLayout({ children }: { children: ReactNode }) 
         <link rel="stylesheet" href="/fonts.css" />
         <script dangerouslySetInnerHTML={{ __html: BANNER }} />
       </head>
-      <body>{children}</body>
+      <body>{children}<Analytics /></body>
     </html>
   );
 }
