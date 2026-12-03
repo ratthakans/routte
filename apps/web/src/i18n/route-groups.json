@@ -1,0 +1,48 @@
+{
+ "home": [
+  "common",
+  "howChooses",
+  "landing",
+  "legal",
+  "route",
+  "site"
+ ],
+ "launch": [
+  "landing",
+  "launch",
+  "site"
+ ],
+ "how-routte-chooses": [
+  "common",
+  "howChooses",
+  "site"
+ ],
+ "support": [
+  "common",
+  "legal",
+  "site"
+ ],
+ "privacy": [
+  "common",
+  "legal",
+  "site"
+ ],
+ "terms": [
+  "common",
+  "legal",
+  "site"
+ ],
+ "data": [],
+ "data-terms": [],
+ "seo-chiang-mai": [],
+ "seo-personalized": [],
+ "seo-ai-planner": [],
+ "seo-bangkok": [],
+ "seo-lampang": [],
+ "pass": [
+  "pass"
+ ],
+ "notfound": [
+  "system"
+ ]
+}

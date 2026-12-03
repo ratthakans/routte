@@ -1,0 +1,14 @@
+{
+  "name": "Routte — Experience the city",
+  "short_name": "ROUTTE",
+  "description": "Local Experience Network · เครือข่ายประสบการณ์ท้องถิ่น. Google knows where — Routte knows why. A day written from the stories of the people who live there.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

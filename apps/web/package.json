@@ -1,0 +1,37 @@
+{
+  "name": "routte-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "routte.to on Next.js (App Router): public site, download page, pass wallet. Cutover plan: docs/web-cutover.md",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "engines": { "node": ">=20.9" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.105.4",
+    "i18next": "^26.2.0",
+    "lucide-react": "^1.16.0",
+    "next": "16.5.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-i18next": "^17.0.8",
+    "sonner": "^1.7.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "^0.5.16",
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}
