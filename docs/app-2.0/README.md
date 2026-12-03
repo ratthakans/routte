@@ -23,8 +23,8 @@ production account.
 | # | Item | Why | Who |
 |---|---|---|---|
 | 1 | **No reviewer path to a pass yet.** The app's sample wallet (`mock-token`) is compiled out of release builds. | Review needs to see the pass without buying (2.1). Needs a demo account and a comped order; see review notes. | User (go), then Admin |
-| 2 | **The free-limit screen advertises "Routte Pro, ฿249/month"** (`generating.limitBody`, shown by `generating_screen.dart` on `free_limit`) and there is no way to buy it in the app. | Pro is meant to be hidden, and naming a subscription that cannot be bought risks rejection (3.1.1). | App |
-| 3 | **The Flutter target includes iPad** (`TARGETED_DEVICE_FAMILY = "1,2"`); v1.0 was iPhone only (`"1"`). | With iPad on, iPad screenshots and iPad review are required, and the layout has not been checked on iPad. Recommended: set `"1"`. | App |
+| 2 | ~~The free-limit screen advertises "Routte Pro, ฿249/month".~~ **Fixed:** it now points to the Route Pass ([screens](limit-screen.png)). | Pro stays hidden. | Done |
+| 3 | ~~The Flutter target includes iPad.~~ **Fixed:** iPhone only (`TARGETED_DEVICE_FAMILY = 1`), as v1.0. | No iPad screenshots needed. | Done |
 | 4 | **v1.0 sold Routte Pro**; 2.0 has no Pro screen and no Restore. | Anyone with a live subscription would lose the in-app way to see or restore it. | User |
 | 5 | Edge functions (#50) and the web changes (#52, including the `apple-app-site-association` file) are not deployed. | Universal Links, resend-link, refunds and the merchant push depend on them. Confirm the pass is on sale on routte.to, not a waitlist. | User (go) |
 | 6 | **Screenshots show the debug sample pass.** Its stops and venue names are made up. | Store screenshots must show the real product. Re-shoot with the real route before upload. | App, after 1 |

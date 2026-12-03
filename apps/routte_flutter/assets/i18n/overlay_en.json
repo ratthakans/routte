@@ -76,5 +76,9 @@
     "on": "Notifications are on",
     "off": "Notifications are off — open Settings",
     "failed": "Couldn’t turn on notifications. Try again."
+  },
+  "generating": {
+    "limitBody": "The Route Pass is something else you can do now: four stops in Phuket Old Town, laid out and ready to walk.",
+    "limitPass": "See the Route Pass"
   }
 }
