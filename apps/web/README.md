@@ -39,7 +39,7 @@ Use Node 20+. Vercel: a separate project, Root Directory `apps/web`, framework N
   The wallet route is `no-store`, `noindex`, `no-referrer`.
 
 ## First-load JS (gzip, modern browser, measured from the built HTML)
-`/en` 153 KB · `/en/privacy` 144 KB · `/en/app` 150 KB · `/en/pass/<slug>` 152 KB · wallet 164 KB (Vite site's `/`: 86 KB).
+`/en` 153 KB · `/en/privacy` 144 KB · `/en/app` 150 KB · `/en/pass/<slug>` 152 KB · wallet 152 KB (redeem and recap load when opened) (Vite site's `/`: 86 KB).
 Floor for any App Router page: React DOM 72 KB + Next client 49 KB + runtime/layout ~8 KB ≈ 129 KB. The rest is the page itself and lucide icons (~9 KB).
 Already done: i18next + react-i18next replaced by a 1 KB provider (-22 KB); nothing loads Supabase, framer-motion or the locale files up front; the ~39 KB
 `noModule` polyfill chunk is never fetched by modern browsers. Going below ~130 KB would mean leaving the App Router (Pages Router or the Vite site).

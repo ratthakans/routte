@@ -8,8 +8,7 @@ import PageMeta from '@/components/seo/PageMeta';
 import { addGuestbookNote, fetchWallet, thb, type PassErrorCode, type PassStop, type PassWallet as Wallet } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound, PassOffline } from './PassChrome';
 import { useLang } from './useLang';
-import RedeemScreen from './RedeemScreen';
-import RecapCard from './RecapCard';
+import dynamic from 'next/dynamic';
 import PaidWelcome from './PaidWelcome';
 import OpenInApp from './OpenInApp';
 import StopThumb from './StopThumb';
@@ -58,6 +57,10 @@ const GuestbookBox = ({ token, stop, initial }: { token: string; stop: PassStop;
     </div>
   );
 };
+
+// The redeem screen (shared countdown + QR lib) and the recap (canvas, share) load when they are opened, not with the wallet.
+const RedeemScreen = dynamic(() => import('./RedeemScreen'), { ssr: false });
+const RecapCard = dynamic(() => import('./RecapCard'), { ssr: false });
 
 const POLL_MS = 3000;
 const POLL_MAX = 20;
