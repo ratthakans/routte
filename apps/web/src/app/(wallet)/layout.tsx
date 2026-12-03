@@ -10,8 +10,10 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
   manifest: '/site.webmanifest',
   icons: { icon: '/favicon.ico' },
-  itunes: { appId: '6792790230' },
 };
+
+// Smart App Banner with app-argument = the https wallet URL (it carries the token, so it is set from the address bar before Safari reads it).
+const BANNER = "var m=document.createElement('meta');m.name='apple-itunes-app';m.content='app-id=6792790230, app-argument='+location.href;document.head.appendChild(m)";
 
 export default function WalletRootLayout({ children }: { children: ReactNode }) {
   return (
@@ -20,6 +22,7 @@ export default function WalletRootLayout({ children }: { children: ReactNode }) 
         <link rel="preload" href="/fonts/SpaceGrotesk-normal-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/InterTight-normal-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="stylesheet" href="/fonts.css" />
+        <script dangerouslySetInnerHTML={{ __html: BANNER }} />
       </head>
       <body>{children}</body>
     </html>
