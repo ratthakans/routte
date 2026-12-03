@@ -308,7 +308,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         fit: StackFit.expand,
                         children: [
                           Image.asset(
-                            'assets/images/hero-home-new.webp',
+                            'assets/images/hero-old-town.jpg',
                             fit: BoxFit.cover,
                           ),
                           DecoratedBox(
