@@ -4,6 +4,12 @@
     "questionA": "วันนี้อยากใช้เวลา",
     "questionB": "แบบไหน?",
     "walkShort": "เดินเล่น",
-    "optional": "ไม่ต้องเลือกก็ได้"
+    "optional": "ไม่ต้องเลือกก็ได้",
+    "makeSoon": "การสร้าง Routte จะมาในอัปเดตถัดไป",
+    "openPass": "เปิด Route Pass ของฉัน",
+    "account": "บัญชี"
+  },
+  "auth": {
+    "or": "หรือ"
   }
 }

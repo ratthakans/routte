@@ -10,7 +10,10 @@ void main() {
     final i18n = await I18n.load();
     await i18n.setLang('en');
     expect(i18n.t('home.questionB'), 'to spend your time?');
-    expect(i18n.t('home.makeSub', {'count': 4, 'city': 'Bangkok'}), '4 stops around Bangkok');
+    expect(
+      i18n.t('home.makeSub', {'count': 4, 'city': 'Bangkok'}),
+      '4 stops around Bangkok',
+    );
     await i18n.setLang('th');
     expect(i18n.t('home.questionB'), 'แบบไหน?');
     expect(i18n.t('no.such.key'), 'no.such.key');
