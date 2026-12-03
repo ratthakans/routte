@@ -11,5 +11,8 @@
   },
   "auth": {
     "or": "or"
+  },
+  "routeMap": {
+    "streetMap": "Street map"
   }
 }

@@ -1,11 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/links.dart';
 import '../i18n/i18n.dart';
 import '../pass/pass_api.dart';
+import '../route/generating_screen.dart';
+import '../walk/walk_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
@@ -78,10 +82,50 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  // A feeling is a one-off brief for this Routte (same table as FEELING_BRIEF
+  // in useRouteStore); with none chosen the engine uses the member's own taste.
+  static const _briefs = {
+    'local': (['food', 'history'], 'local', null, null, 'hidden_gems'),
+    'slow': (['relaxation', 'art'], 'slow', 1, null, null),
+    'food': (['food'], 'hungry', null, null, null),
+    'nature': (['nature'], 'fresh', null, null, null),
+    'night': (['nightlife', 'food'], 'night', null, 'night', null),
+    'surprise': (<String>[], 'surprise', null, null, 'hidden_gems'),
+  };
+
   void _make([String? words]) {
-    // Generating arrives with the route screens (phase A2).
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(context.tr('home.makeSoon'))));
+    final s = _s;
+    if (s == null) return;
+    HapticFeedback.mediumImpact();
+    final b = s.feeling == null ? null : _briefs[s.feeling];
+    final h = DateTime.now().hour;
+    final auto = h < 11
+        ? 'morning'
+        : h < 16
+        ? 'afternoon'
+        : h < 19
+        ? 'evening'
+        : 'night';
+    // When this month's free Routtes are spent the server answers free_limit
+    // and Generating shows the wall; no need to second-guess it here.
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => GeneratingScreen(
+          request: GenRequest(
+            city: s.city,
+            transport: s.transport,
+            interests: b?.$1 ?? const [],
+            mood: b?.$2,
+            energy: b?.$3 ?? 3,
+            daypart: b?.$4 ?? auto,
+            discovery: b?.$5,
+            stops: s.stops,
+            companions: s.social,
+            brief: words,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _account() async {
@@ -325,8 +369,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 4),
                       _WalkPill(
                         label: context.tr('home.walkShort'),
-                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(context.tr('home.makeSoon'))),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const WalkScreen()),
                         ),
                       ),
                     ],

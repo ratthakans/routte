@@ -7,6 +7,7 @@ import 'core/config.dart';
 import 'i18n/i18n.dart';
 import 'auth/auth_gate.dart';
 import 'core/links.dart';
+import 'route/route_store.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -17,6 +18,7 @@ Future<void> main() async {
       publishableKey: Config.supabaseKey,
     );
   }
+  await RouteStore.I.load();
   final i18n = await I18n.load();
   runApp(RoutteApp(i18n: i18n));
   unawaited(LinkHandler.start());
