@@ -21,6 +21,11 @@ void main() {
       walletTokenFromUri(Uri.parse('to.routte.app://pass/w/abc123')),
       'abc123',
     );
+    expect(walletTokenFromUri(Uri.parse('routte://pass/w/abc123')), 'abc123');
+    expect(
+      walletTokenFromUri(Uri.parse('routte://pass/w/abc123?lang=th')),
+      'abc123',
+    );
     expect(
       walletTokenFromUri(
         Uri.parse('https://routte.to/pass/phuket-old-town-slow'),
