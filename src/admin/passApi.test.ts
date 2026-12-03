@@ -1,5 +1,18 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { passApi, routeTotals, thb, satangFromBaht, bpFromPct, pctFromBp, refUrl } from '@/admin/passApi';
+import { passApi, routeTotals, thb, satangFromBaht, bpFromPct, pctFromBp, refUrl, channelPnl } from '@/admin/passApi';
+
+describe('channel P&L', () => {
+  it('takes merchants, commission and card fee off the price, per channel', () => {
+    const rows = channelPnl(129000, 72000, 365, 0);
+    const by = Object.fromEntries(rows.map((r) => [r.key, r]));
+    expect(by.direct.feeSatang).toBe(4709);                      // 3.65% of ฿1,290, rounded
+    expect(by.direct.marginSatang).toBe(129000 - 72000 - 4709);
+    expect(by.hotel.commissionSatang).toBe(19350);
+    expect(by.ota.commissionSatang).toBe(25800);
+    expect(by.ota.marginSatang).toBe(129000 - 72000 - 25800 - 4709);
+    expect(rows.map((r) => r.commissionBp)).toEqual([0, 1500, 500, 1500, 2000]);
+  });
+});
 
 describe('money and totals', () => {
   it('formats satang once', () => {
@@ -60,5 +73,28 @@ describe('sample-data flows (mock mode mirrors the server)', () => {
     const after = await passApi.listRedemptions(o.id);
     expect(after[0].status).toBe('confirmed');
     expect(after[0].manual).toBe(true);
+  });
+
+  it('a sold route refuses structural changes but takes new text', async () => {
+    const [route] = await passApi.listRoutes();
+    const stops = await passApi.listStops(route.id);
+    await expect(passApi.saveRoute({ ...route, price_satang: 99000 }, stops)).rejects.toThrow('route_locked');
+    await expect(passApi.saveRoute(route, [stops[1], stops[0], stops[2], stops[3]])).rejects.toThrow('route_locked');
+    const saved = await passApi.saveRoute({ ...route, blurb_en: 'New words' }, stops);
+    expect(saved.blurb_en).toBe('New words');
+  });
+
+  it('hiding a guestbook note needs a reason and can be undone', async () => {
+    await expect(passApi.setNoteStatus('n2', 'hidden', '')).rejects.toThrow('reason_required');
+    await passApi.setNoteStatus('n2', 'hidden', 'phone number');
+    expect((await passApi.listNotes('hidden', 50)).rows.map((n) => n.id)).toContain('n2');
+    await passApi.setNoteStatus('n2', 'visible');
+    expect((await passApi.listNotes('hidden', 50)).total).toBe(0);
+  });
+
+  it('partner report: payable is commission less what has been paid', async () => {
+    const rows = await passApi.partnerSalesReport('2000-01-01', '2100-01-01');
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.payable_satang).toBe(r.commission_satang - r.paid_satang);
   });
 });

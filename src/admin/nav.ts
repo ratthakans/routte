@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, TrendingUp, Inbox, Tag, Activity, Ticket, MessagesSquare, Banknote,
-  BookOpen, Radio, Users, ClipboardList, PartyPopper, Ear, Rocket, CalendarDays, MapPin, Route as RouteIcon, Handshake, ShoppingBag, Wallet,
+  BookOpen, Radio, Users, ClipboardList, PartyPopper, Ear, Rocket, CalendarDays, MapPin, Route as RouteIcon, Handshake, ShoppingBag, Wallet, PieChart, MessageSquare,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -23,9 +23,11 @@ export const NAV_GROUPS: NavGroup[] = [
     { to: '/admin/pass-orders', label: 'Orders', icon: ShoppingBag, subtitle: 'Every pass sold, with redemptions per stop. Unredeemed stops on a paid pass are breakage.' },
     { to: '/admin/partners', label: 'Partners', icon: Handshake, subtitle: "Hotels, creators and OTAs. A partner's QR opens the pass page with their ref code, so the sale is attributed to them." },
     { to: '/admin/pass-payouts', label: 'Payouts', icon: Wallet, title: 'Pass payouts', subtitle: 'Merchants bi-weekly on actual redemptions; hotels and creators monthly. Partner commission carries 3% withholding when the partner is a company.' },
+    { to: '/admin/pass-reports', label: 'Reports', icon: PieChart, title: 'Pass reports', subtitle: 'Breakage by route and month, partner sales, and redemptions that arrived late.' },
   ] },
   { id: 'content', label: 'Places & content', items: [
     { to: '/admin/venues', label: 'Venues', icon: MapPin, title: 'Venues', subtitle: 'Places, reviews and users.' },
+    { to: '/admin/guestbook', label: 'Guestbook', icon: MessageSquare, subtitle: 'Postcard notes guests left at stops. Hide anything that should not be public.' },
     { to: '/admin/stories', label: 'Stories', icon: BookOpen, subtitle: 'Venue stories go live when the venue saves them. Check what went up, tidy the words, or take it down.' },
     { to: '/admin/claims', label: 'Venue claims', icon: Inbox, title: 'Venue claims', subtitle: 'Review and approve business ownership requests.' },
     { to: '/admin/deals', label: 'Perks & deals', icon: Tag, subtitle: 'Approve merchant perks before they go live. Pause anything that misbehaves.' },

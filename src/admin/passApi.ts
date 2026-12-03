@@ -70,6 +70,16 @@ export interface PassKpis {
 export interface BuildResult { run_id: string; lines: number; gross_satang: number; wht_satang: number }
 export interface AuditRow { id: number; actor: string | null; action: string; target_kind: string | null; target_id: string | null; detail: Record<string, unknown>; created_at: string }
 export interface PoiLite { id: string; name: string; city: string }
+export interface GuestNote { id: string; order_id: string; stop_id: string; poi_id: string; venue: string; body: string; status: 'visible' | 'hidden'; created_at: string }
+export interface BreakageRow { route_id: string; route_title: string; month: string; passes: number; stops_paid: number; stops_unredeemed: number; unredeemed_satang: number }
+export interface PartnerSalesRow {
+  partner_id: string; name: string; kind: PartnerKind; commission_bp: number; orders: number; gross_satang: number; refunded_satang: number;
+  commission_satang: number; clawback_satang: number; paid_satang: number; wht_satang: number; payable_satang: number;
+}
+export interface LateRedemption {
+  id: string; order_id: string; stop_id: string; poi_id: string; venue: string | null; buyer_email: string; redeemed_at: string; expires_at: string | null;
+  merchant_budget_satang: number; manual: boolean; after_expiry: boolean; closed_start: string | null; closed_end: string | null;
+}
 
 const FLAG = 'routte_admin_pass_mock';
 // Sample data exists for development and demos only: never available in a production build
@@ -111,6 +121,24 @@ export const routeTotals = (r: Pick<PassRoute, 'price_satang' | 'store_value_sat
   ];
   return { stops: stops.length, expectedStops: expected, value, budget, margin: r.price_satang - budget, checks, ready: checks.every((c) => c.ok) };
 };
+
+// ------------------------------------------------------------- full-channel P&L
+export const CHANNELS: { key: string; label: string; commissionBp: number }[] = [
+  { key: 'direct', label: 'Direct (no partner)', commissionBp: 0 },
+  { key: 'hotel', label: 'Hotel', commissionBp: 1500 },
+  { key: 'creator-low', label: 'Creator (default)', commissionBp: 500 },
+  { key: 'creator-high', label: 'Creator (own link)', commissionBp: 1500 },
+  { key: 'ota', label: 'OTA', commissionBp: 2000 },
+];
+export interface ChannelPnl { key: string; label: string; commissionBp: number; priceSatang: number; merchantSatang: number; commissionSatang: number; feeSatang: number; marginSatang: number; marginPct: number }
+/** One line per sales channel: price − merchant budget − channel commission − card fee = Routte margin. */
+export const channelPnl = (priceSatang: number, merchantSatang: number, feeBp: number, feeFixedSatang: number): ChannelPnl[] =>
+  CHANNELS.map((c) => {
+    const commissionSatang = Math.round((priceSatang * c.commissionBp) / 10000);
+    const feeSatang = priceSatang > 0 ? Math.round((priceSatang * feeBp) / 10000) + feeFixedSatang : 0;
+    const marginSatang = priceSatang - merchantSatang - commissionSatang - feeSatang;
+    return { ...c, priceSatang, merchantSatang, commissionSatang, feeSatang, marginSatang, marginPct: priceSatang > 0 ? Math.round((marginSatang / priceSatang) * 1000) / 10 : 0 };
+  });
 
 export const refUrl = (slug: string, ref: string) => `https://routte.to/pass/${slug}?ref=${encodeURIComponent(ref)}`;
 
@@ -167,6 +195,11 @@ const db = {
   lines: [] as PayoutLine[],
   clawbacks: [] as { id: number; payee_kind: PayeeKind; payee_id: string; order_id: string; stop_id: string | null; amount_satang: number; wht_satang: number; applied: boolean }[],
   taxMode: 'individual' as TaxMode,
+  notes: [
+    { id: 'n1', order_id: 'o1', stop_id: 's1', poi_id: 'poi-1', venue: 'Sino House Café', body: 'The owner told us about the old rice mill. Lovely.', status: 'visible', created_at: ago(2) },
+    { id: 'n2', order_id: 'o1', stop_id: 's2', poi_id: 'poi-2', venue: 'Thalang Road Noodles', body: 'Call me on 08x-xxx-xxxx for a private tour', status: 'visible', created_at: ago(2) },
+    { id: 'n3', order_id: 'o2', stop_id: 's1', poi_id: 'poi-1', venue: 'Sino House Café', body: 'Great coffee.', status: 'visible', created_at: ago(1) },
+  ] as GuestNote[],
   audit: [] as AuditRow[],
 };
 let lineSeq = 1; let auditSeq = 1; let clawSeq = 1;
@@ -232,18 +265,25 @@ export const passApi = {
     sbErr(error); return count ?? 0;
   },
   /**
-   * Saves the route's content and stops. It never changes `status`: going live
-   * is passApi.setRouteStatus (audited, enforced by the server).
-   * Stops keep their id (redemptions point at them); positions are slots, so
-   * the editor swaps content instead of renumbering.
+   * Saves the route and its stops in ONE transaction (admin_save_route). It never changes `status`: going live is
+   * passApi.setRouteStatus (audited, enforced by the server). Stops keep their id (redemptions point at them);
+   * positions are slots, so the editor swaps content instead of renumbering. Once passes are sold the server
+   * refuses changes to venues, slots, order and money ('route_locked').
    */
   async saveRoute(route: PassRoute, stops: PassStop[]): Promise<PassRoute> {
     if (!SLUG_RE.test(route.slug)) throw new Error('Slug: 3–80 lowercase letters, numbers and dashes');
-    const { status: _s, id, ...fields } = route;
+    const rows = stops.map((s, i) => { const { poi_name, ...rest } = s; return { ...rest, position: i + 1 }; });
     if (isMockMode()) {
-      const rid = id || `r-${uid()}`;
+      const rid = route.id || `r-${uid()}`;
       if (db.routes.some((r) => r.slug === route.slug && r.id !== rid)) return fail('Slug already used');
       const prev = db.routes.find((r) => r.id === rid);
+      if (prev && db.orders.some((o) => o.route_id === rid && ['paid', 'refunded'].includes(o.status))) {
+        const before = db.stops.filter((s) => s.route_id === rid);
+        const frozen = prev.kind !== route.kind || prev.price_satang !== route.price_satang || prev.store_value_satang !== route.store_value_satang
+          || before.length !== stops.length || stops.some((s, i) => !before.some((x) => x.id === s.id && x.position === i + 1 && x.poi_id === s.poi_id
+            && x.time_slot === s.time_slot && x.store_value_satang === s.store_value_satang && x.merchant_budget_satang === s.merchant_budget_satang));
+        if (frozen) return fail('route_locked');
+      }
       const saved: PassRoute = { ...route, id: rid, status: prev?.status ?? 'draft' };
       const err = saved.status === 'live' ? goLiveError(saved, stops) : null;
       if (err) return fail(err);
@@ -253,23 +293,10 @@ export const passApi = {
       logMock('route.save', 'pass_route', rid, { slug: route.slug });
       return delay(saved);
     }
-    const q = id ? sb.from('pass_routes').update(fields).eq('id', id) : sb.from('pass_routes').insert({ ...fields, status: 'draft' });
-    const { data, error } = await q.select().single();
+    const { status: _s, ...fields } = route;
+    const { data, error } = await sb.rpc('admin_save_route', { p_route: fields, p_stops: rows });
     sbErr(error);
-    const saved = data as PassRoute;
-    const existing = await passApi.listStops(saved.id);
-    const keepIds = new Set(stops.map((s) => s.id).filter(Boolean));
-    for (const old of existing) {
-      if (!keepIds.has(old.id)) { const del = await sb.from('pass_route_stops').delete().eq('id', old.id); sbErr(del.error); }
-    }
-    for (let i = 0; i < stops.length; i++) {
-      const s = stops[i];
-      const { poi_name, id: sid, route_id, ...rest } = s;
-      const row = { ...rest, route_id: saved.id, position: i + 1 };
-      const res = sid ? await sb.from('pass_route_stops').update(row).eq('id', sid) : await sb.from('pass_route_stops').insert(row);
-      sbErr(res.error);
-    }
-    return saved;
+    return data as PassRoute;
   },
   /** Audited, and the server rejects a live route with the wrong stop count or money. */
   async setRouteStatus(routeId: string, status: RouteStatus): Promise<void> {
@@ -559,6 +586,83 @@ export const passApi = {
       breakageStops: br.length, breakageSatang: br.reduce((n, r) => n + Number(r.merchant_budget_satang), 0),
       unpaidRuns: runs.count ?? 0,
     };
+  },
+
+  // -------- guestbook
+  async listNotes(status: 'visible' | 'hidden' | 'all', limit: number): Promise<{ total: number; rows: GuestNote[] }> {
+    if (isMockMode()) {
+      const all = db.notes.filter((n) => status === 'all' || n.status === status).sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return delay({ total: all.length, rows: all.slice(0, limit) });
+    }
+    let q = sb.from('guestbook_notes').select('id,order_id,stop_id,poi_id,body,status,created_at,pois(name)', { count: 'exact' }).order('created_at', { ascending: false }).limit(limit);
+    if (status !== 'all') q = q.eq('status', status);
+    const { data, error, count } = await q; sbErr(error);
+    return { total: count ?? 0, rows: ((data || []) as (GuestNote & { pois: { name: string } | null })[]).map((n) => ({ ...n, venue: n.pois?.name ?? n.poi_id.slice(0, 8) })) };
+  },
+  async setNoteStatus(id: string, status: 'visible' | 'hidden', reason?: string): Promise<void> {
+    if (status === 'hidden' && (reason?.trim().length ?? 0) < 3) throw new Error('reason_required');
+    if (isMockMode()) {
+      const n = db.notes.find((x) => x.id === id); if (!n) return fail('not_found');
+      n.status = status; logMock(status === 'hidden' ? 'guestbook.hide' : 'guestbook.show', 'guestbook_note', id, { reason: reason?.trim() ?? '' }); await delay(0); return;
+    }
+    const { error } = await sb.rpc('admin_guestbook_set_status', { p_note_id: id, p_status: status, p_reason: reason?.trim() || null }); sbErr(error);
+  },
+
+  // -------- reports
+  async breakageReport(from: string, to: string): Promise<BreakageRow[]> {
+    if (isMockMode()) {
+      const by = new Map<string, BreakageRow>();
+      for (const o of db.orders) {
+        if (o.status !== 'paid' || !o.expires_at || new Date(o.expires_at).getTime() >= Date.now()) continue;
+        const day = dateInBkk(o.expires_at); if (day < from || day > to) continue;
+        const r = db.routes.find((x) => x.id === o.route_id)!; const stops = db.stops.filter((s) => s.route_id === r.id);
+        const lost = stops.filter((s) => !db.redemptions.some((x) => x.order_id === o.id && x.stop_id === s.id && x.status === 'confirmed'));
+        const month = `${day.slice(0, 7)}-01`; const k = `${r.id}|${month}`;
+        const row = by.get(k) ?? { route_id: r.id, route_title: r.title_en || r.slug, month, passes: 0, stops_paid: 0, stops_unredeemed: 0, unredeemed_satang: 0 };
+        row.passes += 1; row.stops_paid += stops.length; row.stops_unredeemed += lost.length; row.unredeemed_satang += lost.reduce((n, s) => n + s.merchant_budget_satang, 0);
+        by.set(k, row);
+      }
+      return delay([...by.values()].sort((a, b) => b.month.localeCompare(a.month)));
+    }
+    const { data, error } = await sb.rpc('admin_breakage_report', { p_from: from, p_to: to }); sbErr(error); return (data || []) as BreakageRow[];
+  },
+  async partnerSalesReport(from: string, to: string): Promise<PartnerSalesRow[]> {
+    if (isMockMode()) {
+      const rows: PartnerSalesRow[] = [];
+      for (const p of db.partners) {
+        const sold = db.orders.filter((o) => o.partner_id === p.id && ['paid', 'refunded'].includes(o.status) && o.paid_at && dateInBkk(o.paid_at) >= from && dateInBkk(o.paid_at) <= to);
+        if (!sold.length) continue;
+        const ids = new Set(sold.map((o) => o.id));
+        const paidLines = db.lines.filter((l) => l.payee_id === p.id && l.payee_kind === 'partner' && ids.has(l.order_id) && db.runs.find((r) => r.id === l.payout_run_id)?.status === 'paid');
+        const commission = sold.reduce((n, o) => n + o.partner_commission_satang, 0);
+        const paid = paidLines.reduce((n, l) => n + l.amount_satang, 0);
+        rows.push({ partner_id: p.id, name: p.name, kind: p.kind, commission_bp: p.commission_bp, orders: sold.length,
+          gross_satang: sold.reduce((n, o) => n + o.amount_satang, 0), refunded_satang: sold.reduce((n, o) => n + o.refunded_satang, 0), commission_satang: commission,
+          clawback_satang: db.clawbacks.filter((c) => c.payee_id === p.id && ids.has(c.order_id)).reduce((n, c) => n + c.amount_satang, 0),
+          paid_satang: paid, wht_satang: paidLines.reduce((n, l) => n + l.wht_satang, 0), payable_satang: commission - paid });
+      }
+      return delay(rows.sort((a, b) => b.gross_satang - a.gross_satang));
+    }
+    const { data, error } = await sb.rpc('admin_partner_sales_report', { p_from: from, p_to: to }); sbErr(error); return (data || []) as PartnerSalesRow[];
+  },
+  async lateRedemptions(): Promise<LateRedemption[]> {
+    if (isMockMode()) {
+      const rows: LateRedemption[] = [];
+      for (const x of db.redemptions) {
+        if (x.status !== 'confirmed') continue;
+        const o = db.orders.find((y) => y.id === x.order_id)!; const st = db.stops.find((s) => s.id === x.stop_id)!;
+        const day = dateInBkk(x.redeemed_at);
+        const closed = db.runs.find((r) => r.payee_kind === 'merchant' && r.status !== 'draft' && day >= r.period_start && day <= r.period_end
+          && !db.lines.some((l) => l.kind === 'earning' && l.payee_kind === 'merchant' && l.order_id === x.order_id && l.stop_id === x.stop_id));
+        const after = !!o.expires_at && x.redeemed_at > o.expires_at;
+        if (!after && !closed) continue;
+        rows.push({ id: x.id, order_id: x.order_id, stop_id: x.stop_id, poi_id: x.poi_id, venue: MOCK_POIS.find((p) => p.id === x.poi_id)?.name ?? null, buyer_email: o.buyer_email,
+          redeemed_at: x.redeemed_at, expires_at: o.expires_at, merchant_budget_satang: st.merchant_budget_satang, manual: !!x.manual, after_expiry: after,
+          closed_start: closed?.period_start ?? null, closed_end: closed?.period_end ?? null });
+      }
+      return delay(rows.sort((a, b) => b.redeemed_at.localeCompare(a.redeemed_at)));
+    }
+    const { data, error } = await sb.rpc('admin_late_redemptions', { p_limit: 200 }); sbErr(error); return (data || []) as LateRedemption[];
   },
 
   // -------- audit trail (admin_actions)
