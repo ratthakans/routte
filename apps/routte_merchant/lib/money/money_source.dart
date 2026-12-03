@@ -4,7 +4,7 @@ import '../today/pass_models.dart';
 import 'money_models.dart';
 
 /// Why `merchant_set_payout_account` refused.
-enum AccountError { notStaff, network, unknown }
+enum AccountError { notStaff, ownerRequired, network, unknown }
 
 class AccountException implements Exception {
   const AccountException(this.error);
@@ -85,7 +85,11 @@ class SupabaseMoneySource implements MoneySource {
         'p_tax_id': a.taxId,
       }).timeout(const Duration(seconds: 20));
     } on PostgrestException catch (e) {
-      throw AccountException(e.message == 'not_staff' || e.code == '42501' ? AccountError.notStaff : AccountError.unknown);
+      throw AccountException(switch (e.message) {
+        'owner_required' => AccountError.ownerRequired,
+        'not_staff' => AccountError.notStaff,
+        _ => e.code == '42501' ? AccountError.notStaff : AccountError.unknown,
+      });
     } catch (_) {
       throw const AccountException(AccountError.network);
     }

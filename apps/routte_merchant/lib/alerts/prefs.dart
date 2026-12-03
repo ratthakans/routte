@@ -13,6 +13,14 @@ class DevicePrefs {
     }
   }
 
+  static Future<bool?> getBoolOrNull(String key) async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> setBool(String key, bool v) async {
     try {
       await (await SharedPreferences.getInstance()).setBool(key, v);

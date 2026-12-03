@@ -3,7 +3,8 @@ import 'package:local_auth/local_auth.dart';
 /// Face ID / Touch ID, falling back to the device passcode.
 abstract class Authenticator {
   Future<bool> available();
-  Future<bool> authenticate(String reason);
+  /// [biometricOnly] refuses the device-passcode fallback.
+  Future<bool> authenticate(String reason, {bool biometricOnly = false});
 }
 
 class NoAuthenticator implements Authenticator {
@@ -11,7 +12,7 @@ class NoAuthenticator implements Authenticator {
   @override
   Future<bool> available() async => false;
   @override
-  Future<bool> authenticate(String reason) async => false;
+  Future<bool> authenticate(String reason, {bool biometricOnly = false}) async => false;
 }
 
 class LocalAuthenticator implements Authenticator {
@@ -27,9 +28,9 @@ class LocalAuthenticator implements Authenticator {
   }
 
   @override
-  Future<bool> authenticate(String reason) async {
+  Future<bool> authenticate(String reason, {bool biometricOnly = false}) async {
     try {
-      return await _auth.authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
+      return await _auth.authenticate(localizedReason: reason, biometricOnly: biometricOnly, persistAcrossBackgrounding: true);
     } catch (_) {
       return false;
     }

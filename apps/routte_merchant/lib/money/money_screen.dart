@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:routte_core/routte_core.dart';
 
 import '../core/format.dart';
+import '../owner/owner_access.dart';
+import '../owner/owner_gate.dart';
 import '../today/pass_models.dart';
 import 'money_models.dart';
 import 'money_source.dart';
@@ -34,12 +36,15 @@ List<DayTotal> totalsByDay(List<PassRedemption> rows) {
 /// bi-weekly statements (earnings per stop, minus any adjustments). No tax
 /// lines: see money_models.dart.
 class MoneyScreen extends StatefulWidget {
-  const MoneyScreen({super.key, required this.poiId, required this.venueName, required this.source, this.onOpenSettings, this.now});
+  const MoneyScreen({super.key, required this.poiId, required this.venueName, required this.source, this.onOpenSettings, this.now, this.owner});
   final String poiId;
   final String venueName;
   final MoneySource source;
   final VoidCallback? onOpenSettings;
   final DateTime Function()? now;
+
+  /// When a PIN is set and not entered, the server withholds bank details.
+  final OwnerAccess? owner;
 
   @override
   State<MoneyScreen> createState() => _MoneyScreenState();
@@ -94,6 +99,19 @@ class _MoneyScreenState extends State<MoneyScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Opened with Face ID: bank details still want the PIN (the server's rule).
+  Future<void> _enterPin() async {
+    final owner = widget.owner!;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.tr('owner.bankNeedsPin')),
+        content: PinEntry(access: owner, onUnlocked: () => Navigator.of(ctx).pop()),
+      ),
+    );
+    if (mounted && !owner.serverLocked) _load();
+  }
+
   Future<void> _editAccount() async {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
       builder: (_) => PayoutAccountScreen(poiId: widget.poiId, source: widget.source, current: _data?.account),
@@ -137,7 +155,21 @@ class _MoneyScreenState extends State<MoneyScreen> with WidgetsBindingObserver {
               if (d == null && _loading)
                 const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator()))
               else if (d != null) ...[
-                _AccountCard(account: d.account, onTap: _editAccount),
+                if (widget.owner?.serverLocked ?? false)
+                  Material(
+                    color: RT.surface2,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: RT.border)),
+                    child: ListTile(
+                      onTap: _enterPin,
+                      minTileHeight: 72,
+                      leading: const Icon(Icons.lock_outline),
+                      title: Text(context.tr('owner.bankHidden'), style: rtText(context, size: 16, weight: FontWeight.w700)),
+                      subtitle: Text(context.tr('owner.bankNeedsPin'), style: rtText(context, size: 13, color: RT.mutedForeground)),
+                      trailing: const Icon(Icons.chevron_right),
+                    ),
+                  )
+                else
+                  _AccountCard(account: d.account, onTap: _editAccount),
                 const SizedBox(height: 20),
                 _Section(context.tr('money.byDay', {'days': _historyDays})),
                 if (d.days.isEmpty)

@@ -38,7 +38,7 @@ class FakeAuth implements Authenticator {
   @override
   Future<bool> available() async => true;
   @override
-  Future<bool> authenticate(String reason) async {
+  Future<bool> authenticate(String reason, {bool biometricOnly = false}) async {
     asks++;
     return ok;
   }
