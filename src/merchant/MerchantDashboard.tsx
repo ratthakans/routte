@@ -163,7 +163,9 @@ const MerchantDashboard = () => {
             with nothing telling them they cannot be paid out. Cera Coffee is in
             exactly that state with ฿85 stranded, which is why this is loud and
             on the home screen rather than a small button two tabs away. */}
-        {payState && !payState.payoutsEnabled && (
+        {/* Only when legacy card charges are actually stranded. A Route Pass venue has
+            no Stripe charges, so "payouts blocked" with nothing owed would be false. */}
+        {payState && !payState.payoutsEnabled && payState.pendingNet > 0 && (
           <button
             onClick={() => navigate('/more')}
             className="mt-4 w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex items-center gap-3 text-left"
