@@ -33,16 +33,15 @@ const AdminToday = () => {
   const [kError, setKError] = useState<string | null>(null);
   const [support, setSupport] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [supportLoading, setSupportLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true); setKError(null);
-    const [kp, sup] = await Promise.allSettled([
-      passApi.kpis(),
-      sb.from('support_threads').select('id', { count: 'exact', head: true }).eq('unread_admin', true),
-    ]);
-    if (kp.status === 'fulfilled') setK(kp.value); else { setK(null); setKError((kp.reason as Error).message); }
-    setSupport(sup.status === 'fulfilled' && !sup.value.error ? sup.value.count ?? 0 : null);
-    setLoading(false);
+  // Independent loads: a slow support query must not hold the pass numbers back.
+  const load = useCallback(() => {
+    setLoading(true); setSupportLoading(true); setKError(null);
+    passApi.kpis().then(setK, (e) => { setK(null); setKError((e as Error).message); }).finally(() => setLoading(false));
+    Promise.resolve(sb.from('support_threads').select('id', { count: 'exact', head: true }).eq('unread_admin', true))
+      .then((r: { count: number | null; error: unknown }) => setSupport(r.error ? null : r.count ?? 0), () => setSupport(null))
+      .finally(() => setSupportLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -68,7 +67,7 @@ const AdminToday = () => {
       <section>
         <h2 className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground mb-2">Needs a person</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Tile label="Support chat" value={support} hint="Threads with unread messages" to="/admin/support" loading={loading} warn={!!support} />
+          <Tile label="Support chat" value={support} hint="Threads with unread messages" to="/admin/support" loading={supportLoading} warn={!!support} />
         </div>
       </section>
     </div>
