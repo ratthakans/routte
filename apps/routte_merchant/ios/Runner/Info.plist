@@ -16,6 +16,10 @@
 	<string>6.0</string>
 	<key>NSCameraUsageDescription</key>
 	<string>ใช้กล้องเพื่อสแกน QR พาสของแขก · Used to scan the guest's Route Pass QR code.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>ใช้ Face ID เพื่อปลดล็อก Routte Merchant · Used to unlock Routte Merchant.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
