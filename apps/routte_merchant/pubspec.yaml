@@ -1,0 +1,29 @@
+name: routte_merchant
+description: "Routte Merchant (Flutter, iOS first). Bundle id placeholder to.routte.merchant (to be confirmed)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  routte_core:
+    path: ../../packages/routte_core
+  supabase_flutter: ^2.10.0
+  shared_preferences: ^2.5.3
+  wakelock_plus: ^1.3.0
+  connectivity_plus: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  fake_async: ^1.3.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/i18n/
