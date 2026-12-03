@@ -3,6 +3,7 @@ import 'package:routte_core/routte_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/connectivity.dart';
+import '../money/money_source.dart';
 import '../shell/app_shell.dart';
 import '../today/pass_source.dart';
 import '../today/today_cache.dart';
@@ -15,6 +16,7 @@ class VenueGate extends StatefulWidget {
     super.key,
     required this.venues,
     required this.source,
+    required this.money,
     required this.cache,
     required this.monitor,
     required this.onSignOut,
@@ -23,6 +25,7 @@ class VenueGate extends StatefulWidget {
 
   final VenueRepository venues;
   final PassSource source;
+  final MoneySource money;
   final TodayCache cache;
   final OnlineMonitor monitor;
   final Future<void> Function() onSignOut;
@@ -95,6 +98,7 @@ class _VenueGateState extends State<VenueGate> {
       venues: _venues ?? const [],
       onPickVenue: _pick,
       source: widget.source,
+      money: widget.money,
       cache: widget.cache,
       monitor: widget.monitor,
       onSignOut: widget.onSignOut,

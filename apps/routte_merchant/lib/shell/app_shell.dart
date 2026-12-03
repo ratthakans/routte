@@ -3,6 +3,7 @@ import 'package:routte_core/routte_core.dart';
 
 import '../core/connectivity.dart';
 import '../money/money_screen.dart';
+import '../money/money_source.dart';
 import '../settings/settings_screen.dart';
 import '../today/pass_source.dart';
 import '../today/today_cache.dart';
@@ -17,6 +18,7 @@ class AppShell extends StatefulWidget {
     required this.venues,
     required this.onPickVenue,
     required this.source,
+    required this.money,
     required this.cache,
     required this.monitor,
     required this.onSignOut,
@@ -27,6 +29,7 @@ class AppShell extends StatefulWidget {
   final List<Venue> venues;
   final ValueChanged<Venue> onPickVenue;
   final PassSource source;
+  final MoneySource money;
   final TodayCache cache;
   final OnlineMonitor monitor;
   final Future<void> Function() onSignOut;
@@ -65,7 +68,7 @@ class _AppShellState extends State<AppShell> {
               monitor: widget.monitor,
               onOpenSettings: _openSettings,
             )
-          : MoneyScreen(venueName: widget.venue.name, onOpenSettings: _openSettings),
+          : MoneyScreen(poiId: widget.venue.id, venueName: widget.venue.name, source: widget.money, onOpenSettings: _openSettings),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),

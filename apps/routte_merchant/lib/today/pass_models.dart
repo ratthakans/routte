@@ -53,6 +53,7 @@ class PassRedemption {
     required this.stopId,
     required this.redeemedAt,
     required this.merchantBudgetSatang,
+    this.voided = false,
   });
 
   final String id;
@@ -60,11 +61,15 @@ class PassRedemption {
   final DateTime redeemedAt;
   final int merchantBudgetSatang;
 
+  /// Only `merchant_pass_history` returns a status; a voided one doesn't count.
+  final bool voided;
+
   factory PassRedemption.fromJson(Map<String, dynamic> j) => PassRedemption(
     id: '${j['id']}',
     stopId: '${j['stop_id']}',
     redeemedAt: DateTime.parse('${j['redeemed_at']}'),
     merchantBudgetSatang: (j['merchant_budget_satang'] as num).toInt(),
+    voided: j['status'] == 'voided',
   );
 
   Map<String, dynamic> toJson() => {

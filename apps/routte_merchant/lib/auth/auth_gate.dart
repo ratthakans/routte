@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/connectivity.dart';
+import '../money/money_source.dart';
 import '../today/pass_source.dart';
 import '../today/today_cache.dart';
 import '../venue/venue_gate.dart';
@@ -32,6 +33,7 @@ class AuthGate extends StatelessWidget {
           key: ValueKey(session.user.id),
           venues: SupabaseVenueRepository(client),
           source: SupabasePassSource(client),
+          money: SupabaseMoneySource(client),
           cache: cache,
           monitor: monitor,
           onSignOut: () => client.auth.signOut(),
