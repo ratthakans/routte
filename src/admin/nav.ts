@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, TrendingUp, Inbox, Tag, Activity, Ticket, MessagesSquare, Banknote,
-  BookOpen, Radio, Users, ClipboardList, PartyPopper, Ear, Rocket, CalendarDays, MapPin, Route as RouteIcon, Handshake, ShoppingBag, Wallet, PieChart, MessageSquare,
+  BookOpen, Radio, Users, ClipboardList, PartyPopper, Ear, Rocket, CalendarDays, MapPin, Route as RouteIcon, Handshake, ShoppingBag, Wallet, PieChart, MessageSquare, Settings,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -43,6 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { to: '/admin/web-vitals', label: 'Web vitals', icon: Activity },
   ] },
   { id: 'system', label: 'System', items: [
+    { to: '/admin/settings', label: 'Settings', icon: Settings, subtitle: 'The sales switch and how Routte is taxed as a seller.' },
     { to: '/admin/launch-controls', label: 'Launch controls', icon: Rocket, hidden: true, subtitle: 'Member gate, allowlist, demo accounts and app versions.' },
   ] },
   { id: 'legacy', label: 'Legacy', collapsed: true, items: [

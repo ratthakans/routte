@@ -4,12 +4,15 @@
 // creator or OTA partner); the commission is snapshotted on the order.
 //
 // POST { slug, email, name?, locale?, ref? } → { url }
+// Refuses with {code: 'sales_closed'} unless the admin has opened sales (pass_settings 'sales_open').
 // Config: STRIPE_SECRET_KEY, PASS_TOKEN_KEY, SITE_URL (default https://routte.to)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fail, json, preflight } from '../_shared/http.ts';
 import { checkRateLimit } from '../_shared/rate-limit.ts';
 import { createCheckout, paymentsConfigured } from '../_shared/payments.ts';
 import { newToken, sealToken, sha256Hex } from '../_shared/passToken.ts';
+import { salesOpen } from '../_shared/salesGate.ts';
+import { PASS_PAYMENT_METHODS } from '../_shared/passPayment.ts';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -28,10 +31,12 @@ Deno.serve(async (req) => {
     const name = body.name ? String(body.name).trim().slice(0, 80) : null;
     const locale: 'th' | 'en' = body.locale === 'th' ? 'th' : 'en';
     const ref = body.ref ? String(body.ref).trim().toLowerCase().slice(0, 40) : null;
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    // Nothing is sold, and no order is written, until sales are opened in the admin.
+    if (!(await salesOpen(admin))) return fail('sales_closed', 403);
     if (!slug) return fail('missing_slug');
     if (!EMAIL.test(email) || email.length > 200) return fail('bad_email');
 
-    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data: route } = await admin.from('pass_routes')
       .select('id, slug, title_th, title_en, price_satang, status').eq('slug', slug).maybeSingle();
     if (!route || route.status !== 'live') return fail('route_not_available', 404);
@@ -67,6 +72,7 @@ Deno.serve(async (req) => {
       successUrl: `${site}/pass/w/${token}?paid=1`,
       cancelUrl: `${site}/pass/${route.slug}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`,
       metadata: { kind: 'pass_order', order_id: order.id },
+      paymentMethods: PASS_PAYMENT_METHODS,       // PromptPay settles later: see stripe-webhook
     });
     await admin.from('pass_orders').update({ stripe_session_id: session.id }).eq('id', order.id);
     return json({ url: session.url });

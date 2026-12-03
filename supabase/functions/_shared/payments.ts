@@ -36,6 +36,8 @@ export async function createCheckout(opts: {
   orderId: string; amountSatang: number; currency?: string; productName: string;
   email: string; locale: 'th' | 'en'; successUrl: string; cancelUrl: string;
   metadata: Record<string, string>;
+  /** e.g. ['card', 'promptpay'] (PromptPay needs THB). Omitted: whatever the Stripe account shows by default. */
+  paymentMethods?: string[];
 }): Promise<{ id: string; url: string }> {
   const s = await call('/checkout/sessions', {
     mode: 'payment',
@@ -45,6 +47,7 @@ export async function createCheckout(opts: {
     success_url: opts.successUrl,
     cancel_url: opts.cancelUrl,
     expires_at: Math.floor(Date.now() / 1000) + 60 * 60,
+    payment_method_types: opts.paymentMethods ? Object.fromEntries(opts.paymentMethods.map((m, i) => [i, m])) : undefined,
     line_items: { 0: { quantity: 1, price_data: { currency: opts.currency ?? 'thb', unit_amount: opts.amountSatang, product_data: { name: opts.productName } } } },
     metadata: opts.metadata,
     payment_intent_data: { metadata: opts.metadata },

@@ -110,4 +110,12 @@ describe('sample-data flows (mock mode mirrors the server)', () => {
     expect(after.map((s) => s.position)).toEqual([1, 2, 3, 4]);
     expect(after.slice(1).map((s) => s.id)).toEqual([b.id, a.id, c.id]);
   });
+
+  it('sales start closed and the switch is recorded', async () => {
+    expect((await passApi.getSettings()).sales_open).toBe(false);
+    await passApi.setSalesOpen(true);
+    expect((await passApi.getSettings()).sales_open).toBe(true);
+    expect((await passApi.audit('pass_settings', 'sales_open')).length).toBeGreaterThan(0);
+    await passApi.setSalesOpen(false);
+  });
 });

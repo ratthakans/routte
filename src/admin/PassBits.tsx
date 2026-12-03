@@ -73,6 +73,8 @@ const describe = (a: AuditRow): string => {
     case 'payout.status': return `Run ${String(d.from)} → ${String(d.to)}${d.ref ? ` (ref ${String(d.ref)})` : ''}`;
     case 'guestbook.hide': return `Note hidden — ${String(d.reason)}`;
     case 'guestbook.show': return 'Note shown again';
+    case 'settings.sales_open': return d.to === 'true' ? 'Sales opened' : 'Sales closed';
+    case 'settings.tax_mode': return `Seller tax mode ${String(d.from)} → ${String(d.to)}`;
     case 'partner.commission': return `Commission ${Number(d.from) / 100}% → ${Number(d.to) / 100}%`;
     default: return a.action;
   }
