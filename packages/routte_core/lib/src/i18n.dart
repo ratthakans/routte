@@ -4,41 +4,51 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// TH/EN strings. The JSON files are the React app's own (src/i18n/locales),
-/// copied in by tool/sync_i18n.sh — one place to edit copy. Keys are dotted
-/// ("home.questionA"), variables are {{name}} like i18next.
+/// TH/EN strings. Keys are dotted ("today.title"), variables are `{{name}}`
+/// like i18next, plurals use `key_one` / `key_other` with a `count` variable.
 class I18n extends ChangeNotifier {
-  I18n._(this._lang, this._tables);
+  I18n(this._lang, this._tables);
 
   static const supported = ['th', 'en'];
   static const _prefKey = 'routte-lang';
 
+  /// The shared strings every app gets (`shared.*`).
+  static const coreSource = 'packages/routte_core/assets/i18n/{lang}.json';
+
   String _lang;
   final Map<String, Map<String, dynamic>> _tables;
 
-  static Future<I18n> load() async {
+  /// [sources] are asset path templates containing `{lang}`; later ones win.
+  /// [initialLang] skips the stored/device choice (tests).
+  static Future<I18n> load({
+    List<String> sources = const [coreSource],
+    String? initialLang,
+    AssetBundle? bundle,
+  }) async {
+    final b = bundle ?? rootBundle;
     final tables = <String, Map<String, dynamic>>{};
     for (final l in supported) {
-      final shared = jsonDecode(
-        await rootBundle.loadString('assets/i18n/$l.json'),
-      ) as Map<String, dynamic>;
-      final overlay = jsonDecode(
-        await rootBundle.loadString('assets/i18n/overlay_$l.json'),
-      ) as Map<String, dynamic>;
-      tables[l] = _merge(shared, overlay);
+      var merged = <String, dynamic>{};
+      for (final s in sources) {
+        final raw = await b.loadString(s.replaceAll('{lang}', l));
+        merged = merge(merged, jsonDecode(raw) as Map<String, dynamic>);
+      }
+      tables[l] = merged;
     }
-    final prefs = await SharedPreferences.getInstance();
-    var lang = prefs.getString(_prefKey);
-    lang ??=
-        WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'th'
-        ? 'th'
-        : 'en';
+    var lang = initialLang;
+    if (lang == null) {
+      final prefs = await SharedPreferences.getInstance();
+      lang = prefs.getString(_prefKey);
+      lang ??=
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'th'
+          ? 'th'
+          : 'en';
+    }
     if (!supported.contains(lang)) lang = 'en';
-    return I18n._(lang, tables);
+    return I18n(lang, tables);
   }
 
-  /// Flutter-only strings (assets/i18n/overlay_*.json) win over the shared file.
-  static Map<String, dynamic> _merge(
+  static Map<String, dynamic> merge(
     Map<String, dynamic> a,
     Map<String, dynamic> b,
   ) {
@@ -46,7 +56,7 @@ class I18n extends ChangeNotifier {
     b.forEach((k, v) {
       final cur = out[k];
       out[k] = (cur is Map<String, dynamic> && v is Map<String, dynamic>)
-          ? _merge(cur, v)
+          ? merge(cur, v)
           : v;
     });
     return out;
@@ -74,7 +84,8 @@ class I18n extends ChangeNotifier {
     return cur;
   }
 
-  /// A JSON array of strings ("generating.phases"); falls back to English.
+  /// A JSON array of strings ("generating.phases"); falls back to English,
+  /// then to an empty list.
   List<String> list(String key) {
     var v = _lookup(_lang, key);
     v ??= _lookup('en', key);
@@ -83,7 +94,6 @@ class I18n extends ChangeNotifier {
 
   /// Translate [key]; falls back to English, then to the key itself.
   String t(String key, [Map<String, Object?> vars = const {}]) {
-    // i18next plurals: key_one / key_other chosen by `count`.
     var v = _lookup(_lang, key);
     v ??= _lookup('en', key);
     final n = vars['count'];

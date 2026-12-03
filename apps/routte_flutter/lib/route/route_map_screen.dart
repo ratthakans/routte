@@ -2,11 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
 import '../core/labels.dart';
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import '../widgets/stop_photo.dart';
 import 'route_models.dart';
 import 'route_store.dart';

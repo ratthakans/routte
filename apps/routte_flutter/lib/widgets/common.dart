@@ -2,9 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
+import 'package:routte_core/routte_core.dart';
 
 /// The glass surface used by chips and pills (`glass-strong` on the web).
 class Glass extends StatelessWidget {

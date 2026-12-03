@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
 import '../route/route_api.dart';
 import '../route/route_models.dart';
-import '../theme/tokens.dart';
 
 /// A stop's photo (through the place-photo proxy), with a bundled image by
 /// category when there is none or it fails — never an empty box.

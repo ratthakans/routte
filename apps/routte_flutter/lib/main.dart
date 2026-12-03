@@ -1,25 +1,18 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:routte_core/routte_core.dart';
 
-import 'core/config.dart';
-import 'i18n/i18n.dart';
 import 'auth/auth_gate.dart';
 import 'core/links.dart';
+import 'core/strings.dart';
 import 'route/route_store.dart';
-import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Config.hasSupabase) {
-    await Supabase.initialize(
-      url: Config.supabaseUrl,
-      publishableKey: Config.supabaseKey,
-    );
-  }
+  await RoutteSupabase.init();
   await RouteStore.I.load();
-  final i18n = await I18n.load();
+  final i18n = await loadStrings();
   runApp(RoutteApp(i18n: i18n));
   unawaited(LinkHandler.start());
 }

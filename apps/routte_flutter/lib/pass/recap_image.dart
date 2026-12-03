@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
-import '../theme/app_theme.dart';
 import 'pass_api.dart';
 
 /// The Route Recap Card — a 1080×1920 PNG (IG Story), drawn to the same layout

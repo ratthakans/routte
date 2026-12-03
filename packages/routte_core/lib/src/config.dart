@@ -1,5 +1,5 @@
 /// Build-time config. The publishable key is public by design but is not
-/// committed; pass it with `--dart-define-from-file=env.json` (see README).
+/// committed; pass it with `--dart-define-from-file=env.json`.
 class Config {
   Config._();
   static const supabaseUrl = String.fromEnvironment(

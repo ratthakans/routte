@@ -1,0 +1,58 @@
+name: routte_core
+description: "Shared Routte Flutter core: design tokens, fonts, theme, TH/EN i18n, Supabase bootstrap. Used by apps/routte_merchant and apps/routte_flutter."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.3
+  supabase_flutter: ^2.10.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/i18n/
+  fonts:
+    - family: Anuphan
+      fonts:
+        - {asset: assets/fonts/Anuphan-100.ttf, weight: 100}
+        - {asset: assets/fonts/Anuphan-200.ttf, weight: 200}
+        - {asset: assets/fonts/Anuphan-300.ttf, weight: 300}
+        - {asset: assets/fonts/Anuphan-400.ttf, weight: 400}
+        - {asset: assets/fonts/Anuphan-500.ttf, weight: 500}
+        - {asset: assets/fonts/Anuphan-600.ttf, weight: 600}
+        - {asset: assets/fonts/Anuphan-700.ttf, weight: 700}
+    - family: SpaceGrotesk
+      fonts:
+        - {asset: assets/fonts/SpaceGrotesk-300.ttf, weight: 300}
+        - {asset: assets/fonts/SpaceGrotesk-400.ttf, weight: 400}
+        - {asset: assets/fonts/SpaceGrotesk-500.ttf, weight: 500}
+        - {asset: assets/fonts/SpaceGrotesk-600.ttf, weight: 600}
+        - {asset: assets/fonts/SpaceGrotesk-700.ttf, weight: 700}
+    - family: Inter
+      fonts:
+        - {asset: assets/fonts/Inter-400.ttf, weight: 400}
+        - {asset: assets/fonts/Inter-500.ttf, weight: 500}
+        - {asset: assets/fonts/Inter-600.ttf, weight: 600}
+        - {asset: assets/fonts/Inter-700.ttf, weight: 700}
+    - family: Unbounded
+      fonts:
+        - {asset: assets/fonts/Unbounded-500.ttf, weight: 500}
+    - family: InstrumentSerif
+      fonts:
+        - {asset: assets/fonts/InstrumentSerif-Regular.ttf, weight: 400}
+        - {asset: assets/fonts/InstrumentSerif-Italic.ttf, weight: 400, style: italic}
+    - family: IBMPlexMono
+      fonts:
+        - {asset: assets/fonts/IBMPlexMono-Regular.ttf, weight: 400}
+        - {asset: assets/fonts/IBMPlexMono-Medium.ttf, weight: 500}
+        - {asset: assets/fonts/IBMPlexMono-Bold.ttf, weight: 700}

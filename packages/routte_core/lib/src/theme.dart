@@ -2,16 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-/// Font families bundled in assets/fonts (every Anuphan weight 100–700, so
-/// Thai bold is really bold and not a fallback to light).
+/// Font families bundled in this package (every Anuphan weight 100–700, so Thai
+/// bold is really bold and not a fallback to light). Package fonts are addressed
+/// as `packages/routte_core/<Family>`.
 class RTFont {
   RTFont._();
-  static const body = 'Inter';
-  static const display = 'SpaceGrotesk';
-  static const logo = 'Unbounded';
-  static const serif = 'InstrumentSerif';
-  static const mono = 'IBMPlexMono';
-  static const thai = 'Anuphan';
+  static const _p = 'packages/routte_core/';
+  static const body = '${_p}Inter';
+  static const display = '${_p}SpaceGrotesk';
+  static const logo = '${_p}Unbounded';
+  static const mono = '${_p}IBMPlexMono';
+  static const serif = '${_p}InstrumentSerif';
+  static const thai = '${_p}Anuphan';
 }
 
 /// Builds a text style for the active language.
@@ -28,7 +30,7 @@ TextStyle rtText(
   Color? color,
   double? height,
   double letterSpacing = 0,
-  FontStyle? style,
+  FontStyle? style, // ignored in Thai (Anuphan has no italic)
   bool latinOnly = false, // the wordmark stays Unbounded in Thai too
 }) {
   final th = !latinOnly && Localizations.localeOf(context).languageCode == 'th';

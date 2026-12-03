@@ -2,17 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 
 import '../core/labels.dart';
-import '../i18n/i18n.dart';
 import '../route/route_api.dart';
 import '../route/route_models.dart';
 import '../home/home_state.dart';
 import '../route/route_store.dart';
 import '../route/route_widgets.dart';
 import '../route/trip_screen.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/stop_photo.dart';
 

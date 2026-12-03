@@ -1,13 +1,11 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:routte_core/routte_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/analytics.dart';
 import '../core/ref.dart';
-import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
-import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'pass_api.dart';
 import 'pass_ref_line.dart';
