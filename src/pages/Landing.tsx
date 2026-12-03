@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { setLanguage } from '@/i18n';
 import { useReveal } from '@/web/useReveal';
 import AppLink from '@/web/AppLink';
+import { AI_PRODUCT } from '@/web/flags';
 import { MapPin, ArrowRight, ChevronRight, Check, Store, Footprints, Navigation, Users, Sparkles, ArrowUp, Wrench } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
 // Real photographs of Chiang Mai (CC0 / public domain, the same set as the
@@ -194,7 +195,7 @@ const Landing = () => {
           />
           <div className="absolute inset-0 noise opacity-50" />
         </div>
-        <div className="relative max-w-6xl mx-auto px-5 pt-14 pb-16 md:pt-24 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
+        <div className={`relative max-w-6xl mx-auto px-5 pt-14 pb-16 md:pt-24 md:pb-24 grid ${AI_PRODUCT ? 'md:grid-cols-2' : ''} gap-12 items-center`}>
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-[0.2em] text-accent border border-accent/30 bg-accent/10 rounded-full px-3 py-1">
               <MapPin className="w-3 h-3" /> {t('site.descriptor')}
@@ -205,15 +206,19 @@ const Landing = () => {
             </h1>
             <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-lg">{t('landing.k.heroBody')}</p>
             <p className="mt-6 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] font-semibold text-foreground max-w-lg">{t('landing.coming.line')}</p>
+            {AI_PRODUCT && (
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <AppLink to="/demo" className="h-[52px] px-5 rounded-2xl border border-border surface-2 text-foreground font-bold text-sm inline-flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-accent" /> {t('landing.hero.r100')}
               </AppLink>
             </div>
+            )}
           </div>
+          {AI_PRODUCT && (
           <div>
             <TiltCard><RouteArtifact /></TiltCard>
           </div>
+          )}
         </div>
       </section>
 
@@ -283,6 +288,7 @@ const Landing = () => {
       </section>
 
       {/* 4 · How it works — one question, a day, every stop says why */}
+      {AI_PRODUCT && (
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
         <Eyebrow>{t('landing.k.howEyebrow')}</Eyebrow>
         <h2 className="mt-3 text-3xl md:text-5xl font-display font-bold text-balance leading-tight">{t('landing.k.howTitle')}</h2>
@@ -307,6 +313,7 @@ const Landing = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* The city's best moments have no signposts */}
       <section className="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
@@ -347,9 +354,11 @@ const Landing = () => {
             </div>
           ))}
         </div>
+        {AI_PRODUCT && (
         <Link to="/how-routte-chooses" className="mt-4 text-[13px] font-bold text-accent inline-flex items-center gap-1">
           {t('howChooses.link')} · {t('landing.turn.rules')} <ChevronRight className="w-3.5 h-3.5" />
         </Link>
+        )}
       </section>
 
       {/* 6 · 90 / 10 — Routte earns only when the venue does */}
@@ -414,7 +423,7 @@ const Landing = () => {
             <h2 className="mt-3 text-2xl md:text-4xl font-display font-bold text-balance">{t('landing.k.f300Title')}</h2>
             <p className="mt-3 text-sm md:text-base text-muted-foreground leading-relaxed">{t('landing.k.f300Body')}</p>
             <First300Counter />
-            <AppLink to="/demo" className="mt-4 inline-flex items-center gap-1 text-[13px] font-bold text-accent">{t('landing.cities.sample')} <ChevronRight className="w-3.5 h-3.5" /></AppLink>
+            {AI_PRODUCT && <AppLink to="/demo" className="mt-4 inline-flex items-center gap-1 text-[13px] font-bold text-accent">{t('landing.cities.sample')} <ChevronRight className="w-3.5 h-3.5" /></AppLink>}
           </div>
         </div>
       </section>
@@ -443,7 +452,7 @@ const Landing = () => {
           </div>
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground flex-wrap justify-center">
             <a href={BUSINESS} className="hover:text-foreground">{t('landing.nav.business')}</a>
-            <Link to="/how-routte-chooses" className="hover:text-foreground">{t('howChooses.link')}</Link>
+            {AI_PRODUCT && <Link to="/how-routte-chooses" className="hover:text-foreground">{t('howChooses.link')}</Link>}
             <Link to="/support" className="hover:text-foreground">{t('legal.support.title')}</Link>
             <Link to="/privacy" className="hover:text-foreground">{t('landing.footer.privacy')}</Link>
             <Link to="/terms" className="hover:text-foreground">{t('landing.footer.terms')}</Link>
