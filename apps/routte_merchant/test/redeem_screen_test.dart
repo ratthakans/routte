@@ -49,6 +49,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'a1b2-c3d4');
     await tester.pump();
+    expect(find.text('A1B2-C3D4'), findsOneWidget); // shown as the wallet shows it
     await tester.tap(find.widgetWithText(FilledButton, 'Redeem'));
     await settle(tester);
     expect(find.text('Redeem pass A1B2C3D4?'), findsOneWidget);

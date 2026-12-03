@@ -21,7 +21,7 @@
   },
   "redeem": {
     "open": "Guest's phone not working?", "title": "Redeem with pass ref", "intro": "Ask the guest for the 8-character pass ref from their wallet or booking email.",
-    "field": "Pass ref", "hint": "e.g. A1B2C3D4", "scan": "Scan QR", "submit": "Redeem", "offline": "You're offline. Redeeming needs a connection.",
+    "field": "Pass ref", "hint": "8 characters", "scan": "Scan QR", "submit": "Redeem", "offline": "You're offline. Redeeming needs a connection.",
     "confirmTitle": "Redeem pass {{ref}}?", "confirmBody": "This records your stop on the guest's pass as used. Serve them after you confirm.", "confirm": "Redeem", "cancel": "Cancel",
     "doneTitle": "Redeemed — serve this", "done": "Done", "another": "Redeem another",
     "scanTitle": "Scan the guest's pass QR", "scanWrong": "That isn't a Route Pass ref.", "scanNoCamera": "Camera isn't available. Allow camera access in Settings → Routte Merchant, or type the ref.",

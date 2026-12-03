@@ -25,9 +25,16 @@ class RedeemScreen extends StatefulWidget {
   State<RedeemScreen> createState() => _RedeemScreenState();
 }
 
+class _UpperCase extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.copyWith(text: newValue.text.toUpperCase());
+}
+
 class _RedeemScreenState extends State<RedeemScreen> {
   final _text = TextEditingController();
-  bool _busy = false;
+  bool _busy = false; // a redemption is on the wire
+  bool _asking = false; // the confirmation is up (blocks a second tap)
   RedeemError? _error;
   PassRedemption? _done;
 
@@ -48,9 +55,9 @@ class _RedeemScreenState extends State<RedeemScreen> {
 
   Future<void> _submit() async {
     final ref = _ref;
-    if (ref == null || _busy || !widget.controller.online) return;
+    if (ref == null || _busy || _asking || !widget.controller.online) return;
     // One confirmation — this uses the guest's stop and pays the venue.
-    setState(() => _busy = true); // also blocks a second tap while the dialog is up
+    _asking = true;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -62,11 +69,9 @@ class _RedeemScreenState extends State<RedeemScreen> {
         ],
       ),
     );
-    if (ok != true || !mounted) {
-      if (mounted) setState(() => _busy = false);
-      return;
-    }
-    setState(() => _error = null);
+    _asking = false;
+    if (ok != true || !mounted) return;
+    setState(() { _busy = true; _error = null; });
     try {
       final r = await widget.source.redeem(widget.poiId, ref);
       HapticFeedback.heavyImpact();
@@ -110,12 +115,18 @@ class _RedeemScreenState extends State<RedeemScreen> {
           enableSuggestions: false,
           textCapitalization: TextCapitalization.characters,
           textInputAction: TextInputAction.go,
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9a-fA-F\-\s]')), LengthLimitingTextInputFormatter(40)],
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9a-fA-F\-\s]')), LengthLimitingTextInputFormatter(40), _UpperCase()],
           onChanged: (_) => setState(() => _error = null),
           onSubmitted: (_) => _submit(),
           textAlign: TextAlign.center,
           style: rtText(context, family: RTFont.mono, size: 30, weight: FontWeight.w700, letterSpacing: 4, latinOnly: true),
-          decoration: InputDecoration(labelText: context.tr('redeem.field'), hintText: context.tr('redeem.hint'), border: const OutlineInputBorder()),
+          // The hint must never look like a value that is already typed in.
+          decoration: InputDecoration(
+            labelText: context.tr('redeem.field'),
+            hintText: context.tr('redeem.hint'),
+            hintStyle: rtText(context, size: 16, color: RT.mutedForeground.withValues(alpha: 0.7)),
+            border: const OutlineInputBorder(),
+          ),
         ),
         if (!online) ...[
           const SizedBox(height: 12),
