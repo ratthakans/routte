@@ -10,6 +10,14 @@ production account.
 | [screenshots/](screenshots) | 6.9" (1320×2868) and 6.5" (1284×2778), EN and TH |
 | [test-checklist.md](test-checklist.md) | To run once a test account exists |
 
+## Open items
+
+- **Reviewer path (item 1): open.** It needs a demo pass in production, which
+  waits for the user's go and a test account. Until then the review notes'
+  demo-account steps are not true yet.
+- **Screenshots with the sample pass (item 6): open**, left as drafts until a
+  real pass exists.
+
 ## Fix or decide before submitting
 
 | # | Item | Why | Who |
