@@ -32,5 +32,8 @@ production account.
 | 8 | Sign in with Apple (browser flow): account deletion does not revoke the Apple token. | Apple expects revocation on deletion (TN3194). | Backend |
 | 9 | Upload housekeeping: no app-level `PrivacyInfo.xcprivacy`; no `ITSAppUsesNonExemptEncryption` key; App Privacy answers must be redone for 2.0. | Upload warnings or questions. | App |
 
-Explore, Passport and Pro stay hidden pending the user's decision, and appear in
-neither the listing nor the screenshots.
+**Pilot cut (decided 3 Dec 2026):** AI routes, Walk Mode, Explore, Passport and
+Pro are hidden in the app (`Features.aiProduct`, [screens](../pilot-scope/screens.jpg)).
+Still to redo in this pack before submitting: the making-a-day and walking text in
+the listing and review notes, the Home screenshot, item 7, and whether the
+location permission string stays while nothing in the pilot app asks for location.
