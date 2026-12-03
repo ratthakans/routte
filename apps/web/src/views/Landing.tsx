@@ -8,6 +8,7 @@ import { useReveal } from '@/web/useReveal';
 import AppLink from '@/compat/AppLink';
 import { MapPin, ArrowRight, ChevronRight, Check, Store, Footprints, Navigation, Users, Sparkles, ArrowUp, Wrench } from 'lucide-react';
 import ThaiSafe from '@/compat/ThaiSafe';
+import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from '@/components/seo/PageMeta';
 // Real photographs of Chiang Mai (CC0 / public domain, the same set as the
 // launch keynote; credits on /how-routte-chooses). They replaced generated
@@ -439,6 +440,7 @@ const Landing = () => {
 
       {/* Footer */}
       <footer className="border-t border-border/50">
+        <div className="max-w-6xl mx-auto px-5 pt-6"><OperatorBlock className="text-center sm:text-left" /></div>
         <div className="max-w-6xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-center sm:text-left">
             <span className="font-logo text-sm">ROUTTE</span>

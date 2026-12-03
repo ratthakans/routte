@@ -6,12 +6,13 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Clock, Loader2, MapPin, ShieldCheck, Ticket } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { EMAIL_RE, fetchRoute, passRef, sampleRoute, startCheckout, thb, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
+import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, passRef, sampleRoute, startCheckout, thb, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound } from '@/views/pass/PassChrome';
 import StopThumb from '@/views/pass/StopThumb';
 import { useLang } from '@/views/pass/useLang';
 import { PASS_SLUGS } from '@/web/pass/slugs';
-import { COMPANY, isTodo } from '@/web/pass/company';
+import { SUPPORT_EMAIL, checkoutOpen, operatorFilled, operatorLine, operatorName, showVat } from '@/web/operator';
+import OperatorBlock from '@/web/OperatorBlock';
 
 const PassSalesPage = () => {
   const { t } = useTranslation();
@@ -25,17 +26,29 @@ const PassSalesPage = () => {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(checkoutOpen()); // mock mode (sample data, no payment) can show the buy flow
+  const [soon, setSoon] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState<PassErrorCode | 'bad_email' | null>(null);
 
   useEffect(() => {
     let off = false;
     setRef(passRef());
+    setOpen(checkoutOpen() || isMock());
     fetchRoute(slug, lang).then((r) => {
       if (off) return;
       if (r) { setRoute(r); setState('ready'); trackPass('pass_sales_viewed', { slug }); } else if (!known) setState('missing');
     }).catch(() => { if (!off && !known) setState('missing'); });
     return () => { off = true; };
   }, [slug, lang, known]);
+
+  const notify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (soon === 'busy') return;
+    if (!EMAIL_RE.test(email.trim())) { setError('bad_email'); return; }
+    setSoon('busy'); setError(null);
+    const r = await joinPassWaitlist(email, slug);
+    if (r.ok) { setSoon('done'); trackPass('pass_waitlist_joined', { slug }); } else { setSoon('idle'); setError(r.code ?? 'unknown'); }
+  };
 
   const buy = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +98,7 @@ const PassSalesPage = () => {
               </div>
             </div>
             {save > 0 && <p className="mt-4 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm font-semibold">{t('pass.sales.saveLine', { save: thb(save) })}</p>}
-            <p className="mt-3 text-xs text-muted-foreground">{t('pass.sales.includesVat')} · {t('pass.sales.validDays', { n: route.validDays })}</p>
+            <p className="mt-3 text-xs text-muted-foreground">{showVat() ? `${t('pass.sales.includesVat')} · ` : ''}{t('pass.sales.validDays', { n: route.validDays })}</p>
           </div>
         </div>
       </section>
@@ -129,7 +142,34 @@ const PassSalesPage = () => {
         <p className="mt-5 text-sm text-muted-foreground leading-relaxed flex gap-2"><Check className="w-4 h-4 text-accent shrink-0 mt-0.5" /> {t('pass.sales.rules')}</p>
       </section>
 
-      {/* Checkout: the one primary action. Email is required (the pass link is sent to it). */}
+      {!open ? (
+        /* Not on sale yet (no operator on file): the route stays visible; the one action is "email me when it opens". */
+        <form onSubmit={notify} id="buy" className="max-w-xl mx-auto px-5 mt-10 scroll-mt-20">
+          <div className="rounded-3xl border border-accent/40 bg-card p-5">
+            <h2 className="text-xl font-display font-bold">{t('operator.soonTitle')}</h2>
+            <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{t('operator.soonBody')}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t('operator.soonPrice', { price: thb(route.priceSatang), value: thb(route.storeValueSatang) })}</p>
+            {soon === 'done' ? (
+              <p role="status" className="mt-4 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm font-semibold flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> {t('operator.soonDone')}</p>
+            ) : (
+              <>
+                <label htmlFor="pass-email" className="mt-4 block text-sm font-semibold">{t('pass.sales.emailLabel')}</label>
+                <input id="pass-email" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('pass.sales.emailPh')} maxLength={200} className={`mt-1.5 ${input}`} />
+                {error && <p role="alert" className="mt-3 text-sm text-red-300">{t(`pass.err.${error}`)}</p>}
+                <button type="submit" disabled={soon === 'busy'} className="mt-4 w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-base flex items-center justify-center gap-2 glow-accent disabled:opacity-70">
+                  {soon === 'busy' ? <Loader2 className="w-4 h-4 animate-spin" /> : null} {t('operator.soonCta')}
+                </button>
+                <p className="mt-3 text-xs text-muted-foreground text-center">{t('operator.soonNote')}</p>
+              </>
+            )}
+          </div>
+          <p className="mt-5 text-sm text-muted-foreground text-center">
+            <Link to="/terms" className="text-accent underline underline-offset-2">{t('pass.sales.terms')}</Link>{' · '}
+            <Link to="/privacy" className="text-accent underline underline-offset-2">{t('pass.sales.privacy')}</Link>{' · '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent underline underline-offset-2">{SUPPORT_EMAIL}</a>
+          </p>
+        </form>
+      ) : (
       <form onSubmit={buy} id="buy" className="max-w-xl mx-auto px-5 mt-10 scroll-mt-20">
         <div className="rounded-3xl border border-accent/40 bg-card p-5">
           <h2 className="text-xl font-display font-bold">{t('pass.sales.checkoutTitle')}</h2>
@@ -147,20 +187,20 @@ const PassSalesPage = () => {
 
         {/* Before paying: who sells it, what's included, validity, refunds, support, payment. */}
         <div className="mt-5 rounded-2xl border border-border p-4 text-sm text-muted-foreground space-y-2.5">
-          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{t('pass.sales.sellerLine', { name: COMPANY.name, country: COMPANY.country })} {t('pass.sales.taxId', { id: COMPANY.taxId })}</span></p>
-          <p>{t('pass.sales.includesVat')} · {t('pass.sales.validDays', { n: route.validDays })}</p>
+          <p className="flex gap-2"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" /> <span>{operatorFilled() ? <>{t('operator.soldBy', { name: operatorName() })} · {operatorLine(lang).split(' · ').slice(1).join(' · ')}</> : t('operator.soldByBrand')}</span></p>
+          <p>{showVat() ? `${t('pass.sales.includesVat')} · ` : ''}{t('pass.sales.validDays', { n: route.validDays })}</p>
           <p>{t('pass.sales.included', { value: thb(route.storeValueSatang), n: route.stops.length })}</p>
           <p>{t('pass.sales.paymentMethods')}</p>
           <p>{t('pass.sales.trust')}</p>
-          {/* TODO(PM): confirm the refund policy wording; it must also be in the Terms. */}
           <p>{t('pass.sales.refundNote')}</p>
           <p>
             <Link to="/terms" className="text-accent underline underline-offset-2">{t('pass.sales.terms')}</Link>{' · '}
             <Link to="/privacy" className="text-accent underline underline-offset-2">{t('pass.sales.privacy')}</Link>{' · '}
-            {isTodo(COMPANY.supportEmail) ? <span>{COMPANY.supportEmail}</span> : <a href={`mailto:${COMPANY.supportEmail}`} className="text-accent underline underline-offset-2">{COMPANY.supportEmail}</a>}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent underline underline-offset-2">{SUPPORT_EMAIL}</a>
           </p>
         </div>
       </form>
+      )}
     </div>
   );
 };

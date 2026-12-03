@@ -2,6 +2,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Mail, CreditCard, MapPin, UserX } from 'lucide-react';
+import { SUPPORT_EMAIL } from '@/web/operator';
+import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from '@/components/seo/PageMeta';
 
 // Public support page — the App Store "Support URL" points here, so it must
@@ -36,7 +38,7 @@ const Support = () => {
         </p>
 
         <a
-          href="mailto:rakan.suwanphakdee@gmail.com?subject=ROUTTE%20support"
+          href={`mailto:${SUPPORT_EMAIL}?subject=ROUTTE%20support`}
           className="flex items-center justify-center gap-2 w-full h-12 rounded-2xl bg-gradient-accent text-accent-foreground font-bold text-sm mb-8"
         >
           <Mail className="w-4 h-4" /> {t('legal.support.email')}
@@ -66,6 +68,7 @@ const Support = () => {
           {' · '}
           <Link to="/terms" className="text-accent underline underline-offset-2">{t('legal.terms.title')}</Link>
         </p>
+        <OperatorBlock className="mt-6" />
       </div>
     </div>
   );
