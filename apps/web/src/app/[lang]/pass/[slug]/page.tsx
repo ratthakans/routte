@@ -11,12 +11,12 @@ export const revalidate = 300; // seconds; must be a literal (keep in step with 
 
 export async function generateStaticParams() {
   const routes = await listRoutesServer();
-  return ['th', 'en'].flatMap((lang) => routes.map((r) => ({ lang, slug: String(r.slug) })));
+  return ['th', 'en', 'zh'].flatMap((lang) => routes.map((r) => ({ lang, slug: String(r.slug) })));
 }
 
 export default async function Page({ params }: { params: Promise<{ lang: string; slug: string }> }) {
   const { lang, slug } = await params;
-  if (lang !== 'th' && lang !== 'en') notFound();
+  if (lang !== 'th' && lang !== 'en' && lang !== 'zh') notFound();
   // `sample` is the preview route: a client-only shell that shows the sample with ?mock=1 and is "not found" without it.
   const route = slug === SAMPLE_SLUG ? null : await getRouteServer(slug);
   if (!route && slug !== SAMPLE_SLUG) notFound();

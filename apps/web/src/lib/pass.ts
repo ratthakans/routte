@@ -10,7 +10,7 @@ import { SAMPLE_ROUTE } from '@/lib/passSample';
 
 /* ------------------------------------------------------------------ types */
 
-export type Lang = 'th' | 'en';
+export type Lang = 'th' | 'en' | 'zh'; // route data has th/en only: zh falls back to English
 export type Vibe = 'slow_architectural' | 'heritage_local' | 'craft_zero_proof';
 
 export interface PassStop {
@@ -274,7 +274,7 @@ export async function startCheckout(input: { slug: string; email: string; name?:
   let res: Awaited<ReturnType<Awaited<ReturnType<typeof client>>['functions']['invoke']>>;
   try {
     res = await (await client()).functions.invoke('pass-checkout', {
-      body: { slug: input.slug, email: input.email.trim(), name: input.name?.trim() || undefined, locale: input.lang, ref: passRef() ?? undefined },
+      body: { slug: input.slug, email: input.email.trim(), name: input.name?.trim() || undefined, locale: input.lang === 'th' ? 'th' : 'en', ref: passRef() ?? undefined },
     });
   } catch { return fail('network'); }
   const url = res.data?.url;

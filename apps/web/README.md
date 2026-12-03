@@ -72,6 +72,14 @@ email-me-when-it-opens field (the app's `join_waitlist`, tagged `pass:<slug>`). 
 - The wallet keeps the last copy of a pass it fetched in `localStorage` and opens from it when the request fails (no signal); redeem still needs a connection.
 - The redeem screen holds a screen wake lock while open.
 
+## Chinese (pass pages only)
+`/zh/pass/<slug>`, `/zh/pass/w/<token>` and the wallet's language toggle. Strings in `src/i18n/web/zh.json` are **machine-drafted and need a native review**
+(`_meta.status`; `src/web/zh.test.ts` checks coverage and placeholders). Route titles/menus/stories come from the backend, which has th/en only, so they show in English.
+Terms and Privacy stay Thai/English (the sales page says so and links to the English ones). Staff cards stay Thai-first.
+
+## OTA voucher hand-off
+`/<lang>/pass/redeem-voucher`, behind `NEXT_PUBLIC_OTA_HANDOFF` (off, 404). It only composes an email to support; the backend needed for real issuance is in `docs/ota-voucher-contract.md`.
+
 ## Environment
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); `APPLE_TEAM_ID` (Universal Links file), optional `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). Without them the pages still render;
 the First 300 counter, ticket lookup and /data form simply don't reach a backend.

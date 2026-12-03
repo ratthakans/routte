@@ -22,7 +22,7 @@ const RecapCard = ({ route, shareUrl, onClose }: { route: PassRoute; shareUrl: s
     stamp: t('pass.recap.stamp'),
     open: '',
     dateLine: t('pass.recap.dateLine', {
-      date: new Date().toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+      date: new Date().toLocaleDateString(lang === 'th' ? 'th-TH' : lang === 'zh' ? 'zh-CN' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
       place: `${route.area}, ${route.city}`,
     }),
     site: t('pass.recap.site'),

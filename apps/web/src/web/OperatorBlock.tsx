@@ -11,7 +11,7 @@ export default function OperatorBlock({ className = '' }: { className?: string }
   if (!showOperator && !showDbd) return null;
   return (
     <div className={`text-[11px] text-muted-foreground leading-relaxed ${className}`}>
-      {showOperator && <p>{operatorLine(lang)}</p>}
+      {showOperator && <p>{operatorLine(lang === 'th' ? 'th' : 'en')}</p>}
       {showDbd && (
         <p className="mt-1 inline-flex items-center gap-2">
           {OPERATOR.dbd.markImageUrl.startsWith('https://') && <img src={OPERATOR.dbd.markImageUrl} alt="DBD Registered" height={28} className="h-7 w-auto" />}

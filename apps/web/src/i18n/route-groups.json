@@ -57,12 +57,14 @@
   "system",
   "win"
  ],
- "notfound": [
-  "system"
- ],
  "app": [
   "getapp",
   "operator",
   "site"
+ ],
+ "voucher": [
+  "ota",
+  "pass",
+  "operator"
  ]
 }

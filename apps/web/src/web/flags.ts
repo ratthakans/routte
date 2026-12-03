@@ -5,3 +5,6 @@ export const APP_LIVE = process.env.NEXT_PUBLIC_APP_LIVE === 'on';
 
 /** pass_resend_link(p_email) is deployed: only then does the "send my link again" form show. */
 export const RESEND_LINK = process.env.NEXT_PUBLIC_RESEND_LINK === 'on';
+
+/** The OTA (Klook / GetYourGuide) voucher hand-off page: an email request only until real issuance exists (docs/ota-voucher-contract.md). */
+export const OTA_HANDOFF = process.env.NEXT_PUBLIC_OTA_HANDOFF === 'on';

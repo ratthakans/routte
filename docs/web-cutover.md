@@ -24,8 +24,11 @@ the new site: pages it served on the web today need a decision (step 2).
 - [ ] Environment variables on `routte-web` (Production **and** Preview):
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the same values as `routte-app`'s `VITE_SUPABASE_*`),
   optionally `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). The Apple Team ID (`MYNF6Z8PY6`) is a constant in the AASA route.
-- [ ] Placeholders replaced: company name, tax ID, support email (`apps/web/src/web/pass/company.ts`), Apple's official App Store badge
-  (`GetApp.tsx`), real Universal Link paths and URL scheme from routte-app, the pass slugs / real pass data.
+- [ ] Operator filled in `apps/web/src/web/operator.ts` (individual by default: display name, commercial registration number, address, support email;
+  optional DBD number). Checkout stays off until it is. Support email default `hello@routte.to` confirmed as a real mailbox.
+- [ ] The pass Terms / Privacy / Support text approved by the owner and the accountant; Chinese strings (`src/i18n/web/zh.json`, machine-drafted) reviewed.
+- [ ] Apple's official App Store badge (`GetApp.tsx`); at least one live route in the backend (the landing picker and route pages come from it).
+- [ ] `NEXT_PUBLIC_APP_LIVE`, `NEXT_PUBLIC_RESEND_LINK`, `NEXT_PUBLIC_OTA_HANDOFF` left off unless their backends and the app 2.0 listing are ready.
 - [ ] Terms of Service cover pass purchases (validity, refunds, seller) and the refund line on the sales page matches them.
 - [ ] Backend: the `pass-checkout` function's `SITE_URL` secret is what the live site will be (`https://routte.to`). For preview testing it must
   point at the preview origin instead; switch it back before step 5 (it is read at checkout, so it is a one-line secret change, no deploy).

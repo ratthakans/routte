@@ -9,22 +9,23 @@ import { useWeb } from '@/compat/context';
 const BASE = 'https://routte.to';
 const OG_IMAGE = `${BASE}/og-image.png`;
 
-const PageMeta = ({ path, title, description, image = OG_IMAGE, noindex, children }: {
-  path: string; title: string; description: string; image?: string; noindex?: boolean; children?: ReactNode;
+const PageMeta = ({ path, title, description, image = OG_IMAGE, noindex, alternates, children }: {
+  path: string; title: string; description: string; image?: string; noindex?: boolean; /** hreflang even on a noindex page (the pass pages, ready for indexing). */ alternates?: boolean; children?: ReactNode;
 }) => {
   const { i18n } = useTranslation();
   const { lang, langs } = useWeb();
   const tail = path === '/' ? '' : path; // Next serves /en, not /en/
   const url = `${BASE}/${lang}${tail}`;
-  const locale = i18n.language?.startsWith('th') ? 'th_TH' : 'en_US';
+  const locale = i18n.language?.startsWith('th') ? 'th_TH' : i18n.language?.startsWith('zh') ? 'zh_CN' : 'en_US';
+  const tag = (l: string) => (l === 'zh' ? 'zh-Hans' : l);
   return (
     <>
       <title>{title}</title>
       <meta name="description" content={description} />
       {!noindex && <link rel="canonical" href={url} />}
       {noindex && <meta name="robots" content="noindex" />}
-      {!noindex && langs.map((l) => <link key={l} rel="alternate" hrefLang={l} href={`${BASE}/${l}${tail}`} />)}
-      {!noindex && <link rel="alternate" hrefLang="x-default" href={langs.length > 1 ? `${BASE}${path}` : `${BASE}/${langs[0]}${tail}`} />}
+      {(alternates || !noindex) && langs.map((l) => <link key={l} rel="alternate" hrefLang={tag(l)} href={`${BASE}/${l}${tail}`} />)}
+      {(alternates || !noindex) && <link rel="alternate" hrefLang="x-default" href={langs.length > 1 ? `${BASE}${path}` : `${BASE}/${langs[0]}${tail}`} />}
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content="Routte" />
       <meta property="og:locale" content={locale} />

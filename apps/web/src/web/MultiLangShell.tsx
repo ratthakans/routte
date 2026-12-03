@@ -11,17 +11,17 @@ export default function MultiLangShell({ resources, children }: { resources: Rec
   useEffect(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem('routte-lang'); } catch { /* private mode */ }
-    const prefixed = /^\/(th|en)\//.exec(window.location.pathname)?.[1];
-    const first: Lang = prefixed === 'th' || prefixed === 'en' ? prefixed
-      : saved === 'th' || saved === 'en' ? saved
-      : navigator.language?.toLowerCase().startsWith('th') ? 'th' : 'en';
+    const prefixed = /^\/(th|en|zh)\//.exec(window.location.pathname)?.[1];
+    const known = (v: unknown): v is Lang => v === 'th' || v === 'en' || v === 'zh';
+    const device = navigator.language?.toLowerCase() ?? '';
+    const first: Lang = known(prefixed) ? prefixed : known(saved) ? saved : device.startsWith('th') ? 'th' : device.startsWith('zh') ? 'zh' : 'en';
     setLang(first);
     const on = (e: Event) => setLang((e as CustomEvent<Lang>).detail);
     window.addEventListener('routte:lang', on);
     return () => window.removeEventListener('routte:lang', on);
   }, []);
 
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang; }, [lang]);
 
   return (
     <I18nProvider language={lang} resources={resources[lang]}>
