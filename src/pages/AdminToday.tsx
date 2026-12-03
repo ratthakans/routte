@@ -2,71 +2,73 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { PageActions } from '@/admin/ui';
+import { PageActions, ErrorState } from '@/admin/ui';
 import { Button } from '@/components/ui/button';
+import { passApi, thb, type PassKpis } from '@/admin/passApi';
+import { MockBanner } from '@/admin/PassBits';
 
-// Counters come from data that exists today. A slot is kept for the Route Pass KPIs
-// (passes sold today, expiring in 7 days, refunds to review, payout due) — those
-// tables arrive with the pass migration.
-interface Counts { claims: number | null; deals: number | null; support: number | null; stories: number | null }
-
-// The generated types don't know every table the admin reads.
+// The legacy tiles (claims, deals, stories) are gone: Today is about the pass business.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sb = supabase as any;
-const count = async (q: PromiseLike<{ count: number | null; error: unknown }>): Promise<number | null> => {
-  const { count: n, error } = await q;
-  return error ? null : n;
+
+const Tile = ({ label, value, hint, to, loading, warn }: { label: string; value: string | number | null; hint: string; to?: string; loading: boolean; warn?: boolean }) => {
+  const body = (
+    <>
+      <div className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="mt-1 flex items-end justify-between">
+        <span className={`text-3xl font-display font-bold tabular-nums ${warn ? 'text-amber-600' : ''}`}>
+          {loading ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : value ?? '—'}
+        </span>
+        {to && <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-accent transition-colors" />}
+      </div>
+      <div className="text-xs text-muted-foreground mt-1">{value === null && !loading ? "Couldn't load" : hint}</div>
+    </>
+  );
+  const cls = 'group rounded-xl border hairline surface-1 p-4 block';
+  return to ? <Link to={to} className={`${cls} hover:border-accent/50 transition-colors`}>{body}</Link> : <div className={cls}>{body}</div>;
 };
 
-const Tile = ({ label, value, hint, to, loading }: { label: string; value: number | null; hint: string; to: string; loading: boolean }) => (
-  <Link to={to} className="group rounded-xl border hairline surface-1 p-4 hover:border-accent/50 transition-colors block">
-    <div className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground">{label}</div>
-    <div className="mt-1 flex items-end justify-between">
-      <span className="text-3xl font-display font-bold tabular-nums">
-        {loading ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : value ?? '—'}
-      </span>
-      <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-accent transition-colors" />
-    </div>
-    <div className="text-xs text-muted-foreground mt-1">{value === null && !loading ? "Couldn't load" : hint}</div>
-  </Link>
-);
-
 const AdminToday = () => {
-  const [c, setC] = useState<Counts>({ claims: null, deals: null, support: null, stories: null });
+  const [k, setK] = useState<PassKpis | null>(null);
+  const [kError, setKError] = useState<string | null>(null);
+  const [support, setSupport] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    const head = { count: 'exact', head: true } as const;
-    const [claims, deals, support, stories] = await Promise.all([
-      count(sb.from('poi_claims').select('id', head).eq('status', 'pending')),
-      count(sb.from('deals').select('id', head).eq('status', 'pending')),
-      count(sb.from('support_threads').select('id', head).eq('unread_admin', true)),
-      count(sb.from('poi_story_submissions').select('id', head).eq('status', 'approved').is('checked_at', null)),
+    setLoading(true); setKError(null);
+    const [kp, sup] = await Promise.allSettled([
+      passApi.kpis(),
+      sb.from('support_threads').select('id', { count: 'exact', head: true }).eq('unread_admin', true),
     ]);
-    setC({ claims, deals, support, stories });
+    if (kp.status === 'fulfilled') setK(kp.value); else { setK(null); setKError((kp.reason as Error).message); }
+    setSupport(sup.status === 'fulfilled' && !sup.value.error ? sup.value.count ?? 0 : null);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  const pct = k && k.totalStops > 0 ? Math.round((k.redeemedStops / k.totalStops) * 100) : null;
+
   return (
     <div className="space-y-6">
       <PageActions><Button size="sm" variant="outline" onClick={load} disabled={loading}>Refresh</Button></PageActions>
+      <MockBanner />
+      {kError && <ErrorState message={kError} onRetry={load} />}
 
       <section>
-        <h2 className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground mb-2">Needs a person</h2>
+        <h2 className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground mb-2">Route Pass</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Tile label="Venue claims" value={c.claims} hint="Waiting for approval" to="/admin/claims" loading={loading} />
-          <Tile label="Perks & deals" value={c.deals} hint="Pending review" to="/admin/deals" loading={loading} />
-          <Tile label="Support chat" value={c.support} hint="Threads with unread messages" to="/admin/support" loading={loading} />
-          <Tile label="Stories" value={c.stories} hint="Published, not yet checked" to="/admin/stories" loading={loading} />
+          <Tile label="Sold today" value={k ? k.soldToday : null} hint={k ? `${k.sold7} in the last 7 days` : 'Paid passes'} to="/admin/pass-orders" loading={loading} />
+          <Tile label="Revenue, 7 days" value={k ? thb(k.revenue7Satang) : null} hint="Paid passes, before refunds" to="/admin/pass-orders" loading={loading} />
+          <Tile label="Redeemed" value={pct === null ? (k ? '—' : null) : `${pct}%`} hint={k ? `${k.redeemedStops} of ${k.totalStops} stops on paid passes` : 'Stops redeemed'} to="/admin/pass-orders" loading={loading} />
+          <Tile label="Breakage" value={k ? k.breakageStops : null} hint={k ? `${thb(k.breakageSatang)} of merchant budget unredeemed after expiry` : 'Unredeemed after expiry'} loading={loading} />
+          <Tile label="Payout runs open" value={k ? k.unpaidRuns : null} hint="Draft or locked, not yet paid" to="/admin/pass-payouts" loading={loading} warn={!!k && k.unpaidRuns > 0} />
         </div>
       </section>
 
       <section>
-        <h2 className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground mb-2">Route Pass</h2>
-        <div className="rounded-xl border border-dashed hairline p-6 text-sm text-muted-foreground">
-          Passes sold today, passes expiring this week, refunds to review and the next payout due will show here once the Route Pass tables are live.
+        <h2 className="text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground mb-2">Needs a person</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Tile label="Support chat" value={support} hint="Threads with unread messages" to="/admin/support" loading={loading} warn={!!support} />
         </div>
       </section>
     </div>

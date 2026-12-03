@@ -8,6 +8,7 @@ import {
 // title/subtitle from here, so pages never draw their own header.
 export interface NavItem {
   to: string; label: string; icon: LucideIcon; end?: boolean;
+  hidden?: boolean;     // reachable by URL, not shown in the sidebar (legacy v8 screens)
   title?: string;       // page heading when it differs from the label
   subtitle?: string;
 }
@@ -36,19 +37,19 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { id: 'insights', label: 'Insights', items: [
     { to: '/admin/analytics', label: 'Analytics', icon: BarChart3, subtitle: 'User behaviour and popular places.' },
-    { to: '/admin/market', label: 'Market intel', icon: TrendingUp, title: 'Market intelligence' },
+    { to: '/admin/market', label: 'Market intel', icon: TrendingUp, title: 'Market intelligence', hidden: true },
     { to: '/admin/web-vitals', label: 'Web vitals', icon: Activity },
   ] },
   { id: 'system', label: 'System', items: [
-    { to: '/admin/launch-controls', label: 'Launch controls', icon: Rocket, subtitle: 'Member gate, allowlist, demo accounts and app versions.' },
+    { to: '/admin/launch-controls', label: 'Launch controls', icon: Rocket, hidden: true, subtitle: 'Member gate, allowlist, demo accounts and app versions.' },
   ] },
   { id: 'legacy', label: 'Legacy', collapsed: true, items: [
-    { to: '/admin/routte-100', label: 'Routte 100', icon: Users, subtitle: 'Early-access sign-ups from the cancelled launch.' },
-    { to: '/admin/launch', label: 'Launch night', icon: PartyPopper, title: 'Launch night guests', subtitle: 'Guests for the cancelled launch night.' },
-    { to: '/admin/curate', label: 'Field kit', icon: ClipboardList, subtitle: 'Chiang Mai field-visit kit.' },
-    { to: '/admin/first-300', label: 'The First 300', icon: Ear, subtitle: 'Chiang Mai real places to visit and write up.' },
-    { to: '/admin/payouts', label: 'Payouts (old)', icon: Banknote, title: 'Payouts (old Stripe-direct model)', subtitle: 'Scan-to-pay volume and commission from the previous model.' },
-    { to: '/admin/redemptions', label: 'Redemptions (old)', icon: Ticket, title: 'Redemptions (old Passport model)', subtitle: 'Confirmed redemptions and anomalies from the previous model.' },
+    { to: '/admin/routte-100', label: 'Routte 100', icon: Users, hidden: true, subtitle: 'Early-access sign-ups from the cancelled launch.' },
+    { to: '/admin/launch', label: 'Launch night', icon: PartyPopper, hidden: true, title: 'Launch night guests', subtitle: 'Guests for the cancelled launch night.' },
+    { to: '/admin/curate', label: 'Field kit', icon: ClipboardList, hidden: true, subtitle: 'Chiang Mai field-visit kit.' },
+    { to: '/admin/first-300', label: 'The First 300', icon: Ear, hidden: true, subtitle: 'Chiang Mai real places to visit and write up.' },
+    { to: '/admin/payouts', label: 'Payouts (old)', icon: Banknote, hidden: true, title: 'Payouts (old Stripe-direct model)', subtitle: 'Scan-to-pay volume and commission from the previous model.' },
+    { to: '/admin/redemptions', label: 'Redemptions (old)', icon: Ticket, hidden: true, title: 'Redemptions (old Passport model)', subtitle: 'Confirmed redemptions and anomalies from the previous model.' },
   ] },
 ];
 
