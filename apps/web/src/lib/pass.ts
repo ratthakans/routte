@@ -316,3 +316,14 @@ export async function resendPassLink(email: string): Promise<PassResult<null>> {
   const { error } = await rpc('pass_resend_link', { p_email: email.trim() });
   return error ? fail('network') : { ok: true, data: null };
 }
+
+/** The partner's display name for a ref code, via partner_public(p_ref) → name (text, or { name }). null when unknown or the RPC isn't deployed. */
+export async function partnerName(ref: string): Promise<string | null> {
+  if (isMock()) return ref === 'hotel-demo' ? 'Demo Hotel' : null;
+  try {
+    const { data, error } = await rpc('partner_public', { p_ref: ref });
+    if (error || data == null) return null;
+    const v = typeof data === 'string' ? data : (data as Raw).name;
+    return typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : null;
+  } catch { return null; }
+}

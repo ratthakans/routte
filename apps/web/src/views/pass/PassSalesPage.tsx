@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Clock, Loader2, MapPin, ShieldCheck, Ticket } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, captureRef, startCheckout, thb, toRoute, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
+import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, captureRef, partnerName, startCheckout, thb, toRoute, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound } from '@/views/pass/PassChrome';
 import StopThumb from '@/views/pass/StopThumb';
 import Faq from '@/views/Faq';
@@ -27,12 +27,14 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(checkoutOpen()); // mock mode (sample data, no payment) can show the buy flow
+  const [partner, setPartner] = useState<string | null>(null);
   const [soon, setSoon] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState<PassErrorCode | 'bad_email' | null>(null);
 
   useEffect(() => {
     let off = false;
-    captureRef();
+    const ref = captureRef();
+    if (ref) partnerName(ref).then((n) => { if (!off) setPartner(n); });
     setOpen(checkoutOpen() || isMock());
     fetchRoute(slug, lang).then((r) => {
       if (off) return;
@@ -85,6 +87,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(70% 60% at 85% 0%, hsl(var(--accent) / 0.22), transparent 70%)' }} />
         <div className="relative max-w-xl mx-auto px-5 pt-10 pb-8">
           {sample && <p role="note" className="mb-3 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{t('pass.sampleNote')}</p>}
+          {partner && <p className="mb-2 text-sm text-muted-foreground">{t('pass.sales.fromPartner', { code: partner })}</p>}
           <p className="text-xs font-mono-data uppercase tracking-[0.2em] text-accent">{t('pass.sales.eyebrow', { city: route.city, area: route.area })}</p>
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-mono-data uppercase tracking-[0.16em] text-accent">
             <Ticket className="w-3 h-3" /> {t('pass.sales.vibeLabel')} · {t(`pass.vibe.${route.vibe}.name`)}
