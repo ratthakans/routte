@@ -10,7 +10,10 @@ import { haptic } from '@/lib/haptic';
 // been misled, however good the preview looked.
 
 // `shared` is the public link page: no account, no store, so no "use real" switch.
-export const SampleBanner = ({ variant = 'home', className = '' }: { variant?: 'home' | 'explore' | 'route' | 'shared'; className?: string }) => {
+// `compact` is one line — label and the switch — for screens where the banner
+// would push the page's one job below the fold (Home). The full sentence stays
+// on Explore and the route.
+export const SampleBanner = ({ variant = 'home', className = '', compact = false }: { variant?: 'home' | 'explore' | 'route' | 'shared'; className?: string; compact?: boolean }) => {
   const { t } = useTranslation();
   const setOptOut = useRouteStore((s) => s.setPreviewOptOut);
   const useReal = () => {
@@ -19,6 +22,18 @@ export const SampleBanner = ({ variant = 'home', className = '' }: { variant?: '
     setOptOut(true);
     toast.success(t('sample.switchedReal'));
   };
+  if (compact && variant !== 'shared') {
+    return (
+      <div className={`rounded-2xl border border-amber-400/40 bg-amber-400/10 pl-3.5 pr-1 flex items-center justify-between gap-2 ${className}`}>
+        <div className="flex items-center gap-1.5 text-[12px] font-bold text-amber-300 min-w-0">
+          <FlaskConical className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{t('sample.title')}</span>
+        </div>
+        <button onClick={useReal} className="h-11 px-2.5 shrink-0 text-[12px] font-bold text-accent underline underline-offset-2">
+          {t('sample.useReal')}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className={`rounded-2xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-3 ${className}`}>
       <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
