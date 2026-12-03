@@ -11,7 +11,7 @@ import 'wallet_screen.dart' show fmtDate;
 
 /// Every pass the traveller can open: the ones bought with the account's email
 /// (`my_passes()`), merged with the ones this device has opened from a link.
-/// Offline, or until `my_passes()` is live, the device's own list is shown.
+/// Signed out or offline, the device's own list is shown.
 class PassesScreen extends StatefulWidget {
   const PassesScreen({super.key});
   @override
@@ -198,6 +198,14 @@ class _PassCard extends StatelessWidget {
     final status = pass.status;
     final live = status == null || status == 'paid';
     final title = pass.title(lang);
+    final details = [
+      if (pass.stopsRedeemed != null && (pass.stopsTotal ?? 0) > 0)
+        context.tr('pass.wallet.progress', {
+          'done': pass.stopsRedeemed,
+          'total': pass.stopsTotal,
+        }),
+      if (pass.ref != null) context.tr('pass.wallet.ref', {'ref': pass.ref}),
+    ].join('\n');
     return Semantics(
       button: true,
       label: title.isEmpty ? context.tr('home.myPass') : title,
@@ -262,6 +270,17 @@ class _PassCard extends StatelessWidget {
                         color: RT.mutedForeground,
                       ),
                     ),
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        details,
+                        style: rtText(
+                          context,
+                          size: 12,
+                          color: RT.mutedForeground,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

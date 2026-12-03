@@ -12,11 +12,16 @@ class SavedPass {
     this.status,
     this.expiresAt,
     this.buyerName,
+    this.ref,
+    this.stopsRedeemed,
+    this.stopsTotal,
     this.fromAccount = false,
   });
   final String token;
   final String? titleEn, titleTh, status, buyerName;
   final DateTime? expiresAt;
+  final String? ref;
+  final int? stopsRedeemed, stopsTotal;
   final bool fromAccount;
 
   String title(String lang) =>
@@ -29,6 +34,9 @@ class SavedPass {
     status: o.status ?? status,
     expiresAt: o.expiresAt ?? expiresAt,
     buyerName: o.buyerName ?? buyerName,
+    ref: o.ref ?? ref,
+    stopsRedeemed: o.stopsRedeemed ?? stopsRedeemed,
+    stopsTotal: o.stopsTotal ?? stopsTotal,
     fromAccount: fromAccount || o.fromAccount,
   );
 
@@ -39,6 +47,9 @@ class SavedPass {
     'status': status,
     'expires_at': expiresAt?.toIso8601String(),
     'buyer_name': buyerName,
+    'ref': ref,
+    'stops_redeemed': stopsRedeemed,
+    'stops_total': stopsTotal,
   };
 
   static SavedPass? fromJson(Object? j) {
@@ -52,6 +63,9 @@ class SavedPass {
           ? null
           : DateTime.tryParse(j['expires_at'].toString()),
       buyerName: j['buyer_name']?.toString(),
+      ref: j['ref']?.toString(),
+      stopsRedeemed: (j['stops_redeemed'] as num?)?.toInt(),
+      stopsTotal: (j['stops_total'] as num?)?.toInt(),
     );
   }
 }

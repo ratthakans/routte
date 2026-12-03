@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'pass_api.dart';
+import 'pass_ref_line.dart';
 import 'support_line.dart';
 import 'wallet_screen.dart' show thb;
 
@@ -37,6 +38,7 @@ class RedeemScreen extends StatefulWidget {
     required this.stop,
     this.total = 4,
     this.shareUrl,
+    this.passRef,
   });
   final String token;
   final PassStop stop;
@@ -44,6 +46,9 @@ class RedeemScreen extends StatefulWidget {
 
   /// The route's public page (with `?ref`); no Share without it.
   final Uri? shareUrl;
+
+  /// Shown with the code, for staff to type if redeeming by code fails.
+  final String? passRef;
   @override
   State<RedeemScreen> createState() => _RedeemScreenState();
 }
@@ -85,7 +90,9 @@ class _RedeemScreenState extends State<RedeemScreen>
     final r = await PassApi.redeemStart(widget.token, widget.stop.id);
     if (!mounted) return;
     if (r.ok) {
-      Analytics.track('pass_redeem_started', {'stop': widget.stop.position});
+      Analytics.track('pass_redeem_started', {
+        'stop': widget.stop.position,
+      }, widget.token);
       HapticFeedback.mediumImpact();
       setState(() {
         _minting = false;
@@ -111,7 +118,7 @@ class _RedeemScreenState extends State<RedeemScreen>
         'step': 'start',
         'code': c,
         'stop': widget.stop.position,
-      });
+      }, widget.token);
       setState(() {
         _minting = false;
         if (_fatal.contains(c)) {
@@ -133,7 +140,9 @@ class _RedeemScreenState extends State<RedeemScreen>
     );
     if (!mounted) return;
     if (r.ok) {
-      Analytics.track('pass_redeemed', {'stop': widget.stop.position});
+      Analytics.track('pass_redeemed', {
+        'stop': widget.stop.position,
+      }, widget.token);
       HapticFeedback.heavyImpact();
       _tick?.cancel();
       setState(() => _stage = _Stage.done);
@@ -144,7 +153,7 @@ class _RedeemScreenState extends State<RedeemScreen>
       'step': 'confirm',
       'code': c,
       'stop': widget.stop.position,
-    });
+    }, widget.token);
     if (_fatal.contains(c)) {
       setState(() {
         _fatalCode = c;
@@ -308,6 +317,8 @@ class _RedeemScreenState extends State<RedeemScreen>
             ),
           ),
           const SizedBox(height: 12),
+          if (widget.passRef != null)
+            PassRefLine(passRef: widget.passRef!, center: true),
           const SupportLine(subject: 'Route Pass redeem'),
         ],
       );
@@ -427,6 +438,8 @@ class _RedeemScreenState extends State<RedeemScreen>
           ),
         if (_notice != null && !_minting)
           const SupportLine(subject: 'Route Pass redeem'),
+        if (widget.passRef != null)
+          PassRefLine(passRef: widget.passRef!, center: true),
         if (_live)
           Padding(
             padding: const EdgeInsets.only(top: 16),

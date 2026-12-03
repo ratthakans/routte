@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pass_store.dart';
@@ -45,6 +45,7 @@ class PassWallet {
     this.cached = false,
     this.slug = '',
     this.vibe = '',
+    this.ref,
   });
   final String status; // pending | paid | expired | refunded | cancelled
   final String? buyerName;
@@ -59,6 +60,9 @@ class PassWallet {
   final Map<String, String> notes; // stopId → note
   /// True when shown from the copy saved on this device (no signal).
   final bool cached;
+
+  /// Short reference of the order, for redeeming by hand.
+  final String? ref;
   bool get usable => status == 'paid';
 }
 
@@ -83,6 +87,8 @@ class PassApi {
   static SupabaseClient get _sb => Supabase.instance.client;
   static String _pick(Map o, String key, String lang) =>
       (o['${key}_$lang'] ?? o['${key}_en'] ?? o['${key}_th'] ?? '').toString();
+  static String? _text(dynamic v) =>
+      v == null || v.toString().isEmpty ? null : v.toString();
   static double? _num(dynamic v) =>
       v == null || v == '' ? null : double.tryParse(v.toString());
   static String? _https(dynamic v) =>
@@ -111,6 +117,9 @@ class PassApi {
     return PassResult.ok(w);
   }
 
+  @visibleForTesting
+  static PassWallet? parseWallet(Map data, String lang) => _parse(data, lang);
+
   static PassWallet? _parse(Map data, String lang, {bool cached = false}) {
     try {
       if (data['route'] is! Map) return null;
@@ -127,6 +136,7 @@ class PassApi {
         cached: cached,
         slug: (route['slug'] ?? '').toString(),
         vibe: (route['vibe'] ?? '').toString(),
+        ref: _text(order['ref']),
         status: (order['status'] ?? 'pending').toString(),
         buyerName: order['buyer_name']?.toString(),
         expiresAt: order['expires_at'] == null
@@ -168,51 +178,43 @@ class PassApi {
     }
   }
 
-  /// The signed-in buyer's passes — `my_passes()`, which returns the orders
-  /// whose `buyer_email` is the account's email. Coded to the agreed contract
-  /// (a list of rows, each with the wallet token) and read defensively; while
-  /// the function is not deployed this returns null and the caller falls back
-  /// to the passes saved on the device.
+  /// The signed-in buyer's passes — `my_passes()`: the paid or refunded orders
+  /// bought with the account's confirmed email, newest first. Each `wallet_token`
+  /// works with the same RPCs as a token from the purchase email. Null when
+  /// signed out or the call fails; the caller shows the passes saved on the device.
   static Future<List<SavedPass>?> myPasses() async {
     if (_sb.auth.currentUser == null) return null;
     try {
-      final data = await _sb.rpc('my_passes');
-      final rows = data is List
-          ? data
-          : data is Map && data['passes'] is List
-          ? data['passes'] as List
-          : null;
-      if (rows == null) return null;
-      final out = <SavedPass>[];
-      for (final r in rows) {
-        if (r is! Map) continue;
-        final token = (r['wallet_token'] ?? r['token'] ?? r['access_token'])
-            ?.toString();
-        if (token == null || token.isEmpty) continue;
-        final route = r['route'] is Map ? r['route'] as Map : const {};
-        String? t(String lang) {
-          final v = r['title_$lang'] ?? route['title_$lang'];
-          return v?.toString();
-        }
-
-        out.add(
-          SavedPass(
-            token: token,
-            titleEn: t('en') ?? r['title']?.toString(),
-            titleTh: t('th'),
-            status: r['status']?.toString(),
-            expiresAt: r['expires_at'] == null
-                ? null
-                : DateTime.tryParse(r['expires_at'].toString()),
-            buyerName: r['buyer_name']?.toString(),
-            fromAccount: true,
-          ),
-        );
-      }
-      return out;
+      return parseMyPasses(await _sb.rpc('my_passes'));
     } catch (_) {
       return null;
     }
+  }
+
+  @visibleForTesting
+  static List<SavedPass>? parseMyPasses(Object? data) {
+    if (data is! List) return null;
+    final out = <SavedPass>[];
+    for (final r in data) {
+      if (r is! Map) continue;
+      final token = _text(r['wallet_token']);
+      if (token == null) continue;
+      out.add(
+        SavedPass(
+          token: token,
+          titleEn: _text(r['title_en']),
+          titleTh: _text(r['title_th']),
+          status: _text(r['status']),
+          expiresAt: DateTime.tryParse((r['expires_at'] ?? '').toString()),
+          buyerName: _text(r['buyer_name']),
+          ref: _text(r['ref']),
+          stopsRedeemed: (r['stops_redeemed'] as num?)?.toInt(),
+          stopsTotal: (r['stops_total'] as num?)?.toInt(),
+          fromAccount: true,
+        ),
+      );
+    }
+    return out;
   }
 
   static String _err(dynamic data) => data is Map && data['error'] is String
@@ -343,6 +345,7 @@ class PassApi {
     return {
       'order': {
         'id': 'mock-order',
+        'ref': '3F9A1C7B',
         'status': 'paid',
         'buyer_name': 'Mali',
         'locale': 'en',

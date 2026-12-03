@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'pass_api.dart';
+import 'pass_ref_line.dart';
 import 'pass_store.dart';
 import 'recap_screen.dart';
 import 'redeem_screen.dart';
@@ -114,6 +115,9 @@ class _WalletScreenState extends State<WalletScreen> {
             status: w.status,
             expiresAt: w.expiresAt,
             buyerName: w.buyerName,
+            ref: w.ref,
+            stopsRedeemed: w.stops.where((s) => s.redeemedAt != null).length,
+            stopsTotal: w.stops.length,
           ),
         );
         if (!_tracked) {
@@ -121,7 +125,7 @@ class _WalletScreenState extends State<WalletScreen> {
           Analytics.track('pass_wallet_opened', {
             'status': w.status,
             'cached': w.cached,
-          });
+          }, widget.token);
         }
       } else {
         _state = r.code == 'network'
@@ -157,6 +161,7 @@ class _WalletScreenState extends State<WalletScreen> {
           token: widget.token,
           stop: stop,
           total: w.stops.length,
+          passRef: w.ref,
           shareUrl: w.slug.isEmpty ? null : PassRef.routeUrl(lang, w.slug, ref),
         ),
       ),
@@ -276,6 +281,10 @@ class _WalletScreenState extends State<WalletScreen> {
           ].join(' · '),
           style: rtText(context, size: 13, color: RT.mutedForeground),
         ),
+        if (w.ref != null) ...[
+          const SizedBox(height: 4),
+          PassRefLine(passRef: w.ref!),
+        ],
         if (w.cached) ...[
           const SizedBox(height: 14),
           _Panel(
