@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   referrer: 'strict-origin-when-cross-origin',
   formatDetection: { telephone: false },
   icons: { icon: '/favicon.ico' },
+  // Smart App Banner on iPhone Safari: a one-tap install/open strip above every page.
+  itunes: { appId: '6792790230' },
 };
 
 // Same boot as the Vite site: enables the scroll-reveal styling before first paint and applies a saved light theme.

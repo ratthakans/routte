@@ -1,0 +1,17 @@
+{
+  "getapp": {
+    "nav": "Get the app",
+    "metaTitle": "Get the Routte app for iPhone",
+    "metaDesc": "Routte for iPhone: your Route Passes, stops and directions in one place. Prefer the browser? You can still buy and use a pass without downloading anything.",
+    "eyebrow": "Get the app",
+    "title": "Routte on your iPhone",
+    "body": "Keep your passes, stops and directions in one place. Prefer the browser? You can still buy and use a pass on the web, no download needed.",
+    "appStore": "Download on the App Store",
+    "scanTitle": "On a computer? Scan with your iPhone camera",
+    "scanBody": "Point your camera at the code to open Routte in the App Store.",
+    "android": "Android — coming soon",
+    "webTitle": "No download needed",
+    "webBody": "A Route Pass is bought and used in the browser, straight from a hotel card or a creator link. The app is for when you want everything on your phone.",
+    "webCta": "Back to routte.to"
+  }
+}

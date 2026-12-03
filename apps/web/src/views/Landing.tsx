@@ -170,6 +170,7 @@ const Landing = () => {
           <span className="font-logo text-lg">ROUTTE</span>
           <div className="flex items-center gap-2">
             <a href={BUSINESS} className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('landing.nav.business')}</a>
+            <Link to="/app" className="hidden sm:inline text-[13px] text-muted-foreground hover:text-foreground transition-colors px-3 py-2">{t('getapp.nav')}</Link>
             <div className="flex items-center gap-0.5 p-0.5 rounded-full border border-border surface-2">
               {(['th', 'en'] as const).map((lng) => (
                 <button key={lng} onClick={() => setLanguage(lng)}
@@ -445,6 +446,7 @@ const Landing = () => {
           </div>
           <div className="flex items-center gap-5 text-[13px] text-muted-foreground flex-wrap justify-center">
             <a href={BUSINESS} className="hover:text-foreground">{t('landing.nav.business')}</a>
+            <Link to="/app" className="hover:text-foreground">{t('getapp.nav')}</Link>
             <Link to="/how-routte-chooses" className="hover:text-foreground">{t('howChooses.link')}</Link>
             <Link to="/support" className="hover:text-foreground">{t('legal.support.title')}</Link>
             <Link to="/privacy" className="hover:text-foreground">{t('landing.footer.privacy')}</Link>

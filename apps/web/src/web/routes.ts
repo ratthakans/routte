@@ -19,6 +19,7 @@ const en: Lang[] = ['en'];
 
 export const WEB_ROUTES: WebRoute[] = [
   { id: 'home', path: '', langs: both, index: true, priority: 1.0, changefreq: 'weekly' },
+  { id: 'app', path: '/app', langs: both, index: true, priority: 0.8, changefreq: 'monthly' },
   { id: 'launch', path: '/launch', langs: both, index: true, priority: 0.3, changefreq: 'yearly' },
   { id: 'how-routte-chooses', path: '/how-routte-chooses', langs: both, index: true, priority: 0.7, changefreq: 'monthly' },
   { id: 'support', path: '/support', langs: both, index: true, priority: 0.5, changefreq: 'monthly' },

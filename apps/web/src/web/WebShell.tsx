@@ -3,12 +3,15 @@
 import type { ReactNode } from 'react';
 import en from '@/i18n/locales/en.json';
 import th from '@/i18n/locales/th.json';
+import webEn from '@/i18n/web/en.json';
+import webTh from '@/i18n/web/th.json';
 import groups from '@/i18n/route-groups.json';
 import { routeFor } from './routes';
 import I18nShell from './I18nShell';
 import type { Lang } from '@/compat/context';
 
-const LOCALES: Record<Lang, Record<string, unknown>> = { en, th };
+// `web/*.json` holds strings only the website uses (the app's locale files stay a verbatim copy).
+const LOCALES: Record<Lang, Record<string, unknown>> = { en: { ...en, ...webEn }, th: { ...th, ...webTh } };
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const merge = (base: unknown, over: unknown): unknown => {
   if (!isObj(base) || !isObj(over)) return over ?? base;
