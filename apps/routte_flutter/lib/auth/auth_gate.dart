@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config.dart';
-import '../home/home_screen.dart';
+import '../shell/app_shell.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'sign_in_screen.dart';
@@ -36,7 +36,7 @@ class AuthGate extends StatelessWidget {
     }
     // Debug-only: look at Home without an account (--dart-define=DEV_SKIP_AUTH=true).
     if (kDebugMode && const bool.fromEnvironment('DEV_SKIP_AUTH')) {
-      return const HomeScreen();
+      return const AppShell();
     }
     final auth = Supabase.instance.client.auth;
     return StreamBuilder<AuthState>(
@@ -45,9 +45,8 @@ class AuthGate extends StatelessWidget {
         AuthChangeEvent.initialSession,
         auth.currentSession,
       ),
-      builder: (context, snap) => snap.data?.session == null
-          ? const SignInScreen()
-          : const HomeScreen(),
+      builder: (context, snap) =>
+          snap.data?.session == null ? const SignInScreen() : const AppShell(),
     );
   }
 }

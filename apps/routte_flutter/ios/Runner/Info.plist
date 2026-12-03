@@ -68,6 +68,8 @@
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Routte uses your location to start a walking day where you are and to show how far each stop is.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
