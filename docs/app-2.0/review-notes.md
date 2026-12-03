@@ -14,9 +14,10 @@ HOW TO SEE A PASS WITHOUT BUYING
 1. Sign in with the demo account in the Sign-In Information fields.
 2. On the home screen tap "Find the pass you bought" (or "Open my pass").
 3. Tap the pass to open the wallet: the stops, what you get at each, directions.
-4. Tap "Redeem this stop", then "Yes, show my code". A one-time code appears for
-   90 seconds. Slide to confirm. No shop staff or location is needed for this
-   demo pass. Each stop can be redeemed once.
+4. Tap "Redeem this stop", then "I'm with staff", then slide to confirm. A
+   full-screen confirmation with a running clock appears; at a shop, staff read
+   it. No shop staff or location is needed for this demo pass. Each stop can be
+   redeemed once.
 Direct link to the same pass, with no sign-in: <DEMO_PASS_LINK>
 
 WHY PAYMENT IS ON THE WEB (Guideline 3.1.3(e))

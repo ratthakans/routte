@@ -37,3 +37,8 @@ Pro are hidden in the app (`Features.aiProduct`, [screens](../pilot-scope/screen
 Still to redo in this pack before submitting: the making-a-day and walking text in
 the listing and review notes, the Home screenshot, item 7, and whether the
 location permission string stays while nothing in the pilot app asks for location.
+
+**Redeem change (decided 3 Dec 2026):** the one-time code is gone; staff read a
+live confirmation screen ([screens](../redeem-slide/screens.jpg)). The redeem
+text in the listing and review notes is updated; the screenshots in this pack
+predate the change.

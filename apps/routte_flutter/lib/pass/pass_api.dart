@@ -3,8 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pass_store.dart';
 
-/// Route Pass backend — the same RPCs as src/lib/pass.ts (pass_wallet,
-/// pass_redeem_start, pass_redeem_confirm, pass_guestbook_add). Money is
+/// Route Pass backend — pass_wallet, pass_redeem, pass_guestbook_add. Money is
 /// integer satang.
 class PassStop {
   PassStop({
@@ -66,20 +65,14 @@ class PassWallet {
   bool get usable => status == 'paid';
 }
 
-/// Result of an RPC: data or an error code (not_paid, expired, wrong_stop,
-/// already_redeemed, too_many, code_invalid_or_expired, network, …).
+/// Result of an RPC: data or an error code (not_found, not_paid, expired,
+/// wrong_stop, already_redeemed, too_many, network, server_error, …).
 class PassResult<T> {
   PassResult.ok(this.data) : code = null;
   PassResult.fail(this.code) : data = null;
   final T? data;
   final String? code;
   bool get ok => code == null;
-}
-
-class RedeemCode {
-  RedeemCode(this.code, this.expiresAt);
-  final String code;
-  final DateTime expiresAt;
 }
 
 class PassApi {
@@ -221,7 +214,11 @@ class PassApi {
       ? data['error'] as String
       : 'unknown';
 
-  static Future<PassResult<RedeemCode>> redeemStart(
+  /// Uses up a stop, in one step; the data is when the server recorded it.
+  /// Only an explicit `ok` from the server counts, so nothing can be redeemed
+  /// without signal. `pass_redeem` takes any wallet token: the one from the
+  /// purchase email, or the account's own from `my_passes()`.
+  static Future<PassResult<DateTime>> redeem(
     String token,
     String stopId,
   ) async {
@@ -229,55 +226,27 @@ class PassApi {
       if (_mockRedeemed.containsKey(stopId)) {
         return PassResult.fail('already_redeemed');
       }
-      _mockCode = (100000 + (DateTime.now().microsecondsSinceEpoch % 900000))
-          .toString();
-      return PassResult.ok(
-        RedeemCode(_mockCode!, DateTime.now().add(const Duration(seconds: 90))),
-      );
+      final now = DateTime.now();
+      _mockRedeemed[stopId] = now.toUtc().toIso8601String();
+      return PassResult.ok(now);
     }
     try {
-      final data = await _sb.rpc(
-        'pass_redeem_start',
-        params: {'p_token': token, 'p_stop_id': stopId},
-      );
-      if (data is! Map || data['error'] != null || data['code'] == null) {
-        return PassResult.fail(_err(data));
-      }
-      final exp = data['expires_at'] == null
-          ? null
-          : DateTime.tryParse(data['expires_at'].toString());
-      return PassResult.ok(
-        RedeemCode(
-          data['code'].toString(),
-          exp ?? DateTime.now().add(const Duration(seconds: 90)),
-        ),
-      );
+      final data = await _sb
+          .rpc('pass_redeem', params: {'p_token': token, 'p_stop_id': stopId})
+          .timeout(const Duration(seconds: 15));
+      return parseRedeem(data);
+    } on PostgrestException {
+      return PassResult.fail('server_error');
     } catch (_) {
       return PassResult.fail('network');
     }
   }
 
-  static Future<PassResult<void>> redeemConfirm(
-    String token,
-    String stopId,
-    String code,
-  ) async {
-    if (_isMock(token)) {
-      if (code != _mockCode) return PassResult.fail('code_invalid_or_expired');
-      _mockRedeemed[stopId] = DateTime.now().toUtc().toIso8601String();
-      return PassResult.ok(null);
-    }
-    try {
-      final data = await _sb.rpc(
-        'pass_redeem_confirm',
-        params: {'p_token': token, 'p_stop_id': stopId, 'p_code': code},
-      );
-      return data is Map && data['ok'] == true
-          ? PassResult.ok(null)
-          : PassResult.fail(_err(data));
-    } catch (_) {
-      return PassResult.fail('network');
-    }
+  @visibleForTesting
+  static PassResult<DateTime> parseRedeem(Object? data) {
+    if (data is! Map || data['ok'] != true) return PassResult.fail(_err(data));
+    final at = DateTime.tryParse((data['redeemed_at'] ?? '').toString());
+    return PassResult.ok(at ?? DateTime.now());
   }
 
   static Future<PassResult<void>> addNote(
@@ -313,7 +282,6 @@ class PassApi {
   static bool _isMock(String token) => kDebugMode && token == 'mock-token';
   static final _mockRedeemed = <String, String>{};
   static final _mockNotes = <String, String>{};
-  static String? _mockCode;
 
   static Map<String, dynamic> _mockWallet() {
     Map<String, dynamic> stop(

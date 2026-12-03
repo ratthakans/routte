@@ -21,11 +21,11 @@ Thai and English. Note device, iOS and build number.
 - [ ] Sign out clears saved passes
 
 ## 3. Redeem, online
-- [ ] Code appears with a 90-second countdown; slide confirms
+- [ ] "I'm with staff", slide: the live screen shows with a running clock, venue, stop number and set-menu item; haptic on a real phone
 - [ ] Merchant app gets the push (after `send-push` is deployed)
 - [ ] The same stop cannot be redeemed again
-- [ ] An expired code asks for a new one
-- [ ] Too many codes locks the stop with a clear message
+- [ ] A short slide does nothing
+- [ ] Account passes (signed in) and wallet-link passes both redeem
 - [ ] Staff manual redeem with the pass ref works and shows in the wallet
 - [ ] Share after redeeming carries the route link with the ref
 
@@ -33,7 +33,7 @@ Thai and English. Note device, iOS and build number.
 - [ ] Open the wallet once, then airplane mode: it opens, marked as saved
 - [ ] Stops, menu and directions are readable
 - [ ] Redeem fails with a clear message and nothing is spent
-- [ ] Signal drops between code and slide: no double redemption
+- [ ] Signal drops during the slide: no double redemption; sliding again shows the live screen only if the stop was just recorded
 - [ ] Back online, the wallet refreshes
 
 ## 5. Delete account
