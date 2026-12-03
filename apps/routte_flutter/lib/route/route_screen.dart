@@ -160,7 +160,7 @@ class _RouteScreenState extends State<RouteScreen> {
       MaterialPageRoute(
         builder: (_) => GeneratingScreen(
           request: GenRequest(
-            city: r.city.isEmpty ? 'Chiang Mai, Thailand' : r.city,
+            city: r.city.isEmpty ? 'Phuket, Thailand' : r.city,
             transport: r.transport ?? 'walk',
             daypart: r.daypart ?? 'morning',
           ),

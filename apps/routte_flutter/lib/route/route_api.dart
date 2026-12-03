@@ -249,7 +249,10 @@ Future<LatLng2?> askPosition() async {
   }
 }
 
-const _cityCentres = {'chiang mai': LatLng2(18.7883, 98.9853)};
+const _cityCentres = {
+  'phuket': LatLng2(7.8847, 98.3883),
+  'chiang mai': LatLng2(18.7883, 98.9853),
+};
 
 /// A walking day should begin where the traveller is, not at the city centre —
 /// but only when they are inside the city they asked for (within ~12 km).

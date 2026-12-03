@@ -197,7 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          lang == 'th' ? c.$2 : c.$1.split(',').first,
+                          HomeState.label(c.$1, lang),
                           style: rtText(
                             context,
                             size: 15,

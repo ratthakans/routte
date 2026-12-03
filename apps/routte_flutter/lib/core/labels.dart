@@ -160,7 +160,7 @@ DateTime? _parseUs(String s) {
   return DateTime(int.parse(m[3]!), i + 1, int.parse(m[2]!));
 }
 
-/// "Chiang Mai, Thailand" → "เชียงใหม่" in Thai, "Chiang Mai" in English.
+/// "Phuket, Thailand" → "ภูเก็ต" in Thai, "Phuket" in English.
 String cityDisplayName(BuildContext c, String? city) {
   if (city == null || city.isEmpty) return '';
   final base = city.split(',').first.trim();
@@ -169,6 +169,7 @@ String cityDisplayName(BuildContext c, String? city) {
     'chiang mai': 'เชียงใหม่',
     'bangkok': 'กรุงเทพฯ',
     'phuket': 'ภูเก็ต',
+    'phuket old town': 'ย่านเมืองเก่าภูเก็ต',
     'lampang': 'ลำปาง',
     'krabi': 'กระบี่',
     'pai': 'ปาย',
