@@ -39,6 +39,8 @@ const AdminPassRoutes = lazy(() => import("@/pages/AdminPassRoutes"));
 const AdminPartners = lazy(() => import("@/pages/AdminPartners"));
 const AdminPassOrders = lazy(() => import("@/pages/AdminPassOrders"));
 const AdminPassPayouts = lazy(() => import("@/pages/AdminPassPayouts"));
+const AdminPassReports = lazy(() => import("@/pages/AdminPassReports"));
+const AdminGuestbook = lazy(() => import("@/pages/AdminGuestbook"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 5 * 60 * 1000 } },
@@ -127,6 +129,8 @@ const AdminApp = () => (
                 <Route path="/admin/partners" element={<AdminPartners />} />
                 <Route path="/admin/pass-orders" element={<AdminPassOrders />} />
                 <Route path="/admin/pass-payouts" element={<AdminPassPayouts />} />
+                <Route path="/admin/pass-reports" element={<AdminPassReports />} />
+                <Route path="/admin/guestbook" element={<AdminGuestbook />} />
               </Route>
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
