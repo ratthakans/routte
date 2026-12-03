@@ -26,7 +26,7 @@ class _AppShellState extends State<AppShell> {
     const tabs = [
       ('nav.routte', Icons.home_outlined, Icons.home),
       ('nav.explore', Icons.explore_outlined, Icons.explore),
-      ('nav.you', Icons.badge_outlined, Icons.badge),
+      ('nav.you', Icons.person_outline, Icons.person_outline),
     ];
     final pages = <Widget>[
       const HomeScreen(),
@@ -43,7 +43,7 @@ class _AppShellState extends State<AppShell> {
           child: Glass(
             radius: 30,
             child: SizedBox(
-              height: 60,
+              height: 64,
               child: Row(
                 children: [
                   for (var k = 0; k < tabs.length; k++)
@@ -59,27 +59,41 @@ class _AppShellState extends State<AppShell> {
                             _i = k;
                             _built.add(k);
                           }),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _i == k ? tabs[k].$3 : tabs[k].$2,
-                                size: 22,
-                                color: _i == k ? RT.accent : RT.mutedForeground,
+                          child: Center(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              height: 48,
+                              width: 104,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                gradient: _i == k ? RT.gradientAccent : null,
+                                borderRadius: BorderRadius.circular(18),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                context.tr(tabs[k].$1),
-                                style: rtText(
-                                  context,
-                                  size: 10,
-                                  weight: FontWeight.w600,
-                                  color: _i == k
-                                      ? RT.accent
-                                      : RT.mutedForeground,
-                                ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    _i == k ? tabs[k].$3 : tabs[k].$2,
+                                    size: 20,
+                                    color: _i == k
+                                        ? RT.accentForeground
+                                        : RT.mutedForeground,
+                                  ),
+                                  const SizedBox(height: 0),
+                                  Text(
+                                    context.tr(tabs[k].$1),
+                                    style: rtText(
+                                      context,
+                                      size: 10,
+                                      weight: FontWeight.w600,
+                                      color: _i == k
+                                          ? RT.accentForeground
+                                          : RT.mutedForeground,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),

@@ -128,10 +128,17 @@ class _PassportScreenState extends State<PassportScreen> {
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [RT.surface3, RT.surface1],
+                          colors: [
+                            RT.accent.withValues(alpha: 0.16),
+                            RT.surface1,
+                            RT.background,
+                          ],
+                          stops: const [0, 0.55, 1],
                         ),
                         borderRadius: BorderRadius.circular(26),
-                        border: Border.all(color: RT.borderStrong),
+                        border: Border.all(
+                          color: RT.accent.withValues(alpha: 0.22),
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,28 +158,87 @@ class _PassportScreenState extends State<PassportScreen> {
                               letterSpacing: 2.4,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Text(
-                            _name.isEmpty
-                                ? context.tr('passport.addName')
-                                : _name,
-                            style: rtText(
-                              context,
-                              family: RTFont.display,
-                              size: 26,
-                              weight: FontWeight.w700,
-                              height: 1.25,
-                              color: _name.isEmpty ? RT.mutedForeground : null,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _pro ? '🟠 Routte Pro' : '🟢 Routte',
-                            style: rtText(
-                              context,
-                              size: 13,
-                              color: RT.mutedForeground,
-                            ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: RT.surface2,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: RT.accent.withValues(alpha: 0.6),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Text(
+                                  (_name.isEmpty ? 'RO' : _name)
+                                      .trim()
+                                      .characters
+                                      .take(2)
+                                      .toString()
+                                      .toUpperCase(),
+                                  style: rtText(
+                                    context,
+                                    family: RTFont.display,
+                                    size: 20,
+                                    weight: FontWeight.w700,
+                                    color: RT.foreground.withValues(alpha: 0.85),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _name.isEmpty
+                                          ? context.tr('passport.addName')
+                                          : _name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: rtText(
+                                        context,
+                                        family: RTFont.display,
+                                        size: 24,
+                                        weight: FontWeight.w700,
+                                        height: 1.25,
+                                        color: _name.isEmpty
+                                            ? RT.mutedForeground
+                                            : null,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: RT.accent.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: RT.accent.withValues(
+                                            alpha: 0.25,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _pro ? '🟠 Routte Pro' : '🟢 Routte',
+                                        style: rtText(
+                                          context,
+                                          size: 12,
+                                          weight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           if (prog != null) ...[
                             const SizedBox(height: 16),
@@ -228,16 +294,91 @@ class _PassportScreenState extends State<PassportScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _Stat(
-                          _baht(_saved),
-                          _saved > 0
-                              ? context.tr('passport.savedWith')
-                              : context.tr('passport.savedEmpty'),
-                          wide: true,
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            RT.accent.withValues(alpha: 0.14),
+                            RT.surface1,
+                          ],
                         ),
-                      ],
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: RT.accent.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.trending_up,
+                                      size: 13,
+                                      color: RT.accent,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      th
+                                          ? context.tr('passport.savedWith')
+                                          : context
+                                                .tr('passport.savedWith')
+                                                .toUpperCase(),
+                                      style: rtText(
+                                        context,
+                                        family: RTFont.mono,
+                                        size: 10,
+                                        weight: FontWeight.w700,
+                                        color: RT.accent,
+                                        letterSpacing: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _baht(_saved),
+                                  style: rtText(
+                                    context,
+                                    family: RTFont.display,
+                                    size: 36,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                if (_saved == 0)
+                                  Text(
+                                    context.tr('passport.savedEmpty'),
+                                    style: rtText(
+                                      context,
+                                      size: 12,
+                                      color: RT.mutedForeground,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              gradient: RT.gradientAccent,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: RT.glowAccent,
+                            ),
+                            child: Icon(
+                              Icons.confirmation_number_outlined,
+                              color: RT.accentForeground,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -324,9 +465,8 @@ class _Title extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.label, {this.wide = false});
+  const _Stat(this.value, this.label);
   final String value, label;
-  final bool wide;
   @override
   Widget build(BuildContext context) => Expanded(
     child: Container(
@@ -344,7 +484,7 @@ class _Stat extends StatelessWidget {
             style: rtText(
               context,
               family: RTFont.display,
-              size: wide ? 28 : 22,
+              size: 22,
               weight: FontWeight.w700,
               color: RT.accent,
             ),

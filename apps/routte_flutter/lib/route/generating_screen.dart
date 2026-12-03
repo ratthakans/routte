@@ -125,7 +125,7 @@ class _GeneratingScreenState extends State<GeneratingScreen>
     final lang = I18nScope.of(context).lang;
     if (kDebugMode && devSampleRoute) {
       // A made-up day for looking at the screens without an account.
-      await Future<void>.delayed(const Duration(milliseconds: 2500));
+      await Future<void>.delayed(Duration(milliseconds: devGenHoldMs));
       if (_cancelled) return;
       _deliver({...debugRoute(), '_writing': true});
       Future<void>.delayed(const Duration(seconds: 4), () {
@@ -348,11 +348,10 @@ class _GeneratingScreenState extends State<GeneratingScreen>
                         context.tr('generating.writingEyebrow').toUpperCase(),
                         style: rtText(
                           context,
-                          family: RTFont.mono,
                           size: 10,
                           weight: FontWeight.w700,
                           color: RT.accent,
-                          letterSpacing: 2,
+                          letterSpacing: 1.2,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -456,7 +455,37 @@ class _GeneratingScreenState extends State<GeneratingScreen>
     height: 80,
     child: AnimatedBuilder(
       animation: _seal,
-      builder: (_, _) => CustomPaint(painter: _SealPainter(_seal.value)),
+      builder: (_, _) {
+        final t = _seal.value;
+        final pulse = 0.3 + 0.5 * (0.5 + 0.5 * math.sin(t * 2 * math.pi));
+        final y = 80 * (t < 0.5 ? t * 2 : (1 - t) * 2);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset('assets/images/topo-pattern.webp', fit: BoxFit.cover),
+              ColoredBox(color: RT.background.withValues(alpha: 0.2)),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: y - 1,
+                height: 2,
+                child: ColoredBox(color: RT.accent.withValues(alpha: 0.6)),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    width: 2,
+                    color: RT.accent.withValues(alpha: pulse * 0.8),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     ),
   );
 
@@ -609,7 +638,19 @@ class _GeneratingScreenState extends State<GeneratingScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.error_outline, size: 36, color: RT.destructive),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: RT.destructive.withValues(alpha: 0.1),
+                  ),
+                  child: Icon(
+                    Icons.error_outline,
+                    size: 24,
+                    color: RT.destructive,
+                  ),
+                ),
                 const SizedBox(height: 14),
                 Text(
                   context.tr('generating.failedTitle'),
@@ -651,52 +692,4 @@ class _GeneratingScreenState extends State<GeneratingScreen>
       ),
     );
   }
-}
-
-class _SealPainter extends CustomPainter {
-  _SealPainter(this.t);
-  final double t;
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = RRect.fromRectAndRadius(
-      Offset.zero & s,
-      const Radius.circular(18),
-    );
-    canvas.save();
-    canvas.clipRRect(r);
-    canvas.drawRRect(r, Paint()..color = RT.surface2);
-    // Contour lines.
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = RT.mutedForeground.withValues(alpha: 0.25);
-    for (var i = 1; i <= 5; i++) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(s.width * 0.45, s.height * 0.55),
-          width: s.width * (0.2 + i * 0.16),
-          height: s.height * (0.16 + i * 0.13),
-        ),
-        line,
-      );
-    }
-    // Scan line.
-    final y = s.height * (t < 0.5 ? t * 2 : (1 - t) * 2);
-    canvas.drawRect(
-      Rect.fromLTWH(0, y - 1, s.width, 2),
-      Paint()..color = RT.accent.withValues(alpha: 0.6),
-    );
-    canvas.restore();
-    final pulse = 0.3 + 0.5 * (0.5 + 0.5 * math.sin(t * 2 * math.pi));
-    canvas.drawRRect(
-      r.deflate(1),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = RT.accent.withValues(alpha: pulse),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SealPainter o) => o.t != t;
 }

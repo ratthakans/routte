@@ -2,6 +2,7 @@
 /// the route screens can be looked at without a signed-in account. Never in a
 /// release build — Generating only reads it under kDebugMode.
 const devSampleRoute = bool.fromEnvironment('DEV_SAMPLE_ROUTE');
+const devGenHoldMs = int.fromEnvironment('DEV_GEN_HOLD_MS', defaultValue: 2500);
 
 Map<String, dynamic> debugRoute() => {
   'id': 'debug-route',

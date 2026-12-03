@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/labels.dart';
 import '../i18n/i18n.dart';
-import '../passport/passport_qr.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../walk/walk_screen.dart';
@@ -234,10 +233,9 @@ class _RouteScreenState extends State<RouteScreen> {
                           ),
                         ),
                         _Icon(
-                          Icons.qr_code_2,
-                          context.tr('nav.qr'),
-                          () => showPassportQr(context),
-                          color: RT.accent,
+                          Icons.refresh,
+                          context.tr('route.regenerate'),
+                          () => _regenerate(route),
                         ),
                         _Icon(
                           Icons.map_outlined,
@@ -661,11 +659,10 @@ class _RouteScreenState extends State<RouteScreen> {
 }
 
 class _Icon extends StatelessWidget {
-  const _Icon(this.icon, this.label, this.onTap, {this.color, this.size = 20});
+  const _Icon(this.icon, this.label, this.onTap, {this.size = 20});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color? color;
   final double size;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -678,7 +675,7 @@ class _Icon extends StatelessWidget {
       child: SizedBox(
         width: 44,
         height: 44,
-        child: Icon(icon, size: size, color: color ?? RT.mutedForeground),
+        child: Icon(icon, size: size, color: RT.mutedForeground),
       ),
     ),
   );

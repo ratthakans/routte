@@ -252,16 +252,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
           children: [
             ListView.builder(
               controller: _scroll,
-              padding: EdgeInsets.fromLTRB(20, 8, 20, count > 0 ? 170 : 110),
+              padding: EdgeInsets.fromLTRB(16, 8, 16, count > 0 ? 170 : 110),
               itemCount:
-                  1 + (items.isEmpty ? 1 : items.length.clamp(0, _visible)),
+                  1 +
+                  (items.isEmpty
+                      ? 1
+                      : (items.length.clamp(0, _visible) / 2).ceil()),
               itemBuilder: (ctx, i) {
                 if (i == 0) return _header(context, th, cityLabel, tabs);
                 if (items.isEmpty) return _empty(context, cityLabel);
-                final s = items[i - 1];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: _Card(
+                final shown = items.length.clamp(0, _visible);
+                Widget cell(int k) {
+                  if (k >= shown) return const SizedBox.shrink();
+                  final s = items[k];
+                  return _Card(
                     stop: s,
                     picked: Picks.I.has(s),
                     distance: _distLabel(s),
@@ -270,6 +274,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       HapticFeedback.lightImpact();
                       Picks.I.toggle(s);
                     },
+                  );
+                }
+
+                final k = (i - 1) * 2;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: cell(k)),
+                        const SizedBox(width: 12),
+                        Expanded(child: cell(k + 1)),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -326,37 +345,84 @@ class _ExploreScreenState extends State<ExploreScreen> {
       children: [
         const SizedBox(height: 6),
         Text(
-          th
-              ? context.tr('nav.explore')
-              : context.tr('nav.explore').toUpperCase(),
+          'ROUTTE',
           style: rtText(
             context,
-            family: RTFont.mono,
-            size: 10,
+            family: RTFont.logo,
+            size: 22,
             weight: FontWeight.w700,
-            color: RT.accent,
-            letterSpacing: 2.4,
+            latinOnly: true,
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          context.tr('explore.around', {'city': city}),
-          style: rtText(
-            context,
-            family: RTFont.display,
-            size: 26,
-            weight: FontWeight.w700,
-            height: 1.25,
-          ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: RT.accent, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              context.tr('nav.explore'),
+              style: rtText(
+                context,
+                size: 12,
+                weight: FontWeight.w600,
+                color: RT.accent,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: RT.surface2,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: RT.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.place_outlined, size: 13, color: RT.accent),
+                  const SizedBox(width: 5),
+                  Text(
+                    context.tr('explore.around', {'city': city}),
+                    style: rtText(context, size: 11, weight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: RT.surface2,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: RT.border),
+              ),
+              child: Text(
+                context.tr('explore.items', {'n': _shown.length}),
+                style: rtText(
+                  context,
+                  family: RTFont.mono,
+                  size: 11,
+                  color: RT.mutedForeground,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         Container(
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: RT.surface2,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: RT.border),
+            border: Border.all(color: RT.borderStrong),
           ),
           child: Row(
             children: [
@@ -395,24 +461,55 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          child: Row(
-            children: [
-              if (_all.length >= 24 && _q.isEmpty)
-                for (final t in tabs) ...[
-                  GlassChip(
-                    label: context.tr('explore.tabs.$t'),
-                    active: _tab == t,
-                    onTap: () => setState(() {
-                      _tab = t;
-                      _visible = 12;
-                    }),
+        if (_all.length >= 24 && _q.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(4),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: RT.surface2,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                for (final t in tabs)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        _tab = t;
+                        _visible = 12;
+                      }),
+                      child: Container(
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: _tab == t ? RT.gradientAccent : null,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          context.tr('explore.tabs.$t'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: rtText(
+                            context,
+                            size: 11,
+                            weight: FontWeight.w700,
+                            color: _tab == t
+                                ? RT.accentForeground
+                                : RT.mutedForeground,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                ],
-              if (_here != null)
+              ],
+            ),
+          ),
+        if (_here != null)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              children: [
                 GlassChip(
                   label: _sort == 'nearest'
                       ? context.tr('explore.filters.sortNearest')
@@ -423,9 +520,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     () => _sort = _sort == 'nearest' ? 'local' : 'nearest',
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: 16),
       ],
     );
@@ -518,147 +615,116 @@ class _Card extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: RT.card,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: picked ? RT.accent : RT.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: 150,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
+            AspectRatio(
+              aspectRatio: 1.35,
+              child: StopPhoto(stop),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  StopPhoto(stop),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.center,
-                        colors: [
-                          RT.card.withValues(alpha: 0.85),
-                          RT.card.withValues(alpha: 0),
-                        ],
-                      ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          stop.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: rtText(
+                            context,
+                            family: RTFont.display,
+                            size: 15,
+                            weight: FontWeight.w600,
+                            height: 1.25,
+                          ),
+                        ),
+                        if (meta.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              meta,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: rtText(
+                                context,
+                                size: 11,
+                                color: RT.mutedForeground,
+                              ),
+                            ),
+                          ),
+                        // Today's direction, on top of v1.0's card: the place's
+                        // story (or an honest "no story yet"), never a guess.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            stop.story ?? context.tr('stop.noLocalStory'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: stop.story != null
+                                ? rtText(
+                                    context,
+                                    family: RTFont.serif,
+                                    size: 12,
+                                    style: FontStyle.italic,
+                                    height: 1.35,
+                                    color: RT.foreground.withValues(alpha: 0.85),
+                                  )
+                                : rtText(
+                                    context,
+                                    size: 10,
+                                    color: RT.mutedForeground.withValues(
+                                      alpha: 0.8,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: Semantics(
-                      button: true,
-                      label: picked
-                          ? context.tr('explore.removePick')
-                          : context.tr('explore.addPick'),
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        onTap: onPick,
-                        behavior: HitTestBehavior.opaque,
-                        child: SizedBox(
-                          width: 54,
-                          height: 54,
-                          child: Center(
-                            child: Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: picked
-                                    ? RT.accent
-                                    : RT.background.withValues(alpha: 0.7),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: picked ? RT.accent : RT.borderStrong,
-                                ),
+                  Semantics(
+                    button: true,
+                    label: picked
+                        ? context.tr('explore.removePick')
+                        : context.tr('explore.addPick'),
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: onPick,
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Center(
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: picked ? RT.accent : Colors.transparent,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: picked ? RT.accent : RT.borderStrong,
                               ),
-                              child: Icon(
-                                picked ? Icons.check : Icons.add,
-                                size: 18,
-                                color: picked
-                                    ? RT.accentForeground
-                                    : RT.foreground,
-                              ),
+                            ),
+                            child: Icon(
+                              picked ? Icons.check : Icons.add,
+                              size: 16,
+                              color: picked
+                                  ? RT.accentForeground
+                                  : RT.foreground,
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    stop.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: rtText(
-                      context,
-                      family: RTFont.display,
-                      size: 17,
-                      weight: FontWeight.w600,
-                      height: 1.3,
-                    ),
-                  ),
-                  if (meta.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Text(
-                        meta,
-                        style: rtText(
-                          context,
-                          size: 12,
-                          color: RT.mutedForeground,
-                        ),
-                      ),
-                    ),
-                  if (stop.story != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        stop.story!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: rtText(
-                          context,
-                          family: RTFont.serif,
-                          size: 14,
-                          style: FontStyle.italic,
-                          height: 1.4,
-                          color: RT.foreground.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        context.tr('stop.noLocalStory'),
-                        style: rtText(
-                          context,
-                          size: 11,
-                          color: RT.mutedForeground.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ),
-                  if (stop.hostName != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        '— ${stop.hostName}',
-                        style: rtText(
-                          context,
-                          size: 11,
-                          color: RT.accent,
-                          weight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
