@@ -47,6 +47,7 @@ export interface PassRoute {
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'refunded' | 'cancelled';
 export interface PassOrder {
   id: string;
+  ref: string | null;          // 8-character pass ref staff can type if the code fails (merchant_pass_redeem)
   status: OrderStatus;
   buyerName: string | null;
   locale: Lang;
@@ -113,7 +114,7 @@ function mockWalletRaw(): Raw {
   let status: OrderStatus = 'paid';
   if (q.get('paid') === '1' && s.pendingPolls < 1) { status = 'pending'; s.pendingPolls += 1; writeMock(s); }
   return {
-    order: { id: 'mock-order', status, buyer_name: 'Mali', locale: 'en', valid_from: new Date().toISOString().slice(0, 10), expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), amount_satang: SAMPLE_ROUTE.price_satang },
+    order: { id: 'mock-order', ref: 'A1B2C3D4', status, buyer_name: 'Mali', locale: 'en', valid_from: new Date().toISOString().slice(0, 10), expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), amount_satang: SAMPLE_ROUTE.price_satang },
     route: SAMPLE_ROUTE,
     redeemed: Object.entries(s.redeemed).map(([stop_id, redeemed_at]) => ({ stop_id, redeemed_at })),
     notes: Object.entries(s.notes).map(([stop_id, body]) => ({ stop_id, body })),
@@ -154,7 +155,7 @@ const toWallet = (w: Raw, lang: Lang): PassWallet => {
   const o = w.order ?? {};
   return {
     order: {
-      id: String(o.id), status: (o.status ?? 'pending') as OrderStatus, buyerName: o.buyer_name ?? null, locale: o.locale === 'th' ? 'th' : 'en',
+      id: String(o.id), ref: typeof o.ref === 'string' && o.ref ? o.ref : null, status: (o.status ?? 'pending') as OrderStatus, buyerName: o.buyer_name ?? null, locale: o.locale === 'th' ? 'th' : 'en',
       validFrom: o.valid_from ?? null, expiresAt: o.expires_at ?? null, amountSatang: Number(o.amount_satang ?? 0),
     },
     route: toRoute(w.route, lang, redeemed),
@@ -296,7 +297,18 @@ export const thb = (satang: number): string => {
 
 export const VIBE_KEYS: Vibe[] = ['slow_architectural', 'heritage_local', 'craft_zero_proof'];
 
-/** Pass funnel events. Not in the shared AnalyticsEvent union (src/lib is PM-owned), so cast here; loaded on demand. */
+/** The pass events the backend records through track_pass_event; all but pass_buy_click need the wallet token. */
+type GuestPassEvent = 'pass_buy_click' | 'pass_redeem_started' | 'pass_redeemed' | 'pass_wallet_opened' | 'pass_redeem_failed';
+
+/** Server-checked and rate-limited; the server adds order_id from the token. Never sends anything for the sample. */
+export const trackGuestPass = (event: GuestPassEvent, props: Record<string, string | number> = {}, token?: string) => {
+  if (isMock()) return;
+  import('@/lib/analytics')
+    .then(async ({ eventContext }) => { await rpc('track_pass_event', { p_name: event, p_props: { ...eventContext(), ...props }, p_wallet_token: token ?? null }); })
+    .catch(() => { /* telemetry never blocks UX */ });
+};
+
+/** The other pass funnel events (not accepted by track_pass_event). Not in the shared AnalyticsEvent union (src/lib is PM-owned), so cast here; loaded on demand. */
 export const trackPass = (event: `pass_${string}`, props?: Record<string, string | number | boolean | undefined>) => {
   import('@/lib/analytics').then(({ track }) => track(event as Parameters<typeof track>[0], props as never)).catch(() => {});
 };

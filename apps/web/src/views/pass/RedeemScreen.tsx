@@ -14,7 +14,7 @@ import { AlertTriangle, Check, ChevronsRight, X } from 'lucide-react';
 import CountdownCode, { type MintResult } from '@/shared/redeem/CountdownCode';
 import StaffCard from '@/shared/redeem/StaffCard';
 import RedeemSuccess, { type RedemptionWin } from '@/shared/redeem/RedeemSuccess';
-import { redeemConfirm, redeemStart, thb, trackPass, type PassErrorCode, type PassStop } from '@/lib/pass';
+import { redeemConfirm, redeemStart, thb, trackGuestPass, type PassErrorCode, type PassStop } from '@/lib/pass';
 import PassCode from './PassCode';
 
 /** After these, another code would be refused too: show the reason and a way out, not a retry. */
@@ -55,7 +55,7 @@ const SlideToConfirm = ({ label, disabled, onConfirm }: { label: string; disable
 
 type Stage = 'ask' | 'code' | 'confirming' | 'done';
 
-const RedeemScreen = ({ token, stop, total, shareUrl, onClose, onDone }: { token: string; stop: PassStop; total: number; shareUrl: string; onClose: () => void; onDone: () => void }) => {
+const RedeemScreen = ({ token, passRef, stop, total, shareUrl, onClose, onDone }: { token: string; passRef: string | null; stop: PassStop; total: number; shareUrl: string; onClose: () => void; onDone: () => void }) => {
   const { t } = useTranslation();
   const [stage, setStage] = useState<Stage>('ask');
   const [live, setLive] = useState(false);          // a code is on screen right now
@@ -81,8 +81,9 @@ const RedeemScreen = ({ token, stop, total, shareUrl, onClose, onDone }: { token
 
   const mint = useCallback(async (): Promise<MintResult> => {
     const r = await redeemStart(token, stop.id);
-    if (r.ok) { setNotice(null); trackPass('pass_redeem_started', { stop: stop.position }); return { token: r.data!.code, expiresAt: r.data!.expiresAt }; }
+    if (r.ok) { setNotice(null); trackGuestPass('pass_redeem_started', { stop: stop.position }, token); return { token: r.data!.code, expiresAt: r.data!.expiresAt }; }
     const code = r.code ?? 'unknown';
+    trackGuestPass('pass_redeem_failed', { stop: stop.position, step: 'code', reason: code }, token);
     if (FATAL.includes(code)) setFatal(code);
     return { error: code === 'too_many' ? 'rate_limited' : code === 'network' ? 'offline' : 'failed' };
   }, [token, stop.id, stop.position]);
@@ -92,12 +93,13 @@ const RedeemScreen = ({ token, stop, total, shareUrl, onClose, onDone }: { token
     setStage('confirming');
     const r = await redeemConfirm(token, stop.id, codeRef.current);
     if (r.ok) {
-      trackPass('pass_redeemed', { stop: stop.position });
+      trackGuestPass('pass_redeemed', { stop: stop.position }, token);
       setStage('done');
       setWin({ n: stop.position, total, menu: stop.menu, venue: stop.venue });
       return;
     }
     const code = r.code ?? 'unknown';
+    trackGuestPass('pass_redeem_failed', { stop: stop.position, step: 'confirm', reason: code }, token);
     if (FATAL.includes(code)) { setFatal(code); setStage('code'); return; }
     // The code lapsed (or the signal dropped): say so and mint a fresh one.
     setNotice(code); setStage('code'); setEpoch((n) => n + 1);
@@ -184,6 +186,11 @@ const RedeemScreen = ({ token, stop, total, shareUrl, onClose, onDone }: { token
           )}
         </div>
       </div>
+      {passRef && stage !== 'done' && (
+        <p className="max-w-md mx-auto px-6 pb-6 text-center text-xs text-muted-foreground">
+          {t('pass.redeem.refFallback')} <span className="font-mono-data font-bold text-foreground select-all">{passRef}</span>
+        </p>
+      )}
       <RedeemSuccess win={win} onClose={() => setWin(null)} shareUrl={shareUrl} />
     </div>
   );

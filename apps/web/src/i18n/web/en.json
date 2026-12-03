@@ -200,7 +200,13 @@
       "done": "If that email has a pass, the link is on its way. Check spam too.",
       "write": "Lost your link? Write to us from the email you bought with:"
     },
-    "sampleNote": "Sample route — made-up places and a made-up hero, shown for preview only."
+    "sampleNote": "Sample route — made-up places and a made-up hero, shown for preview only.",
+    "wallet": {
+      "ref": "Pass ref:"
+    },
+    "redeem": {
+      "refFallback": "Code not working? Staff can enter your pass ref:"
+    }
   },
   "win": {
     "eyebrow": "Stop redeemed",

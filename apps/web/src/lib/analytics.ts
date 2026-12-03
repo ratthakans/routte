@@ -33,6 +33,9 @@ const utm = (): Record<string, string> => {
 export const safePath = (pathname = typeof window !== 'undefined' ? window.location.pathname : '') =>
   pathname.replace(/(\/pass\/w\/)[^/?#]+/, '$1:token');
 
+/** What every event carries: first-touch UTMs, the safe path and the per-tab session id. */
+export const eventContext = (): Record<string, string> => ({ ...utm(), path: safePath(), session_id: sessionId() });
+
 export const track = async (event: string, props: Record<string, unknown> = {}) => {
   try {
     const { supabase } = await import('@/integrations/supabase/client');

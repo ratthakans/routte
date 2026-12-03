@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Clock, Loader2, MapPin, ShieldCheck, Ticket } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, captureRef, partnerName, startCheckout, thb, toRoute, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
+import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, captureRef, partnerName, startCheckout, thb, toRoute, trackGuestPass, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound } from '@/views/pass/PassChrome';
 import StopThumb from '@/views/pass/StopThumb';
 import Faq from '@/views/Faq';
@@ -76,7 +76,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
     if (!route || busy) return;
     if (!EMAIL_RE.test(email.trim())) { setError('bad_email'); return; }
     setBusy(true); setError(null);
-    trackPass('pass_buy_click', { slug });
+    trackGuestPass('pass_buy_click', { slug });
     const res = await startCheckout({ slug, email, name, lang });
     if (res.ok) { window.location.assign(res.data!.url); return; }
     setBusy(false); setError(res.code ?? 'unknown');
