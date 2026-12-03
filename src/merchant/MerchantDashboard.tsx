@@ -184,7 +184,7 @@ const MerchantDashboard = () => {
         )}
 
         {/* Route Pass — what to serve and each redemption as it lands. Under the
-            pass model the guest's one-time screen is the proof; this is Home. */}
+            pass model the guest's live success screen is the proof; this is Home. */}
         <PassToday poiId={venue.id} onOpenHistory={() => navigate('/pass')} />
 
         {/* Fallback: the old Passport flow, for a guest whose screen staff can't see. */}

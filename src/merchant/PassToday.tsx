@@ -14,8 +14,8 @@ const POLL_MS = 60_000;
 
 /**
  * Home's main job under the pass model: what to serve, and each redemption as
- * it lands. The guest's one-time screen is the proof — staff watch it, and the
- * same redemption arrives here, so nobody has to scan. The server sends no
+ * it lands. The guest's live success screen (ticking clock, venue name) is the
+ * proof — staff check it, and the same redemption arrives here, so nobody has to scan. The server sends no
  * guest names, only counts, times and amounts.
  */
 const PassToday = ({ poiId, onOpenHistory }: { poiId: string; onOpenHistory: () => void }) => {
