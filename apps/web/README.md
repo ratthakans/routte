@@ -66,6 +66,12 @@ email-me-when-it-opens field (the app's `join_waitlist`, tagged `pass:<slug>`). 
   multi-day use, closed venue = substitute or refund that stop, full refund within 14 days if nothing was redeemed (unredeemed stops refunded within 14 days),
   then unused stops lapse. The seller line comes from `operator.ts`.
 
+## Attribution, offline, redeem
+- `?ref=` is captured on every page (`Analytics` → `captureRef`): **first touch wins, 30-day window** (a later link only counts after the window lapses). The checkout
+  sends it with the order; shares carry it. The raw partner code is no longer shown to guests (a display name needs a lookup RPC that doesn't exist yet).
+- The wallet keeps the last copy of a pass it fetched in `localStorage` and opens from it when the request fails (no signal); redeem still needs a connection.
+- The redeem screen holds a screen wake lock while open.
+
 ## Environment
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); `APPLE_TEAM_ID` (Universal Links file), optional `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). Without them the pages still render;
 the First 300 counter, ticket lookup and /data form simply don't reach a backend.

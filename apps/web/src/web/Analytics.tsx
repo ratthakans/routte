@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 /** Starts web-vitals sampling and the client-error report once the page is idle, so none of it is on the critical path. */
 export default function Analytics() {
   useEffect(() => {
+    // First-touch partner attribution on every page, not only the pass pages.
+    import('@/lib/pass').then(({ captureRef }) => captureRef()).catch(() => {});
     let errors = 0; // capped per page so a render loop can't flood the table
     const onError = (e: ErrorEvent) => {
       if (errors >= 5 || !e.message) return;
