@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/analytics.dart';
 import '../core/links.dart';
+import '../core/ref.dart';
 import '../core/site.dart';
 import '../i18n/i18n.dart';
 import '../pass/pass_store.dart';
@@ -85,12 +86,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadPasses();
   }
 
-  void _buy() {
+  Future<void> _buy() async {
     Analytics.track('pass_buy_click', {
       'slug': Site.passSlug,
       'source': 'app_home',
     });
-    Site.open(Site.passSales);
+    await Site.open(Site.passSales(await PassRef.current()));
   }
 
   // A feeling is a one-off brief for this Routte (same table as FEELING_BRIEF

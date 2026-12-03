@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/analytics.dart';
+import '../core/ref.dart';
 import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'pass_api.dart';
 import 'pass_store.dart';
+import 'recap_screen.dart';
 import 'redeem_screen.dart';
 import 'support_line.dart';
 
@@ -144,10 +146,19 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   Future<void> _redeem(PassStop stop) async {
+    final w = _w!;
+    final lang = I18nScope.of(context).lang;
+    final ref = await PassRef.current();
+    if (!mounted) return;
     final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => RedeemScreen(token: widget.token, stop: stop),
+        builder: (_) => RedeemScreen(
+          token: widget.token,
+          stop: stop,
+          total: w.stops.length,
+          shareUrl: w.slug.isEmpty ? null : PassRef.routeUrl(lang, w.slug, ref),
+        ),
       ),
     );
     if (done == true) _load();
@@ -422,6 +433,24 @@ class _WalletScreenState extends State<WalletScreen> {
             onNote: _load,
           ),
           const SizedBox(height: 16),
+        ],
+        if (done > 0 && w.stops.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          PrimaryButton(
+            label: context.tr(
+              done == total
+                  ? 'pass.wallet.recapDone'
+                  : 'pass.wallet.recapPartial',
+            ),
+            icon: Icons.auto_awesome_mosaic_outlined,
+            height: 56,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => RecapScreen(wallet: w),
+              ),
+            ),
+          ),
         ],
       ],
     );
