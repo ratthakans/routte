@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:routte_core/routte_core.dart';
 
 import '../core/analytics.dart';
+import '../core/features.dart';
 import '../core/links.dart';
 import '../core/ref.dart';
 import '../core/site.dart';
@@ -17,12 +18,14 @@ import '../widgets/common.dart';
 import 'account_sheet.dart';
 import 'home_state.dart';
 
-/// Home in the approved design: a hero with the question, the one button and
-/// the time chips; photo cards for the feeling; glass chips for company and
-/// transport; a field for their own words. The traveller picks — nothing here
-/// says "AI".
+/// Home in the approved design, pass first: the Route Pass hero and the way
+/// back to a pass already bought. With [Features.aiProduct] it also asks for a
+/// day to make: time chips, photo cards for the feeling, glass chips for company
+/// and transport, a field for their own words, and Walk. The traveller picks —
+/// nothing here says "AI".
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.aiProduct = Features.aiProduct});
+  final bool aiProduct;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -224,7 +227,11 @@ class _HomeScreenState extends State<HomeScreen> {
       listenable: s,
       builder: (context, _) {
         final city = s.cityName(lang);
-        final heroH = math.min(MediaQuery.sizeOf(context).height * 0.5, 420.0);
+        // With nothing below the pass strip, the hero takes more of the screen.
+        final screenH = MediaQuery.sizeOf(context).height;
+        final heroH = widget.aiProduct
+            ? math.min(screenH * 0.5, 420.0)
+            : math.min(screenH * 0.62, 560.0);
         return Scaffold(
           body: SafeArea(
             bottom: false,
@@ -285,13 +292,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         label: context.tr('home.account'),
                         onTap: _account,
                       ),
-                      const SizedBox(width: 4),
-                      _WalkPill(
-                        label: context.tr('home.walkShort'),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const WalkScreen()),
+                      if (widget.aiProduct) ...[
+                        const SizedBox(width: 4),
+                        _WalkPill(
+                          label: context.tr('home.walkShort'),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const WalkScreen(),
+                            ),
+                          ),
                         ),
-                      ),
+                      ] else
+                        const SizedBox(width: 8),
                     ],
                   ),
                 ),
@@ -413,234 +425,248 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                // Make a day for today (kept, secondary)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Eyebrow(context.tr('home.orMake')),
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: RT.card,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: RT.border),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('home.question'),
-                              style: rtText(
-                                context,
-                                family: RTFont.display,
-                                size: 20,
-                                weight: FontWeight.w700,
-                                height: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            GestureDetector(
-                              onTap: _pickCity,
-                              behavior: HitTestBehavior.opaque,
-                              child: SizedBox(
-                                height: 44,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.place,
-                                      size: 16,
-                                      color: RT.accent,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      city,
-                                      style: rtText(
-                                        context,
-                                        size: 14,
-                                        weight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.chevron_right,
-                                      size: 16,
-                                      color: RT.foreground.withValues(
-                                        alpha: 0.6,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final k in const ['short', 'half', 'full'])
-                                  GlassChip(
-                                    label: context.tr('home.time.$k'),
-                                    active: s.time == k,
-                                    onTap: () => s.setTime(k),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            PrimaryButton(
-                              label: context.tr('home.makeMyRoutte'),
-                              icon: Icons.explore_outlined,
-                              expand: false,
-                              height: 48,
-                              onTap: () => _make(),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              context.tr('home.makeSub', {
-                                'count': s.stops,
-                                'city': city,
-                              }),
-                              style: rtText(
-                                context,
-                                size: 12,
-                                color: RT.mutedForeground,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Feeling cards
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Eyebrow(
-                        context.tr('home.imFeeling'),
-                        trailing: context.tr('home.optional'),
-                      ),
-                      const SizedBox(height: 10),
-                      GridView.count(
-                        crossAxisCount: 3,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 4 / 5,
-                        children: [
-                          for (final f in _feelings)
-                            _FeelingCard(
-                              label: context.tr('home.feeling.${f.id}'),
-                              img: 'assets/images/${f.img}.webp',
-                              icon: f.icon,
-                              on: s.feeling == f.id,
-                              onTap: () =>
-                                  s.setFeeling(s.feeling == f.id ? null : f.id),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-                      Eyebrow(context.tr('home.imWith')),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final k in _with)
-                            GlassChip(
-                              label: context.tr('home.with.$k'),
-                              icon: k == 'friends' || k == 'family'
-                                  ? Icons.group_outlined
-                                  : null,
-                              active: s.social == k,
-                              onTap: () =>
-                                  s.setSocial(s.social == k ? null : k),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-                      Eyebrow(context.tr('home.goBy')),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final m in _modes)
-                            GlassChip(
-                              label: context.tr('profile.transports.${m.$1}'),
-                              icon: m.$2,
-                              active: s.transport == m.$1,
-                              onTap: () => s.setTransport(m.$1),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      Glass(
-                        radius: 18,
-                        padding: const EdgeInsets.only(left: 16, right: 6),
-                        child: SizedBox(
-                          height: 56,
-                          child: Row(
+                if (widget.aiProduct) ...[
+                  // Make a day for today (kept, secondary)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Eyebrow(context.tr('home.orMake')),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: RT.card,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: RT.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _ask,
-                                  maxLength: 300,
-                                  cursorColor: RT.accent,
-                                  onChanged: (_) => setState(() {}),
-                                  onSubmitted: (v) =>
-                                      v.trim().isEmpty ? null : _make(v.trim()),
-                                  style: rtText(context, size: 14),
-                                  decoration: InputDecoration(
-                                    border: InputBorder.none,
-                                    counterText: '',
-                                    hintText: context.tr('home.askPlaceholder'),
-                                    hintStyle: rtText(
-                                      context,
-                                      size: 14,
-                                      color: RT.mutedForeground,
-                                    ),
+                              Text(
+                                context.tr('home.question'),
+                                style: rtText(
+                                  context,
+                                  family: RTFont.display,
+                                  size: 20,
+                                  weight: FontWeight.w700,
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              GestureDetector(
+                                onTap: _pickCity,
+                                behavior: HitTestBehavior.opaque,
+                                child: SizedBox(
+                                  height: 44,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.place,
+                                        size: 16,
+                                        color: RT.accent,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        city,
+                                        style: rtText(
+                                          context,
+                                          size: 14,
+                                          weight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.chevron_right,
+                                        size: 16,
+                                        color: RT.foreground.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                              Semantics(
-                                button: true,
-                                label: context.tr('common.send'),
-                                child: GestureDetector(
-                                  onTap: _ask.text.trim().isEmpty
-                                      ? null
-                                      : () => _make(_ask.text.trim()),
-                                  child: Opacity(
-                                    opacity: _ask.text.trim().isEmpty ? 0.4 : 1,
-                                    child: Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        gradient: RT.gradientAccent,
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Icon(
-                                        Icons.send_rounded,
-                                        size: 18,
-                                        color: RT.accentForeground,
-                                      ),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final k in const [
+                                    'short',
+                                    'half',
+                                    'full',
+                                  ])
+                                    GlassChip(
+                                      label: context.tr('home.time.$k'),
+                                      active: s.time == k,
+                                      onTap: () => s.setTime(k),
                                     ),
-                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              PrimaryButton(
+                                label: context.tr('home.makeMyRoutte'),
+                                icon: Icons.explore_outlined,
+                                expand: false,
+                                height: 48,
+                                onTap: () => _make(),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                context.tr('home.makeSub', {
+                                  'count': s.stops,
+                                  'city': city,
+                                }),
+                                style: rtText(
+                                  context,
+                                  size: 12,
+                                  color: RT.mutedForeground,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+
+                  // Feeling cards
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Eyebrow(
+                          context.tr('home.imFeeling'),
+                          trailing: context.tr('home.optional'),
+                        ),
+                        const SizedBox(height: 10),
+                        GridView.count(
+                          crossAxisCount: 3,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 4 / 5,
+                          children: [
+                            for (final f in _feelings)
+                              _FeelingCard(
+                                label: context.tr('home.feeling.${f.id}'),
+                                img: 'assets/images/${f.img}.webp',
+                                icon: f.icon,
+                                on: s.feeling == f.id,
+                                onTap: () => s.setFeeling(
+                                  s.feeling == f.id ? null : f.id,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+                        Eyebrow(context.tr('home.imWith')),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final k in _with)
+                              GlassChip(
+                                label: context.tr('home.with.$k'),
+                                icon: k == 'friends' || k == 'family'
+                                    ? Icons.group_outlined
+                                    : null,
+                                active: s.social == k,
+                                onTap: () =>
+                                    s.setSocial(s.social == k ? null : k),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+                        Eyebrow(context.tr('home.goBy')),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final m in _modes)
+                              GlassChip(
+                                label: context.tr('profile.transports.${m.$1}'),
+                                icon: m.$2,
+                                active: s.transport == m.$1,
+                                onTap: () => s.setTransport(m.$1),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        Glass(
+                          radius: 18,
+                          padding: const EdgeInsets.only(left: 16, right: 6),
+                          child: SizedBox(
+                            height: 56,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _ask,
+                                    maxLength: 300,
+                                    cursorColor: RT.accent,
+                                    onChanged: (_) => setState(() {}),
+                                    onSubmitted: (v) => v.trim().isEmpty
+                                        ? null
+                                        : _make(v.trim()),
+                                    style: rtText(context, size: 14),
+                                    decoration: InputDecoration(
+                                      border: InputBorder.none,
+                                      counterText: '',
+                                      hintText: context.tr(
+                                        'home.askPlaceholder',
+                                      ),
+                                      hintStyle: rtText(
+                                        context,
+                                        size: 14,
+                                        color: RT.mutedForeground,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Semantics(
+                                  button: true,
+                                  label: context.tr('common.send'),
+                                  child: GestureDetector(
+                                    onTap: _ask.text.trim().isEmpty
+                                        ? null
+                                        : () => _make(_ask.text.trim()),
+                                    child: Opacity(
+                                      opacity: _ask.text.trim().isEmpty
+                                          ? 0.4
+                                          : 1,
+                                      child: Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          gradient: RT.gradientAccent,
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.send_rounded,
+                                          size: 18,
+                                          color: RT.accentForeground,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
