@@ -1,0 +1,14 @@
+/* Styles only the public (prerendered) site needs, kept out of index.css. */
+html.js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease; transition-delay: var(--d, 0s); }
+html.js .reveal.in { opacity: 1; transform: none; }
+.glow-pulse { animation: glow-pulse 9s ease-in-out infinite; }
+@keyframes glow-pulse { 0%, 100% { opacity: .45; } 50% { opacity: .8; } }
+.tilt { transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s ease-out; will-change: transform; transform-style: preserve-3d; }
+@media (prefers-reduced-motion: reduce) {
+  html.js .reveal { opacity: 1; transform: none; transition: none; }
+  .glow-pulse { animation: none; }
+  .tilt { transform: none; transition: none; }
+}
+
+/* Thai is never letter-spaced: not on Thai pages, not on Thai runs inside English labels. */
+html:lang(th) [class*="tracking-"], [lang="th"] { letter-spacing: normal !important; }

@@ -1,0 +1,2221 @@
+{
+  "common": {
+    "skip": "Skip",
+    "continue": "Continue",
+    "back": "Back",
+    "close": "Close",
+    "save": "Save",
+    "saved": "Saved",
+    "loading": "Loading",
+    "remove": "Remove",
+    "clearAll": "Clear all",
+    "undo": "Undo",
+    "today": "today",
+    "trips": "trips",
+    "stops": "stops",
+    "seeAll": "See all",
+    "edit": "Edit",
+    "readAll": "Read all",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "tagline": "Don't search the city. Experience it.",
+    "send": "Send",
+    "osm": "Place data starts from",
+    "min": "min"
+  },
+  "nav": {
+    "routte": "Routte",
+    "explore": "Explore",
+    "you": "Passport",
+    "settings": "Settings",
+    "qr": "Perk"
+  },
+  "auth": {
+    "descriptor": "Local Experience Network",
+    "tagline": "Local stories, told by the people behind each place, made into a day you can go and do.",
+    "headline1": "Don't search the city.",
+    "headline2": "Experience it.",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "signInOrSignUp": "Sign in / Sign up",
+    "continueGoogle": "Continue with Google",
+    "continueApple": "Continue with Apple",
+    "noAccount": "Don't have an account? Sign up",
+    "haveAccount": "Already have an account? Sign in",
+    "forgot": "Forgot?",
+    "accountCreated": "Account created",
+    "checkEmailTitle": "Check your email",
+    "checkEmailBody": "We sent a confirmation link to {{email}}. Tap it to finish creating your account, then sign in.",
+    "backToSignIn": "Back to sign in",
+    "authFailed": "Authentication failed",
+    "invalidEmail": "Please enter a valid email address",
+    "enterEmailFirst": "Enter your email above first, then tap \"Forgot password\"",
+    "resetSent": "Reset email sent — check your inbox",
+    "resetFailed": "Could not send reset email",
+    "googleFailed": "Google sign-in failed",
+    "appleFailed": "Apple sign-in failed",
+    "terms": "By continuing, you agree to Routte's",
+    "termsLink": "Terms",
+    "and": "&",
+    "privacy": "Privacy Policy",
+    "seeSample": "Curious? See a sample Routte →",
+    "setNewPassword": "Set a new password",
+    "setNewPasswordHint": "Choose a new password for your account.",
+    "newPassword": "New password",
+    "updatePassword": "Update password",
+    "passwordUpdated": "Password updated — you’re signed in",
+    "passwordTooShort": "Password must be at least 6 characters",
+    "confirmPassword": "Confirm password",
+    "passwordsDontMatch": "Passwords don't match",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "otherWays": "← Continue with Google or Apple instead",
+    "linkFailed": "This sign-in link didn't work — it may have expired or already been used. Request a new one and try again."
+  },
+  "onboarding": {
+    "interests": {
+      "art": "Art",
+      "nature": "Nature",
+      "food": "Food",
+      "history": "History",
+      "nightlife": "Nightlife",
+      "relaxation": "Chill",
+      "beach": "Beach",
+      "mountain": "Mountain",
+      "temple": "Temples",
+      "market": "Markets",
+      "photography": "Photography",
+      "wellness": "Wellness",
+      "cafe": "Cafés",
+      "wine": "Wine & drinks",
+      "shopping": "Shopping",
+      "culture": "Culture",
+      "sunset": "Sunsets"
+    },
+    "step3Title": "Your lifestyle",
+    "step3Desc": "Help Routte shape trips around how you actually travel. All optional.",
+    "skipExplore": "Skip — explore {{city}}",
+    "lifestyle": {
+      "pace": "Pace",
+      "timeOfDay": "Time of day",
+      "travellingAs": "Travelling as",
+      "food": "Food",
+      "discovery": "Discovery",
+      "paceOpts": {
+        "chill": "Chill",
+        "balanced": "Balanced",
+        "packed": "Packed"
+      },
+      "todOpts": {
+        "early_bird": "Early bird",
+        "daytime": "Daytime",
+        "night_owl": "Night owl"
+      },
+      "socialOpts": {
+        "solo": "Solo",
+        "couple": "Couple",
+        "friends": "Friends",
+        "family": "Family"
+      },
+      "foodOpts": {
+        "foodie": "Foodie",
+        "mix": "Mix",
+        "fuel": "Just fuel"
+      },
+      "discoOpts": {
+        "hidden_gems": "Hidden gems",
+        "popular": "Popular spots",
+        "mix": "Mix"
+      }
+    },
+    "locTitle": "Routte starts where you're standing.",
+    "locDesc": "Let it see where you are and it finds what's worth your time nearby — the places, the people behind them, and what's happening there right now.",
+    "locAllow": "Use my location",
+    "locating": "Finding you…",
+    "locLater": "Not now — start in Chiang Mai",
+    "locPrivacy": "Used only while you plan and walk. Never sold, never shown to venues."
+  },
+  "home": {
+    "resume": "Resume",
+    "firstTime": "First time?",
+    "trySampleRoute": "See a sample Routte — no setup",
+    "changeLocation": "Change location, currently {{loc}}",
+    "chooseLocation": "Choose Location",
+    "useMyLocation": "Use my location",
+    "detecting": "Detecting…",
+    "gpsNotSupported": "GPS not supported on this device",
+    "couldNotDetect": "Could not detect city",
+    "permissionDenied": "Location permission denied",
+    "gpsFailed": "GPS failed",
+    "trendingIn": "Trending in {{city}}",
+    "trendingSub": "Hot spots locals & travelers are loving",
+    "pickedForYou": "Picked for you",
+    "pickedLive": "Picked for you · live",
+    "question": "How do you want to spend your time?",
+    "iHave": "I have",
+    "imFeeling": "I'm feeling",
+    "imWith": "I'm with",
+    "time": {
+      "short": "2 hours",
+      "half": "Half a day",
+      "full": "A full day"
+    },
+    "feeling": {
+      "local": "Local",
+      "slow": "Slow",
+      "food": "Food",
+      "nature": "Nature",
+      "night": "Night",
+      "surprise": "Surprise me"
+    },
+    "with": {
+      "solo": "Solo",
+      "couple": "Date",
+      "friends": "Friends",
+      "family": "Family"
+    },
+    "makeMyRoutte": "Make my Routte",
+    "makeSub": "{{count}} stops around {{city}}",
+    "walkSub": "Already out? Take the hour around where you're standing.",
+    "askPlaceholder": "Or tell Routte in your own words…",
+    "goBy": "Getting around by",
+    "makeSubSample": "{{count}} stops from sample places",
+    "freeLeft": "{{n}} free this month",
+    "freeUsedUp": "This month's free Routtes are used",
+    "outOfFreeCta": "Keep going with Routte Pro"
+  },
+  "explore": {
+    "nearby": "nearby",
+    "around": "Around {{city}}",
+    "items": "{{n}} items",
+    "search": "Search {{city}}…",
+    "tabs": {
+      "places": "Places",
+      "food": "Food & Cafés",
+      "activities": "Activities"
+    },
+    "noMatches": "No matches in {{city}}.",
+    "letAiPlan": "Make a Routte instead",
+    "picked": "{{n}} picked",
+    "buildRoutte": "Build Routte",
+    "addToWishlist": "Add {{name}} to wishlist",
+    "removeFromWishlist": "Remove {{name}} from wishlist",
+    "addPick": "Add pick",
+    "removePick": "Remove pick",
+    "viewName": "View {{name}}",
+    "reviews": "{{n}} reviews",
+    "pick": "Pick",
+    "pickedLabel": "Picked",
+    "viewOnMap": "View on map",
+    "chooseLocation": "Choose location",
+    "removedToast": "Removed {{name}}",
+    "pickedToast": "Picked {{name}}",
+    "addedWishlist": "Added to wishlist",
+    "removedWishlist": "Removed from wishlist",
+    "filters": {
+      "title": "Filters",
+      "interests": "Interests",
+      "price": "Price",
+      "openNow": "Open now",
+      "sort": "Sort",
+      "sortTrending": "Local first",
+      "sortNearest": "Nearest",
+      "clearAll": "Clear all",
+      "apply": "Apply",
+      "active": "{{n}} active",
+      "useMyInterests": "Use my interests"
+    },
+    "yourInterests": "Your interests",
+    "editAll": "Edit all",
+    "loadFailed": "Couldn't load places right now — check your connection.",
+    "aroundYouTitle": "What's around you",
+    "rails": {
+      "live": "Happening now",
+      "onlyIn": "Only in {{city}}",
+      "localFavourite": "Local favourites",
+      "withHost": "With {{name}}",
+      "quiet": "Quiet right now",
+      "sunset": "Good before sunset",
+      "detour": "Worth a detour",
+      "stopping": "People on Routte are stopping here"
+    },
+    "browseAllN": "See all {{n}} places",
+    "hideAll": "Hide the list",
+    "emptyTitle": "We're still walking {{city}}.",
+    "emptyBody": "Every place here is one someone from Routte has actually visited and written up. {{ready}} of the first 300 are in so far — the rest arrive as the team gets to them.",
+    "emptyCta": "Make a Routte instead",
+    "walkMin": "{{min}} min walk",
+    "rideMin": "{{min}} min ride",
+    "driveMin": "{{min}} min drive"
+  },
+  "profile": {
+    "explorer": "Explorer",
+    "dayStreak": "{{n}}-day streak",
+    "tripsCount": "{{n}} trips",
+    "savedCount": "{{n}} saved",
+    "preferences": "Preferences",
+    "interests": "Interests",
+    "transport": "Transport",
+    "pickVibe": "Pick a vibe",
+    "interestsPicked": "{{n}} picked",
+    "noneYet": "None yet",
+    "saved": "Saved",
+    "savedTabs": {
+      "trips": "trips",
+      "places": "places"
+    },
+    "noRouttes": "No Routtes yet.",
+    "noPlaces": "No places saved yet.",
+    "browseExplore": "Browse Explore",
+    "account": "Account",
+    "adminBackoffice": "Admin Backoffice",
+    "signOut": "Sign out",
+    "footer": "Don't search the city. Experience it.",
+    "pickMood": "Pick your mood",
+    "language": "Language",
+    "transports": {
+      "walk": "Walk",
+      "motorbike": "Motorbike",
+      "car": "Car",
+      "bike": "Bicycle"
+    },
+    "voiceCues": "Voice cues",
+    "voiceCuesTitle": "Spoken arrival cues",
+    "voiceCuesHint": "Hear stop names as you arrive",
+    "openPassport": "Open passport",
+    "passportSub": "Your badges & perks — show it to redeem.",
+    "communitiesSub": "Earn badges & member perks",
+    "meetupsSub": "Events near you",
+    "payment": "Payment",
+    "scanToPayCard": "Scan-to-pay card",
+    "cardOnFile": "Card ····{{last4}}",
+    "cardHelpSaved": "Show your passport QR at partner venues to pay — charged to this card.",
+    "cardHelpEmpty": "Save a card once, then pay at partner venues by showing your passport QR.",
+    "cardSaved": "Card saved — you can now scan-to-pay at partner venues 💳",
+    "couldNotOpenCard": "Could not open card setup.",
+    "change": "Change",
+    "addCard": "Add card",
+    "dataPrivacy": "Data & privacy",
+    "shareInsights": "Share anonymized trip insights",
+    "shareInsightsHint": "Helps Routte build city trends. Aggregate only — never your identity.",
+    "howWeUseData": "How we use data",
+    "deleteConfirm": "Delete your account and all your data permanently? This cannot be undone.",
+    "deleteFailed": "Could not delete account. Please try again or contact support.",
+    "deleting": "Deleting…",
+    "deleteAccount": "Delete account",
+    "vibeInterests": "Your vibe & interests",
+    "allPreferences": "All preferences",
+    "settings": "Settings",
+    "membership": "Membership",
+    "planRowSub": "฿249/month · unlimited Routtes, every local perk, Walk Mode after 31 Jan",
+    "planRowCta": "See plans",
+    "demoTitle": "Sample places",
+    "demoSub": "Made-up places that show what Routte will be like while the first real ones arrive · turn off for real places only",
+    "demoOnChip": "On",
+    "demoOffChip": "Off",
+    "demoOn": "Sample places on — the places you see are made up",
+    "demoOff": "Sample places off — real places only",
+    "memberName": "Routte member",
+    "statGone": "Days gone on",
+    "statRouttes": "Routtes kept",
+    "statPlaces": "Places kept",
+    "tripGone": "Done",
+    "tripNotYet": "Not yet",
+    "routteRemoved": "Removed",
+    "signOutFailed": "Couldn't sign out — check your connection and try again."
+  },
+  "passport": {
+    "showMy": "Show my passport",
+    "daysLeft": "{{n}}d left",
+    "extend": "— extend",
+    "ended": "ended — renew",
+    "savedWith": "Saved with Routte",
+    "perksScanned_one": "{{count}} perk scanned",
+    "perksScanned_other": "{{count}} perks scanned",
+    "city_one": "{{count}} city",
+    "city_other": "{{count}} cities",
+    "travelMap": "Travel map",
+    "perksTitle": "Perks you can use",
+    "perksHint": "Show your passport at these venues to redeem.",
+    "map": "Map",
+    "badgesTitle": "Your badges",
+    "groupRoutte": "Routte",
+    "groupWorkplace": "Workplace",
+    "upgradeEyebrow": "Founding member",
+    "upgradeTitle": "Unlock the full perk network",
+    "upgradeBody": "Unlimited routes, every partner perk, and member events.",
+    "upgradeCta": "See plans",
+    "addName": "Add your name",
+    "savedEmpty": "Redeem your first perk to start saving",
+    "label": "Passport",
+    "cardEyebrow": "Routte Passport",
+    "sharePassport": "Share passport",
+    "changePhoto": "Change photo",
+    "saveNameAria": "Save name",
+    "share": "Share",
+    "showLess": "Show less",
+    "showAllPerks": "Show all {{count}} perks",
+    "perkFallback": "Perk",
+    "welcomeAboard": "Welcome aboard — your upgrade is live! 🎉",
+    "youSaved": "You just saved ฿{{amount}} 🎉",
+    "perkApplied": "{{perk}} applied 🎉",
+    "photoUpdated": "Photo updated",
+    "couldNotRender": "Could not render card",
+    "savedToDevice": "Saved to device",
+    "shareTitle": "My Routte Passport",
+    "shareText": "Level {{level}} on Routte — travel with a story. https://routte.to",
+    "upgradeTeaserBody": "{{name}} Passport ({{price}}) — unlimited Routtes, every partner perk, and the stories behind each place first.",
+    "upgradeTeaserBodyNative": "Unlimited routes, city guides and every partner perk. Subscribe monthly or yearly.",
+    "photoUploadFailed": "Upload failed",
+    "qr": {
+      "secondsShort": "{{n}}s"
+    },
+    "perkEyebrow": "Member perk",
+    "perkStep1": "At the venue, tell the staff you're a Routte member",
+    "perkStep2": "Tap Show Passport and let them scan it — no need to hand over your phone",
+    "perkFreeLimit": "Free members get one perk a month · Routte Pro is unlimited"
+  },
+  "upgrade": {
+    "title": "Choose your pace",
+    "subtitle": "Every plan tells the same story — some just turn the pages faster.",
+    "monthly": "Monthly",
+    "annual": "Annual",
+    "perMonth": "/month",
+    "perYear": "/year",
+    "tripPassTitle": "Trip Pass",
+    "tripPassDesc": "14 days of everything. No subscription.",
+    "current": "Your plan",
+    "cta": "Continue",
+    "restore": "Restore purchase",
+    "planEyebrow": "Your plan",
+    "planTitle": "What each plan includes",
+    "planSubtitle": "Your current plan is marked below.",
+    "purchaseDone": "You’re in. Your plan is active.",
+    "restoreDone": "Purchases restored.",
+    "restoreNone": "No previous purchase found on this Apple ID.",
+    "iapTerms": "Payment is charged to your Apple ID at confirmation. Subscriptions renew automatically unless turned off at least 24 hours before the period ends; manage or cancel in your Apple ID settings.",
+    "termsLink": "Terms of Use",
+    "privacyLink": "Privacy Policy",
+    "plansLoading": "Checking the App Store…",
+    "plansUnavailable": "Plans can’t be loaded right now. Please try again in a moment.",
+    "paymentsSettingUp": "Payments are being set up — you’re on the Founding list.",
+    "checkoutFailed": "Couldn’t start checkout. Please try again.",
+    "tripPassCta": "Get a Trip Pass",
+    "manageStripe": "Your plan is billed by card. To change or cancel it, contact Routte support from your Account page.",
+    "currentMarked": "Your current plan is marked above.",
+    "manage": "Manage or cancel subscription",
+    "features": {
+      "free1": "10 Routtes a month",
+      "free2": "See every local perk — redeem one a month",
+      "free3": "A Passport of every place you've been",
+      "pro1": "Unlimited Routtes",
+      "pro5": "Walk Mode — free for everyone until 31 Jan, then part of Pro",
+      "pro2": "Everything in Free — Routte doesn't grade quality by plan",
+      "pro3": "Redeem every local perk, as often as you like",
+      "pro4": "Priority support and early access to new cities"
+    },
+    "r100Title": "Pro, with your Routte 100 invitation",
+    "r100Body": "Unlimited Routtes through {{date}} — nothing to pay and nothing to cancel. Thank you for helping us teach Routte the city.",
+    "headerLabel": "Plans",
+    "freeBlurb": "Start here",
+    "proBlurb": "Everything, uncounted",
+    "saveTwoMonths": "save 2 months",
+    "perMonthShort": "/mo",
+    "webFinePrint": "Cancel anytime. Prices in THB. Secure checkout by Stripe.",
+    "perYearShort": "/yr",
+    "free": "Free"
+  },
+  "activeTrip": {
+    "swap": {
+      "title": "Swap next stop",
+      "subtitle": "Pick a replacement or skip",
+      "nearby": "Nearby",
+      "wishlist": "Wishlist",
+      "empty": "No alternatives nearby.",
+      "noWishlist": "Your wishlist is empty.",
+      "skip": "Skip this stop"
+    },
+    "endTrip": "End Trip",
+    "tapToConfirm": "Tap to confirm",
+    "gpsLive": "Live",
+    "gpsLiveAccuracy": "Live ±{{m}}m",
+    "gpsReconnecting": "Reconnecting…",
+    "gpsPaused": "Paused",
+    "gpsOff": "GPS off",
+    "gpsLocating": "Locating…",
+    "reconnectingToast": "Reconnecting GPS…",
+    "reconnectedToast": "GPS reconnected",
+    "locationOff": "Location is off — enable it in Settings to see live distances. The trip still works without it.",
+    "chapter": "Ch.{{n}} · {{title}}",
+    "stopOf": "Stop {{n}} of {{total}}",
+    "signature": "Signature",
+    "theMoment": "The Moment",
+    "arrived": "You've arrived",
+    "liveDistance": "Live distance",
+    "etaLine": "~{{min}} min by {{transport}}",
+    "checkIn": "Check in",
+    "openInMaps": "Open in Maps",
+    "next": "Next",
+    "finishTrip": "Finish Trip",
+    "doneNext": "Done, Next!",
+    "arrivingAt": "Arriving at {{name}}",
+    "nextStopChanged": "Next stop changed to {{name}}",
+    "skippedNextStop": "Skipped next stop",
+    "skippedName": "Skipped {{name}}",
+    "stopFallback": "stop",
+    "resumed": "Picking up where you left off — stop {{n}}",
+    "walkAround": "Walk Mode — an hour around here",
+    "gpsPermissionDenied": "Location permission is off — turn it on in Settings.",
+    "gpsUnavailable": "Can't get a location fix yet — trying again."
+  },
+  "pay": {
+    "eyebrow": "Approve payment",
+    "partnerVenue": "A partner venue",
+    "card": "your card ····{{last4}}",
+    "savedCard": "your saved card",
+    "desc": "{{who}} wants to charge {{card}}.",
+    "pay": "Pay ฿{{amount}}",
+    "notNow": "Not now",
+    "paid": "Paid ฿{{amount}} ✓",
+    "couldNotComplete": "Could not complete",
+    "processing": "Payment is processing…",
+    "youSaved": "You saved ฿{{amount}}",
+    "declined": "Your card was declined — nothing was charged. Ask the venue to scan again.",
+    "alreadyHandled": "This payment was already handled.",
+    "expired": "This payment request expired — ask the venue to scan again."
+  },
+  "merchant": {
+    "common": {
+      "cancel": "Cancel",
+      "back": "Back",
+      "close": "Close",
+      "done": "Done",
+      "new": "New",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "createAccount": "Create account",
+      "signInArrow": "Sign in →",
+      "member": "member",
+      "memberPerk": "Member perk",
+      "submitForApproval": "Submit for approval",
+      "submittedForApproval": "Submitted for approval",
+      "couldNotSave": "Could not save.",
+      "failed": "Failed",
+      "today": "Today",
+      "insights": "Insights",
+      "merchant": "Merchant",
+      "more": "More",
+      "recordWithoutScanning": "Record without scanning",
+      "billPlaceholder": "e.g. 120",
+      "retry": "Retry",
+      "loadFailed": "Couldn't load this. Check your connection and try again.",
+      "venue": "Venue",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "needHelp": "Need help?"
+    },
+    "status": {
+      "draft": "draft",
+      "pending": "pending",
+      "published": "published",
+      "paused": "paused",
+      "rejected": "rejected",
+      "confirmed": "confirmed",
+      "verified": "verified",
+      "succeeded": "succeeded",
+      "refunded": "refunded",
+      "cancelled": "cancelled",
+      "declined": "declined",
+      "failed": "failed",
+      "refunding": "refunding",
+      "voided": "voided",
+      "disputed": "disputed"
+    },
+    "scan": {
+      "notCode": "Not a Routte passport code.",
+      "enterBillFirst": "Enter the bill amount",
+      "couldNotStartCharge": "Could not start the charge",
+      "memberDeclined": "Member declined the charge",
+      "timedOut": "Timed out waiting for the member",
+      "cardDeclined": "Card was declined",
+      "perk": "Perk",
+      "billAmount": "Bill amount",
+      "waiting": "Waiting for {{name}}",
+      "theMember": "the member",
+      "confirming": "They're confirming ฿{{amount}} on their phone.",
+      "chargedTo": "Charged to {{name}}",
+      "stripeBalance": "Charged. Settles to your account tonight, after commission.",
+      "chargeFailed": "Charge failed",
+      "newCharge": "New charge",
+      "chargeCancelled": "Charge cancelled",
+      "nothingCharged": "Nothing was charged to the member's card.",
+      "perkApplied": "Perk applied",
+      "apply": "Apply",
+      "bill": "Bill ฿",
+      "logSaved": "Add the bill to log how much the member saved (optional).",
+      "confirmApply": "Confirm & apply",
+      "cantApply": "Can't apply",
+      "somethingWrong": "Something went wrong.",
+      "scanAgain": "Scan a different passport",
+      "cancelCharge": "Cancel charge",
+      "amountTooHigh": "Amount too high (max ฿100,000).",
+      "statusUnknown": "Couldn't confirm this payment. Check the member's app before charging again.",
+      "showPassport": "Ask the member to show their passport QR",
+      "passportScanned": "Passport scanned",
+      "requestCharge": "Charge ฿{{bill}}",
+      "memberPays": "Member pays",
+      "routteFee": "Routte fee ({{pct}}%)",
+      "youReceive": "You receive",
+      "cameraBlocked": "Can't use the camera. Enable it in Settings → Routte Merchant → Camera, then try again.",
+      "reason": {
+        "expired_or_used": "Code expired or already used — ask them to refresh it.",
+        "no_deal_for_badges": "No perk applies to this member here.",
+        "limit_reached": "Already used today's limit for this perk.",
+        "monthly_limit": "This member's free plan includes one perk a month, already used. Routte Pro members redeem without limit.",
+        "not_your_venue": "You're not signed in for this venue.",
+        "unauthenticated": "Please sign in again.",
+        "not_found": "That redemption was not found.",
+        "already_confirmed": "Already confirmed.",
+        "expired": "This redemption expired before it was confirmed.",
+        "rate_limited": "Too many scans in a row — wait a moment and try again.",
+        "no_card": "This member hasn't saved a card — ask them to add one in Routte → Passport.",
+        "invalid_token": "That isn't a valid Routte code.",
+        "amount_out_of_range": "Minimum ฿10."
+      },
+      "voidFailed": "Couldn't release that perk — it will clear on its own shortly."
+    },
+    "dashboard": {
+      "synced_one": "Synced {{count}} offline redemption",
+      "synced_other": "Synced {{count}} offline redemptions",
+      "scanPassport": "Scan member passport",
+      "pendingSync": "{{count}} pending sync",
+      "perks7d": "perks · 7d",
+      "saved": "saved",
+      "confirmedTotal": "{{confirmed}} confirmed · {{total}} total",
+      "noRedemptions": "No redemptions yet today.",
+      "perk": "perk",
+      "loadError": "Couldn't load your venues — check your connection and try again.",
+      "retry": "Retry",
+      "payoutBlocked": "You can't be paid out yet",
+      "payoutBlockedWithMoney": "฿{{amount}} waiting — set up payouts to receive it",
+      "payoutBlockedSub": "Connect your bank with Stripe · about 5 minutes",
+      "routteForYou": "What Routte did for you",
+      "sevenDays": "7 days",
+      "stat": {
+        "discovered": "discovered you",
+        "added": "added you to a Routte",
+        "arrived": "arrived",
+        "saved": "saved you"
+      },
+      "whoFoundYou": "Who found you",
+      "nothingLive": "Nothing live right now — tell travellers what's on"
+    },
+    "deals": {
+      "myPerks": "My perks",
+      "deleted": "Deleted",
+      "deleteRefused": "This perk can't be deleted — it may already be with Routte for review.",
+      "noPerksYet": "No perks yet.",
+      "createFirstPerk": "Create your first perk",
+      "badgesRequired_one": "· {{count}} badge required",
+      "badgesRequired_other": "· {{count}} badges required",
+      "rejectedNote": "Rejected: {{note}}",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this perk? This cannot be undone.",
+      "valuePct": "{{pct}}% off",
+      "valueFree": "Free {{item}}",
+      "valuePerk": "Perk",
+      "loadFailed": "Couldn't load your perks. Check your connection and try again."
+    },
+    "dealBuilder": {
+      "validDiscount": "Enter a valid discount %.",
+      "nameFreeItem": "Name the free item.",
+      "savedAsDraft": "Saved as draft",
+      "createPerk": "Create a perk",
+      "venue": "Venue",
+      "titleOptional": "Title (optional)",
+      "titlePlaceholder": "Member 15% off",
+      "perkType": "Perk type",
+      "percentDiscount": "% discount",
+      "freeItem": "Free item",
+      "discountPct": "Discount %",
+      "freeItemPlaceholder": "filter coffee",
+      "limitPerDay": "Limit per member / day",
+      "whoCanRedeem": "Who can redeem (leave empty = any member)",
+      "customValue": "Custom value per badge (optional)",
+      "free": "free",
+      "itemPlaceholder": "item",
+      "addOverride": "Add override",
+      "saveDraft": "Save draft",
+      "badgesFailed": "Couldn't load the badge list, so targeting is unavailable."
+    },
+    "manualEntry": {
+      "pickPerk": "Pick a perk.",
+      "savedOffline": "Saved offline — will sync when back online",
+      "recorded": "Recorded",
+      "offlineSync": "Offline — this will sync automatically later.",
+      "noPublishedPerks": "No published perks at this venue yet.",
+      "perk": "Perk",
+      "billOptional": "Bill ฿ (optional)",
+      "recordPerk": "Record perk"
+    },
+    "nav": {
+      "home": "Home",
+      "perks": "Perks",
+      "insights": "Insights",
+      "more": "More",
+      "place": "My Place",
+      "update": "Update"
+    },
+    "register": {
+      "couldNotSend": "Could not send.",
+      "fillBusinessEmail": "Fill in the business name and email.",
+      "couldNotSubmit": "Could not submit.",
+      "requestSentTitle": "Request sent",
+      "reviewClaim": "Routte will review your venue claim. Once approved, sign in again to start creating perks.",
+      "registerYourVenue": "Register your venue",
+      "findYourPlace": "Find your {{type}} on Routte and send a claim. It's free — Routte approves it, then you can offer perks.",
+      "place": "place",
+      "searchPlaceholder": "Search your venue name…",
+      "noMatch": "No match for “{{q}}”.",
+      "requestWeAddIt": "Request we add it",
+      "addQuoted": "Add “{{q}}”",
+      "cityPlaceholder": "City",
+      "mapsLinkPlaceholder": "Google Maps link (optional)",
+      "sendRequest": "Send request",
+      "requestSentEmoji": "Request sent 🎉",
+      "weWillAdd": "We'll add your venue and email you when you can claim it.",
+      "businessNamePlaceholder": "Business / legal name",
+      "contactEmailPlaceholder": "Contact email",
+      "phonePlaceholder": "Phone (optional)",
+      "verifyPlaceholder": "Anything to help us verify you own this venue (optional)",
+      "sendClaim": "Send claim",
+      "pendingTitle": "Your claim is being reviewed",
+      "pendingSubmitted": "Submitted {{date}}",
+      "claimAnother": "Claim another venue",
+      "searchFailed": "Couldn't search right now. Check your connection and try again."
+    },
+    "login": {
+      "accountCreated": "Account created. Check your email to confirm, then sign in.",
+      "signUpFailed": "Sign up failed.",
+      "signInFailed": "Sign in failed.",
+      "email": "Email",
+      "password": "Password",
+      "newHere": "New here? Create a merchant account",
+      "alreadyHaveAccount": "Already have an account? Sign in",
+      "afterCreating": "After creating your account you can claim your venue (free).",
+      "signInLinked": "Sign in with the account linked to your venue.",
+      "forgotPassword": "Forgot password?",
+      "resetTitle": "Reset your password",
+      "resetIntro": "Enter your account email. We'll send a reset link and a 6-digit code.",
+      "resetSend": "Send reset email",
+      "resetSentTitle": "Check your email",
+      "resetCode": "6-digit code",
+      "newPassword": "New password",
+      "passwordHint": "At least 8 characters",
+      "resetUpdate": "Set new password",
+      "resetDoneTitle": "Password updated",
+      "resetDoneBody": "Sign in with your new password.",
+      "resetLinkExpired": "This reset link has expired. Request a new one.",
+      "checkEmailTitle": "Check your email",
+      "checkEmailBody": "We sent a confirmation link to {{email}}. Open it, then come back and sign in.",
+      "resend": "Send it again",
+      "resent": "Sent again.",
+      "wrongEmail": "Wrong email? Start over",
+      "backToSignIn": "Back to sign in",
+      "resetCodeHint": "Open the email on this phone and type the code, or tap the link."
+    },
+    "more": {
+      "refundConfirm": "Refund ฿{{amount}} in full? The member gets everything back, including our commission.",
+      "refunded": "Refunded — the member has been notified.",
+      "refundFailed": "Refund failed.",
+      "couldNotStartOnboarding": "Could not start Stripe onboarding.",
+      "paymentsEnabled": "Payments enabled — takings settle to your account each night 🎉",
+      "onboardingReceived": "Onboarding received — Stripe is reviewing your details.",
+      "getPaidWithRoutte": "Get paid with Routte",
+      "payActive": "Active · {{pct}}% fee · settles nightly",
+      "payOnboarding": "Onboarding started — finish with Stripe to receive payouts",
+      "payDefault": "Charge members' saved cards — money lands in your Stripe balance, paid to your bank automatically",
+      "live": "LIVE",
+      "continue": "Continue",
+      "setUp": "Set up",
+      "netToYou": "Net to you",
+      "refund": "Refund",
+      "retryRefund": "Retry refund",
+      "paidOutRow": "Paid out · ask support",
+      "paidOutContactSupport": "This charge has already been paid out to you, so it can't be refunded here. Contact support and we'll arrange it.",
+      "unsyncedSignOut": "{{count}} perk(s) recorded offline haven't synced yet. They'll sync the next time this account signs in on this device. Sign out anyway?",
+      "contactSupport": "Contact support",
+      "contactSupportSub": "Questions about your venue, perks or payouts",
+      "payUnavailable": "Can't load your payout details right now — check your connection.",
+      "language": "Language",
+      "settings": "Settings",
+      "deleteAccount": "Delete account",
+      "deleting": "Deleting…",
+      "deleteConfirm": "Delete this account permanently? You will lose access to your venue's tools in Routte Merchant. Your venue's listing, perks history and payments stay on Routte. This cannot be undone.",
+      "deleteFailed": "Could not delete account. Please try again or contact support.",
+      "privacyPolicy": "Privacy policy",
+      "terms": "Terms"
+    },
+    "insights": {
+      "couldNotLoad": "Could not load insights.",
+      "venuePerformance": "Venue performance",
+      "days": "{{n}} days",
+      "savedForMembers": "saved for members",
+      "perksGiven": "perks given",
+      "customers": "customers",
+      "discoveryFunnel": "Discovery funnel",
+      "appearedInRoutes": "Appeared in routes",
+      "chosen": "Chosen",
+      "visited": "Visited",
+      "pickRate": "{{pct}}% pick rate · {{skipped}} skipped",
+      "noRouteAppearances": "No route appearances yet in this window.",
+      "linkVenue": "Link this venue to its Google place to unlock the discovery funnel — how often it appears in routes, gets chosen, and turns into someone walking in.",
+      "peakHours": "Peak hours",
+      "notEnoughActivity": "Not enough activity yet.",
+      "redemptionsOverTime": "Redemptions over time",
+      "noRedemptionsWindow": "No redemptions in this window yet.",
+      "figuresNote": "Figures are for your venue only. Aggregate city trends are available to Routte data partners.",
+      "savedCount": "{{n}} travellers saved you for later",
+      "whoFoundYou": "Who found you",
+      "whoFoundYouEmpty": "Shown once at least 3 travellers of a kind have found you — so nobody can be picked out."
+    },
+    "wall": {
+      "eyebrow": "Routte Merchant",
+      "counterToolsTitle": "Your counter tools live in the app",
+      "counterToolsBody": "Install Routte Merchant to your phone's home screen — scanning, charging and daily totals work best there.",
+      "installOnPhone": "Install on this phone",
+      "iphonePrefix": "iPhone (Safari): tap",
+      "actionShare": "Share",
+      "actionAddToHome": "Add to Home Screen",
+      "androidPrefix": "Android (Chrome): tap",
+      "actionInstallApp": "Install app",
+      "thenOpen": "Then open",
+      "fromHomeScreen": "from your home screen and sign in."
+    },
+    "landing": {
+      "forBusiness": "for local business",
+      "termsNav": "Terms",
+      "heroBadge": "For local businesses",
+      "heroTitle": "You shouldn't have to become a digital marketer to be discovered.",
+      "heroDesc": "Tell Routte what makes your place special. We match you with travellers who are looking for exactly that — right now. Free to join, nothing to buy.",
+      "listFree": "Join free",
+      "registerYourBusiness": "Register your business",
+      "whatKind": "What kind of business are you?",
+      "register": "Register",
+      "alreadyRegistered": "Already registered?",
+      "howItWorks": "How it works",
+      "getPaidEyebrow": "Optional · Get paid with Routte",
+      "passportWallet": "Their passport is their wallet.",
+      "getPaidBody": "Members save a card once. At your counter, scan their Passport QR, key the bill, done — the money settles to your own Stripe balance and pays out to your Thai bank automatically. No card machine, no monthly fee: 10% only on bills a Routte guest pays through the app.",
+      "scanChargePaid": "Scan · charge · paid",
+      "partnerUpdates": "Partner updates",
+      "whatsNew": "What's new for partners",
+      "partnerTerms": "Partner terms",
+      "dealPlainTerms": "The deal, in plain terms",
+      "questions": "Questions?",
+      "types": {
+        "activity": {
+          "label": "Activity",
+          "blurb": "Tours, classes, experiences"
+        },
+        "place": {
+          "label": "Place",
+          "blurb": "Attractions, shops, studios"
+        },
+        "restaurant": {
+          "label": "Restaurant",
+          "blurb": "Cafés, bars, eateries"
+        }
+      },
+      "how": {
+        "scan": {
+          "title": "Travellers arrive",
+          "body": "Guests show their Routte Passport at your counter — for a perk you set, or to pay."
+        },
+        "grow": {
+          "title": "See who came",
+          "body": "How many discovered you, added you to a Routte, and walked in — and what kind of travellers they were."
+        },
+        "story": {
+          "title": "Tell your story",
+          "body": "Type it or say it in your own words. Routte shapes it, you check it, our team reads it before any traveller does."
+        },
+        "update": {
+          "title": "Say what's on",
+          "body": "Special menu, live music tonight, quiet now, sold out — one tap, and it ends on its own."
+        }
+      },
+      "news": {
+        "story": {
+          "tag": "New",
+          "date": "Sep 2026",
+          "title": "Tell us your story",
+          "body": "My Place turns your own words into what Routte routes on — who you are, why you're here, when to come."
+        },
+        "live": {
+          "tag": "New",
+          "date": "Sep 2026",
+          "title": "One-tap live updates",
+          "body": "Special menu, live music, quiet now, sold out — the next Routte in your city hears it."
+        },
+        "whoFound": {
+          "tag": "New",
+          "date": "Sep 2026",
+          "title": "Who found you",
+          "body": "Discovered, added to a Routte, arrived, saved — and what kind of travellers they were."
+        }
+      },
+      "terms": {
+        "freeToList": {
+          "t": "Free, and nothing to buy",
+          "d": "Claiming your venue, telling your story, posting updates and offering a perk are free. There are no paid packages — nothing a venue pays for changes where it appears."
+        },
+        "youSetPerk": {
+          "t": "You set the perk",
+          "d": "You choose the discount or freebie and can pause or change it anytime. Members redeem by scanning their passport at your counter."
+        },
+        "honor": {
+          "t": "Honor confirmed redemptions",
+          "d": "When your staff confirm a scan, please honor the perk shown. Each member is limited per your daily cap."
+        },
+        "fairData": {
+          "t": "Fair use of data",
+          "d": "Your dashboard shows your venue’s own activity. Aggregate city trends are anonymized and never expose individuals."
+        },
+        "billing": {
+          "t": "Billing",
+          "d": "Routte charges 10% only on bills a Routte guest pays through the app, netted from the payout. There is no other fee."
+        },
+        "storyReview": {
+          "t": "Your story is reviewed",
+          "d": "Routte reads every story before travellers see it and may trim it for accuracy or tone. We never add anything you didn't say."
+        }
+      },
+      "dealNav": "The deal",
+      "seeDeal": "See the deal",
+      "dealTitle": "The deal",
+      "dealSub": "Free to join. Nothing a venue pays for changes where it appears — that's how travellers can trust every reason Routte gives them.",
+      "deal": {
+        "free": {
+          "big": "฿0",
+          "title": "To join, list and tell your story",
+          "body": "Claim your venue, tell your story, post live updates, offer a perk. All free, for good."
+        },
+        "nothingToBuy": {
+          "big": "No ads",
+          "title": "Nothing to buy",
+          "body": "No boosts, no sponsored placement, no paid badge. Your story, your live updates and what travellers do decide where you appear."
+        },
+        "gp": {
+          "big": "10%",
+          "title": "Only when a guest pays through Routte",
+          "body": "Netted from your payout. Walk-ins and perk redemptions carry no fee. A third of what food delivery apps charge."
+        }
+      }
+    },
+    "update": {
+      "intro": "One tap tells every traveller planning a Routte nearby. Each update ends on its own, so nothing stale is left behind.",
+      "soon": "Live updates switch on with the launch update. Your taps will work as soon as it's live.",
+      "failed": "Couldn't post that — try again",
+      "posted": "Live: {{what}}",
+      "liveUntil": "Live until {{time}}",
+      "end": "End",
+      "footnote": "Crowd updates last 2 hours; everything else lasts 8. Sold out takes you out of new Routtes until you end it.",
+      "postNow": "Post now",
+      "skipNote": "Post without a note",
+      "hint": {
+        "special": "A dish or offer today",
+        "live_music": "Music tonight",
+        "quiet": "Good time to come",
+        "busy": "Expect a wait",
+        "closing_early": "Closing before usual",
+        "sold_out": "Nothing left today"
+      },
+      "notePlaceholder": {
+        "special": "e.g. Khao soi with slow-braised beef, today only",
+        "live_music": "e.g. Acoustic set from 8pm",
+        "closing_early": "e.g. Closing at 6pm today"
+      },
+      "loadFailed": "Couldn't load your live notes. Check your connection and try again."
+    },
+    "place": {
+      "loadFailed": "Couldn't load your place",
+      "soon": "This switches on with the launch update",
+      "saveFailed": "Couldn't save — try again",
+      "saved": "Saved",
+      "tooShort": "Tell us a little more first — a few sentences is plenty",
+      "structureFallback": "We kept your words as they are — edit and send when ready",
+      "sendFailed": "Couldn't send — try again",
+      "sent": "Published — travellers see your story from now on. The Routte team may tidy the wording.",
+      "storyTitle": "Tell us your story",
+      "storySub": "Why should someone experience this place? Who's behind it, what's it known for, when is it best? Routte matches travellers to places by this — not by ads.",
+      "liveStory": "What travellers see now",
+      "since": "since {{year}}",
+      "pending": "Your new story is with the Routte team for review.",
+      "rejected": "The Routte team took your latest story down — edit it and publish again",
+      "approved": "Published",
+      "rawPlaceholder": "In your own words: how it started, who cooks or makes things here, what regulars come back for, the best time to come…",
+      "dictateHint": "Rather talk? Tap the mic on your keyboard and speak.",
+      "structuring": "Putting it together…",
+      "helpMeWrite": "Help me shape it",
+      "draftHint": "Check every word — only what's true goes to travellers. Nothing here was added that you didn't say.",
+      "hostName": "Who's behind it (name)",
+      "hostRole": "Their role (e.g. owner, chef)",
+      "sinceYear": "Open since (year, optional)",
+      "moods": "It feels… (up to 3)",
+      "bestTime": "Best time to come (up to 2)",
+      "back": "Back",
+      "sendForReview": "Publish your story",
+      "offerTitle": "Offer for Routte guests",
+      "offerSub": "Optional perks members redeem with their Passport",
+      "factsTitle": "The facts",
+      "hours": "Opening hours",
+      "hoursPlaceholder": "e.g. Tue–Sun 09:00–17:00",
+      "phone": "Phone",
+      "price": "Price range",
+      "website": "Website",
+      "social": "Facebook / Instagram / LINE",
+      "saveFacts": "Save",
+      "mood": {
+        "cozy": "Cozy",
+        "lively": "Lively",
+        "quiet": "Quiet",
+        "romantic": "Romantic",
+        "nostalgic": "Nostalgic",
+        "creative": "Creative",
+        "local": "Local",
+        "green": "Green",
+        "spiritual": "Spiritual",
+        "late-night": "Late-night"
+      },
+      "time": {
+        "early morning": "Early morning",
+        "morning": "Morning",
+        "lunch": "Lunch",
+        "afternoon": "Afternoon",
+        "golden hour": "Golden hour",
+        "evening": "Evening",
+        "late night": "Late night"
+      },
+      "v2": {
+        "order_this": "What should people order or try?",
+        "order_thisPlaceholder": "e.g. the chicken khao soi, not the beef",
+        "insider_tip": "A tip only regulars know",
+        "insider_tipPlaceholder": "e.g. sit at the back table by the canal",
+        "best_moment": "The best moment to come",
+        "best_momentPlaceholder": "e.g. before 11, when the light hits the back room",
+        "avoid_when": "When is it not at its best?",
+        "avoid_whenPlaceholder": "e.g. Saturday afternoons, it gets packed",
+        "good_for": "Good for… (up to 4)"
+      },
+      "goodFor": {
+        "first-date": "First date",
+        "working": "Working",
+        "reading": "Reading",
+        "rainy-day": "Rainy day",
+        "with-kids": "With kids",
+        "solo": "Solo",
+        "group": "Groups",
+        "sunset": "Sunset",
+        "late-night": "Late night",
+        "slow-morning": "Slow morning"
+      },
+      "loadFailedBody": "Couldn't load your place. Check your connection and try again."
+    },
+    "capacity": {
+      "title": "Routte guests today",
+      "sub": "How many can you take a day? Once reached, Routte suggests other places. Free to set.",
+      "statusOpen": "{{n}} today · no limit",
+      "statusCount": "{{n}} / {{cap}} today",
+      "statusFull": "Full today — not suggested",
+      "statusPaused": "Paused for today",
+      "noCap": "No limit",
+      "perDay": "a day",
+      "less": "Fewer",
+      "more": "More",
+      "save": "Save",
+      "removeCap": "No limit",
+      "pauseToday": "Pause today",
+      "resume": "Resume",
+      "savedToast": "Set to {{n}} a day",
+      "noCapToast": "No limit now",
+      "pausedToast": "Paused — Routte won't suggest you until tomorrow",
+      "fairNote": "Same for every venue — nobody can pay for more guests · counted from members who start a Routte that includes you"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "No connection — check your signal and try again.",
+      "invalidCredentials": "Wrong email or password.",
+      "emailNotConfirmed": "Confirm your email first — check your inbox.",
+      "userExists": "That email already has an account. Sign in instead.",
+      "weakPassword": "Password is too weak — use at least 8 characters.",
+      "rateLimited": "Too many tries. Wait a minute and try again.",
+      "notSignedIn": "You were signed out. Please sign in again.",
+      "invalidValue": "Enter a valid perk value.",
+      "invalidOverride": "Enter a valid value for each badge.",
+      "notDeleted": "That perk can't be deleted.",
+      "codeInvalid": "That code is wrong or has expired."
+    },
+    "conn": {
+      "offline": "You're offline. Perks recorded now sync later; scanning and charging need signal.",
+      "backOnline": "Back online"
+    },
+    "pass": {
+      "title": "Route Pass",
+      "today": "Route Pass · Today",
+      "live": "Live",
+      "reconnecting": "Reconnecting…",
+      "mockBanner": "Preview data — the Route Pass backend is not connected yet.",
+      "simulate": "Simulate arrival",
+      "staleError": "Couldn't refresh. What you see may be out of date.",
+      "noStops": "Your venue isn't a stop on a live Route Pass yet.",
+      "serve": "Serve",
+      "waiting": "No redemptions yet today.",
+      "proofHint": "The guest shows a one-time screen. Watch it — the redemption appears here too. No scanning needed.",
+      "historyAndStatement": "History and payout statement",
+      "arrived": "A pass was just redeemed",
+      "redeemed": "Redeemed",
+      "loadError": "Can't load Route Pass right now — check your connection.",
+      "fallbackTitle": "Can't see the guest's screen?",
+      "scan": "Scan passport",
+      "tab": {
+        "history": "History",
+        "statement": "Statement"
+      },
+      "from": "From",
+      "to": "To",
+      "emptyHistory": "No redemptions in this range.",
+      "historySummary": "{{count}} redemptions · {{amount}}",
+      "voided": "voided",
+      "payoutHint": "Paid every two weeks on actual redemptions.",
+      "emptyPayouts": "No payouts yet. Redemptions are paid every two weeks.",
+      "payoutRun": "Payout",
+      "paid": "Paid {{date}}",
+      "approved": "Approved",
+      "preparing": "Being prepared",
+      "redemptions_one": "{{count}} redemption",
+      "redemptions_other": "{{count}} redemptions",
+      "wht": "Withholding tax 3%",
+      "vat": "VAT",
+      "net": "Net payout",
+      "counter": "{{served}} served today · {{toCome}} passes still to come",
+      "servedWorth": "Worth {{amount}} to you today"
+    }
+  },
+  "route": {
+    "stopRemoved": "Stop removed",
+    "needTwoStops": "A route needs at least 2 stops",
+    "writing": "Routte is writing your day…",
+    "recomputeFailed": "Could not recompute distances",
+    "stopSwapped": "Stop swapped",
+    "orderUpdated": "Order updated",
+    "stopAdded": "Stop added",
+    "linkCopied": "Link copied",
+    "thePath": "The Path",
+    "addStop": "Add a stop",
+    "startCta": "Start This Routte",
+    "shareFailed": "Could not share this route",
+    "whyPicked": "Why Routte picked this",
+    "signature": "Signature",
+    "closesIn": "Closes in {{min}}m",
+    "closed": "Closed",
+    "more": "More",
+    "regenerate": "Make another Routte",
+    "share": "Share this Routte",
+    "forThe": "For the {{persona}}",
+    "startPoint": "Start",
+    "book": "Book",
+    "saveForLater": "Save this Routte",
+    "savedAlready": "Saved",
+    "savedForLater": "Saved — find it in your account",
+    "savedByN": "Saved by {{n}} people"
+  },
+  "passportQr": {
+    "title": "Routte Passport",
+    "refreshesIn": "refreshes in",
+    "instruction": "Show this to staff. They scan it — no need to hand over your phone.",
+    "rateLimited": "Too many refreshes — wait a moment and try again.",
+    "signInAgain": "Please sign in again.",
+    "offline": "You're offline — your passport needs a connection. Ask staff for the wifi.",
+    "failed": "Couldn't create your code. Tap retry.",
+    "member": "Member"
+  },
+  "landing": {
+    "nav": {
+      "business": "For business"
+    },
+    "lang": {
+      "th": "ไทย",
+      "en": "EN"
+    },
+    "hero": {
+      "eyebrow": "Local Experience Network · เครือข่ายประสบการณ์ท้องถิ่น",
+      "body": "Tell Routte how much time you have. It turns local stories — told by the people behind each place — into a route you can actually go and do.",
+      "r100": "See a sample Routte"
+    },
+    "exp": {
+      "eyebrow": "A city of stories",
+      "title": "The city's best moments have no signposts",
+      "body": "Places like these have no ad budget and no thousand reviews — just people who know them. Routte is the one who takes you there.",
+      "temple": {
+        "label": "Temples at first light",
+        "tag": "Culture"
+      },
+      "food": {
+        "label": "Street-food crawls",
+        "tag": "Food"
+      },
+      "cooking": {
+        "label": "Cooking classes",
+        "tag": "Do"
+      },
+      "kayak": {
+        "label": "Kayak the river",
+        "tag": "Adventure"
+      },
+      "coffee": {
+        "label": "Slow coffee corners",
+        "tag": "Café"
+      },
+      "market": {
+        "label": "Night markets",
+        "tag": "After dark"
+      },
+      "elephant": {
+        "label": "Elephant sanctuaries",
+        "tag": "Nature"
+      },
+      "viewpoint": {
+        "label": "Golden-hour viewpoints",
+        "tag": "Views"
+      },
+      "credit": "CC0 / public-domain photos · Wikimedia Commons: Random username 083794703875938 (Tha Phae lanterns), Photogoddle (Chedi Luang), Lannafolium (palm leaf), Noktonissian (inscription) · Abigail Keenan / Unsplash (Pa Daet) · Roy Tanck (Doi Suthep) · rawpixel (potter, cart)",
+      "lanterns": "Lanterns at Tha Phae Gate",
+      "chedi": "Wat Chedi Luang",
+      "palm": "Palm-leaf manuscript, Wat Ku Daeng",
+      "potter": "A potter's hands",
+      "cart": "A night cart",
+      "kids": "Water play in Pa Daet",
+      "dog": "The Doi Suthep steps",
+      "script": "Fak Kham inscription",
+      "hands": "Hands teaching hands"
+    },
+    "business": {
+      "eyebrow": "For local businesses",
+      "title": "You shouldn't have to become a digital marketer just to be discovered.",
+      "body": "Tell Routte what makes your place special. We do the matching — with travellers who are looking for exactly that, right now.",
+      "p1": "Free to join. Tell your story in your own words — type it or say it.",
+      "p2": "One tap to say what's on today: special menu, live music, quiet now, sold out.",
+      "p3": "See who discovered you, who added you to a Routte, and who walked in.",
+      "cta": "Join free",
+      "secondary": "How it works for venues",
+      "p4": "Set how many Routte guests you can take a day, or pause today — free, the same for every venue",
+      "p5": "No ads, no paying for position — ever. Money buys tools, never people."
+    },
+    "footer": {
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "rights": "© 2026 Routte"
+    },
+    "artifact": {
+      "eyebrow": "Sample · your afternoon Routte",
+      "meta": "4 stops · 2.6 km on foot, one neighbourhood · about 3 hours",
+      "start": "Start Routte",
+      "s1": {
+        "name": "A family noodle shop",
+        "why": "The same recipe for three generations. Best before 2 PM, when the broth is freshest."
+      },
+      "s2": {
+        "name": "A ceramic studio",
+        "why": "The potter fires the kiln out back on weekdays — you can watch, then try the wheel."
+      },
+      "s3": {
+        "name": "A quiet coffee corner",
+        "why": "Quiet right now, the owner says. A slow cup before the light turns."
+      },
+      "s4": {
+        "name": "A sunset viewpoint",
+        "why": "You said slow, with someone. This is where the afternoon should end."
+      }
+    },
+    "problem": {
+      "eyebrow": "Where the money goes",
+      "title": "So why are local places still poor?",
+      "p1": {
+        "title": "Whoever pays, gets seen",
+        "body": "Pay more, be seen more. That's mass market, and it isn't wrong — but the places with the best stories are rarely the ones with the biggest budgets."
+      },
+      "p2": {
+        "title": "The money leaves before it lands",
+        "body": "Ads, placement fees, platform commissions, businesses owned elsewhere — one estimate puts it at about 70% of tourist money not staying in Thailand."
+      },
+      "p3": {
+        "title": "The city never lacked stories",
+        "body": "It lacked listeners. Makers, vendors, a recipe kept for thirty years — knowledge that was never online."
+      },
+      "line": "Google knows where. Routte knows why.",
+      "leakSource": "The 70% is a UNEP estimate (Ocean Atlas) from the early 2000s — a direction, not a current figure.",
+      "decTitle": "So we decentralise it",
+      "decToday": "Today",
+      "decTodayBody": "Everything runs through the centre; whoever pays most is seen most",
+      "decRoutte": "Routte",
+      "decRoutteBody": "Places linked as a network — the same rules for every venue"
+    },
+    "engine": {
+      "eyebrow": "How Routte picks",
+      "title": "Not a map. A living layer of the city.",
+      "place": {
+        "name": "Place",
+        "what": "where it is, when it's open"
+      },
+      "story": {
+        "name": "Story",
+        "what": "why it's there, who's behind it"
+      },
+      "context": {
+        "name": "Context",
+        "what": "time, distance, weather"
+      },
+      "you": {
+        "name": "You",
+        "what": "your time, mood, company"
+      },
+      "live": {
+        "name": "Live signal",
+        "what": "what the venue says today"
+      },
+      "result": "Your Routte",
+      "note": "Every stop tells you why it was picked. Nothing on a route can be bought — no ads, no paid placement — so that line is always true."
+    },
+    "modes": {
+      "routte": {
+        "name": "Routte Mode",
+        "body": "Two hours, half a day or all of it — by car, motorbike, bicycle or on foot. Opening hours and travel time are handled."
+      },
+      "walk": {
+        "name": "Walk Mode",
+        "body": "Already out? Sixty minutes around where you're standing — a few minutes' walk between each stop."
+      }
+    },
+    "gp": {
+      "title": "What a venue pays per order",
+      "delivery": "Food delivery apps (GP)",
+      "booking": "Booking platforms",
+      "routte": "Routte",
+      "note": "Routte takes 10% only when a Routte guest pays through the app; walk-ins and perk redemptions carry no fee. · Delivery apps: GP around 30%, 32.1% with VAT, as reported by restaurants and press (Grab, LINE MAN), and it covers the rider. · Booking platforms: 15–25% per Agoda's partner hub and typical Booking.com and Klook rates. Each venue's actual rate depends on its contract."
+    },
+    "cities": {
+      "eyebrow": "One city at a time",
+      "title": "The first 300.",
+      "body": "We're choosing 300 places by hand, each with a story from the person behind it. A city opens when it's ready, not before. Meanwhile the app has sample places to try — every one labelled.",
+      "cm": "Chiang Mai",
+      "cmSub": "Curating the first 300 · Routte 100 from 1 October",
+      "cmWhen": "22 Dec",
+      "next": "The next city opens when Chiang Mai is ready",
+      "nextWhen": "Next",
+      "ready": "places ready",
+      "counts": "{{stories}} stories told · {{live}} live now · confirmed by guests {{confirmed}} times",
+      "early": "First places being chosen · Routte 100 from 1 October",
+      "sample": "See a sample Routte"
+    },
+    "k": {
+      "heroPre": "The last time you typed",
+      "heroQ": "“Where to today?”",
+      "heroBody": "Routte doesn't hand you a list. It writes you a day from the stories of the people who live here — and every stop says why.",
+      "problemEyebrow": "The problem",
+      "same1": "Same list.",
+      "same2": "Same places.",
+      "same3": "Same corners.",
+      "sameSub": "Everyone gets the same answer, because everyone asks the same question.",
+      "listen": "The city never lacked stories. It lacked listeners.",
+      "where": "Google knows where.",
+      "why": "Routte knows why.",
+      "howEyebrow": "How it works",
+      "howTitle": "One question in. One day out.",
+      "s1t": "Start with one question",
+      "s1b": "How do you want to spend today? Pick the time you have, your mood, and who's coming. Three taps, then create.",
+      "s2t": "Not a list — a day",
+      "s2b": "Routte writes it from local stories, in chapters: an opening, a slow middle, an ending. One neighbourhood, walkable for real.",
+      "s3t": "Every stop says why",
+      "s3b": "Under every place: “Why Routte picked this”, told by the owner and the people who are there every day — and it has to be true.",
+      "silent": "If no local has told us a place's story yet, Routte stays quiet. We don't make stories up.",
+      "walkT": "Walk Mode — no plan needed",
+      "walkB": "An hour on foot around where you’re standing. Routte finds the nearest stories.",
+      "passT": "Routte Passport — one Passport, the whole network",
+      "passB": "Show it at the counter to use a perk or pay at a partner venue, all in one place.",
+      "moneyEyebrow": "How Routte earns",
+      "moneyTitle": "Routte earns only when the venue does.",
+      "bill": "A ฿100 bill",
+      "venueGets": "Venue receives",
+      "venueWhen": "Paid into the venue's account every night",
+      "routteGets": "Routte",
+      "routteIncl": "Card fees included",
+      "fullPrice": "Guests pay the full price",
+      "noFee": "Walk-ins and perk redemptions carry no fee",
+      "only": "Only on bills a guest pays through the Routte app.",
+      "f300Eyebrow": "The First 300",
+      "f300Title": "The First 300 — places we're listening to, one by one.",
+      "f300Body": "Before a place goes into the app, someone from Routte goes and hears its story from the person behind it. One place at a time.",
+      "heard": "heard",
+      "close1": "Don't search.",
+      "close2": "Go and experience it.",
+      "closeSub": "Routte opens to everyone in Chiang Mai on 22 December."
+    },
+    "city": {
+      "eyebrow": "The city",
+      "visitorsLead": "In the first 10 months of 2025, Chiang Mai welcomed",
+      "visitorsUnit": "million visitors",
+      "spendLead": "and they spent, in ten months",
+      "spendUnit": "million baht",
+      "splitTitle": "Of every 100 baht a visitor spends",
+      "stay": "Stay",
+      "food": "Food",
+      "shop": "Shopping",
+      "other": "Other",
+      "source": "9,358,000 visitors and 87,738 million baht, Jan–Oct 2025 · Chiang Mai tourism meeting report, 22 Nov 2025 · spending split for international visitors, national · Bank of Thailand Monetary Policy Report Q2/2024"
+    },
+    "turn": {
+      "eyebrow": "The turn",
+      "q": "“If we pay more, do we get more people?”",
+      "qNote": "Every platform gets asked this, and almost every one says yes.",
+      "answer": "Money buys tools, never people",
+      "r1t": "Venues set their own limit",
+      "r1b": "How many Routte guests can you take today? Once reached, Routte rests that place and suggests others — or close for today. Free for every venue.",
+      "r2t": "Rotation",
+      "r2b": "The same rules for every venue: places busy this week are suggested a little less; new or quieter ones get more of a chance.",
+      "r3t": "Nobody buys position",
+      "r3b": "No ads, no sponsored spots, no boost packages.",
+      "rules": "Read all the rules"
+    },
+    "tools": {
+      "eyebrow": "Routte for Venues · coming soon",
+      "title": "We sell tools, not visibility",
+      "t1": "Insights — when guests come, with whom, what they liked",
+      "t2": "Photos and story — the Routte team shoots and helps write",
+      "t3": "Multiple branches and staff accounts",
+      "t4": "Faster payouts, and your existing POS",
+      "note": "Doesn't affect who gets recommended — venues that don't pay get the same guests. It's in the contract."
+    },
+    "coming": {
+      "line": "Routte is coming to Phuket Old Town in 2027.",
+      "title": "Routte is coming to Phuket Old Town in 2027.",
+      "body": "We’re choosing the first places with the people behind them. Nothing to download or sign up for yet — we’ll share more here when it’s ready."
+    }
+  },
+  "generating": {
+    "phases": [
+      "Locating you…",
+      "Discovering nearby places…",
+      "Matching local stories to your time…",
+      "Optimizing distance & timing…"
+    ],
+    "phasesPicks": [
+      "Reading your picks…",
+      "Sequencing the day…",
+      "Adding hidden gems…",
+      "Optimizing route…"
+    ],
+    "chapters": [
+      "The opening",
+      "A slow moment",
+      "Midday wander",
+      "An afternoon find",
+      "The golden hour",
+      "The quiet close"
+    ],
+    "writingEyebrow": "Routte is writing",
+    "writingTitle": "your day, chapter by chapter",
+    "slow": "Taking a little longer than usual — crafting a good story…",
+    "limitTitle": "You've used this month's free Routtes",
+    "limitBody": "Routte Pro, ฿249/month: unlimited Routtes, every local perk as often as you like, and Walk Mode after 31 Jan.",
+    "limitCta": "Upgrade for unlimited",
+    "limitBrowse": "Browse places instead",
+    "failedTitle": "Couldn’t create your Routte",
+    "noPoisHint": " — try a bigger city nearby or a different transport mode.",
+    "dailyLimit": "That's a lot of Routtes for one day — you've reached today's limit. It resets tomorrow.",
+    "retryLater": "Routte couldn't start your day just now. Please try again in a moment.",
+    "changeCity": "Change city",
+    "tryAgain": "Try again",
+    "backHome": "Back to Home",
+    "genericError": "Something went wrong"
+  },
+  "addStop": {
+    "title": "Add a stop",
+    "subtitle": "Suggestions near your previous stop",
+    "close": "Close add stop",
+    "food": "Cafe / Food",
+    "culture": "Culture / View",
+    "loading": "Loading suggestions…",
+    "empty": "No suggestions found nearby.",
+    "noAnchor": "Cannot add — anchor stop is missing coordinates",
+    "loadFailed": "Could not load suggestions"
+  },
+  "feedback": {
+    "title": "How was your Routte?",
+    "vibes": "Vibes",
+    "pace": "Pace",
+    "rateFirst": "Tell us how the day was first",
+    "thanks": "Thanks — your notes sharpen the routes you get next.",
+    "saveFailed": "Could not save feedback",
+    "saving": "Saving…",
+    "submit": "Send",
+    "tags": {
+      "hidden_gem": "Hidden gem",
+      "authentic": "Authentic",
+      "scenic": "Scenic",
+      "tasty": "Tasty",
+      "crowded": "Crowded",
+      "overrated": "Overrated",
+      "pricey": "Pricey",
+      "cozy": "Cozy"
+    },
+    "paces": {
+      "too_slow": "Too chill",
+      "just_right": "Just right",
+      "too_rushed": "Too rushed"
+    },
+    "subtitle": "30 seconds — it sharpens the routes you get next.",
+    "surprisedPh": "Anything that surprised you? (optional)",
+    "verdict": {
+      "meh": "Not quite",
+      "good": "Good",
+      "great": "Great"
+    }
+  },
+  "stop": {
+    "close": "Close stop details",
+    "activity": "Suggested activity",
+    "reviews": "{{n}} reviews",
+    "dwell": "recommended stay",
+    "crowd": "right now",
+    "navigate": "Navigate",
+    "replace": "Replace",
+    "confirm": "Confirm",
+    "swapWith": "Swap with",
+    "noAlternatives": "No alternatives found nearby.",
+    "savedFavorite": "Saved to your favorites",
+    "noCoords": "Cannot swap — stop is missing coordinates",
+    "loadAltFailed": "Could not load alternatives",
+    "bookDefault": "Book / Order",
+    "storyTitle": "The story here",
+    "noStoryYet": "No story from the people here yet — Routte picked it for your moment, not for anything it claims about the place.",
+    "noLocalStory": "No local story yet",
+    "sampleStoryLabel": "Sample story · not from this place yet",
+    "sampleStoryExplainer": "Replaced once our team hears the real story from the place",
+    "sampleVoice": "Told as {{role}} might tell it",
+    "sampleBestMoment": "Best moment",
+    "sampleOrderThis": "Order / do",
+    "sampleInsiderTip": "Tip",
+    "factArea": "Area",
+    "factHoursToday": "Hours today",
+    "factCategory": "Type of place",
+    "factPrice": "Price",
+    "toldByOwner": "told by the owner",
+    "toldByRoutte": "from the Routte team",
+    "toldByCommunity": "from people who went",
+    "truthQuestion": "Did this match what you found?",
+    "truthSub": "Routte only works if its reasons are true. Tell us when they aren't.",
+    "truthYes": "Yes, it matched",
+    "truthNo": "Not quite",
+    "truthNotePlaceholder": "What was different? (optional)",
+    "truthThanksYes": "Thanks — that helps Routte trust this place.",
+    "truthThanksNo": "Thanks — the Routte team will look at it.",
+    "crowdFromVenue": "the venue says",
+    "bestMoment": "Best moment",
+    "orderThis": "Order / do this",
+    "insiderTip": "Insider tip",
+    "avoidWhen": "Stay away when",
+    "confirmedBy_one": "Confirmed by {{count}} person who went",
+    "confirmedBy_other": "Confirmed by {{count}} people who went",
+    "typeCommercial": "Venue",
+    "typeLandmark": "Landmark",
+    "hours": "Open"
+  },
+  "endTrip": {
+    "title": "Routte complete!",
+    "tagline": "Planned in 30 seconds. Lived in {{duration}}.",
+    "stops": "Stops",
+    "distance": "Distance",
+    "time": "Time",
+    "moment": "Moment of the Day",
+    "backHome": "Back to home",
+    "tripSaved": "Trip saved",
+    "tripSavedBody": "{{name}} added to your history.",
+    "renderFailed": "Could not render card",
+    "shareFailed": "Could not share the card",
+    "savedToDevice": "Saved to device",
+    "share": "Share",
+    "shareOrSave": "Share / Save",
+    "shareCard": "Share Trip Card",
+    "history": "View trip history",
+    "proEyebrow": "Days like this, unlimited",
+    "proBody": "— unlimited routes and every partner perk.",
+    "heroAlt": "Trip highlight",
+    "notYetTitle": "Another day, then",
+    "notYetBody": "You haven't stopped anywhere yet. Keep “{{name}}” and come back to it any time.",
+    "distancePlanned": "Planned distance",
+    "shareText": "Just lived {{name}} on ROUTTE — plan yours at {{url}}"
+  },
+  "system": {
+    "offline": "Offline — some features are unavailable",
+    "mapsBlocked": "Maps are having trouble right now — photos and directions may be limited.",
+    "details": "Details",
+    "dismiss": "Dismiss",
+    "loading": "Loading",
+    "chunkTitle": "Connection hiccup",
+    "chunkBody": "Could not load part of the app. Check your connection and try again.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "An unexpected error occurred.",
+    "reload": "Reload app",
+    "tryAgain": "Try again",
+    "backHome": "Back to Home",
+    "notFound": "Oops! Page not found",
+    "returnHome": "Return to Home",
+    "mapsUnavailable": "Maps aren't available right now — photos and directions may be limited."
+  },
+  "recap": {
+    "path": "The Path",
+    "moment": "The Moment",
+    "stops": "Stops",
+    "distance": "Distance",
+    "time": "Time"
+  },
+  "perksRail": {
+    "eyebrow": "Perks near you",
+    "count": "{{count}} partner venues on your routes",
+    "saved": "฿{{amount}} saved",
+    "seeMap": "Map"
+  },
+  "shared": {
+    "label": "Shared route",
+    "expired": "This route link has expired or doesn’t exist.",
+    "planOwn": "Plan your own day",
+    "byline": "{{count}} stops · a day designed by Routte",
+    "chapter": "Chapter {{n}}",
+    "poweredBy": "Made with Routte",
+    "ctaTitle": "Want a day like this — made for you?",
+    "ctaBody": "Routte turns your mood and your hours into a route worth living.",
+    "ctaButton": "Plan my own day",
+    "redeem": {
+      "refreshesIn": "refreshes in",
+      "secondsShort": "{{n}}s",
+      "rateLimited": "Too many refreshes — wait a moment and try again.",
+      "signInAgain": "Please sign in again.",
+      "offline": "You’re offline — this needs a connection. Ask staff for the wifi.",
+      "failed": "Couldn’t create your code. Tap retry.",
+      "retry": "Retry",
+      "close": "Close"
+    }
+  },
+  "support": {
+    "title": "Routte support",
+    "replyTime": "We usually reply within a day.",
+    "emptyTitle": "How can we help?",
+    "emptyBody": "Ask about your trips, passport, perks, or your account. Send a message and our team will reply here.",
+    "team": "Routte team",
+    "placeholder": "Type a message…"
+  },
+  "claim": {
+    "loading": "Loading…",
+    "signInBody": "Sign in to claim a business listing.",
+    "signIn": "Go to sign in",
+    "notFound": "POI not found.",
+    "title": "Claim this listing",
+    "already": "This listing is already claimed.",
+    "alreadyBody": "If you believe this is an error, you can still submit a claim and our team will review it.",
+    "phone": "Contact phone",
+    "proofPlaceholder": "https://…",
+    "message": "Message to admin",
+    "messagePlaceholder": "Tell us why you can verify ownership…",
+    "warning": "Submitting a false claim may result in account suspension.",
+    "pending": "Claim pending review",
+    "submit": "Submit claim",
+    "required": "Business name and email are required",
+    "submitted": "Claim submitted — we'll review it within 48 hours",
+    "submitting": "Submitting…"
+  },
+  "win": {
+    "eyebrow": "Perk redeemed",
+    "saved": "You saved ฿{{amount}}",
+    "applied": "Perk applied",
+    "at": "at {{venue}}",
+    "runningTotal": "That’s <1>฿{{total}}</1> saved with Routte so far.",
+    "share": "Share the win",
+    "later": "Maybe later",
+    "shareTitle": "My Routte win",
+    "shareSaved": "I just saved ฿{{amount}}{{where}} with Routte 🎉",
+    "shareUnlocked": "I just unlocked {{perk}}{{where}} with Routte 🎉",
+    "shareTail": " — it turns any city into a perfect day, with real perks along the way.",
+    "aPerk": "a perk"
+  },
+  "walls": {
+    "appOnly": "Routte lives in the app",
+    "updateTitle": "Update required",
+    "launchTitle": "Routte isn't open yet",
+    "launchBody": "We're getting Chiang Mai ready. Your account is saved — you'll get in automatically the day Routte opens.",
+    "launchSignOut": "Sign out"
+  },
+  "legal": {
+    "updated": "Last updated: 18 July 2026",
+    "translationNote": "This Thai text is a convenience translation. The English version is the operative one.",
+    "readEnglish": "Read in English",
+    "support": {
+      "title": "Support",
+      "intro": "We answer every message — usually within 24 hours.",
+      "email": "Email support",
+      "payTitle": "Payments & refunds",
+      "payBody": "For a mistaken scan-to-pay charge, the venue can refund it on the spot from their Routte Merchant app — or email us with the date, venue and amount and we’ll make it right. Refunds return to your card within a few business days.",
+      "placeTitle": "Wrong place details",
+      "placeBody": "Spotted a closed venue or wrong hours in a route? Tell us which city and stop — verified, accurate places are the whole point, so these reports jump the queue.",
+      "accountTitle": "Account & data",
+      "accountBody": "Delete your account anytime in Profile → Delete account (immediate and permanent), or email us to request a copy or deletion of your data.",
+      "seeAlso": "See also"
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "blocks": [
+        {
+          "title": "The service",
+          "p": [
+            "Routte generates planned day routes and travel suggestions. By creating an account or using the app you agree to these terms. If you do not agree, please don’t use the service."
+          ]
+        },
+        {
+          "title": "Travel information is advisory",
+          "p": [
+            "Routes, opening hours, travel times and place details come from third-party data and may be inaccurate, outdated or incomplete. Always use your own judgment — check opening hours, local conditions and safety before and during a trip. You travel at your own risk; Routte is not responsible for your experiences at, or the conduct of, any venue or third party."
+          ]
+        },
+        {
+          "title": "Your account",
+          "ul": [
+            "You must provide accurate information and keep your credentials secure.",
+            "You are responsible for activity under your account.",
+            "You may delete your account at any time in Profile → Delete account, or by contacting us."
+          ]
+        },
+        {
+          "title": "Acceptable use",
+          "p": [
+            "Don’t abuse the service: no scraping, automated bulk requests, attempts to circumvent rate limits, reverse engineering, or use of the writing features to generate unlawful or harmful content. Reviews and feedback you submit must be honest and must not infringe anyone’s rights. We may suspend accounts that violate these rules."
+          ]
+        },
+        {
+          "title": "Content",
+          "p": [
+            "You keep ownership of content you submit — reviews, photos, feedback — and grant us a licence to host and display it within the service. Place data and photos are provided by Google Maps Platform and belong to their respective owners. Generated route stories are provided for your personal use."
+          ]
+        },
+        {
+          "title": "Payments & refunds",
+          "ul": [
+            "Routte Pro is an auto-renewable subscription, offered monthly or yearly. It renews automatically until cancelled.",
+            "Bought in the iOS app, Routte Pro is sold through Apple In-App Purchase: payment is charged to your Apple ID at confirmation, renewal is charged within 24 hours before the current period ends, and you manage or cancel it in your Apple ID settings. Refunds for App Store purchases are handled by Apple.",
+            "Bought on the web, it is billed in Thai Baht via Stripe and managed on the web.",
+            "Scan-to-pay lets a partner venue bill your saved card only after you approve the exact amount on your device. The venue is the seller of the goods or services; Routte processes the payment on the venue’s behalf.",
+            "Mistaken or disputed scan-to-pay charges can be refunded by the venue in full — contact the venue or us. Refunds return to the original card within a few business days.",
+            "Except where required by law, subscription fees for periods already started are non-refundable; cancelling stops the next renewal."
+          ]
+        },
+        {
+          "title": "Disclaimer & liability",
+          "p": [
+            "The service is provided “as is” without warranties of any kind. To the maximum extent permitted by law, our total liability for any claim related to the service is limited to the amount you paid us in the 12 months before the claim."
+          ]
+        },
+        {
+          "title": "Changes & contact",
+          "p": [
+            "We may update these terms; material changes will be noted in the app. Continued use after changes means acceptance. Contact: {{contact}}"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "blocks": [
+        {
+          "title": "Who we are",
+          "p": [
+            "Routte is a local experience app: it turns what the people behind each place know into routes you can go and do. Routte is operated by ORIONS, Thailand (“ORIONS”, “we”, “us”), which is the data controller for the personal data described here. This policy explains what we collect and how we use it. Questions: {{contact}}"
+          ]
+        },
+        {
+          "title": "What we collect",
+          "ul": [
+            "Account — your email address, and basic profile information if you sign in with Google or Apple.",
+            "Location — your device location, only while you use the app and only if you grant permission. Used to find nearby places and guide you during a trip. We do not track location in the background.",
+            "Trip data — routes you make and save, places you pick or save, ratings and feedback you submit, and anything you type to Routte in your own words.",
+            "Usage analytics — in-app events and performance metrics, tied to a random session ID, used to improve the product.",
+            "Payments — if you save a card or buy a plan, payment is handled by Stripe. Your card number never touches our servers; we store only a payment reference, the card’s last four digits, and your purchase history.",
+            "Photos & camera — only when you choose to add a profile photo or attach photos to a review. We access the specific photos you pick; we never scan your library.",
+            "Push notifications — if you enable them, we store a device push token to deliver trip updates and payment confirmations. Disable anytime in device settings."
+          ]
+        },
+        {
+          "title": "Forms on routte.to",
+          "p": [
+            "The website has a few forms of its own. What you type into each is used only for that purpose, and you can ask us to delete it at any time:"
+          ],
+          "ul": [
+            "Launch night registration (routte.to/launch) — your name, email and, if you give them, phone number, role and company. Used to manage seats, send your ticket and news about the night, and check you in at the door.",
+            "Routte 100 application — your name, email, the city you'll be in and anything you tell us about the days you love. Used to choose and contact the founding explorers.",
+            "App waitlist — your email, the kind of device you're on (read from your browser) and any referral code. Used only to tell you when Routte is available for you.",
+            "Data access requests (routte.to/data) — your organisation, work email, contact name, use case and plan. Used to reply to your request.",
+            "We don't add these addresses to unrelated marketing, and we never sell them."
+          ]
+        },
+        {
+          "title": "How we use it",
+          "p": [
+            "To make and personalise your routes, remember your saved places and preferences, and understand which features work. We do not sell your personal data, and we do not show third-party advertising."
+          ]
+        },
+        {
+          "title": "Aggregate insights",
+          "p": [
+            "We combine trip activity across all members into anonymised, aggregate market intelligence — such as which cities and categories are trending — that we may sell to tourism boards, businesses and researchers. This never includes your identity, exact location or messages: only counts and trends, and only above a minimum group size. You can exclude yourself anytime in Profile → Data & privacy."
+          ]
+        },
+        {
+          "title": "Service providers",
+          "p": [
+            "Your data is processed by the infrastructure we run on:"
+          ],
+          "ul": [
+            "Supabase — database, authentication and backend hosting.",
+            "Anthropic (Claude) — writes the text of each route. Requests include what you asked for (time, feeling, company, your own words) and the places chosen, not your email or identity.",
+            "Google Maps Platform — place photos, search, travel times, and details for places in areas Routte hasn't curated yet. Your device loads place photos directly from Google.",
+            "OpenStreetMap — the maps in the app load their tiles from OpenStreetMap's servers, which see your IP address and the area being viewed. Many places' basic details (name, position, opening hours) start from OpenStreetMap data (© OpenStreetMap contributors, ODbL).",
+            "Stripe — payment processing and card storage. Card details are collected and held by Stripe under their own privacy policy; we never see the full number.",
+            "RevenueCat — manages App Store subscriptions to Routte Pro. Receives your Routte account ID and your App Store purchase records; Apple handles the payment itself.",
+            "Resend — sends our emails, such as your launch-night ticket and updates. Receives your email address and the message."
+          ]
+        },
+        {
+          "title": "Retention & deletion",
+          "p": [
+            "Your data is kept while your account is active. You can delete your account and all associated data yourself at any time in Profile → Delete account — this is immediate and permanent. You can also request deletion by email and we will complete it within 30 days.",
+            "Website forms: launch night registrations are deleted within 12 months after the event. Waitlist and Routte 100 sign-ups are kept until Routte is available to you or you ask us to remove them, and for no longer than 24 months."
+          ]
+        },
+        {
+          "title": "Your choices",
+          "ul": [
+            "Location permission can be revoked anytime in your device settings; the app still works with a manually chosen city.",
+            "Notifications are optional and can be disabled in device settings.",
+            "You can request a copy or deletion of your data by email."
+          ]
+        },
+        {
+          "title": "Changes",
+          "p": [
+            "If this policy changes materially, we will update the date above and note it in the app."
+          ]
+        }
+      ],
+      "updated": "Last updated: 17 October 2026"
+    }
+  },
+  "live": {
+    "special": "Special today",
+    "live_music": "Live music",
+    "quiet": "Quiet now",
+    "busy": "Busy now",
+    "closing_early": "Closing early",
+    "sold_out": "Sold out"
+  },
+  "startMode": {
+    "eyebrow": "Start Routte",
+    "title": "How are you getting around?",
+    "routteModeSub": "Routte Mode — follow this route. Directions and times use what you pick.",
+    "or": "or",
+    "walkModeSub": "Skip the plan. Explore the hour around where you stand."
+  },
+  "walk": {
+    "title": "Walk Mode",
+    "heading": "A walk around you",
+    "locating": "Finding where you are…",
+    "lookingSub": "Places a few minutes' walk away, picked from what locals know and what's happening right now.",
+    "noLocation": "Routte can't see where you are",
+    "noLocationSub": "Walk Mode needs your location to find what's around you. Turn on location for Routte in Settings, then try again.",
+    "backHome": "Back to Routte",
+    "error": "Couldn't put the hour together. Check your connection and try again.",
+    "retry": "Try again",
+    "dailyLimit": "You've walked a lot today — more tomorrow",
+    "dailyLimitSub": "Come back tomorrow for a fresh hour around you.",
+    "freeLimit": "You've used this month's free Routtes",
+    "freeLimitSub": "Routte Pro, ฿249/month, gives you unlimited Routtes. Walk Mode is free for everyone until 31 Jan.",
+    "proOnly": "Walk Mode is part of Routte Pro",
+    "proOnlySub": "It was free for everyone until 31 January. Routte Pro, ฿249/month: unlimited Routtes and Walk Mode.",
+    "freeUntilBadge": "Free until 31 Jan",
+    "proBadge": "Pro",
+    "seePro": "See Routte Pro",
+    "summary": "{{count}} stops on foot · about {{min}} minutes",
+    "minWalk": "{{min}} min walk",
+    "shortWalk": "A short walk",
+    "stay": "Stay about {{min}} min",
+    "another": "Show me another hour",
+    "backToTrip": "Back to my Routte",
+    "start": "Walk this",
+    "scanStep": {
+      "0": "Scanning 800 m around you…",
+      "1": "Checking what's open right now…",
+      "2": "Listening for what venues say today…",
+      "3": "Turning it into one easy loop…"
+    },
+    "radarScanning": "Scanning around you",
+    "radarFound": "{{count}} places around you, in walking order"
+  },
+  "tour": {
+    "aria": "Welcome tour",
+    "step": "Step {{n}} of {{total}}",
+    "skip": "Skip",
+    "next": "Next",
+    "go": "Let's go",
+    "welcome": {
+      "title": "Don't search the city. Experience it.",
+      "body": "Google knows where. Routte knows why — every stop comes with the story of the people behind it, and a reason it's yours today."
+    },
+    "make": {
+      "title": "Three answers, one button",
+      "body": "How much time you have, how you feel, who you're with. Then Make my Routte — every stop tells you why it was picked."
+    },
+    "walk": {
+      "title": "Already out?",
+      "body": "Walk Mode shows the hour around where you're standing — a few minutes' walk between each stop."
+    }
+  },
+  "cities": {
+    "live": "Open",
+    "comingTitle": "Coming next",
+    "soon": "Soon",
+    "notOpenYet": "Routte hasn't opened in {{city}} yet — this Routte comes from general place data, without stories from the people there.",
+    "pickOpen": "Choose an open city"
+  },
+  "launch": {
+    "metaTitle": "Routte Launch Night — cancelled",
+    "metaDesc": "The Routte launch night planned for 19 December at One Nimman, Chiang Mai has been cancelled, and registration is closed.",
+    "eyebrow": "Launch night · Cancelled",
+    "title": "The 19 December launch night is cancelled.",
+    "body": "We’re sorry. The launch night at One Nimman and the 22 December opening in Chiang Mai will not go ahead, and we’ve closed registration. Routte is changing direction — we’ll share what’s next as it’s ready.",
+    "ticketLabel": "Ticket #{{n}}",
+    "ticketCancelled": "This ticket is cancelled. There’s nothing you need to do.",
+    "ifRegistered": "Did you register for a ticket?",
+    "ifRegisteredBody": "We’re emailing everyone who registered. You don’t need to do anything, and your details are handled as described in our privacy policy. Questions? Write to us from the support page.",
+    "backHome": "Back to routte.to",
+    "contact": "Contact support"
+  },
+  "perksMap": {
+    "loading": "Loading perks…",
+    "count_one": "{{count}} perk near you",
+    "count_other": "{{count}} perks near you",
+    "memberPerk": "Member perk",
+    "directions": "Directions",
+    "youAreHere": "You are here",
+    "empty": "No mappable perks yet — new partners are added weekly. Check the perks list on your Passport."
+  },
+  "routeMap": {
+    "stops": "Stops",
+    "distance": "Distance",
+    "time": "Time",
+    "daypart": "Daypart",
+    "path": "The path"
+  },
+  "sample": {
+    "title": "These are sample places",
+    "body": {
+      "home": "Chiang Mai's first 300 real places are on their way. Until then, see what Routte will be like — these places and their stories are made up, so you can't visit them.",
+      "explore": "Every place here is made up — a preview of how it will look when the real ones arrive. The first 300 real places are on their way.",
+      "route": "This Routte is built from made-up places — a preview of a real day. You can set off on one once the real places are here.",
+      "shared": "This Routte was made from made-up places — a preview of what Routte will be. They don't exist, so you can't visit them."
+    },
+    "useReal": "Use real places instead",
+    "switchedReal": "Switched to real places",
+    "chip": "Sample",
+    "startLocked": "Sample Routte — you can go once real places arrive",
+    "shareLocked": "Sample Routte — you can share one once real places arrive",
+    "noDirections": "This is a sample place — it doesn't exist, so there are no directions",
+    "makeReal": "Make one from real places"
+  },
+  "demoPage": {
+    "metaTitle": "A sample Routte — an afternoon of remembering | Routte",
+    "metaDesc": "See how Routte turns local stories into a day you can go and do (the places in this sample are made up).",
+    "notice": "This is a sample Routte. The places and stories on this page are made up, to show what a real day looks like.",
+    "eyebrow": "Chiang Mai · afternoon · on foot",
+    "chapter": "Ch. {{n}}",
+    "mins": "{{n}} min",
+    "why": "Why Routte picked this",
+    "story": "The place's story",
+    "order": "Try:",
+    "ctaTitle": "Your own day starts with one question",
+    "ctaBody": "Say how long you have, how you feel and who's with you — Routte lays out a day from local stories.",
+    "ctaSignUp": "Sign up to make yours",
+    "ctaSignedIn": "Make my Routte"
+  },
+  "howChooses": {
+    "metaTitle": "How Routte chooses | Routte",
+    "title": "How Routte chooses",
+    "intro": "Every place Routte suggests has a reason, and that reason has to be true. These are all the rules — for travellers and for venues.",
+    "countsTitle": "What counts",
+    "counts": [
+      "The time you have, how you feel, who you're with",
+      "Stories from local people — owners, makers, vendors",
+      "Opening hours, and what the venue says today: busy, sold out, live music",
+      "Distance you can actually cover — a walking day stays in one neighbourhood",
+      "Whether people who went said it matched"
+    ],
+    "neverTitle": "What never counts",
+    "never": [
+      "Money a venue pays Routte, in any form",
+      "Whether the venue is a Routte partner",
+      "Fame, review counts or star ratings",
+      "What's trending — we don't send more people where many already go"
+    ],
+    "spreadTitle": "Spreading people across the city",
+    "spread": [
+      "A venue sets how many Routte guests it can take a day, or pauses today — free, the same for every venue",
+      "Once reached, Routte suggests other places until the next day",
+      "When two places fit you equally, the one Routte has sent fewer people to this week comes first",
+      "There is no way to pay for more guests, or around the limit"
+    ],
+    "wordsTitle": "Where the words come from",
+    "words": [
+      "Every descriptive word about a place comes from a local. If nobody has told us, Routte doesn't make it up",
+      "The “why Routte picked this” line is about you and the moment — never a claim nobody made",
+      "Venues tell their own story, and the Routte team reads every one; advertising is taken down"
+    ],
+    "moneyTitle": "How Routte makes money",
+    "money": [
+      "Routte Pro memberships",
+      "10% of bills guests pay through the Routte app — nothing on walk-ins or perks",
+      "Tools for venues in future, like insights or photography — tools only, never more reach"
+    ],
+    "moneyNote": "Money buys tools, never people — no ads, no sponsored spots, no boost packages.",
+    "updated": "Last updated 25 September 2026",
+    "link": "How Routte chooses"
+  },
+  "site": {
+    "meta": {
+      "landingTitle": "Routte — Don't search. Go and experience it.",
+      "landingDesc": "Routte, the Local Experience Network, writes you a day from the stories of the people who live there — and every stop says why. Coming to Phuket Old Town in 2027.",
+      "privacyDesc": "What Routte collects, why, who processes it for us, and how to get a copy or delete it.",
+      "termsDesc": "The terms for using Routte — the app, Routte Pro, local perks and paying at a venue.",
+      "supportDesc": "Get help with Routte — payments, places, and your account."
+    },
+    "wall": {
+      "body": "Routte isn’t open to the public yet — it’s coming to Phuket Old Town in 2027. Nothing to download for now.",
+      "back": "Back to routte.to"
+    },
+    "pay": {
+      "okTitle": "Done",
+      "okSub": "All set — close this page and head back to the Routte app.",
+      "cancelTitle": "Cancelled",
+      "cancelSub": "Nothing was charged. Go back to the app to try again.",
+      "back": "Back to Routte",
+      "secure": "Routte · Secure checkout by Stripe"
+    },
+    "launch": {
+      "alreadyResent": "This email is already registered for the night — we've re-sent the ticket link to it. Open it from that email to see your ticket.",
+      "qrNotInImage": "The check-in QR shows only on your ticket page and in the Routte app.",
+      "alreadyTitle": "You're already registered",
+      "otherEmail": "Register a different email"
+    },
+    "googleCredit": "Photos, travel times and some places: Google Maps.",
+    "descriptor": "Local Experience Network · เครือข่ายประสบการณ์ท้องถิ่น",
+    "business": {
+      "metaTitle": "Routte for local business — be found for what makes your place special",
+      "heroDesc": "Tell Routte what makes your place special. We match you with travellers looking for exactly that — right now. Free to join, and nobody can buy position.",
+      "getPaidBody": "Members save a card once. At your counter, scan their Passport QR, key the bill, done. Guests pay the full price; you receive ฿90 of every ฿100, paid into your account every night. No card machine, no monthly fee.",
+      "gpTitle": "Only on bills a guest pays through Routte",
+      "gpBody": "A ฿100 bill: you receive ฿90, paid out every night; Routte keeps ฿10, card fees included. Walk-ins and perk redemptions carry no fee.",
+      "nothingTitle": "Nobody buys position",
+      "nothingBody": "No ads, no sponsored spots, no boost packages. Your story, your live updates and what travellers actually do decide when Routte suggests you.",
+      "line": "Money buys tools, never people.",
+      "capEyebrow": "Free · every venue",
+      "capTitle": "You set your own limit",
+      "capBody": "Tell Routte roughly how many Routte guests you can take today. Once reached, Routte rests your place and suggests others — or close for today with one tap. It protects the venue; it never penalises it.",
+      "capQ": "Routte guests today, roughly",
+      "capPause": "Close for today",
+      "rotate": "The same rules for every venue, published at routte.to/how-routte-chooses: places busy this week are suggested a little less, new or quieter ones get more of a chance.",
+      "freeT": "Free, and nobody buys position",
+      "freeD": "Claiming your venue, telling your story, posting updates, setting a perk and your daily guest limit are free. Nothing a venue pays for changes when it is recommended — that includes the Routte for Venues tools when they arrive.",
+      "billingD": "Routte charges 10% only on bills a Routte guest pays through the app, card fees included, netted before the nightly payout — ฿90 of every ฿100 reaches you. Walk-ins and perk redemptions carry no fee. There is no other fee."
+    }
+  },
+  "pass": {
+    "meta": {
+      "salesTitle": "{{title}} — Routte Route Pass",
+      "salesDesc": "Four stops in one neighbourhood, chosen by Vibe. One pass, ฿1,290, worth ฿1,550 at the stops. No app, no account.",
+      "walletTitle": "Your Route Pass — Routte"
+    },
+    "vibe": {
+      "slow_architectural": {
+        "name": "Slow & Architectural",
+        "tagline": "Shophouses, light and unhurried hours."
+      },
+      "heritage_local": {
+        "name": "Heritage & Local",
+        "tagline": "Recipes and streets that stayed the same."
+      },
+      "craft_zero_proof": {
+        "name": "Craft & Zero-Proof",
+        "tagline": "Made by hand, poured without alcohol."
+      }
+    },
+    "common": {
+      "loading": "Loading…",
+      "back": "Back",
+      "close": "Close",
+      "tryAgain": "Try again",
+      "lang": "EN",
+      "notFoundTitle": "We can’t find this pass",
+      "notFoundBody": "The link may be old, or the pass isn’t on sale yet.",
+      "home": "Go to routte.to",
+      "baht": "THB",
+      "offlineTitle": "No connection",
+      "offlineBody": "We can’t reach Routte right now. Your pass is safe — check your signal and try again."
+    },
+    "sales": {
+      "eyebrow": "Route Pass · {{city}} {{area}}",
+      "vibeLabel": "Vibe",
+      "stopsTitle": "Four stops, one unhurried day",
+      "halfTitle": "Three stops, half a day",
+      "storeValue": "Store value at the stops",
+      "youPay": "You pay",
+      "saveLine": "{{save}} more to spend than you pay",
+      "stopMeta": "Stop {{n}} · {{time}}",
+      "youGet": "You get",
+      "valueAt": "{{value}} store value",
+      "buy": "Buy the pass",
+      "buying": "Opening secure checkout…",
+      "buyNote": "Pay once with a card. No account, no app — your pass link arrives by email.",
+      "howTitle": "How it works",
+      "how1t": "Buy",
+      "how1b": "One payment. We email your pass link.",
+      "how2t": "Walk",
+      "how2b": "Open the link on your phone. Each stop has directions and its story.",
+      "how3t": "Show",
+      "how3b": "At each stop, show your one-time screen to staff and slide to confirm.",
+      "rules": "Self-guided: you walk it in your own time. Drinks are zero-proof (0.5% ABV or less). Each stop can be redeemed once.",
+      "fromHotel": "Your hotel’s recommendation",
+      "trust": "Routte pays each stop for what you actually redeem.",
+      "checkoutTitle": "Get your pass",
+      "emailLabel": "Your email",
+      "emailPh": "you@email.com",
+      "nameLabel": "Your name (optional)",
+      "namePh": "As you’d like it on the pass",
+      "includesVat": "VAT included",
+      "validDays": "Use it within {{n}} days of buying",
+      "fromPartner": "Recommended by {{code}}",
+      "sellerLine": "Sold by {{name}}, {{country}}.",
+      "taxId": "Tax ID: {{id}}",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "refundNote": "Refunds and cancellations follow our Terms of Service. If something goes wrong, write to us and we’ll make it right.",
+      "included": "Includes {{n}} stops, worth {{value}} to spend at the partner venues.",
+      "paymentMethods": "Pay securely by card through Stripe. We never see your card details."
+    },
+    "wallet": {
+      "title": "Your Route Pass",
+      "hello": "Hello {{name}}",
+      "validFrom": "Valid from {{date}}",
+      "progress": "{{done}} of {{total}} stops redeemed",
+      "stopN": "Stop {{n}}",
+      "time": "{{time}}",
+      "menu": "You get",
+      "value": "{{value}} store value",
+      "directions": "Directions",
+      "redeem": "Redeem this stop",
+      "redeemed": "Redeemed {{time}}",
+      "redeemedBadge": "Redeemed",
+      "locked": "Redeem the earlier stop first, or just go — the order is a suggestion.",
+      "guestbook": "Digital Guestbook",
+      "guestbookHint": "Leave a postcard note for the people behind this place (no stars, just words).",
+      "notePlaceholder": "Write a few words…",
+      "noteSend": "Leave note",
+      "noteSaved": "Thank you — your note is on their guestbook.",
+      "noteEdit": "Edit note",
+      "noteFailed": "Couldn’t save the note. Try again.",
+      "recapCta": "See your Recap Card",
+      "recapPartial": "Make a Recap Card from the stops so far",
+      "recapDone": "All four stamped — see your Recap Card",
+      "help": "Need help? {{email}}",
+      "why": "Why Routte picked this",
+      "validUntil": "Valid until {{date}}",
+      "pendingTitle": "Confirming your payment…",
+      "pendingBody": "This usually takes a few seconds. Stay on this page.",
+      "pendingLate": "Your payment is taking longer than usual. We’ll email this link as soon as it’s confirmed.",
+      "paidTitle": "Payment received",
+      "paidBody": "We’ve also emailed this link. Keep it — it’s your pass. Open it at each stop.",
+      "status": {
+        "expired": "This pass has expired.",
+        "refunded": "This pass was refunded.",
+        "cancelled": "This payment was cancelled."
+      },
+      "statusHelp": "Questions? Write to us and we’ll help.",
+      "copyLink": "Copy my pass link",
+      "linkCopied": "Link copied",
+      "addHome": "Add to Home Screen",
+      "addHome_ios": "Tap the Share button in Safari, then “Add to Home Screen”.",
+      "addHome_android": "Open the browser menu (⋮), then “Add to Home screen”.",
+      "addHome_other": "Bookmark this page so your pass is one tap away.",
+      "noEmail": "No email yet? Check your spam folder, or write to us:",
+      "helpLead": "Need help?"
+    },
+    "redeem": {
+      "title": "Redeem",
+      "forStaff": "Show this screen to the staff",
+      "oneTime": "One-time code",
+      "expiresIn": "Expires in {{s}} s",
+      "live": "LIVE",
+      "slide": "Slide to confirm",
+      "slideHint": "Staff watch you slide — a screenshot won’t work.",
+      "expired": "This code expired",
+      "getNew": "Get a new code",
+      "failedStart": "Couldn’t start. Check your connection and try again.",
+      "failedConfirm": "Couldn’t confirm. Get a new code.",
+      "alreadyRedeemed": "This stop is already redeemed.",
+      "done": "Redeemed",
+      "doneBody": "Enjoy — {{menu}}",
+      "continue": "Back to my pass",
+      "readyTitle": "Are you at the counter with staff?",
+      "readyBody": "Only continue when you’re with the staff. The code works for 90 seconds; after that you’ll need a new one.",
+      "readyYes": "Yes, show my code",
+      "readyNo": "Not yet"
+    },
+    "recap": {
+      "title": "Your Recap Card",
+      "sub": "Made to post to your Story.",
+      "stamp": "stamps",
+      "save": "Save image",
+      "share": "Share",
+      "saving": "Preparing…",
+      "failed": "Couldn’t make the image.",
+      "dateLine": "{{date}} · {{place}}",
+      "site": "routte.to",
+      "saved": "Saved",
+      "shareTitle": "My Routte day in {{area}}"
+    },
+    "err": {
+      "network": "No connection. Check your signal and try again.",
+      "not_found": "We can’t find this pass.",
+      "not_paid": "This pass isn’t paid yet. If you just paid, wait a moment and try again.",
+      "expired": "This pass has expired.",
+      "wrong_stop": "This stop isn’t part of your pass.",
+      "already_redeemed": "This stop is already redeemed.",
+      "too_many": "Too many codes were requested for this stop. Please wait a few minutes.",
+      "code_invalid_or_expired": "That code expired. Get a new one.",
+      "expired_code": "This code expired",
+      "not_redeemed": "Redeem this stop first, then leave a note.",
+      "bad_email": "Enter a valid email address.",
+      "missing_slug": "This pass isn’t on sale right now.",
+      "route_not_available": "This pass isn’t on sale right now.",
+      "payments_not_configured": "Payments aren’t available yet. Please try again later.",
+      "server_error": "Something went wrong on our side. Please try again.",
+      "unknown": "Something went wrong. Please try again."
+    }
+  }
+}
