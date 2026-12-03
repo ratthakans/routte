@@ -52,7 +52,7 @@ const Launch = () => {
 
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
-      <PageMeta path="/launch" title={t('launch.metaTitle')} description={t('launch.metaDesc')}>
+      <PageMeta noindex path="/launch" title={t('launch.metaTitle')} description={t('launch.metaDesc')}>
         <script type="application/ld+json">{JSON.stringify(EVENT_LD)}</script>
       </PageMeta>
 

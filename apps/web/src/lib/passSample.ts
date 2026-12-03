@@ -10,7 +10,7 @@ import photoFood from '@/assets/stop-food.webp';
 import photoBistro from '@/assets/stop-bistro.webp';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const SAMPLE_ROUTE: Record<string, any> = {
-  id: '00000000-0000-4000-8000-000000000001', slug: 'phuket-old-town-slow', city: 'Phuket', area: 'Old Town',
+  id: '00000000-0000-4000-8000-000000000001', slug: 'sample', city: 'Phuket', area: 'Old Town',
   vibe: 'slow_architectural', kind: 'full', status: 'live',
   title_en: 'Slow Old Town — shophouses, kopi and print', title_th: 'เมืองเก่าแบบช้า ๆ — ห้องแถว กาแฟ และงานพิมพ์',
   blurb_en: 'Four stops in one neighbourhood, one unhurried day: coffee, craft, lunch and a zero-proof toast. Walk it in your own time.',

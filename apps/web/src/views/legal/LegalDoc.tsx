@@ -10,22 +10,23 @@ import { Link, useNavigate } from 'react-router-dom';
 import { setLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
-import { SUPPORT_EMAIL } from '@/web/operator';
+import { SUPPORT_EMAIL, sellerSentence } from '@/web/operator';
 import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from '@/components/seo/PageMeta';
 
-interface Block { title: string; p?: string[]; ul?: string[] }
+interface Block { id?: string; title: string; p?: string[]; ul?: string[] }
 
 const CONTACT = SUPPORT_EMAIL;
 
 /** `{{contact}}` is the only token — an address reads the same in any language. */
-const fill = (s: string) => s.replace(/\{\{contact\}\}/g, CONTACT);
+const fill = (s: string, seller: string) => s.replace(/\{\{contact\}\}/g, CONTACT).replace(/\{\{seller\}\}/g, seller);
 
 const LegalDoc = ({ doc, backTo = '/' }: { doc: 'terms' | 'privacy'; backTo?: string }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const blocks = t(`legal.${doc}.blocks`, { returnObjects: true }) as Block[];
   const isThai = i18n.language?.startsWith('th');
+  const seller = sellerSentence(isThai ? 'th' : 'en');
 
   return (
     <div className="min-h-screen bg-background text-foreground safe-area-top">
@@ -61,13 +62,13 @@ const LegalDoc = ({ doc, backTo = '/' }: { doc: 'terms' | 'privacy'; backTo?: st
 
         <div className="space-y-6">
           {blocks.map((b) => (
-            <section key={b.title} className="space-y-2">
+            <section key={b.title} id={b.id} className="space-y-2 scroll-mt-6">
               <h2 className="text-sm font-semibold text-foreground">{b.title}</h2>
               <div className="text-sm text-muted-foreground leading-relaxed space-y-2">
-                {b.p?.map((line) => <p key={line}>{fill(line)}</p>)}
+                {b.p?.map((line) => <p key={line}>{fill(line, seller)}</p>)}
                 {b.ul && (
                   <ul className="list-disc pl-5 space-y-1">
-                    {b.ul.map((line) => <li key={line}>{fill(line)}</li>)}
+                    {b.ul.map((line) => <li key={line}>{fill(line, seller)}</li>)}
                   </ul>
                 )}
               </div>
