@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/analytics.dart';
+import '../core/ref.dart';
+import '../core/site.dart';
 import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -560,6 +563,14 @@ class _GeneratingScreenState extends State<GeneratingScreen>
     );
   }
 
+  Future<void> _seePass() async {
+    Analytics.track('pass_buy_click', {
+      'slug': Site.passSlug,
+      'source': 'app_free_limit',
+    });
+    await Site.open(Site.passSales(await PassRef.current()));
+  }
+
   Widget _errorView(BuildContext context) {
     final code = _errCode;
     if (code == 'free_limit') {
@@ -579,7 +590,7 @@ class _GeneratingScreenState extends State<GeneratingScreen>
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Icon(
-                      Icons.workspace_premium_outlined,
+                      Icons.confirmation_number_outlined,
                       size: 28,
                       color: RT.accentForeground,
                     ),
@@ -610,8 +621,20 @@ class _GeneratingScreenState extends State<GeneratingScreen>
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // Pro is bought with RevenueCat in A3 (PM to decide); until
-                  // then the wall says so and leads home.
+                  // Pro stays hidden until it is decided; the pass is what
+                  // there is to offer here, sold on the web.
+                  PrimaryButton(
+                    label: context.tr('generating.limitPass'),
+                    icon: Icons.confirmation_number_outlined,
+                    onTap: _seePass,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.tr('home.buyNote'),
+                    textAlign: TextAlign.center,
+                    style: rtText(context, size: 12, color: RT.mutedForeground),
+                  ),
+                  const SizedBox(height: 16),
                   SoftButton(
                     label: context.tr('generating.backHome'),
                     onTap: () => Navigator.of(context).maybePop(),
