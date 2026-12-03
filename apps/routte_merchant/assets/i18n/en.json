@@ -1,0 +1,28 @@
+{
+  "app": {"name": "Routte Merchant"},
+  "auth": {
+    "email": "Email", "password": "Password", "signIn": "Sign in", "showPassword": "Show password", "hidePassword": "Hide password",
+    "forgot": "Forgot password?", "resetSent": "If that email has an account, a reset link is on its way.",
+    "wrong": "Wrong email or password.", "network": "No connection — check your signal and try again.", "generic": "Something went wrong. Please try again.",
+    "noConfig": "This build has no backend key. Run with --dart-define-from-file=env.json."
+  },
+  "venue": {
+    "noneTitle": "Your venue isn't linked yet",
+    "noneBody": "Routte adds your venue to your account. If you already agreed to join, wait a few minutes and pull to refresh — or contact Routte.",
+    "refresh": "Check again", "signOut": "Sign out", "loadError": "Couldn't load your venue. Check your connection and try again."
+  },
+  "tabs": {"today": "Today", "money": "Money"},
+  "today": {
+    "title": "Today", "live": "Live", "reconnecting": "Reconnecting…", "serve": "Serve", "counter": "{{served}} served today · {{toCome}} passes still to come",
+    "worth": "Worth {{amount}} to you today", "waiting": "No redemptions yet today.", "proofHint": "The guest shows a one-time screen. Watch it — the redemption appears here too. No scanning needed.",
+    "noStops": "Your venue isn't a stop on a live Route Pass yet.", "redeemed": "Redeemed", "arrived": "A pass was just redeemed",
+    "loadError": "Can't load today's passes. Check your connection.", "staleError": "Couldn't refresh. What you see may be out of date.",
+    "offlineSince": "Offline — showing the last update at {{time}}", "demo": "Sample data (demo mode)"
+  },
+  "money": {"title": "Money", "soon": "Your bi-weekly statement will appear here."},
+  "settings": {
+    "title": "Settings", "venue": "Venue", "language": "Language", "signOut": "Sign out", "deleteAccount": "Delete account", "deleting": "Deleting…",
+    "deleteTitle": "Delete this account?", "deleteBody": "You will lose access to your venue in Routte Merchant. Your venue's listing and payment history stay on Routte. This cannot be undone.",
+    "deleteConfirm": "Delete", "cancel": "Cancel", "deleteFailed": "Could not delete the account. Try again or contact support.", "version": "Version"
+  }
+}
