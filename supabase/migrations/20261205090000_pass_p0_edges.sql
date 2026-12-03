@@ -7,6 +7,8 @@
 -- 5. Device tokens per app + a push to venue staff when a pass stop is redeemed
 -- 6. Audit triggers for direct admin writes; admin can no longer write pass_orders / payout_* / redemptions directly
 -- 7. Public reads for routte.to: pass_routes_public(), partner_public(ref)
+-- 8. track_pass_event(): analytics for guest pass holders
+-- 9. Walk Mode has no Pro cutoff any more (enforced in generate-route)
 --
 -- Money is integer satang. Every admin write that matters lands in admin_actions.
 
@@ -388,19 +390,76 @@ begin
 end $$;
 grant execute on function public.pass_wallet(text) to anon, authenticated;
 
--- The signed-in member's passes: orders bought with their account email.
-create or replace function public.my_passes() returns jsonb
- language plpgsql stable security definer set search_path = public as $$
-declare v_email text := lower(coalesce(auth.email(), ''));
+-- The signed-in account's email, only once it has been confirmed: an unverified address must never open
+-- somebody else's passes.
+create or replace function public._my_email() returns text
+ language sql stable security definer set search_path = public, auth as $$
+  select lower(u.email) from auth.users u where u.id = auth.uid() and u.email_confirmed_at is not null and coalesce(u.email, '') <> ''
+$$;
+revoke all on function public._my_email() from public, anon, authenticated;
+
+-- Wallet tokens for passes opened by account. The emailed token cannot be recovered in SQL (it is stored as a
+-- hash plus an edge-only encryption), so each (order, account) gets its own stable token: an HMAC under a
+-- database secret. It works only while the account's email still equals the buyer's.
+create table if not exists public.pass_secrets (name text primary key, secret text not null);
+alter table public.pass_secrets enable row level security;           -- no policies: definer functions only
+revoke all on public.pass_secrets from anon, authenticated;
+insert into public.pass_secrets (name, secret) values ('account_link', encode(extensions.gen_random_bytes(32), 'hex'))
+  on conflict (name) do nothing;
+
+create table if not exists public.pass_access_tokens (
+  token_hash text primary key,
+  order_id uuid not null references public.pass_orders(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (order_id, user_id)
+);
+alter table public.pass_access_tokens enable row level security;     -- no policies: definer functions only
+revoke all on public.pass_access_tokens from anon, authenticated;
+
+create or replace function public._account_wallet_token(p_order_id uuid, p_user_id uuid) returns text
+ language sql stable security definer set search_path = public, extensions as $$
+  select translate(encode(hmac(p_order_id::text || ':' || p_user_id::text,
+                               (select secret from public.pass_secrets where name = 'account_link'), 'sha256'), 'base64'), '+/=', '-_')
+$$;
+revoke all on function public._account_wallet_token(uuid, uuid) from public, anon, authenticated;
+
+-- Every wallet function resolves tokens here: the emailed one, or an account token.
+create or replace function public._pass_order_by_token(p_token text)
+ returns public.pass_orders language sql stable security definer set search_path = public, auth as $$
+  (select o.* from public.pass_orders o where o.access_token_hash = public._sha256(p_token))
+  union all
+  (select o.* from public.pass_access_tokens t
+     join public.pass_orders o on o.id = t.order_id
+     join auth.users u on u.id = t.user_id and lower(u.email) = lower(o.buyer_email) and u.email_confirmed_at is not null
+    where t.token_hash = public._sha256(p_token))
+  limit 1
+$$;
+revoke all on function public._pass_order_by_token(text) from public, anon, authenticated;
+
+-- The signed-in member's passes (orders bought with their confirmed account email), newest first, each with a
+-- wallet token that works with pass_wallet / pass_redeem_* / pass_guestbook_add and /pass/w/<token>.
+create or replace function public.my_passes()
+ returns table (wallet_token text, title_en text, title_th text, status text, expires_at timestamptz,
+                route_slug text, stops_redeemed int, stops_total int,
+                order_id uuid, ref text, buyer_name text, amount_satang bigint, created_at timestamptz)
+ language plpgsql security definer set search_path = public, extensions as $$
+#variable_conflict use_column
+declare v_email text := public._my_email();
 begin
-  if auth.uid() is null or v_email = '' then return '[]'::jsonb; end if;
-  return coalesce((select jsonb_agg(row_to_json(t) order by t.created_at desc) from (
-    select o.id, public._pass_ref(o.id) as ref, o.status, o.amount_satang, o.created_at, o.paid_at, o.expires_at, o.valid_from,
-           r.slug as route_slug, r.title_th, r.title_en, r.city, r.area,
-           (select count(*) from public.pass_route_stops s where s.route_id = o.route_id) as stops,
-           (select count(*) from public.pass_redemptions x where x.order_id = o.id and x.status = 'confirmed') as redeemed_stops
+  if v_email is null then return; end if;
+  insert into public.pass_access_tokens (token_hash, order_id, user_id)
+    select public._sha256(public._account_wallet_token(o.id, auth.uid())), o.id, auth.uid()
+      from public.pass_orders o where lower(o.buyer_email) = v_email and o.status in ('paid', 'refunded')
+    on conflict do nothing;
+  return query
+    select public._account_wallet_token(o.id, auth.uid()), r.title_en, r.title_th, o.status, o.expires_at, r.slug,
+           (select count(*)::int from public.pass_redemptions x where x.order_id = o.id and x.status = 'confirmed'),
+           (select count(*)::int from public.pass_route_stops s where s.route_id = o.route_id),
+           o.id, public._pass_ref(o.id), o.buyer_name, o.amount_satang, o.created_at
       from public.pass_orders o join public.pass_routes r on r.id = o.route_id
-     where lower(o.buyer_email) = v_email and o.status in ('paid', 'refunded')) t), '[]'::jsonb);
+     where lower(o.buyer_email) = v_email and o.status in ('paid', 'refunded')
+     order by o.created_at desc;
 end $$;
 revoke all on function public.my_passes() from public, anon;
 grant execute on function public.my_passes() to authenticated;
@@ -411,7 +470,7 @@ create or replace function public.my_pass_wallet(p_order_id uuid) returns jsonb
 declare o public.pass_orders;
 begin
   if auth.uid() is null then return null; end if;
-  select * into o from public.pass_orders where id = p_order_id and lower(buyer_email) = lower(coalesce(auth.email(), ''));
+  select * into o from public.pass_orders where id = p_order_id and lower(buyer_email) = public._my_email();
   if o.id is null then return null; end if;
   return public._pass_wallet_json(o);
 end $$;
@@ -478,7 +537,7 @@ create or replace function public.my_pass_redeem_start(p_order_id uuid, p_stop_i
 declare o public.pass_orders;
 begin
   if auth.uid() is null then return jsonb_build_object('error', 'not_found'); end if;
-  select * into o from public.pass_orders where id = p_order_id and lower(buyer_email) = lower(coalesce(auth.email(), ''));
+  select * into o from public.pass_orders where id = p_order_id and lower(buyer_email) = public._my_email();
   return public._pass_redeem_start_for(o, p_stop_id);
 end $$;
 create or replace function public.my_pass_redeem_confirm(p_order_id uuid, p_stop_id uuid, p_code text) returns jsonb
@@ -486,7 +545,7 @@ create or replace function public.my_pass_redeem_confirm(p_order_id uuid, p_stop
 declare o public.pass_orders;
 begin
   if auth.uid() is null then return jsonb_build_object('error', 'not_found'); end if;
-  select * into o from public.pass_orders where id = p_order_id and lower(buyer_email) = lower(coalesce(auth.email(), ''));
+  select * into o from public.pass_orders where id = p_order_id and lower(buyer_email) = public._my_email();
   return public._pass_redeem_confirm_for(o, p_stop_id, p_code);
 end $$;
 revoke all on function public.my_pass_redeem_start(uuid, uuid), public.my_pass_redeem_confirm(uuid, uuid, text) from public, anon;
@@ -598,6 +657,42 @@ create or replace function public.partner_public(p_ref text) returns text
    where p.active and p.ref_code = lower(btrim(coalesce(p_ref, '')))
 $$;
 grant execute on function public.partner_public(text) to anon, authenticated;
+
+-- ================================================================ 8. guest analytics for pass holders
+-- Guests (no account) can only record these pass events, and only with a real wallet token (pass_buy_click
+-- happens before there is one). Always answers; never says why something was dropped.
+create or replace function public.track_pass_event(p_name text, p_props jsonb default '{}'::jsonb, p_wallet_token text default null)
+ returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare o public.pass_orders; v_props jsonb; v_ok boolean;
+begin
+  if p_name is null or p_name not in ('pass_buy_click', 'pass_redeem_started', 'pass_redeemed', 'pass_wallet_opened', 'pass_redeem_failed') then
+    return jsonb_build_object('ok', false);
+  end if;
+  select allowed into v_ok from public.consume_rate_limit('pass_event_ip:' || coalesce(public._request_ip(), 'unknown'), 120, 3600);
+  if not coalesce(v_ok, false) then return jsonb_build_object('ok', false); end if;
+
+  if coalesce(p_wallet_token, '') <> '' then
+    o := public._pass_order_by_token(p_wallet_token);
+    if o.id is null then return jsonb_build_object('ok', false); end if;
+    select allowed into v_ok from public.consume_rate_limit('pass_event_order:' || o.id::text, 200, 3600);
+    if not coalesce(v_ok, false) then return jsonb_build_object('ok', false); end if;
+  elsif p_name <> 'pass_buy_click' then
+    return jsonb_build_object('ok', false);
+  end if;
+
+  v_props := case when jsonb_typeof(p_props) = 'object' then p_props else '{}'::jsonb end;
+  v_props := v_props - array['token', 'wallet_token', 'access_token', 'email', 'buyer_email', 'name', 'buyer_name', 'phone', 'order_id'];
+  if pg_column_size(v_props) > 2048 then v_props := '{}'::jsonb; end if;
+  if o.id is not null then v_props := v_props || jsonb_build_object('order_id', o.id); end if;
+  insert into public.analytics_events (user_id, event, props) values (auth.uid(), p_name, v_props);
+  return jsonb_build_object('ok', true);
+end $$;
+grant execute on function public.track_pass_event(text, jsonb, text) to anon, authenticated;
+
+-- ================================================================ 9. Walk Mode has no end date
+-- Enforced in the generate-route edge function (changed in this PR); this only corrects the column's note.
+comment on column public.route_generations.kind is
+  'route: counts against the free monthly allowance. walk_free: a free member''s Walk Mode (open to everyone, no end date) — recorded, not counted.';
 
 -- ================================================================ 6. audit + stop direct client writes
 -- Direct edits by admins (route builder, partners) leave a row in admin_actions without any client code.

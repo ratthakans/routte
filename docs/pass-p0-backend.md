@@ -1,6 +1,6 @@
 # Route Pass P0 backend contracts (not applied, not deployed)
 
-Migration: `supabase/migrations/20261205090000_pass_p0_edges.sql`. Edge code: `pass-resend-link` (new), `pass-refund`, `stripe-webhook`, `send-push` (changed), `_shared/passEmail.ts` (new, tested).
+Migration: `supabase/migrations/20261205090000_pass_p0_edges.sql`. Edge code: `pass-resend-link` (new), `pass-refund`, `stripe-webhook`, `send-push`, `generate-route` (changed), `_shared/passEmail.ts` (new, tested).
 All money is integer satang. Errors from RPCs come back as `error.message` = the code listed.
 
 ## Staff / merchant
@@ -9,10 +9,16 @@ All money is integer satang. Errors from RPCs come back as `error.message` = the
 
 ## Member / web
 - `pass_wallet(p_token)` unchanged, plus `order.ref`.
-- `my_passes()` → jsonb array (newest first) of the signed-in user's orders (`lower(buyer_email) = lower(auth.email())`, status paid/refunded): `{id, ref, status, amount_satang, created_at, paid_at, expires_at, valid_from, route_slug, title_th, title_en, city, area, stops, redeemed_stops}`.
+- `my_passes()` → a list of rows (newest first) for the signed-in account's **confirmed** email (paid or refunded orders): `wallet_token, title_en, title_th, status, expires_at, route_slug, stops_redeemed, stops_total, order_id, ref, buyer_name, amount_satang, created_at`. `wallet_token` is stable per account and order and works everywhere an emailed token does (`pass_wallet`, `pass_redeem_*`, `pass_guestbook_add`, `/pass/w/<token>`, `routte://pass/w/<token>`); it stops working if the account's email no longer matches the buyer's.
 - `my_pass_wallet(p_order_id)` → the same JSON as `pass_wallet`, for an order the signed-in email owns (null otherwise).
 - `my_pass_redeem_start(p_order_id, p_stop_id)` / `my_pass_redeem_confirm(p_order_id, p_stop_id, p_code)` → same JSON as the token versions (`{code, expires_at}` / `{ok, redemption_id}` / `{error}`), so the app can run the redeem screen without the emailed link.
 - `pass_resend_link(p_email text)` → always `{ok: true}` (anon allowed). Limits: 3 per email and 10 per IP per hour; over the limit it silently does nothing. Emails every live (paid, unexpired) wallet link for the address, each with the https link and the `routte://pass/w/<token>` link. The stripe-webhook purchase email has both links too.
+
+## Analytics (guests allowed)
+- `track_pass_event(p_name text, p_props jsonb default '{}', p_wallet_token text default null)` → `{ok}`. Only `pass_buy_click`, `pass_redeem_started`, `pass_redeemed`, `pass_wallet_opened`, `pass_redeem_failed`. A valid wallet token is required for all but `pass_buy_click` (an invalid token is refused even there). Limits: 120/hour/IP and 200/hour/order. Personal-looking keys (token, email, name, phone) are stripped, props over 2 KB are dropped, and the server adds `order_id` from the token. Inserts into `analytics_events`.
+
+## Walk Mode
+- `generate-route` no longer has the 31 January 2027 cutoff: a free member's Walk Mode is open with no end date (still capped per day by `WALK_FREE_DAILY`, not counted against the monthly allowance). The `walk_pro` error is no longer returned; the `WALK_FREE_UNTIL` secret is unused.
 
 ## Public reads (routte.to; anon allowed)
 - `pass_routes_public()` → jsonb array of the **live** routes only (never draft or paused), each in the same shape as `pass_route_public(slug)` (slug, title_th/en, area, price_satang, stops, ...), ordered by city, area, vibe. Empty array when none.
@@ -32,4 +38,4 @@ All money is integer satang. Errors from RPCs come back as `error.message` = the
 - Trigger on `pass_redemptions` insert: pushes `{title: 'Pass redeemed', body: '<stop title> · HH:MM'}` to the venue owner's merchant devices (`send-push` with `app: 'merchant'`; iOS bundle `APNS_BUNDLE_ID_MERCHANT`). No guest details in the push.
 
 ## To switch on (after the user's go)
-Apply the migration, deploy `pass-resend-link`, `pass-refund`, `stripe-webhook`, `send-push`; set `APNS_BUNDLE_ID_MERCHANT`; `push_secret` must exist in the vault (it already does for the other push triggers).
+Apply the migration, deploy `pass-resend-link`, `pass-refund`, `stripe-webhook`, `send-push`, `generate-route`; set `APNS_BUNDLE_ID_MERCHANT`; `push_secret` must exist in the vault (it already does for the other push triggers).
