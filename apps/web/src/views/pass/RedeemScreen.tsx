@@ -65,6 +65,20 @@ const RedeemScreen = ({ token, stop, total, shareUrl, onClose, onDone }: { token
   const [win, setWin] = useState<RedemptionWin | null>(null);
   const codeRef = useRef('');
 
+  // Keep the screen on while the code is up: a dimming phone mid-counter is the failure staff see. Re-acquired when the tab returns.
+  useEffect(() => {
+    type Lock = { release: () => Promise<void> };
+    const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<Lock> } }).wakeLock;
+    if (!wl) return;
+    let lock: Lock | null = null;
+    let off = false;
+    const acquire = () => { wl.request('screen').then((l) => { if (off) l.release().catch(() => {}); else lock = l; }).catch(() => { /* denied or low battery */ }); };
+    acquire();
+    const onVis = () => { if (document.visibilityState === 'visible') acquire(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { off = true; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}); };
+  }, []);
+
   const mint = useCallback(async (): Promise<MintResult> => {
     const r = await redeemStart(token, stop.id);
     if (r.ok) { setNotice(null); trackPass('pass_redeem_started', { stop: stop.position }); return { token: r.data!.code, expiresAt: r.data!.expiresAt }; }

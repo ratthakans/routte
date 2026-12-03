@@ -190,7 +190,8 @@
   "pass": {
     "sales": {
       "refundNote": "การคืนเงิน ร้านปิด และสิทธิ์ที่ไม่ได้ใช้ เป็นไปตามเงื่อนไข Route Pass",
-      "readTerms": "อ่านเงื่อนไข Route Pass"
+      "readTerms": "อ่านเงื่อนไข Route Pass",
+      "fromPartner": "แนะนำโดย {{code}}"
     },
     "lost": {
       "title": "ลิงก์พาสหาย?",

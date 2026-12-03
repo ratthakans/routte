@@ -6,9 +6,10 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Clock, Loader2, MapPin, ShieldCheck, Ticket } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, passRef, startCheckout, thb, toRoute, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
+import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, captureRef, partnerName, startCheckout, thb, toRoute, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound } from '@/views/pass/PassChrome';
 import StopThumb from '@/views/pass/StopThumb';
+import Faq from '@/views/Faq';
 import { useLang } from '@/views/pass/useLang';
 import { SUPPORT_EMAIL, checkoutOpen, operatorFilled, operatorLine, operatorName, showVat } from '@/web/operator';
 import OperatorBlock from '@/web/OperatorBlock';
@@ -22,17 +23,18 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
   const [route, setRoute] = useState<PassRoute | null>(() => (initial ? toRoute(initial, lang) : null));
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>(initial ? 'ready' : 'loading');
   const [sample, setSample] = useState(false);
-  const [ref, setRef] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(checkoutOpen()); // mock mode (sample data, no payment) can show the buy flow
+  const [partner, setPartner] = useState<string | null>(null);
   const [soon, setSoon] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState<PassErrorCode | 'bad_email' | null>(null);
 
   useEffect(() => {
     let off = false;
-    setRef(passRef());
+    const ref = captureRef();
+    if (ref) partnerName(ref).then((n) => { if (!off) setPartner(n); });
     setOpen(checkoutOpen() || isMock());
     fetchRoute(slug, lang).then((r) => {
       if (off) return;
@@ -49,6 +51,16 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
     const r = await joinPassWaitlist(email, slug);
     if (r.ok) { setSoon('done'); trackPass('pass_waitlist_joined', { slug }); } else { setSoon('idle'); setError(r.code ?? 'unknown'); }
   };
+
+  // Sticky call to action (phones): shown until the form itself is on screen, so the buy button is never only at the very bottom.
+  const [formVisible, setFormVisible] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById('buy');
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setFormVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [route, open]);
 
   const buy = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +79,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
   const save = route.storeValueSatang - route.priceSatang;
   const input = 'w-full h-12 px-4 rounded-2xl border border-border surface-2 text-base text-foreground outline-none focus:border-accent';
   return (
-    <div className="min-h-dvh bg-background text-foreground pb-16">
+    <div className="min-h-dvh bg-background text-foreground pb-28">
       <PageMeta path={`/pass/${slug}`} title={t('pass.meta.salesTitle', { title: route.title })} description={t('pass.meta.salesDesc')} noindex />
       <PassHeader />
 
@@ -75,6 +87,7 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(70% 60% at 85% 0%, hsl(var(--accent) / 0.22), transparent 70%)' }} />
         <div className="relative max-w-xl mx-auto px-5 pt-10 pb-8">
           {sample && <p role="note" className="mb-3 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{t('pass.sampleNote')}</p>}
+          {partner && <p className="mb-2 text-sm text-muted-foreground">{t('pass.sales.fromPartner', { code: partner })}</p>}
           <p className="text-xs font-mono-data uppercase tracking-[0.2em] text-accent">{t('pass.sales.eyebrow', { city: route.city, area: route.area })}</p>
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-mono-data uppercase tracking-[0.16em] text-accent">
             <Ticket className="w-3 h-3" /> {t('pass.sales.vibeLabel')} · {t(`pass.vibe.${route.vibe}.name`)}
@@ -85,7 +98,6 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
           <div className="mt-6 rounded-3xl overflow-hidden border border-border aspect-[3/2] bg-gradient-to-br from-accent/25 to-card">
             {route.heroUrl && <img src={route.heroUrl} alt="" width={1200} height={800} decoding="async" {...{ fetchpriority: 'high' }} className="w-full h-full object-cover" />}
           </div>
-          {ref && <p className="mt-4 text-xs font-mono-data text-muted-foreground">{t('pass.sales.fromPartner', { code: ref })}</p>}
 
           <div className="mt-7 rounded-3xl border border-border bg-card p-5">
             <div className="flex items-end justify-between gap-4">
@@ -142,6 +154,8 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
         </ol>
         <p className="mt-5 text-sm text-muted-foreground leading-relaxed flex gap-2"><Check className="w-4 h-4 text-accent shrink-0 mt-0.5" /> {t('pass.sales.rules')}</p>
       </section>
+
+      <Faq className="max-w-xl mx-auto px-5 mt-12" />
 
       {!open ? (
         /* Not on sale yet (no operator on file): the route stays visible; the one action is "email me when it opens". */
@@ -201,6 +215,13 @@ const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> |
           </p>
         </div>
       </form>
+      )}
+      {!formVisible && (
+        <div className="fixed bottom-0 inset-x-0 z-30 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-background via-background/95 to-transparent md:hidden">
+          <a href="#buy" className="w-full h-14 rounded-2xl bg-gradient-accent text-accent-foreground font-display font-bold text-base flex items-center justify-center gap-2 glow-accent active:scale-[0.99] transition-transform">
+            {open ? <>{t('pass.sales.buy')} · {thb(route.priceSatang)}</> : t('operator.soonCta')} <ArrowRight className="w-4 h-4" />
+          </a>
+        </div>
       )}
     </div>
   );

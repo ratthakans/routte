@@ -190,7 +190,8 @@
   "pass": {
     "sales": {
       "refundNote": "Refunds, closed venues and unused stops follow the Pass Terms.",
-      "readTerms": "Read the Pass Terms"
+      "readTerms": "Read the Pass Terms",
+      "fromPartner": "Recommended by {{code}}"
     },
     "lost": {
       "title": "Lost your pass link?",

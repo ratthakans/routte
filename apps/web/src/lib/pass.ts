@@ -174,11 +174,22 @@ export async function fetchRoute(slug: string, lang: Lang): Promise<PassRoute | 
   return toRoute(data, lang);
 }
 
+const WALLET_CACHE = 'routte_wallet_cache_';
+const readWalletCache = (token: string): Raw | null => { try { const v = localStorage.getItem(WALLET_CACHE + token); return v ? (JSON.parse(v) as Raw) : null; } catch { return null; } };
+const writeWalletCache = (token: string, raw: Raw | null) => {
+  try { if (raw) localStorage.setItem(WALLET_CACHE + token, JSON.stringify(raw)); else localStorage.removeItem(WALLET_CACHE + token); } catch { /* private mode / quota */ }
+};
+
 export async function fetchWallet(token: string, lang: Lang): Promise<PassResult<PassWallet>> {
   if (isMock()) return { ok: true, data: toWallet(mockWalletRaw(), lang) };
   const { data, error } = await rpc('pass_wallet', { p_token: token });
-  if (error) return fail('network');
-  if (!data || !data.route) return fail('not_found'); // null = no such order
+  if (error) {
+    // No signal (a basement café, a tunnel): show the last copy of this pass this device saw, so the wallet still opens.
+    const cached = readWalletCache(token);
+    return cached ? { ok: true, data: toWallet(cached, lang) } : fail('network');
+  }
+  if (!data || !data.route) { writeWalletCache(token, null); return fail('not_found'); } // null = no such order
+  writeWalletCache(token, data);
   return { ok: true, data: toWallet(data, lang) };
 }
 
@@ -228,15 +239,29 @@ export async function addGuestbookNote(token: string, stopId: string, body: stri
 /* ------------------------------------------------------------ attribution */
 
 const REF_KEY = 'routte_pass_ref';
-/** `?ref=` (hotel, creator, OTA partner code) is remembered so it survives a language switch or a reload before checkout. */
-export function passRef(): string | null {
+/** First-touch window for a partner code. */
+export const REF_WINDOW_DAYS = 30;
+
+/**
+ * Partner attribution (hotel, creator, OTA): the **first** `?ref=` seen starts a 30-day window, and later links inside it don't
+ * replace it (first touch wins; a new link only counts once the window has lapsed). Called on every page load, not just pass
+ * pages, so a guest who lands on the home page from a hotel card and buys a week later is still attributed.
+ */
+export function captureRef(now = Date.now()): string | null {
   try {
+    let cur: { code: string; ts: number } | null = null;
+    try { cur = JSON.parse(localStorage.getItem(REF_KEY) || 'null'); } catch { cur = null; }
+    if (cur && (typeof cur.code !== 'string' || now - cur.ts > REF_WINDOW_DAYS * 864e5)) cur = null;
     const q = new URLSearchParams(window.location.search).get('ref');
     const clean = q?.trim().toLowerCase().slice(0, 40);
-    if (clean && /^[a-z0-9-]+$/.test(clean)) localStorage.setItem(REF_KEY, clean);
-    return localStorage.getItem(REF_KEY);
+    if (!cur && clean && /^[a-z0-9-]+$/.test(clean)) {
+      cur = { code: clean, ts: now };
+      localStorage.setItem(REF_KEY, JSON.stringify(cur));
+    }
+    return cur?.code ?? null;
   } catch { return null; }
 }
+export const passRef = (): string | null => captureRef();
 
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -290,4 +315,15 @@ export async function resendPassLink(email: string): Promise<PassResult<null>> {
   if (isMock()) return { ok: true, data: null };
   const { error } = await rpc('pass_resend_link', { p_email: email.trim() });
   return error ? fail('network') : { ok: true, data: null };
+}
+
+/** The partner's display name for a ref code, via partner_public(p_ref) → name (text, or { name }). null when unknown or the RPC isn't deployed. */
+export async function partnerName(ref: string): Promise<string | null> {
+  if (isMock()) return ref === 'hotel-demo' ? 'Demo Hotel' : null;
+  try {
+    const { data, error } = await rpc('partner_public', { p_ref: ref });
+    if (error || data == null) return null;
+    const v = typeof data === 'string' ? data : (data as Raw).name;
+    return typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : null;
+  } catch { return null; }
 }
