@@ -3,6 +3,7 @@
 // with STRIPE_WEBHOOK_SECRET instead. Idempotent via billing_events.
 // Config: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { passAction } from '../_shared/passPayment.ts';
 
 const enc = new TextEncoder();
 
@@ -96,7 +97,9 @@ async function handle(event: any, admin: any): Promise<Response> {
 
     // Route Pass (guest checkout from pass-checkout). PromptPay and other
     // async methods complete first and settle later, so both events can pay.
-    if (meta.kind === 'pass_order' && meta.order_id) {
+    // Only the Checkout events: the PaymentIntent copies this metadata onto its
+    // charge, and a refund made in the Stripe dashboard must reach the branch below.
+    if (meta.kind === 'pass_order' && meta.order_id && String(event.type).startsWith('checkout.session.')) {
       return await handlePassOrder(event, obj, meta.order_id, admin);
     }
     if (event.type === 'charge.refunded' && obj.payment_intent) {
@@ -108,6 +111,9 @@ async function handle(event: any, admin: any): Promise<Response> {
           refunded_satang: refunded,
           ...(refunded >= Number(po.amount_satang) ? { status: 'refunded' } : {}),
         }).eq('id', po.id);
+        // Same as pass-refund: the partner's commission follows the money back.
+        const { error: cbErr } = await admin.rpc('_pass_apply_refund_clawback', { p_order_id: po.id });
+        if (cbErr) throw new Error('pass clawback failed: ' + cbErr.message);
         return new Response('ok', { status: 200 });
       }
     }
@@ -322,28 +328,26 @@ async function handlePassOrder(event: any, obj: any, orderId: string, admin: any
     .eq('id', orderId).maybeSingle();
   if (!order) return new Response('ok (unknown order)', { status: 200 });
 
-  const paidNow = (event.type === 'checkout.session.completed' && ['paid', 'no_payment_required'].includes(String(obj.payment_status)))
-    || event.type === 'checkout.session.async_payment_succeeded';
-  const failed = event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired';
-
-  if (failed && order.status === 'pending') {
-    await admin.from('pass_orders').update({ status: 'expired' }).eq('id', order.id);
+  const action = passAction(event.type, obj.payment_status, order.status);
+  if (action === 'expire') {
+    await admin.from('pass_orders').update({ status: 'expired' }).eq('id', order.id).eq('status', 'pending');
     return new Response('ok', { status: 200 });
   }
-  if (!paidNow) return new Response('ok (waiting)', { status: 200 });
-  if (order.status === 'paid') return new Response('ok (already paid)', { status: 200 });
+  if (action !== 'pay') return new Response(`ok (${action})`, { status: 200 });
 
   const now = new Date();
   const validDays = Number(order.pass_routes?.valid_days ?? 30);
   const bangkokDate = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
-  const { error } = await admin.from('pass_orders').update({
+  const { data: marked, error } = await admin.from('pass_orders').update({
     status: 'paid',
     paid_at: now.toISOString(),
     valid_from: bangkokDate,
     expires_at: new Date(now.getTime() + validDays * 86_400_000).toISOString(),
     stripe_payment_intent_id: obj.payment_intent ?? null,
-  }).eq('id', order.id).eq('status', 'pending');
+  }).eq('id', order.id).in('status', ['pending', 'expired']).select('id');
   if (error) throw new Error(`pass order update failed: ${error.message}`);
+  // Only the delivery that actually marked it paid sends the email.
+  if (!marked?.length) return new Response('ok (already handled)', { status: 200 });
 
   // The wallet link goes out once; a failed email is logged, not retried by Stripe.
   try {

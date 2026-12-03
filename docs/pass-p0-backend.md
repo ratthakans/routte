@@ -39,3 +39,7 @@ All money is integer satang. Errors from RPCs come back as `error.message` = the
 
 ## Still to switch on (needs a separate go from the user)
 Deploy `pass-resend-link`, `pass-refund`, `stripe-webhook`, `send-push`, `generate-route`; set `APNS_BUNDLE_ID_MERCHANT`. Until then the resend calls reach a function that does not exist and fail silently, the redemption push goes through the old `send-push`, refunds do not run the commission clawback, and Walk Mode still has its old cutoff.
+
+## Payments and attribution (3 Dec decisions)
+- `pass-checkout` offers `card` and `promptpay` (THB). PromptPay completes the session unpaid; the order is marked paid, and the wallet email sent, only on `checkout.session.async_payment_succeeded`. `async_payment_failed` / `expired` close a pending order. The Stripe webhook endpoint must subscribe to both async events, and PromptPay must be activated on the Stripe account.
+- Partner ref is first touch within 30 days (web `captureRef` in `src/lib/pass.ts`). The server takes the ref the client sends at checkout and snapshots the partner on the order.

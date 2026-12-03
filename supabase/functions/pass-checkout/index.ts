@@ -12,6 +12,7 @@ import { checkRateLimit } from '../_shared/rate-limit.ts';
 import { createCheckout, paymentsConfigured } from '../_shared/payments.ts';
 import { newToken, sealToken, sha256Hex } from '../_shared/passToken.ts';
 import { salesOpen } from '../_shared/salesGate.ts';
+import { PASS_PAYMENT_METHODS } from '../_shared/passPayment.ts';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -71,6 +72,7 @@ Deno.serve(async (req) => {
       successUrl: `${site}/pass/w/${token}?paid=1`,
       cancelUrl: `${site}/pass/${route.slug}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`,
       metadata: { kind: 'pass_order', order_id: order.id },
+      paymentMethods: PASS_PAYMENT_METHODS,       // PromptPay settles later: see stripe-webhook
     });
     await admin.from('pass_orders').update({ stripe_session_id: session.id }).eq('id', order.id);
     return json({ url: session.url });

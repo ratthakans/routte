@@ -228,15 +228,29 @@ export async function addGuestbookNote(token: string, stopId: string, body: stri
 /* ------------------------------------------------------------ attribution */
 
 const REF_KEY = 'routte_pass_ref';
-/** `?ref=` (hotel, creator, OTA partner code) is remembered so it survives a language switch or a reload before checkout. */
-export function passRef(): string | null {
+/** First-touch window for a partner code. */
+export const REF_WINDOW_DAYS = 30;
+
+/**
+ * Partner attribution (hotel, creator, OTA): the **first** `?ref=` seen starts a 30-day window, and later links
+ * inside it don't replace it (a new link only counts once the window has lapsed). The code is kept so it survives
+ * a language switch, a reload or coming back days later to buy.
+ */
+export function captureRef(now = Date.now()): string | null {
   try {
+    let cur: { code: string; ts: number } | null = null;
+    try { cur = JSON.parse(localStorage.getItem(REF_KEY) || 'null'); } catch { cur = null; }
+    if (cur && (typeof cur.code !== 'string' || now - cur.ts > REF_WINDOW_DAYS * 864e5)) cur = null;
     const q = new URLSearchParams(window.location.search).get('ref');
     const clean = q?.trim().toLowerCase().slice(0, 40);
-    if (clean && /^[a-z0-9-]+$/.test(clean)) localStorage.setItem(REF_KEY, clean);
-    return localStorage.getItem(REF_KEY);
+    if (!cur && clean && /^[a-z0-9-]+$/.test(clean)) {
+      cur = { code: clean, ts: now };
+      localStorage.setItem(REF_KEY, JSON.stringify(cur));
+    }
+    return cur?.code ?? null;
   } catch { return null; }
 }
+export const passRef = (): string | null => captureRef();
 
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
