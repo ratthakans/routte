@@ -23,7 +23,7 @@ the new site: pages it served on the web today need a decision (step 2).
   production branch = the trunk. No domain on it yet (it has its `*.vercel.app` URL).
 - [ ] Environment variables on `routte-web` (Production **and** Preview):
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the same values as `routte-app`'s `VITE_SUPABASE_*`),
-  `APPLE_TEAM_ID`, optionally `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME`.
+  optionally `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). The Apple Team ID (`MYNF6Z8PY6`) is a constant in the AASA route.
 - [ ] Placeholders replaced: company name, tax ID, support email (`apps/web/src/web/pass/company.ts`), Apple's official App Store badge
   (`GetApp.tsx`), real Universal Link paths and URL scheme from routte-app, the pass slugs / real pass data.
 - [ ] Terms of Service cover pass purchases (validity, refunds, seller) and the refund line on the sales page matches them.
@@ -39,9 +39,7 @@ The Vite project still answers these today (the SPA, or the download wall). The 
 
 | Old URL | Today | Suggested |
 |---|---|---|
-| `/demo` | sample Routte (React SPA) | redirect to `/<lang>` (or build a Phuket sample page) |
-| `/r/:id` | shared route | needs the app: show a small page "Open in Routte" → App Store / Universal Link (AASA already lists `/r/*`) |
-| `/claim/:id` | claim a place | redirect to `partner.routte.to` |
+| `/demo`, `/r/:id`, `/claim/:id` | React SPA | **Decided (PM, 3 Dec): stay in the current React SPA for now.** The cutover must keep serving them from the old project (see "Keeping the SPA paths" below) |
 | `/pay-return` | old member checkout return | redirect to `/<lang>` |
 | `/auth`, `/home`, `/profile`, `/passport`, `/explore`, … (all member paths) | download wall | redirect to `/<lang>/app` |
 | `/welcome` | landing | already `301 → /` in `next.config.ts` |
@@ -49,6 +47,15 @@ The Vite project still answers these today (the SPA, or the download wall). The 
 
 Decide, then add the redirects to `apps/web/next.config.ts` (`redirects()`) in a PR **before** the switch. Use `permanent: true` once happy; keep `307` until the first week is clean.
 Already handled in `next.config.ts`: `/` and the old unprefixed public URLs → `/th|/en` (cookie `routte-lang`, then `Accept-Language`, then English); English-only pages from `/th/…`.
+
+### Keeping the SPA paths (`/demo`, `/r/:id`, `/claim/:id`)
+
+Because these stay in the Vite SPA, the domain cannot simply move wholesale. Two ways, pick one before the switch:
+
+1. **Rewrite from the new project (recommended):** in `apps/web/next.config.ts` add `rewrites()` with `beforeFiles` entries sending `/demo`, `/r/:id`, `/claim/:id` (and the SPA's asset paths for them) to the old project's `*.vercel.app` URL. The SPA's own routing then works behind `routte.to`. Check CORS/CSP and the SPA's relative asset URLs; test every path on the preview first.
+2. **Split by path at the edge:** keep `routte.to` on `routte-app` and route the public pages to the new project (Vercel microfrontends-style routing). More moving parts; only if 1 proves brittle.
+
+Either way the AASA file lists only `/pass/w/*` (+ `/th`, `/en` forms), so `/r/:id` links open in the browser, not the app, until routte-app asks for them.
 
 ## 3. Preview test (on the `routte-web` preview URL)
 
@@ -85,7 +92,7 @@ In the Vercel dashboard (or via the Vercel MCP/API), in this order:
 - [ ] `https://routte.to/` → 307 to `/th` or `/en`; `/en`, `/th`, `/en/app`, `/en/launch`, `/en/privacy` → 200.
 - [ ] `https://routte.to/nope` → 404.
 - [ ] Old URLs from step 2 redirect as decided; a handful of old indexed URLs (`/privacy`, `/terms`, `/chiang-mai-day-trip-ai`) land on `/en/…`.
-- [ ] `https://routte.to/.well-known/apple-app-site-association` and Apple's validator (`app-site-association.cdn-apple.com/a/v1/routte.to`) return the file.
+- [ ] `https://routte.to/.well-known/apple-app-site-association` (and `www.`) and Apple's validator (`app-site-association.cdn-apple.com/a/v1/routte.to`) return the file.
 - [ ] A real purchase with a live card (refund it) from a phone: email arrives with a `https://routte.to/pass/w/…` link; with the app installed the link opens the app.
 - [ ] Search Console: submit `https://routte.to/sitemap.xml`; check Coverage next day. `admin.`/`partner.` unaffected.
 - [ ] Supabase logs / Vercel logs: no spike of 404s or 500s.
@@ -111,7 +118,7 @@ Rollback window: keep the old project and its settings untouched for at least 14
 ## Open items blocking the go (from B1–B3)
 
 - Vercel project for `apps/web` and its env vars (not created: linking the repo makes every push deploy).
-- Apple Team ID and the real Universal Link paths / URL scheme (routte-app).
+- routte-app to register the `routte://pass/w/<token>` scheme (Team ID and AASA paths are settled).
 - Company name, tax ID, support email, refund wording, Apple badge artwork.
-- What to do with `/r/:id`, `/demo`, `/claim/:id` (step 2).
-- Analytics and CSP on the Next site.
+- The `/demo`, `/r/:id`, `/claim/:id` rewrite to the old SPA (step 2) built and tested.
+- Analytics and CSP on the Next site: see B5.
