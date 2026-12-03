@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config.dart';
 import 'i18n/i18n.dart';
-import 'screens/shell_screen.dart';
+import 'auth/auth_gate.dart';
+import 'core/links.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -16,6 +19,7 @@ Future<void> main() async {
   }
   final i18n = await I18n.load();
   runApp(RoutteApp(i18n: i18n));
+  unawaited(LinkHandler.start());
 }
 
 class RoutteApp extends StatelessWidget {
@@ -33,8 +37,10 @@ class RoutteApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           locale: i18n.locale,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('th'), Locale('en')],
-          home: const ShellScreen(),
+          navigatorKey: navigatorKey,
+          home: const AuthGate(),
         ),
       ),
     );

@@ -4,6 +4,12 @@
     "questionA": "How do you want",
     "questionB": "to spend your time?",
     "walkShort": "Walk",
-    "optional": "optional"
+    "optional": "optional",
+    "makeSoon": "Making a Routte arrives in the next update.",
+    "openPass": "Open my Route Pass",
+    "account": "Account"
+  },
+  "auth": {
+    "or": "or"
   }
 }
