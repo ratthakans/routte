@@ -32,12 +32,15 @@ const config: NextConfig = {
   },
   async rewrites() {
     // One static shell serves every wallet link; the token never reaches the server's page code.
-    return [{ source: '/pass/w/:token', destination: '/pass/w/_' }];
+    return [
+      { source: '/pass/w/:token', destination: '/pass/w/_' },
+      { source: '/:lang(th|en)/pass/w/:token', destination: '/pass/w/_' },
+    ];
   },
   async headers() {
     return [{
       // The wallet link carries the secret token: no caching, no indexing, no Referer.
-      source: '/pass/w/:token',
+      source: '/:prefix(th|en)?/pass/w/:token',
       headers: [
         { key: 'Referrer-Policy', value: 'no-referrer' },
         { key: 'Cache-Control', value: 'private, no-store' },
@@ -47,7 +50,7 @@ const config: NextConfig = {
         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
       ],
     }, {
-      source: '/((?!pass/w/).*)',
+      source: '/((?!pass/w/|th/pass/w/|en/pass/w/).*)',
       headers: [
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
