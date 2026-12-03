@@ -1,0 +1,31 @@
+# Route Pass P0 backend contracts (not applied, not deployed)
+
+Migration: `supabase/migrations/20261205090000_pass_p0_edges.sql`. Edge code: `pass-resend-link` (new), `pass-refund`, `stripe-webhook`, `send-push` (changed), `_shared/passEmail.ts` (new, tested).
+All money is integer satang. Errors from RPCs come back as `error.message` = the code listed.
+
+## Staff / merchant
+- `merchant_pass_redeem(p_poi_id uuid, p_pass_ref text)` → the `pass_redemptions` row (`confirmed_by = auth.uid()`, `manual = true`). Caller must own the venue (`pois.claimed_by`) or be admin. The pass ref is the **8 characters shown in the wallet as `order.ref`** (first 8 hex of the order id, upper case); spaces/dashes ignored; a full id also works. Rate limit 20/min/user. Errors: `not_staff` (42501), `too_many`, `bad_ref`, `pass_not_found`, `ambiguous`, `wrong_venue`, `already_redeemed`.
+- `merchant_set_payout_account(p_poi_id, p_bank, p_account_name, p_account_no, p_tax_id default null)` → void (staff). Venues are paid by bank transfer; admin payout totals/CSV read this.
+
+## Member / web
+- `pass_wallet(p_token)` unchanged, plus `order.ref`.
+- `my_passes()` → jsonb array (newest first) of the signed-in user's orders (`lower(buyer_email) = lower(auth.email())`, status paid/refunded): `{id, ref, status, amount_satang, created_at, paid_at, expires_at, valid_from, route_slug, title_th, title_en, city, area, stops, redeemed_stops}`.
+- `my_pass_wallet(p_order_id)` → the same JSON as `pass_wallet`, for an order the signed-in email owns (null otherwise).
+- `my_pass_redeem_start(p_order_id, p_stop_id)` / `my_pass_redeem_confirm(p_order_id, p_stop_id, p_code)` → same JSON as the token versions (`{code, expires_at}` / `{ok, redemption_id}` / `{error}`), so the app can run the redeem screen without the emailed link.
+- `pass_resend_link(p_email text)` → always `{ok: true}` (anon allowed). Limits: 3 per email and 10 per IP per hour; over the limit it silently does nothing. Emails every live (paid, unexpired) wallet link for the address, each with the https link and the `routte://pass/w/<token>` link. The stripe-webhook purchase email has both links too.
+
+## Admin
+- `admin_pass_void_redemption(p_redemption_id uuid, p_reason text)` → `{ok, payout: 'none'|'line_removed'|'clawback_queued'}`. Errors: `reason_required`, `not_found`, `already_voided`.
+- `admin_pass_manual_redeem(p_order_id uuid, p_stop_id uuid, p_reason text)` → `{ok, redemption_id, payout: 'ok'|'needs_payout_fix'}`. Errors: `reason_required`, `not_found`, `not_redeemable`, `wrong_stop`, `already_redeemed`.
+- `admin_pass_resend_link(p_order_id uuid)` → `{ok}`. Errors: `not_found`, `not_paid`, `email_not_configured`.
+- `admin_get_pass_settings()` → `{seller_tax_mode: 'individual'|'company'}`; `admin_set_seller_tax_mode(p_mode text)` → void (audited).
+- `admin_payout_build` (replaced): WHT only in `company` mode for `is_juristic` partners; nets open clawbacks into the run as negative `kind = 'clawback'` lines. `admin_payout_totals(p_run_id uuid)` → per payee `{payee_id, name, lines, gross_satang, wht_satang, net_satang, bank, account_name, account_no, tax_id}`.
+- Refund (`pass-refund`) now calls `_pass_apply_refund_clawback`: the partner commission shrinks to what the remaining amount earns; the payout line is reduced if its run is a draft, otherwise a clawback is queued for the next run. Merchants keep payouts for stops already redeemed.
+- Direct admin writes to `pass_routes`, `pass_route_stops`, `partners` and `partner_payout_accounts` are audited by trigger (`route.save`, `route.stop`, `partner.save`, `partner.payout_account`; bank numbers are never logged). `pass_orders`, `pass_redemptions`, `payout_runs` and `payout_lines` are now read-only for admins from the client: writes go through the RPCs above and the edge functions.
+
+## Push
+- `device_tokens.app` (`member` | `merchant`); `register_push_token(p_token, p_platform default null, p_app default 'member')`.
+- Trigger on `pass_redemptions` insert: pushes `{title: 'Pass redeemed', body: '<stop title> · HH:MM'}` to the venue owner's merchant devices (`send-push` with `app: 'merchant'`; iOS bundle `APNS_BUNDLE_ID_MERCHANT`). No guest details in the push.
+
+## To switch on (after the user's go)
+Apply the migration, deploy `pass-resend-link`, `pass-refund`, `stripe-webhook`, `send-push`; set `APNS_BUNDLE_ID_MERCHANT`; `push_secret` must exist in the vault (it already does for the other push triggers).

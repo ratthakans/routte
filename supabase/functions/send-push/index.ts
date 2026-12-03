@@ -120,12 +120,14 @@ Deno.serve(async (req) => {
       return new Response('forbidden', { status: 403 });
     }
 
-    const { user_id, title, body } = await req.json();
+    const { user_id, title, body, app } = await req.json();
     if (!user_id) return new Response('user_id required', { status: 400 });
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const { data: tokens, error } = await admin.from('device_tokens')
-      .select('token, platform').eq('user_id', user_id);
+    // `app` ('member' | 'merchant') limits the push to that app's devices; omitted = every device (as before).
+    let tq = admin.from('device_tokens').select('token, platform').eq('user_id', user_id);
+    if (app === 'member' || app === 'merchant') tq = tq.eq('app', app);
+    const { data: tokens, error } = await tq;
     if (error) {
       console.error('device_tokens read failed', error.message);
       return new Response(JSON.stringify({ sent: 0, error: 'lookup_failed' }), { status: 200 });
@@ -142,7 +144,7 @@ Deno.serve(async (req) => {
       const keyId = Deno.env.get('APNS_KEY_ID');
       const teamId = Deno.env.get('APNS_TEAM_ID');
       const pk = Deno.env.get('APNS_PRIVATE_KEY');
-      const bundleId = Deno.env.get('APNS_BUNDLE_ID') ?? 'to.routte.app';
+      const bundleId = (app === 'merchant' ? Deno.env.get('APNS_BUNDLE_ID_MERCHANT') : null) ?? Deno.env.get('APNS_BUNDLE_ID') ?? 'to.routte.app';
       if (!keyId || !teamId || !pk) {
         // Loudly, not silently: an unconfigured APNs is why a member's phone
         // stays quiet while a merchant waits at the counter.
