@@ -97,4 +97,17 @@ describe('sample-data flows (mock mode mirrors the server)', () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) expect(r.payable_satang).toBe(r.commission_satang - r.paid_satang);
   });
+
+  it('a draft route can swap stops and take a new stop at the front', async () => {
+    const [live] = await passApi.listRoutes();
+    const base = await passApi.listStops(live.id);
+    const draft = await passApi.saveRoute({ ...live, id: '', slug: 'reorder-test' }, base.slice(0, 3).map((s) => ({ ...s, id: '' })));
+    const [a, b, c] = await passApi.listStops(draft.id);
+    await passApi.saveRoute(draft, [b, a, c]);
+    expect((await passApi.listStops(draft.id)).map((s) => s.id)).toEqual([b.id, a.id, c.id]);
+    await passApi.saveRoute(draft, [{ ...base[3], id: '' }, b, a, c]);
+    const after = await passApi.listStops(draft.id);
+    expect(after.map((s) => s.position)).toEqual([1, 2, 3, 4]);
+    expect(after.slice(1).map((s) => s.id)).toEqual([b.id, a.id, c.id]);
+  });
 });

@@ -31,6 +31,14 @@ create policy guestbook_notes_admin_read on public.guestbook_notes for select
   using (public.has_role(auth.uid(), 'admin'::public.app_role));
 
 -- ================================================================ 2. atomic route save
+-- UNIQUE (route_id, position) must be deferrable: stops are rewritten one at a time, so a swap, or a new stop
+-- at the front, has two rows on one position until the loop ends. (No "if exists": if the constraint is not the
+-- one expected, fail loudly instead of leaving the old immediate one in place. Nothing uses it as an ON CONFLICT
+-- arbiter, which deferrable constraints cannot be.)
+alter table public.pass_route_stops
+  drop constraint pass_route_stops_route_id_position_key,
+  add constraint pass_route_stops_route_id_position_key unique (route_id, position) deferrable initially immediate;
+
 -- p_route: the pass_routes fields (id absent/empty = new route). p_stops: array in slot order; each keeps its id
 -- when it has one (redemptions point at stops). Never changes status (admin_set_route_status does that). Once
 -- passes have been sold, kind, price, store value and every stop's venue, slot, time and money are frozen.
@@ -75,6 +83,7 @@ begin
 
   -- Stops first (while the route row is unchanged), then the route row, whose trigger re-checks a live route
   -- against the new stops; any failure rolls the whole save back.
+  set constraints public.pass_route_stops_route_id_position_key deferred;
   delete from public.pass_route_stops x where x.route_id = v_id
      and x.id not in (select (e ->> 'id')::uuid from jsonb_array_elements(p_stops) e where nullif(e ->> 'id', '') is not null);
   for s in select value from jsonb_array_elements(p_stops) loop
@@ -97,6 +106,8 @@ begin
       if not found then raise exception 'unknown_stop'; end if;
     end if;
   end loop;
+  -- Check the positions now, so a real duplicate fails here with a clear error rather than at commit.
+  set constraints public.pass_route_stops_route_id_position_key immediate;
 
   update public.pass_routes set
     slug = p_route ->> 'slug', city = p_route ->> 'city', area = p_route ->> 'area', vibe = p_route ->> 'vibe',
