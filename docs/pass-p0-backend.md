@@ -1,6 +1,6 @@
-# Route Pass P0 backend contracts (not applied, not deployed)
+# Route Pass P0 backend contracts (migrations applied; edge functions not deployed)
 
-Migration: `supabase/migrations/20261205090000_pass_p0_edges.sql`. Edge code: `pass-resend-link` (new), `pass-refund`, `stripe-webhook`, `send-push`, `generate-route` (changed), `_shared/passEmail.ts` (new, tested).
+Migrations (both applied to Supabase): `supabase/migrations/20261205090000_pass_p0_edges.sql` and `20261205090100_pass_p0_edges_grants.sql` (anon can no longer execute the admin RPCs). Edge code: `pass-resend-link` (new), `pass-refund`, `stripe-webhook`, `send-push`, `generate-route` (changed), `_shared/passEmail.ts` (new, tested).
 All money is integer satang. Errors from RPCs come back as `error.message` = the code listed.
 
 ## Staff / merchant
@@ -37,5 +37,5 @@ All money is integer satang. Errors from RPCs come back as `error.message` = the
 - `device_tokens.app` (`member` | `merchant`); `register_push_token(p_token, p_platform default null, p_app default 'member')`.
 - Trigger on `pass_redemptions` insert: pushes `{title: 'Pass redeemed', body: '<stop title> · HH:MM'}` to the venue owner's merchant devices (`send-push` with `app: 'merchant'`; iOS bundle `APNS_BUNDLE_ID_MERCHANT`). No guest details in the push.
 
-## To switch on (after the user's go)
-Apply the migration, deploy `pass-resend-link`, `pass-refund`, `stripe-webhook`, `send-push`, `generate-route`; set `APNS_BUNDLE_ID_MERCHANT`; `push_secret` must exist in the vault (it already does for the other push triggers).
+## Still to switch on (needs a separate go from the user)
+Deploy `pass-resend-link`, `pass-refund`, `stripe-webhook`, `send-push`, `generate-route`; set `APNS_BUNDLE_ID_MERCHANT`. Until then the resend calls reach a function that does not exist and fail silently, the redemption push goes through the old `send-push`, refunds do not run the commission clawback, and Walk Mode still has its old cutoff.
