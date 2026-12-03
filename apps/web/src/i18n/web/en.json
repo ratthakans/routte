@@ -191,9 +191,7 @@
     "sales": {
       "refundNote": "Refunds, closed venues and unused stops follow the Pass Terms.",
       "readTerms": "Read the Pass Terms",
-      "fromPartner": "Recommended by {{code}}",
-      "buyNote": "Pay once by card or PromptPay. No account, no app — your pass link arrives by email.",
-      "paymentMethods": "Pay securely by card or PromptPay through Stripe. We never see your card details."
+      "fromPartner": "Recommended by {{code}}"
     },
     "lost": {
       "title": "Lost your pass link?",

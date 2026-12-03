@@ -2091,7 +2091,7 @@
       "valueAt": "{{value}} store value",
       "buy": "Buy the pass",
       "buying": "Opening secure checkout…",
-      "buyNote": "Pay once with a card. No account, no app — your pass link arrives by email.",
+      "buyNote": "Pay once by card or PromptPay. No account, no app — your pass link arrives by email.",
       "howTitle": "How it works",
       "how1t": "Buy",
       "how1b": "One payment. We email your pass link.",
@@ -2116,7 +2116,7 @@
       "privacy": "Privacy",
       "refundNote": "Refunds and cancellations follow our Terms of Service. If something goes wrong, write to us and we’ll make it right.",
       "included": "Includes {{n}} stops, worth {{value}} to spend at the partner venues.",
-      "paymentMethods": "Pay securely by card through Stripe. We never see your card details."
+      "paymentMethods": "Pay securely by card or PromptPay through Stripe. We never see your card details."
     },
     "wallet": {
       "title": "Your Route Pass",
