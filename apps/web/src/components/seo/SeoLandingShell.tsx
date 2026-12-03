@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Clock, BookOpen, Scale } from 'lucide-react';
 import type { ReactNode } from 'react';
 import ThaiSafe from '@/compat/ThaiSafe';
+import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from './PageMeta';
 import AppLink from '@/compat/AppLink';
 import { DESCRIPTOR, OPENS_LINE, PLANS_LINE } from './copy';
@@ -134,6 +135,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
       </section>
 
       <footer className="border-t border-border py-10 text-center text-xs text-muted-foreground">
+        <OperatorBlock className="mb-2" />
         <p>© {new Date().getFullYear()} Routte · <ThaiSafe text={DESCRIPTOR} /></p>
         <p className="mt-2 space-x-4">
           <Link to="/how-routte-chooses" className="hover:text-foreground">How Routte chooses</Link>

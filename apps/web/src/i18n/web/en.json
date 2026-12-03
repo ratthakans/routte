@@ -14,5 +14,16 @@
     "webBody": "A Route Pass is bought and used in the browser, straight from a hotel card or a creator link. The app is for when you want everything on your phone.",
     "webCta": "Back to routte.to",
     "openInApp": "Open in the Routte app"
+  },
+  "operator": {
+    "soldBy": "Sold by {{name}}",
+    "soldByBrand": "Sold by Routte",
+    "taxId": "Tax ID: {{id}}",
+    "soonTitle": "Coming soon",
+    "soonBody": "This pass isn’t on sale yet. Leave your email and we’ll tell you the day it opens.",
+    "soonCta": "Email me when it opens",
+    "soonDone": "Thanks — we’ll email you the day it opens.",
+    "soonNote": "We use your email only to tell you when passes open.",
+    "soonPrice": "Planned price {{price}}, worth {{value}} at the stops."
   }
 }

@@ -6,7 +6,7 @@ import webEn from '@/i18n/web/en.json';
 import webTh from '@/i18n/web/th.json';
 import MultiLangShell from './MultiLangShell';
 
-const GROUPS = ['pass', 'common', 'shared', 'win', 'system', 'getapp'];
+const GROUPS = ['pass', 'common', 'shared', 'win', 'system', 'getapp', 'operator'];
 const pick = (all: Record<string, unknown>) => Object.fromEntries(GROUPS.filter((g) => all[g] !== undefined).map((g) => [g, all[g]]));
 // English fills any key Thai lacks.
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

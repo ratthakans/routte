@@ -14,7 +14,8 @@ import OpenInApp from './OpenInApp';
 import StopThumb from './StopThumb';
 import OfflineBanner from '@/shared/components/OfflineBanner';
 import { navigateTo } from '@/shared/lib/openMaps';
-import { COMPANY, isTodo } from '@/web/pass/company';
+import { SUPPORT_EMAIL } from '@/web/operator';
+import OperatorBlock from '@/web/OperatorBlock';
 
 const GuestbookBox = ({ token, stop, initial }: { token: string; stop: PassStop; initial: string }) => {
   const { t } = useTranslation();
@@ -195,7 +196,8 @@ const PassWallet = () => {
             <ImageDown className="w-4 h-4" /> {allDone ? t('pass.wallet.recapDone') : t('pass.wallet.recapPartial')}
           </button>
         )}
-        <p className="mt-8 text-center text-sm text-muted-foreground">{isTodo(COMPANY.supportEmail) ? t('pass.wallet.help', { email: COMPANY.supportEmail }) : <>{t('pass.wallet.helpLead')} <a href={`mailto:${COMPANY.supportEmail}`} className="underline text-accent">{COMPANY.supportEmail}</a></>}</p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">{t('pass.wallet.helpLead')} <a href={`mailto:${SUPPORT_EMAIL}`} className="underline text-accent">{SUPPORT_EMAIL}</a></p>
+        <OperatorBlock className="mt-3 text-center" />
       </main>
 
       {redeeming && (

@@ -1,6 +1,7 @@
 'use client';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { SUPPORT_EMAIL } from '@/web/operator';
 import PageMeta from '@/components/seo/PageMeta';
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -62,7 +63,7 @@ const DataTerms = () => {
             <p>
               Access is granted per-organization under a written agreement. You may not attempt to re-identify individuals, resell the raw feed, or combine it with other datasets to single out a person.
               Reports are anonymized and intended for market planning. Contact{' '}
-              <a href="mailto:rakan.suwanphakdee@gmail.com" className="text-accent underline underline-offset-2">rakan.suwanphakdee@gmail.com</a>.
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent underline underline-offset-2">{SUPPORT_EMAIL}</a>.
             </p>
           </Section>
 

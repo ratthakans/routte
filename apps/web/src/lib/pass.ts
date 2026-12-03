@@ -275,3 +275,12 @@ export const VIBE_KEYS: Vibe[] = ['slow_architectural', 'heritage_local', 'craft
 export const trackPass = (event: `pass_${string}`, props?: Record<string, string | number | boolean | undefined>) => {
   import('@/lib/analytics').then(({ track }) => track(event as Parameters<typeof track>[0], props as never)).catch(() => {});
 };
+
+/** "Email me when it opens": the app's existing waitlist (join_waitlist), tagged with the pass it was left on. */
+export async function joinPassWaitlist(email: string, slug: string): Promise<PassResult<null>> {
+  if (isMock()) return { ok: true, data: null };
+  const { data, error } = await rpc('join_waitlist', { p_email: email.trim(), p_platform: 'web', p_ref: `pass:${slug}`.slice(0, 60) });
+  if (error) return fail('network');
+  if (data?.ok) return { ok: true, data: null };
+  return fail(data?.reason === 'rate_limited' ? 'too_many' : 'unknown');
+}

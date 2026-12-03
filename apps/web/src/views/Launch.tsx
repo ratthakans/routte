@@ -5,6 +5,7 @@ import { ArrowRight, CalendarX } from 'lucide-react';
 import { setLanguage } from '@/i18n';
 import { Link, useLocation } from 'react-router-dom';
 import ThaiSafe from '@/compat/ThaiSafe';
+import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from '@/components/seo/PageMeta';
 
 // routte.to/launch — the 19 Dec 2026 launch night at One Nimman was cancelled
@@ -98,6 +99,7 @@ const Launch = () => {
       </main>
 
       <footer className="border-t border-border/50">
+        <div className="max-w-3xl mx-auto px-5 pt-6"><OperatorBlock /></div>
         <div className="max-w-3xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-muted-foreground">
           <Link to="/" className="font-logo text-sm text-foreground">ROUTTE</Link>
           <span><ThaiSafe text={t('site.descriptor')} /></span>

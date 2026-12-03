@@ -10,11 +10,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { setLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
+import { SUPPORT_EMAIL } from '@/web/operator';
+import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from '@/components/seo/PageMeta';
 
 interface Block { title: string; p?: string[]; ul?: string[] }
 
-const CONTACT = 'rakan.suwanphakdee@gmail.com';
+const CONTACT = SUPPORT_EMAIL;
 
 /** `{{contact}}` is the only token — an address reads the same in any language. */
 const fill = (s: string) => s.replace(/\{\{contact\}\}/g, CONTACT);
@@ -82,6 +84,7 @@ const LegalDoc = ({ doc, backTo = '/' }: { doc: 'terms' | 'privacy'; backTo?: st
           {' · '}
           <Link to="/support" className="text-accent underline underline-offset-2">{t('legal.support.title')}</Link>
         </p>
+        <OperatorBlock className="mt-6" />
       </div>
     </div>
   );

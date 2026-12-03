@@ -5,32 +5,38 @@
   "howChooses",
   "landing",
   "legal",
+  "operator",
   "route",
   "site"
  ],
  "launch": [
   "landing",
   "launch",
+  "operator",
   "site"
  ],
  "how-routte-chooses": [
   "common",
   "howChooses",
+  "operator",
   "site"
  ],
  "support": [
   "common",
   "legal",
+  "operator",
   "site"
  ],
  "privacy": [
   "common",
   "legal",
+  "operator",
   "site"
  ],
  "terms": [
   "common",
   "legal",
+  "operator",
   "site"
  ],
  "data": [],
@@ -41,18 +47,20 @@
  "seo-bangkok": [],
  "seo-lampang": [],
  "pass": [
-  "pass",
   "common",
+  "operator",
+  "pass",
   "shared",
-  "win",
+  "site",
   "system",
-  "site"
+  "win"
  ],
  "notfound": [
   "system"
  ],
  "app": [
   "getapp",
+  "operator",
   "site"
  ]
 }

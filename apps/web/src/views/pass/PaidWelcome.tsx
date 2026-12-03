@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, MailCheck, Smartphone } from 'lucide-react';
 import { shareContent } from '@/shared/lib/share';
-import { COMPANY, isTodo } from '@/web/pass/company';
+import { SUPPORT_EMAIL } from '@/web/operator';
 
 type Platform = 'ios' | 'android' | 'other';
 
@@ -43,7 +43,7 @@ const PaidWelcome = () => {
       {open && <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{t(`pass.wallet.addHome_${platform}`)}</p>}
       <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
         {t('pass.wallet.noEmail')}{' '}
-        {isTodo(COMPANY.supportEmail) ? COMPANY.supportEmail : <a href={`mailto:${COMPANY.supportEmail}`} className="underline text-accent">{COMPANY.supportEmail}</a>}
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline text-accent">{SUPPORT_EMAIL}</a>
       </p>
     </section>
   );
