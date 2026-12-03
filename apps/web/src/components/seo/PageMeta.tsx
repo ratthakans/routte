@@ -21,7 +21,7 @@ const PageMeta = ({ path, title, description, image = OG_IMAGE, noindex, childre
     <>
       <title>{title}</title>
       <meta name="description" content={description} />
-      <link rel="canonical" href={url} />
+      {!noindex && <link rel="canonical" href={url} />}
       {noindex && <meta name="robots" content="noindex" />}
       {!noindex && langs.map((l) => <link key={l} rel="alternate" hrefLang={l} href={`${BASE}/${l}${tail}`} />)}
       {!noindex && <link rel="alternate" hrefLang="x-default" href={langs.length > 1 ? `${BASE}${path}` : `${BASE}/${langs[0]}${tail}`} />}

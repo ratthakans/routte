@@ -23,6 +23,15 @@ Use Node 20+. Vercel: a separate project, Root Directory `apps/web`, framework N
 - Language redirects (`/`, old URLs) live in `next.config.ts` (`redirects()`), the same rules as the Vite site's `vercel.json`.
 - Thai is never letter-spaced (`web.css`, `ThaiSafe`).
 
+## Pass pages
+- `/{th,en}/pass/<slug>` — sales page, prerendered per slug in `src/web/pass/slugs.ts` with the sample as first paint, then the live route
+  (`pass_route_public`) replaces it. Email + name → `pass-checkout` → Stripe → `/pass/w/<token>?paid=1`.
+- `/pass/w/<token>` — wallet, redeem screen, guestbook, recap. Unprefixed on purpose (the purchase email and Stripe use it). Every token is
+  rewritten to one static shell (`next.config.ts`), the token is read in the browser, and the route is `no-store`, `noindex`, `no-referrer`.
+  Language: saved choice → device → English, switched in place.
+- `?mock=1` runs the whole flow on sample data (no backend). `src/lib/pass.ts` is the only code that talks to Supabase.
+- Stripe test mode needs the edge function's `SITE_URL` secret to be the preview's origin, so the success URL lands back on the preview.
+
 ## Environment
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app). Without them the pages still render;
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); `APPLE_TEAM_ID` (Universal Links file), optional `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). Without them the pages still render;
 the First 300 counter, ticket lookup and /data form simply don't reach a backend.
