@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:routte_core/routte_core.dart';
 
+import '../alerts/prefs.dart';
+import '../services.dart';
 import '../venue/venue_repository.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -25,6 +27,31 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _deleting = false;
+  bool _sound = true;
+  bool _lock = false;
+
+  @override
+  void initState() {
+    super.initState();
+    DevicePrefs.getBool(DevicePrefs.soundKey, true).then((v) { if (mounted) setState(() => _sound = v); });
+    DevicePrefs.getBool(DevicePrefs.lockKey, false).then((v) { if (mounted) setState(() => _lock = v); });
+  }
+
+  /// Turning the lock on or off needs a successful unlock, so nobody at the
+  /// counter can lock the owner out (or open it up) with one tap.
+  Future<void> _setLock(bool v) async {
+    final auth = ServicesScope.of(context).auth;
+    final messenger = ScaffoldMessenger.of(context);
+    final reason = context.tr('lock.reason');
+    final unavailable = context.tr('settings.lockUnavailable');
+    if (!await auth.available()) {
+      messenger.showSnackBar(SnackBar(content: Text(unavailable)));
+      return;
+    }
+    if (!await auth.authenticate(reason)) return;
+    await DevicePrefs.setBool(DevicePrefs.lockKey, v);
+    if (mounted) setState(() => _lock = v);
+  }
 
   Future<void> _delete() async {
     // App Store 5.1.1(v): an account made in the app can be deleted in the app.
@@ -75,6 +102,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? () { widget.onPickVenue(v); Navigator.of(context).pop(); }
                   : null,
             ),
+          const SizedBox(height: 16),
+          _Label(context.tr('settings.counter')),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.tr('settings.sound')),
+            value: _sound,
+            onChanged: (v) async {
+              await DevicePrefs.setBool(DevicePrefs.soundKey, v);
+              if (mounted) setState(() => _sound = v);
+            },
+          ),
+          if (_sound)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => ServicesScope.of(context).sound.play(),
+                icon: const Icon(Icons.volume_up_outlined),
+                label: Text(context.tr('settings.test')),
+                style: TextButton.styleFrom(minimumSize: const Size(0, 48), padding: EdgeInsets.zero),
+              ),
+            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.tr('settings.lock')),
+            value: _lock,
+            onChanged: _setLock,
+          ),
           const SizedBox(height: 16),
           _Label(context.tr('settings.language')),
           SegmentedButton<String>(

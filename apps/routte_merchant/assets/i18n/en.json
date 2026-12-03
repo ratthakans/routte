@@ -122,6 +122,17 @@
     "deleteConfirm": "Delete",
     "cancel": "Cancel",
     "deleteFailed": "Could not delete the account. Try again or contact support.",
-    "version": "Version"
+    "version": "Version",
+    "counter": "This phone",
+    "sound": "Sound on new redemption",
+    "lock": "Unlock with Face ID or passcode",
+    "lockUnavailable": "This phone has no Face ID, Touch ID or passcode set up.",
+    "test": "Play the sound"
+  },
+  "lock": {
+    "title": "Locked",
+    "unlock": "Unlock",
+    "reason": "Unlock Routte Merchant",
+    "signOut": "Sign out instead"
   }
 }

@@ -6,6 +6,7 @@ import 'package:routte_core/routte_core.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/connectivity.dart';
+import '../services.dart';
 import '../core/format.dart';
 import '../redeem/redeem_screen.dart';
 import 'demo_source.dart';
@@ -56,18 +57,27 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   late final TodayController _c;
   StreamSubscription<bool>? _net;
+  StreamSubscription<void>? _push;
+  late final Services _services;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.keepAwake(true);
+    _services = ServicesScope.of(context);
     _c = TodayController(
       poiId: widget.poiId,
       source: widget.source,
       cache: widget.cache,
-      onArrival: (_) => HapticFeedback.heavyImpact(),
+      // One new redemption → one chime, whether realtime, the poll or a push found it.
+      onArrival: (_) {
+        HapticFeedback.heavyImpact();
+        _services.sound.play();
+      },
     );
+    _services.push.setForegroundSoundSuppressed(true);
+    _push = _services.push.received.listen((_) => _c.refresh());
     _net = widget.monitor.changes.listen(_c.setOnline);
     _boot();
   }
@@ -99,6 +109,8 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _net?.cancel();
+    _push?.cancel();
+    _services.push.setForegroundSoundSuppressed(false);
     widget.keepAwake(false);
     _c.dispose();
     super.dispose();
