@@ -1,0 +1,343 @@
+// SCRATCH PREVIEW — never commit. Today's Home (same state, same calls, same
+// direction) laid out in the App Store v1.0 look: big tappable hero with the
+// button inside it, photo cards for the feeling, glass chips.
+import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import {
+  MapPin, X, ArrowRight, ChevronRight, Loader2, Crosshair, Play, Navigation, Send,
+  Footprints, Bike, Car, Crown, Motorbike, Compass, Check,
+  Users, Coffee, Utensils, Mountain, Moon, Sparkles, Store,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import heroHomeNew from '@/assets/hero-home-new.webp';
+import imgMarket from '@/assets/stop-market.webp';
+import imgCoffee from '@/assets/stop-coffee.webp';
+import imgFood from '@/assets/stop-food.webp';
+import imgTrek from '@/assets/act-trekking.webp';
+import imgNight from '@/assets/pick-night.webp';
+import imgArt from '@/assets/stop-art.webp';
+import {
+  useRouteStore, autoDaypart, STOPS_FOR, FEELING_BRIEF,
+  type TimeBudget, type Feeling, type SocialMode, type TransportMode,
+} from '@/stores/useRouteStore';
+import { supabase } from '@/integrations/supabase/client';
+import { track } from '@/lib/analytics';
+import { haptic } from '@/lib/haptic';
+import { useAutoLocation } from '@/hooks/useAutoLocation';
+import CityPicker from '@/components/CityPicker';
+import { isLiveCity, cityDisplayName, isSampleLocation } from '@/lib/cities';
+import { SampleBanner } from '@/components/SampleNotice';
+
+const OnboardingTour = lazy(() => import('@/components/OnboardingTour'));
+
+const TIMES: TimeBudget[] = ['short', 'half', 'full'];
+const FEELINGS: { id: Feeling; img: string; icon: typeof Coffee }[] = [
+  { id: 'local', img: imgMarket, icon: Store },
+  { id: 'slow', img: imgCoffee, icon: Coffee },
+  { id: 'food', img: imgFood, icon: Utensils },
+  { id: 'nature', img: imgTrek, icon: Mountain },
+  { id: 'night', img: imgNight, icon: Moon },
+  { id: 'surprise', img: imgArt, icon: Sparkles },
+];
+const WITH: SocialMode[] = ['solo', 'couple', 'friends', 'family'];
+const MODES: { id: TransportMode; icon: typeof Car }[] = [
+  { id: 'walk', icon: Footprints }, { id: 'bike', icon: Bike }, { id: 'motorbike', icon: Motorbike }, { id: 'car', icon: Car },
+];
+
+const COPY = {
+  th: { tag: 'เรื่องเล่าท้องถิ่น กลายเป็นวันของคุณ', q1: 'วันนี้อยากใช้เวลา', q2: 'แบบไหน?', walk: 'เดินเล่น', optional: 'ไม่ต้องเลือกก็ได้', picked: 'เลือกแล้ว' },
+  en: { tag: 'local stories, made into your day', q1: 'How do you want', q2: 'to spend your time?', walk: 'Walk', optional: 'optional', picked: 'Picked' },
+};
+
+const HomeV1Look = () => {
+  const { t, i18n } = useTranslation();
+  const th = i18n.language.startsWith('th');
+  const c = th ? COPY.th : COPY.en;
+  const navigate = useNavigate();
+
+  const {
+    lastLocation, setLastLocation, currentRoute, savedRoutes,
+    transport, setTransport, interests, mood, energy,
+    timeBudget, setTimeBudget, feeling, setFeeling, socialMode, setSocialMode,
+  } = useRouteStore();
+  useAutoLocation();
+  const [showLocationDialog, setShowLocationDialog] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [ask, setAsk] = useState('');
+  const sample = isSampleLocation(lastLocation);
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    let off = false;
+    (supabase.rpc as any)('my_routte_allowance').then(({ data }: { data: { left: number | null } | null }) => {
+      if (!off && data && typeof data.left === 'number') setLeft(data.left);
+    }, () => {});
+    return () => { off = true; };
+  }, []);
+  const outOfFree = left === 0;
+  const isFirstTime = !currentRoute && savedRoutes.length === 0;
+  const cityLabel = cityDisplayName(lastLocation, i18n.language);
+  const stops = STOPS_FOR[timeBudget];
+
+  const useMyLocation = () => {
+    if (!('geolocation' in navigator)) { toast.error(t('home.gpsNotSupported')); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { data, error } = await supabase.functions.invoke('reverse-geocode', { body: { lat: pos.coords.latitude, lng: pos.coords.longitude } });
+          if (error || !data?.label) throw new Error('lookup failed');
+          setLastLocation(data.label, 'gps');
+          setShowLocationDialog(false);
+        } catch { toast.error(t('home.couldNotDetect')); } finally { setLocating(false); }
+      },
+      (err) => { setLocating(false); toast.error(err.code === 1 ? t('home.permissionDenied') : t('home.gpsFailed')); },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+    );
+  };
+
+  const makeMyRoutte = (ownWords?: string) => {
+    haptic('medium');
+    if (outOfFree) { navigate('/upgrade?from=home_limit'); return; }
+    const brief = feeling ? FEELING_BRIEF[feeling] : null;
+    track('home_chip_selected', { time: timeBudget, feeling: feeling ?? 'none', with: socialMode ?? 'none', own_words: !!ownWords });
+    navigate('/generating', {
+      state: {
+        location: lastLocation, transport,
+        interests: brief ? brief.interests : interests,
+        mood: brief ? brief.mood : mood,
+        energy: brief?.energy ?? energy,
+        daypart: brief?.daypart ?? autoDaypart(),
+        discovery: brief?.discovery,
+        stops, companions: socialMode,
+        ...(ownWords ? { brief: ownWords } : {}),
+      },
+    });
+  };
+
+  const GlassChip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
+    <button
+      onClick={(e) => { e.stopPropagation(); haptic('light'); onClick(); }}
+      aria-pressed={active}
+      className={`px-3.5 h-9 inline-flex items-center gap-1.5 rounded-full text-[12px] font-bold transition-colors ${
+        active ? 'bg-gradient-accent text-accent-foreground' : 'glass-strong text-foreground/80'
+      }`}
+    >
+      {children}
+    </button>
+  );
+
+  const Eyebrow = ({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) => (
+    <div className="flex items-center justify-between mb-2">
+      <p className="text-[10px] font-mono-data uppercase tracking-[0.18em] text-muted-foreground">{children}</p>
+      {right}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+      <div className="w-full max-w-xl mx-auto flex flex-col flex-1">
+        {/* Header — logo, one line of what Routte is, Walk Mode where AI used to be */}
+        <header className="flex items-center justify-between px-5 pt-4 shrink-0">
+          <div>
+            <span className="text-lg font-logo text-foreground">ROUTTE</span>
+            <p className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+              <span>{c.tag}</span>
+            </p>
+          </div>
+          <button
+            onClick={() => navigate('/walk')}
+            className="h-8 px-3 rounded-full border border-accent/40 bg-accent/10 text-accent flex items-center gap-1.5 text-[11px] font-bold"
+          >
+            <Navigation className="w-3.5 h-3.5" /> {c.walk}
+          </button>
+        </header>
+
+        {currentRoute && (
+          <motion.button
+            initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+            onClick={() => navigate('/route')}
+            className="mx-5 mt-3 flex items-center gap-3 px-3 py-2 rounded-xl border border-accent/30 bg-coral-light text-left"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+            <span className="text-[11px] font-mono-data uppercase tracking-wider text-accent">{t('home.resume')}</span>
+            <span className="text-xs font-medium text-foreground truncate flex-1">{currentRoute.name}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-accent" />
+          </motion.button>
+        )}
+
+        {sample && <div className="px-5"><SampleBanner variant="home" className="mt-3" /></div>}
+        {!sample && !isLiveCity(lastLocation) && (
+          <div className="mx-5 mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[12px] text-foreground">
+            {t('cities.notOpenYet', { city: cityLabel })}{' '}
+            <button onClick={() => setShowLocationDialog(true)} className="font-bold text-accent underline underline-offset-2">{t('cities.pickOpen')}</button>
+          </div>
+        )}
+
+        {/* HERO — the question, how long, and the one button, all in one card */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => makeMyRoutte()}
+          className="relative mx-5 mt-4 rounded-3xl overflow-hidden shrink-0 text-left shadow-elevated cursor-pointer"
+          style={{ height: 'min(58vh, 460px)' }}
+        >
+          <img src={heroHomeNew} alt="" className="absolute inset-0 w-full h-full object-cover" decoding="async" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/10" />
+
+          <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+            <button
+              onClick={(e) => { e.stopPropagation(); setShowLocationDialog(true); }}
+              aria-label={t('home.changeLocation', { loc: lastLocation })}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-strong text-foreground text-[11px] font-semibold"
+            >
+              <MapPin className="w-3 h-3 text-accent" />
+              <span className="max-w-[150px] truncate">{cityLabel}</span>
+              <ChevronRight className="w-3 h-3 opacity-60" />
+            </button>
+            {left != null && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-background/40 backdrop-blur-md border border-border/40 text-[10px] text-foreground/90">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                {outOfFree ? t('home.freeUsedUp') : t('home.freeLeft', { n: left })}
+              </span>
+            )}
+          </div>
+
+          <div className="absolute bottom-5 left-5 right-5">
+            <p className="text-[10px] text-accent uppercase tracking-[0.24em] font-bold mb-2">{cityLabel} · {t('common.today')}</p>
+            <h1 className={`font-display font-bold text-foreground tracking-tight leading-[1.0] ${th ? 'text-[34px]' : 'text-[38px]'}`}>{c.q1}</h1>
+            <h1 className={`font-serif-editorial italic leading-[1.0] ${th ? 'text-[34px] text-accent' : 'text-[40px] text-foreground'}`}>{c.q2}</h1>
+
+            <div className="mt-4 inline-flex items-center gap-2 px-4 h-11 rounded-full bg-gradient-accent text-accent-foreground font-bold text-sm glow-accent">
+              {outOfFree ? <><Crown className="w-4 h-4" /> {t('home.outOfFreeCta')}</> : <><Compass className="w-4 h-4" /> {t('home.makeMyRoutte')} <ArrowRight className="w-4 h-4" /></>}
+            </div>
+
+            <div className="mt-3 flex items-center gap-1.5">
+              {TIMES.map((k) => (
+                <GlassChip key={k} active={timeBudget === k} onClick={() => setTimeBudget(k)}>{t(`home.time.${k}`)}</GlassChip>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              {sample ? t('home.makeSubSample', { count: stops }) : t('home.makeSub', { count: stops, city: cityLabel })}
+            </p>
+          </div>
+        </div>
+
+        {/* Feeling — photo cards, like the old AI picks, but the traveller picks */}
+        <section className="px-5 pt-6">
+          <Eyebrow right={<span className="text-[10px] text-muted-foreground">{c.optional}</span>}>{t('home.imFeeling')}</Eyebrow>
+          <div className="grid grid-cols-3 gap-2">
+            {FEELINGS.map(({ id, img, icon: Icon }) => {
+              const on = feeling === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => { haptic('light'); setFeeling(on ? null : id); }}
+                  aria-pressed={on}
+                  className={`relative aspect-[4/5] rounded-2xl overflow-hidden border text-left transition-colors ${on ? 'border-accent shadow-elevated' : 'border-border'}`}
+                >
+                  <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+                  <div className="absolute top-2 left-2 right-2 flex items-start justify-between">
+                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center backdrop-blur-md ${on ? 'bg-gradient-accent text-accent-foreground' : 'bg-background/60 border border-border/50 text-foreground'}`}>
+                      <Icon className="w-3.5 h-3.5" />
+                    </span>
+                    {on && <span className="w-5 h-5 rounded-full bg-accent text-accent-foreground flex items-center justify-center"><Check className="w-3 h-3" /></span>}
+                  </div>
+                  <p className="absolute bottom-2 left-2.5 right-2 text-[13px] font-display font-bold text-foreground leading-tight">{t(`home.feeling.${id}`)}</p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="px-5 pt-5">
+          <Eyebrow>{t('home.imWith')}</Eyebrow>
+          <div className="flex flex-wrap gap-1.5">
+            {WITH.map((k) => (
+              <GlassChip key={k} active={socialMode === k} onClick={() => setSocialMode(socialMode === k ? null : k)}>
+                {k === 'friends' || k === 'family' ? <Users className="w-3.5 h-3.5" /> : null}{t(`home.with.${k}`)}
+              </GlassChip>
+            ))}
+          </div>
+        </section>
+
+        <section className="px-5 pt-5">
+          <Eyebrow>{t('home.goBy')}</Eyebrow>
+          <div className="flex flex-wrap gap-1.5">
+            {MODES.map(({ id, icon: Icon }) => (
+              <GlassChip key={id} active={transport === id} onClick={() => setTransport(id)}>
+                <Icon className="w-3.5 h-3.5" />{t(`profile.transports.${id}`)}
+              </GlassChip>
+            ))}
+          </div>
+        </section>
+
+        <form
+          onSubmit={(e) => { e.preventDefault(); const q = ask.trim(); if (q) makeMyRoutte(q.slice(0, 300)); }}
+          className="mx-5 mt-6 flex items-center gap-2 rounded-2xl glass-strong pl-4 pr-1.5 h-12"
+        >
+          <input
+            value={ask}
+            onChange={(e) => setAsk(e.target.value)}
+            placeholder={t('home.askPlaceholder')}
+            className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+            maxLength={300}
+          />
+          <button type="submit" disabled={!ask.trim()} aria-label={t('common.send')}
+            className="w-9 h-9 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center disabled:opacity-40">
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
+
+        {isFirstTime && (
+          <button
+            onClick={() => navigate('/demo')}
+            className="mx-5 mt-4 flex items-center gap-3 p-3 rounded-2xl border border-accent/30 bg-coral-light text-left"
+          >
+            <span className="w-9 h-9 rounded-xl bg-gradient-accent text-accent-foreground flex items-center justify-center shrink-0"><Play className="w-4 h-4 fill-current" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[10px] font-mono-data uppercase tracking-wider text-accent font-bold">{t('home.firstTime')}</span>
+              <span className="block text-xs font-medium text-foreground truncate">{t('home.trySampleRoute')}</span>
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-accent shrink-0" />
+          </button>
+        )}
+      </div>
+
+      <AnimatePresence>
+        {showLocationDialog && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm flex items-end justify-center"
+            onClick={() => setShowLocationDialog(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+              transition={{ type: 'tween', duration: 0.25 }}
+              className="w-full max-w-lg bg-card rounded-t-3xl p-5 space-y-4 max-h-[80vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-display font-bold text-foreground">{t('home.chooseLocation')}</span>
+                <button onClick={() => setShowLocationDialog(false)} aria-label={t('common.close')}><X className="w-4 h-4 text-muted-foreground" /></button>
+              </div>
+              <button onClick={useMyLocation} disabled={locating}
+                className="w-full h-12 rounded-xl bg-gradient-accent text-accent-foreground font-bold text-sm flex items-center justify-center gap-2 glow-accent disabled:opacity-60">
+                {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crosshair className="w-4 h-4" />}
+                {locating ? t('home.detecting') : t('home.useMyLocation')}
+              </button>
+              <CityPicker onPick={(loc) => { setLastLocation(loc); setShowLocationDialog(false); }} />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Suspense fallback={null}><OnboardingTour active={isFirstTime} /></Suspense>
+    </div>
+  );
+};
+
+export default HomeV1Look;
