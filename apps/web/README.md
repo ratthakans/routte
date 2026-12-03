@@ -38,9 +38,11 @@ Use Node 20+. Vercel: a separate project, Root Directory `apps/web`, framework N
 - Headers (`next.config.ts`): the Vite site's set, incl. `Content-Security-Policy-Report-Only` (script-src also allows inline: Next hydration scripts).
   The wallet route is `no-store`, `noindex`, `no-referrer`.
 
-## First-load JS (gzip, modern browser)
-React DOM 72 KB + Next client 49 KB + runtime 4 KB is the floor for an App Router page (~125 KB); the rest is the page, lucide icons and the small
-i18n provider. Dropping i18next/react-i18next saved 22 KB. `next build` also emits a ~39 KB `noModule` polyfill chunk that modern browsers never fetch.
+## First-load JS (gzip, modern browser, measured from the built HTML)
+`/en` 153 KB · `/en/privacy` 144 KB · `/en/app` 150 KB · `/en/pass/<slug>` 152 KB · wallet 164 KB (Vite site's `/`: 86 KB).
+Floor for any App Router page: React DOM 72 KB + Next client 49 KB + runtime/layout ~8 KB ≈ 129 KB. The rest is the page itself and lucide icons (~9 KB).
+Already done: i18next + react-i18next replaced by a 1 KB provider (-22 KB); nothing loads Supabase, framer-motion or the locale files up front; the ~39 KB
+`noModule` polyfill chunk is never fetched by modern browsers. Going below ~130 KB would mean leaving the App Router (Pages Router or the Vite site).
 
 ## Environment
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); `APPLE_TEAM_ID` (Universal Links file), optional `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). Without them the pages still render;
