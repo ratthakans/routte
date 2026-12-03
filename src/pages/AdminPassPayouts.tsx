@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -81,7 +82,6 @@ const AdminPassPayouts = () => {
   const [auditKey, setAuditKey] = useState(0);
   const [totals, setTotals] = useState<PayeeTotal[] | null>(null);
   const [taxMode, setTaxMode] = useState<TaxMode | null>(null);
-  const [taxError, setTaxError] = useState<string | null>(null);
 
   const options = useMemo(() => periods(kind), [kind]);
   useEffect(() => { const o = options[0]; setPIdx(0); setStart(o.start); setEnd(o.end); }, [options]);
@@ -93,7 +93,7 @@ const AdminPassPayouts = () => {
     } catch (e) { setError((e as Error).message); }
   }, []);
   useEffect(() => { loadRuns(); }, [loadRuns]);
-  useEffect(() => { passApi.getTaxMode().then(setTaxMode, (e) => setTaxError((e as Error).message)); }, []);
+  useEffect(() => { passApi.getTaxMode().then(setTaxMode, () => setTaxMode(null)); }, []);
 
   const run = runs?.find((r) => r.id === sel) || null;
   const loadLines = useCallback(async (id: string) => {
@@ -159,39 +159,14 @@ const AdminPassPayouts = () => {
       }),
     ]);
   };
-  const changeTaxMode = async (mode: TaxMode) => {
-    if (mode === taxMode) return;
-    setTaxError(null);
-    if (!(await confirm({
-      title: mode === 'company' ? 'Switch the seller to a company?' : 'Switch the seller to an individual?',
-      description: mode === 'company'
-        ? 'Partners flagged as companies get 3% withholding on commission lines from the next payout build. Confirm the treatment with the accountant first.'
-        : 'No withholding tax is deducted from partners on new payout builds. Runs already built keep their lines.',
-      details: [{ label: 'Now', value: taxMode === 'company' ? 'Company' : 'Individual (บุคคลธรรมดา)' }, { label: 'Becomes', value: mode === 'company' ? 'Company' : 'Individual (บุคคลธรรมดา)' }],
-      confirmLabel: 'Change seller tax mode', destructive: true,
-    }))) return;
-    try { await passApi.setTaxMode(mode); setTaxMode(mode); toast.success('Seller tax mode saved'); }
-    catch (e) { setTaxError((e as Error).message); }
-  };
-
   return (
     <div className="space-y-5">
       <MockBanner />
-      <section className="rounded-xl border hairline surface-1 p-4 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold">Seller tax mode</h2>
-            <p className="text-xs text-muted-foreground max-w-xl">
-              {taxMode === 'company' ? 'Company: partners flagged as companies get 3% withholding on their commission. VAT lines are not generated yet.'
-                : 'Individual seller (บุคคลธรรมดา): no withholding is deducted from partners and there are no VAT lines.'}
-            </p>
-          </div>
-          <select className={`${selectCls} !w-56`} disabled={!taxMode} value={taxMode ?? 'individual'} onChange={(e) => changeTaxMode(e.target.value as TaxMode)} aria-label="Seller tax mode">
-            <option value="individual">Individual (บุคคลธรรมดา)</option><option value="company">Company</option>
-          </select>
-        </div>
-        <InlineError message={taxError} />
-      </section>
+      <p className="text-xs text-muted-foreground">
+        {taxMode === 'company' ? 'Seller tax mode: Company (3% withholding for partners flagged as companies).'
+          : taxMode === 'individual' ? 'Seller tax mode: Individual (บุคคลธรรมดา), no withholding and no VAT lines.' : 'Seller tax mode: unknown.'}{' '}
+        <Link to="/admin/settings" className="text-accent hover:underline">Change in Settings</Link>
+      </p>
 
       <section className="rounded-xl border hairline surface-1 p-4 space-y-3">
         <h2 className="text-sm font-semibold">New run</h2>

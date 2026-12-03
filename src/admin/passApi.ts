@@ -63,6 +63,7 @@ export interface PayeeTotal {
   bank: string | null; account_name: string | null; account_no: string | null; tax_id: string | null;
 }
 export type TaxMode = 'individual' | 'company';
+export interface PassSettings { seller_tax_mode: TaxMode; sales_open: boolean | null }   // null: the sales-gate migration isn't applied
 export interface PassKpis {
   soldToday: number; sold7: number; revenue7Satang: number; redeemedStops: number; totalStops: number;
   breakageStops: number; breakageSatang: number; unpaidRuns: number;
@@ -195,6 +196,7 @@ const db = {
   lines: [] as PayoutLine[],
   clawbacks: [] as { id: number; payee_kind: PayeeKind; payee_id: string; order_id: string; stop_id: string | null; amount_satang: number; wht_satang: number; applied: boolean }[],
   taxMode: 'individual' as TaxMode,
+  salesOpen: false,
   notes: [
     { id: 'n1', order_id: 'o1', stop_id: 's1', poi_id: 'poi-1', venue: 'Sino House Café', body: 'The owner told us about the old rice mill. Lovely.', status: 'visible', created_at: ago(2) },
     { id: 'n2', order_id: 'o1', stop_id: 's2', poi_id: 'poi-2', venue: 'Thalang Road Noodles', body: 'Call me on 08x-xxx-xxxx for a private tour', status: 'visible', created_at: ago(2) },
@@ -503,6 +505,15 @@ export const passApi = {
     if (isMockMode()) return delay(db.taxMode);
     const { data, error } = await sb.rpc('admin_get_pass_settings'); sbErr(error);
     return (data?.seller_tax_mode === 'company' ? 'company' : 'individual') as TaxMode;
+  },
+  async getSettings(): Promise<PassSettings> {
+    if (isMockMode()) return delay({ seller_tax_mode: db.taxMode, sales_open: db.salesOpen });
+    const { data, error } = await sb.rpc('admin_get_pass_settings'); sbErr(error);
+    return { seller_tax_mode: data?.seller_tax_mode === 'company' ? 'company' : 'individual', sales_open: typeof data?.sales_open === 'boolean' ? data.sales_open : null };
+  },
+  async setSalesOpen(open: boolean): Promise<void> {
+    if (isMockMode()) { logMock('settings.sales_open', 'pass_settings', 'sales_open', { from: String(db.salesOpen), to: String(open) }); db.salesOpen = open; await delay(0); return; }
+    const { error } = await sb.rpc('admin_set_sales_open', { p_open: open }); sbErr(error);
   },
   async setTaxMode(mode: TaxMode): Promise<void> {
     if (isMockMode()) { logMock('settings.tax_mode', 'pass_settings', 'seller_tax_mode', { from: db.taxMode, to: mode }); db.taxMode = mode; await delay(0); return; }
