@@ -33,6 +33,9 @@
       "react-router-dom": [
         "./src/compat/react-router-dom.tsx"
       ],
+      "react-i18next": [
+        "./src/compat/react-i18next.tsx"
+      ],
       "@/*": [
         "./src/*"
       ]
