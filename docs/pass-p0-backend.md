@@ -14,6 +14,10 @@ All money is integer satang. Errors from RPCs come back as `error.message` = the
 - `my_pass_redeem_start(p_order_id, p_stop_id)` / `my_pass_redeem_confirm(p_order_id, p_stop_id, p_code)` → same JSON as the token versions (`{code, expires_at}` / `{ok, redemption_id}` / `{error}`), so the app can run the redeem screen without the emailed link.
 - `pass_resend_link(p_email text)` → always `{ok: true}` (anon allowed). Limits: 3 per email and 10 per IP per hour; over the limit it silently does nothing. Emails every live (paid, unexpired) wallet link for the address, each with the https link and the `routte://pass/w/<token>` link. The stripe-webhook purchase email has both links too.
 
+## Public reads (routte.to; anon allowed)
+- `pass_routes_public()` → jsonb array of the **live** routes only (never draft or paused), each in the same shape as `pass_route_public(slug)` (slug, title_th/en, area, price_satang, stops, ...), ordered by city, area, vibe. Empty array when none.
+- `partner_public(p_ref text)` → **text**: the partner's display name, or null for an unknown or inactive ref (ref is matched lower-case). Never rates, contacts or bank details.
+
 ## Admin
 - `admin_pass_void_redemption(p_redemption_id uuid, p_reason text)` → `{ok, payout: 'none'|'line_removed'|'clawback_queued'}`. Errors: `reason_required`, `not_found`, `already_voided`.
 - `admin_pass_manual_redeem(p_order_id uuid, p_stop_id uuid, p_reason text)` → `{ok, redemption_id, payout: 'ok'|'needs_payout_fix'}`. Errors: `reason_required`, `not_found`, `not_redeemable`, `wrong_stop`, `already_redeemed`.

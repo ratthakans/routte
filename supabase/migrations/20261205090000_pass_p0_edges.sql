@@ -6,6 +6,7 @@
 -- 4. Resend a lost wallet link (rate-limited, no enumeration) and my_passes() for signed-in members
 -- 5. Device tokens per app + a push to venue staff when a pass stop is redeemed
 -- 6. Audit triggers for direct admin writes; admin can no longer write pass_orders / payout_* / redemptions directly
+-- 7. Public reads for routte.to: pass_routes_public(), partner_public(ref)
 --
 -- Money is integer satang. Every admin write that matters lands in admin_actions.
 
@@ -580,6 +581,23 @@ end $$;
 drop trigger if exists trg_notify_pass_redemption on public.pass_redemptions;
 create trigger trg_notify_pass_redemption after insert on public.pass_redemptions
   for each row execute function public.notify_pass_redemption();
+
+-- ================================================================ 7. public reads for routte.to
+-- Live routes only, in the shape of pass_route_public(slug), for the landing picker and the prerender.
+create or replace function public.pass_routes_public() returns jsonb
+ language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(public._pass_route_json(r.id) order by r.city, r.area, r.vibe), '[]'::jsonb)
+    from public.pass_routes r where r.status = 'live'
+$$;
+grant execute on function public.pass_routes_public() to anon, authenticated;
+
+-- "Recommended by <partner>": the display name of an ACTIVE partner, nothing else (never rates, contacts or bank details).
+create or replace function public.partner_public(p_ref text) returns text
+ language sql stable security definer set search_path = public as $$
+  select p.name from public.partners p
+   where p.active and p.ref_code = lower(btrim(coalesce(p_ref, '')))
+$$;
+grant execute on function public.partner_public(text) to anon, authenticated;
 
 -- ================================================================ 6. audit + stop direct client writes
 -- Direct edits by admins (route builder, partners) leave a row in admin_actions without any client code.
