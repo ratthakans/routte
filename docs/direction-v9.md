@@ -9,6 +9,14 @@ brief every product session works from.
 - **Payments stay on Stripe for now** (cards; Stripe Connect payouts). Omise is a later swap; keep the payment code behind one module.
 - PRs #15 (server gate + admin launch functions) and #18 (admin Launch controls) merged; #16 and #17 closed.
 
+## Decisions (3 Dec 2026) — app returns in Flutter, site moves to Next.js
+Plan: `docs/plan-flutter-app-next-site.md`.
+- **Member app is rebuilt in Flutter** (iOS first, same bundle id `to.routte.app`, ships as 2.0 on go). It replaces "member app paused" and the App Clip phase.
+- **A pass is bought on the web and in the app.** The web stays the no-download path (hotel QR → buy → wallet → redeem); the app is for returning users and opens the same pass.
+- **routte.to moves to Next.js** and gains a Get-the-app page, Smart App Banner and Universal Links.
+- The React Home redesign (PR #40) is dropped; its design (v1.0 look + current direction) goes into the Flutter Home. React member app: bug fixes only.
+- **Merchant app is also rebuilt in Flutter** (decided later on 3 Dec). It keeps the v9 merchant role: see passes expected today and redemptions arriving live, with scan as fallback, plus payout statements. Its scope comes from the product review. Admin stays React (web).
+
 ## What changes
 
 | | Today (passport-phase1) | Direction v9 |

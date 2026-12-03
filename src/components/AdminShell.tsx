@@ -21,7 +21,8 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const current = groupOf(pathname);
 
-  const items = NAV_GROUPS.filter((g) => g.items.length > 0);
+  // Hidden items (legacy v8 screens) stay reachable by URL but are not in the sidebar.
+  const items = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.hidden) })).filter((g) => g.items.length > 0);
   const isOpen = (id: string, collapsed?: boolean) => open[id] ?? (!collapsed || current === id);
 
   return (

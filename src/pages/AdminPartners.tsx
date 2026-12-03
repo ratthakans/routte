@@ -12,7 +12,8 @@ import { PageActions, LoadingState, ErrorState, EmptyState } from '@/admin/ui';
 import { useConfirm } from '@/admin/useConfirm';
 
 const DEFAULT_BP: Record<PartnerKind, number> = { hotel: 1500, creator: 500, ota: 2000 };
-const blank = (): Partner => ({ id: '', kind: 'hotel', name: '', ref_code: '', commission_bp: 1500, contact_email: '', is_juristic: true, active: true });
+// Routte sells as an individual: partners are not juristic by default (no WHT unless seller mode is Company).
+const blank = (): Partner => ({ id: '', kind: 'hotel', name: '', ref_code: '', commission_bp: 1500, contact_email: '', is_juristic: false, active: true });
 const blankAcct = { bank: '', account_name: '', account_no: '', tax_id: '' };
 const slugify = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
@@ -89,7 +90,7 @@ const AdminPartners = () => {
           <Field label="Contact email"><Input type="email" value={edit.contact_email ?? ''} onChange={(e) => setEdit({ ...edit, contact_email: e.target.value })} /></Field>
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <input type="checkbox" checked={edit.is_juristic} onChange={(e) => setEdit({ ...edit, is_juristic: e.target.checked })} />
-            Company (juristic person) — 3% withholding tax is deducted from payouts
+            Company (juristic person) — 3% withholding applies only when the seller tax mode is Company (Payouts)
           </label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Active</label>
           <h4 className="sm:col-span-3 text-[11px] font-mono-data uppercase tracking-wider text-muted-foreground pt-1">Payout account (admin only)</h4>
