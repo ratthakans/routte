@@ -122,7 +122,8 @@
       "addHome_android": "打开浏览器菜单（⋮），然后选择“添加到主屏幕”。",
       "addHome_other": "收藏本页，一键即可打开通票。",
       "noEmail": "还没收到邮件？请查看垃圾邮件箱，或写信给我们：",
-      "helpLead": "需要帮助？"
+      "helpLead": "需要帮助？",
+      "ref": "通票编号："
     },
     "redeem": {
       "title": "兑换",
@@ -143,7 +144,8 @@
       "readyTitle": "你现在在柜台、店员面前吗？",
       "readyBody": "请在店员面前继续。兑换码有效 90 秒，过期后需要重新获取。",
       "readyYes": "是的，显示兑换码",
-      "readyNo": "还没有"
+      "readyNo": "还没有",
+      "refFallback": "验证码无法使用？请让店员输入通票编号："
     },
     "recap": {
       "title": "你的回顾卡片",

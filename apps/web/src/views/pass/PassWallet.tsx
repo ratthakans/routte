@@ -1,11 +1,11 @@
 'use client';
 // /pass/w/:token — the wallet. Opened from the magic link in the buyer's email (or straight after
 // Stripe, with ?paid=1); no account. Client-only and noindex.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Clock, ImageDown, Loader2, MapPin, Navigation, Send } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { addGuestbookNote, fetchWallet, isMock, passRef, thb, type PassErrorCode, type PassStop, type PassWallet as Wallet } from '@/lib/pass';
+import { addGuestbookNote, fetchWallet, trackGuestPass, isMock, passRef, thb, type PassErrorCode, type PassStop, type PassWallet as Wallet } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound, PassOffline } from './PassChrome';
 import { useLang } from './useLang';
 import dynamic from 'next/dynamic';
@@ -96,6 +96,14 @@ const PassWallet = () => {
     return () => window.clearTimeout(id);
   }, [pending, polls, load]);
 
+  // Once per page view: the wallet reloads after every redemption.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!wallet || !token || opened.current) return;
+    opened.current = true;
+    trackGuestPass('pass_wallet_opened', { status: wallet.order.status, redeemed: wallet.route.stops.filter((s) => s.redeemedAt).length }, token);
+  }, [wallet, token]);
+
   if (state === 'loading') return <PassLoading />;
   if (state === 'offline') return <PassOffline onRetry={() => { setState('loading'); load(); }} />;
   if (state === 'missing' || !wallet) return <PassNotFound lostLink />;
@@ -127,6 +135,7 @@ const PassWallet = () => {
         </p>
 
         {sample && <p role="note" className="mt-4 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{t('pass.sampleNote')}</p>}
+        {order.ref && <p className="mt-1 text-sm text-muted-foreground">{t('pass.wallet.ref')} <span className="font-mono-data font-bold text-foreground select-all">{order.ref}</span></p>}
         <OpenInApp token={token} />
 
         {pending && (
@@ -207,7 +216,7 @@ const PassWallet = () => {
       </main>
 
       {redeeming && (
-        <RedeemScreen token={token} stop={redeeming} total={total} shareUrl={shareUrl} onClose={() => setRedeeming(null)} onDone={() => { setRedeeming(null); load(); }} />
+        <RedeemScreen token={token} passRef={order.ref} stop={redeeming} total={total} shareUrl={shareUrl} onClose={() => setRedeeming(null)} onDone={() => { setRedeeming(null); load(); }} />
       )}
       {recap && <RecapCard route={route} shareUrl={shareUrl} onClose={() => setRecap(false)} />}
     </div>
