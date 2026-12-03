@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles, Clock, BookOpen, Scale } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PageMeta from './PageMeta';
 import AppLink from '@/web/AppLink';
+import { AI_PRODUCT } from '@/web/flags';
 import { DESCRIPTOR, OPENS_LINE, PLANS_LINE } from './copy';
 
 interface FaqItem { q: string; a: string }
@@ -34,7 +35,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <PageMeta path={path} title={title} description={description}>
+      <PageMeta noindex={!AI_PRODUCT} path={path} title={title} description={description}>
         <script type="application/ld+json">{JSON.stringify(faqLd)}</script>
       </PageMeta>
 
@@ -53,11 +54,11 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
           </span>
           <h1 className="mt-4 text-4xl md:text-6xl font-black leading-[1.05] tracking-tight">{h1 || title}</h1>
           <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-2xl">{description}</p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          {AI_PRODUCT && <div className="mt-7 flex flex-wrap items-center gap-3">
             <AppLink to="/demo" className="px-6 py-3.5 rounded-full bg-gradient-accent text-accent-foreground font-bold flex items-center gap-2">
               See a sample Routte <ArrowRight className="w-4 h-4" />
             </AppLink>
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -134,7 +135,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
       <footer className="border-t border-border py-10 text-center text-xs text-muted-foreground">
         <p>© {new Date().getFullYear()} Routte · {DESCRIPTOR}</p>
         <p className="mt-2 space-x-4">
-          <Link to="/how-routte-chooses" className="hover:text-foreground">How Routte chooses</Link>
+          {AI_PRODUCT && <Link to="/how-routte-chooses" className="hover:text-foreground">How Routte chooses</Link>}
           <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link to="/terms" className="hover:text-foreground">Terms</Link>
           <Link to="/support" className="hover:text-foreground">Support</Link>

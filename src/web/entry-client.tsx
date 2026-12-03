@@ -6,6 +6,7 @@ import '../index.css';
 import './web.css';
 import { WEB_ROUTES, type Lang } from './routes';
 import { createWebI18n } from './i18nCore';
+import { captureRef } from '@/lib/passRef';
 import { preload, WebRoutes } from './pages';
 import { WebLangContext } from '@/components/seo/PageMeta';
 
@@ -14,6 +15,9 @@ const lang = (document.documentElement.lang === 'th' ? 'th' : 'en') as Lang;
 const base = document.body.dataset.base ?? '';
 const raw = document.getElementById('__i18n')?.textContent;
 const i18n = createWebI18n(lang, raw ? JSON.parse(raw) : {});
+
+// A guest often lands on a page other than the pass (a hotel card pointing home): keep the partner code from any of them.
+captureRef();
 
 (async () => {
   const path = window.location.pathname.slice(base.length) || '/';

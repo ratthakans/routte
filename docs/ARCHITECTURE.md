@@ -131,25 +131,11 @@ expiry) → merchant `verify_redemption()` (daily limit per perk, monthly limit
 for free) → `confirm_redemption()`; unconfirmed rows are voided after 15 min by
 cron. `redemptions` is the record.
 
-**Payments (scan-to-pay)** — `request-charge` (merchant) creates a pending
-`pos_charges` row: `amount = bill`, `commission_amount = bill × 10%`,
-`net_amount = bill − commission` → member approves in the app →
-`confirm-charge` charges the saved card into Routte's Stripe balance →
-`payout-merchants` (nightly) transfers each venue's summed `net_amount` to its
-connected account and stamps `payout_id` → `merchant_payouts`. Refunds
-(`refund-pos-charge`) only before payout. `reconcile-pos-charges` and
-`expire-stale-pos-charges` (cron) clean up stuck rows. Stripe's processing fee
-is paid by Routte out of its 10%.
-`confirm-charge` marks a row `failed` only on a definite no (a PaymentIntent in
-`requires_payment_method` / `requires_action` / `canceled`, or a 400/402/404);
-a 409, 5xx, timeout or crash after the call leaves it `charging`, and reconcile
-finds the PaymentIntent by `metadata['charge_id']` (written off as
-`no_payment_intent` after 30 min if Stripe has none). `payment_intent.succeeded`
-also revives a `failed`/`declined` row (never refunded/disputed).
-`charge.refunded` / `charge.dispute.created` → `refunded` / `disputed` with net 0;
-already paid out (or a partial refund) → amounts kept and `needs_review = true`,
-which payout-merchants skips. The Stripe webhook endpoint must subscribe to
-both events.
+**Payments (scan-to-pay) — retired.** The member-approves-a-bill flow and Stripe Connect payouts (the
+`request-charge`, `confirm-charge`, `cancel-charge`, `refund-pos-charge`, `reconcile-pos-charges`,
+`create-connect-account` and `payout-merchants` functions) are no longer in this repo. The `pos_charges` and
+`merchant_payouts` tables and their history remain, and `stripe-webhook` still applies refund/dispute events
+to old charges. Merchants are now paid by bank transfer from pass payout runs.
 
 **Signals** — `poi_interactions.action`: shown · viewed · routed · picked ·
 wishlisted · visited · skipped (+ legacy affiliate_click). The app logs all
