@@ -45,6 +45,16 @@ class DemoPassSource implements PassSource {
     };
   }
 
+  /// Demo refs: 00000000 → not found, 11111111 → already redeemed, anything
+  /// else succeeds.
+  @override
+  Future<PassRedemption> redeem(String poiId, String ref) async {
+    if (ref == '00000000') throw const RedeemException(RedeemError.notFound);
+    if (ref == '11111111') throw const RedeemException(RedeemError.alreadyRedeemed);
+    simulateArrival();
+    return _today.redeemedToday.first;
+  }
+
   /// Demo only: the next pass redeems, as the realtime event would.
   void simulateArrival() {
     if (_today.activePasses <= 0) return;

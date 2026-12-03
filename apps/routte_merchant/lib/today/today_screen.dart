@@ -7,9 +7,11 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/connectivity.dart';
 import '../core/format.dart';
+import '../redeem/redeem_screen.dart';
 import 'demo_source.dart';
 import 'pass_models.dart';
 import 'pass_source.dart';
+import '../redeem/scan_screen.dart';
 import 'today_cache.dart';
 import 'today_controller.dart';
 
@@ -27,6 +29,7 @@ class TodayScreen extends StatefulWidget {
     required this.monitor,
     this.onOpenSettings,
     this.keepAwake = _wake,
+    this.scan = openScanner,
   });
 
   final String poiId;
@@ -38,6 +41,9 @@ class TodayScreen extends StatefulWidget {
 
   /// Injected so tests don't need the platform channel.
   final void Function(bool on) keepAwake;
+
+  /// Opens the camera and returns a pass ref; injected for tests.
+  final ScanForRef scan;
 
   static void _wake(bool on) {
     WakelockPlus.toggle(enable: on);
@@ -96,6 +102,13 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     widget.keepAwake(false);
     _c.dispose();
     super.dispose();
+  }
+
+  /// The fallback when the guest's screen can't be used.
+  void _openRedeem() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RedeemScreen(poiId: widget.poiId, source: widget.source, controller: _c, scan: widget.scan),
+    ));
   }
 
   @override
@@ -162,6 +175,13 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
             for (final s in d.stops) _ServeCard(stop: s, lang: lang),
             const SizedBox(height: 4),
             _Counter(data: d),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _openRedeem,
+              icon: const Icon(Icons.phonelink_erase_outlined),
+              label: Text(context.tr('redeem.open')),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: RT.foreground, side: BorderSide(color: RT.borderStrong)),
+            ),
             const SizedBox(height: 12),
             if (d.redeemedToday.isEmpty)
               _Empty(text: context.tr('today.waiting'))
