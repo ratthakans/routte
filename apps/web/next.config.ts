@@ -25,15 +25,29 @@ const config: NextConfig = {
       ...langRules(`/:path(${BOTH})`, (l) => `/${l}/:path`),
       { source: `/:path(${EN_ONLY})`, destination: '/en/:path', permanent: false },
       { source: `/th/:path(${EN_ONLY})`, destination: '/en/:path', permanent: false },
-      { source: '/pass/:slug', destination: '/en/pass/:slug', permanent: false },
-      { source: '/th/pass/:slug', destination: '/en/pass/:slug', permanent: false },
+      ...langRules('/pass/:slug', (l) => `/${l}/pass/:slug`),
       { source: '/welcome', destination: '/', permanent: true },
       { source: '/chiang-mai-live', destination: '/launch', permanent: true },
     ];
   },
+  async rewrites() {
+    // One static shell serves every wallet link; the token never reaches the server's page code.
+    return [{ source: '/pass/w/:token', destination: '/pass/w/_' }];
+  },
   async headers() {
     return [{
-      source: '/(.*)',
+      // The wallet link carries the secret token: no caching, no indexing, no Referer.
+      source: '/pass/w/:token',
+      headers: [
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'Cache-Control', value: 'private, no-store' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+      ],
+    }, {
+      source: '/((?!pass/w/).*)',
       headers: [
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },

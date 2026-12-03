@@ -41,7 +41,12 @@
  "seo-bangkok": [],
  "seo-lampang": [],
  "pass": [
-  "pass"
+  "pass",
+  "common",
+  "shared",
+  "win",
+  "system",
+  "site"
  ],
  "notfound": [
   "system"

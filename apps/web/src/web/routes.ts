@@ -32,6 +32,8 @@ export const WEB_ROUTES: WebRoute[] = [
   { id: 'seo-ai-planner', path: '/ai-trip-planner-thailand', langs: en, index: true, priority: 0.6, changefreq: 'monthly' },
   { id: 'seo-bangkok', path: '/bangkok-itinerary-ai', langs: en, index: true, priority: 0.5, changefreq: 'monthly' },
   { id: 'seo-lampang', path: '/lampang-things-to-do', langs: en, index: true, priority: 0.5, changefreq: 'monthly' },
+  // Route Pass sales pages (prerendered per slug, noindex until passes are on sale).
+  { id: 'pass', path: '/pass/[slug]', langs: both, index: false, priority: 0.9, changefreq: 'weekly' },
 ];
 
 export const routeFor = (id: string) => WEB_ROUTES.find((r) => r.id === id);
