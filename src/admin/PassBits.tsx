@@ -71,6 +71,8 @@ const describe = (a: AuditRow): string => {
     case 'order.refund': return `Refunded ${thb(Number(d.amount_satang) || 0)}${d.reason ? ` — ${String(d.reason)}` : ''}`;
     case 'payout.build': return `Built ${String(d.payee_kind)} run ${String(d.start)} → ${String(d.end)}`;
     case 'payout.status': return `Run ${String(d.from)} → ${String(d.to)}${d.ref ? ` (ref ${String(d.ref)})` : ''}`;
+    case 'guestbook.hide': return `Note hidden — ${String(d.reason)}`;
+    case 'guestbook.show': return 'Note shown again';
     case 'partner.commission': return `Commission ${Number(d.from) / 100}% → ${Number(d.to) / 100}%`;
     default: return a.action;
   }
