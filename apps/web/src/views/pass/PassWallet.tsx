@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Clock, ImageDown, Loader2, MapPin, Navigation, Send } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { addGuestbookNote, fetchWallet, thb, type PassErrorCode, type PassStop, type PassWallet as Wallet } from '@/lib/pass';
+import { addGuestbookNote, fetchWallet, isMock, passRef, thb, type PassErrorCode, type PassStop, type PassWallet as Wallet } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound, PassOffline } from './PassChrome';
 import { useLang } from './useLang';
 import dynamic from 'next/dynamic';
@@ -76,6 +76,8 @@ const PassWallet = () => {
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'offline'>('loading');
   const [redeeming, setRedeeming] = useState<PassStop | null>(null);
   const [recap, setRecap] = useState(false);
+  const [sample, setSample] = useState(false);
+  useEffect(() => { setSample(isMock()); }, []);
   const [polls, setPolls] = useState(0);
   const justPaid = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('paid') === '1';
 
@@ -96,7 +98,7 @@ const PassWallet = () => {
 
   if (state === 'loading') return <PassLoading />;
   if (state === 'offline') return <PassOffline onRetry={() => { setState('loading'); load(); }} />;
-  if (state === 'missing' || !wallet) return <PassNotFound />;
+  if (state === 'missing' || !wallet) return <PassNotFound lostLink />;
 
   const { route, order } = wallet;
   const total = route.stops.length;
@@ -106,6 +108,9 @@ const PassWallet = () => {
   const locale = lang === 'th' ? 'th-TH' : 'en-GB';
   const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  // What a share points at: the route's page with the buyer's partner ref, so a friend's purchase is attributed to the same hotel/creator.
+  const ref = typeof window !== 'undefined' ? passRef() : null;
+  const shareUrl = `https://routte.to/${lang}/pass/${route.slug}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`;
   const noteFor = (id: string) => wallet.notes.find((n) => n.stopId === id)?.body ?? '';
 
   return (
@@ -121,6 +126,7 @@ const PassWallet = () => {
           {order.expiresAt ? t('pass.wallet.validUntil', { date: fmtDate(order.expiresAt) }) : order.validFrom ? t('pass.wallet.validFrom', { date: fmtDate(order.validFrom) }) : ''}
         </p>
 
+        {sample && <p role="note" className="mt-4 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{t('pass.sampleNote')}</p>}
         <OpenInApp token={token} />
 
         {pending && (
@@ -201,9 +207,9 @@ const PassWallet = () => {
       </main>
 
       {redeeming && (
-        <RedeemScreen token={token} stop={redeeming} onClose={() => setRedeeming(null)} onDone={() => { setRedeeming(null); load(); }} />
+        <RedeemScreen token={token} stop={redeeming} total={total} shareUrl={shareUrl} onClose={() => setRedeeming(null)} onDone={() => { setRedeeming(null); load(); }} />
       )}
-      {recap && <RecapCard route={route} onClose={() => setRecap(false)} />}
+      {recap && <RecapCard route={route} shareUrl={shareUrl} onClose={() => setRecap(false)} />}
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { setLanguage } from '@/i18n';
 import { Loader2, WifiOff } from 'lucide-react';
 import { useLang } from './useLang';
+import ResendLinkForm from './ResendLinkForm';
 
 /** Top bar shared by every pass screen: logo + TH/EN switch. The logo is a plain link: `/` redirects to the visitor's language. */
 export const PassHeader = ({ right }: { right?: ReactNode }) => {
@@ -41,10 +42,10 @@ export const PassMessage = ({ title, body, action }: { title: string; body: stri
   </div>
 );
 
-export const PassNotFound = () => {
+export const PassNotFound = ({ lostLink = false }: { lostLink?: boolean }) => {
   const { t } = useTranslation();
   return <PassMessage title={t('pass.common.notFoundTitle')} body={t('pass.common.notFoundBody')}
-    action={<a href="/" className="h-12 px-6 rounded-2xl border border-border surface-2 text-sm font-bold inline-flex items-center">{t('pass.common.home')}</a>} />;
+    action={<>{lostLink && <div className="w-full max-w-xs text-left"><h2 className="font-display font-bold mb-2 text-center">{t('pass.lost.title')}</h2><ResendLinkForm /></div>}<a href="/" className="h-12 px-6 rounded-2xl border border-border surface-2 text-sm font-bold inline-flex items-center">{t('pass.common.home')}</a></>} />;
 };
 
 /** Shown instead of "not found" when the request itself failed — a pass must never look lost because the signal dropped. */

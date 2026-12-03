@@ -1,5 +1,2 @@
-import { SAMPLE_ROUTE } from '@/lib/passSample';
-
-// Pass pages prerendered at build time, with the static sample data as their first paint.
-// Replace with a build-time fetch of pass_route_public once there are live routes.
-export const PASS_SLUGS: string[] = [SAMPLE_ROUTE.slug];
+// The reserved slug of the sample route. It only ever renders with ?mock=1 (see lib/passSample.ts); real routes come from the backend.
+export const SAMPLE_SLUG = 'sample';

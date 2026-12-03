@@ -284,3 +284,10 @@ export async function joinPassWaitlist(email: string, slug: string): Promise<Pas
   if (data?.ok) return { ok: true, data: null };
   return fail(data?.reason === 'rate_limited' ? 'too_many' : 'unknown');
 }
+
+/** "Send my link again": pass_resend_link(p_email) always answers ok (it never reveals whether the email has a pass). */
+export async function resendPassLink(email: string): Promise<PassResult<null>> {
+  if (isMock()) return { ok: true, data: null };
+  const { error } = await rpc('pass_resend_link', { p_email: email.trim() });
+  return error ? fail('network') : { ok: true, data: null };
+}

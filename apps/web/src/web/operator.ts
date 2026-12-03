@@ -67,3 +67,16 @@ export const dbdFilled = () => OPERATOR.dbd.registrationNo.trim() !== '';
 
 /** Selling is off until the chosen kind's fields are filled. NEXT_PUBLIC_CHECKOUT=on lets a preview run Stripe test mode before that. */
 export const checkoutOpen = () => operatorFilled() || process.env.NEXT_PUBLIC_CHECKOUT === 'on';
+
+/** "Sold by …" for the Terms and Privacy Policy: the operator's details once filled, else the brand. */
+export const sellerSentence = (lang: 'th' | 'en', kind: OperatorKind = OPERATOR_KIND, data: Pick<typeof OPERATOR, 'individual' | 'company'> = OPERATOR): string => {
+  if (!operatorFilled(kind, data)) return 'Routte';
+  if (kind === 'individual') {
+    const o = data.individual;
+    return lang === 'th'
+      ? `${o.displayName} ผู้ประกอบพาณิชยกิจ (บุคคลธรรมดา) ทะเบียนพาณิชย์เลขที่ ${o.commercialRegNo} ที่อยู่ ${o.address}`
+      : `${o.displayName}, a sole proprietor registered under commercial registration no. ${o.commercialRegNo}, ${o.address}`;
+  }
+  const c = data.company;
+  return lang === 'th' ? `${c.legalName} เลขประจำตัวผู้เสียภาษี ${c.taxId} ที่อยู่ ${c.address}` : `${c.legalName}, tax ID ${c.taxId}, ${c.address}`;
+};

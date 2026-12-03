@@ -13,7 +13,9 @@
     "webTitle": "No download needed",
     "webBody": "A Route Pass is bought and used in the browser, straight from a hotel card or a creator link. The app is for when you want everything on your phone.",
     "webCta": "Back to routte.to",
-    "openInApp": "Open in the Routte app"
+    "openInApp": "Open in the Routte app",
+    "bodySoon": "The Routte app is on its way. You don’t need it: buy and use your pass right here in the browser.",
+    "soonBadge": "App coming soon"
   },
   "operator": {
     "soldBy": "Sold by {{name}}",
@@ -25,5 +27,251 @@
     "soonDone": "Thanks — we’ll email you the day it opens.",
     "soonNote": "We use your email only to tell you when passes open.",
     "soonPrice": "Planned price {{price}}, worth {{value}} at the stops."
+  },
+  "site": {
+    "meta": {
+      "landingTitle": "Routte — Four stops, one unhurried day in Phuket Old Town",
+      "landingDesc": "A Route Pass is a set menu at four places in one neighbourhood, chosen by local people. ฿1,290. No app, no account.",
+      "termsDesc": "The terms for buying and using a Routte Route Pass: validity, closed venues, refunds and unused stops.",
+      "privacyDesc": "What Routte collects when you buy or use a pass, why, who handles it, and your choices.",
+      "supportDesc": "Help with your Route Pass: a lost link, a closed venue, refunds and your data."
+    }
+  },
+  "legal": {
+    "updated": "Last updated: 3 December 2026",
+    "terms": {
+      "title": "Route Pass Terms",
+      "updated": "Last updated: 3 December 2026",
+      "blocks": [
+        {
+          "title": "Who sells the pass",
+          "p": [
+            "Routte Route Passes are sold by {{seller}}. Routte is the name of the service. Contact: {{contact}}."
+          ]
+        },
+        {
+          "title": "What a Route Pass is",
+          "p": [
+            "A Route Pass is a set of prepaid experiences: one set menu or activity at each stop of a route, at partner venues in one neighbourhood. It is not cash, a gift card or store credit. The “store value” shown is the value of the set menus included, and it can only be used for those items at those venues."
+          ],
+          "ul": [
+            "Each stop can be redeemed once.",
+            "An unused item is not paid out in cash, and no change is given.",
+            "Time slots on a route are suggestions. Each venue’s opening days and hours apply."
+          ]
+        },
+        {
+          "title": "Buying, and your pass link",
+          "p": [
+            "You buy as a guest with your email; no account is needed. We email you a private link to your pass (your wallet). Anyone who has the link can use the pass, so keep it private. If you lose it, request it again on the Support page or by email, using the email you bought with."
+          ]
+        },
+        {
+          "title": "Validity and using the pass",
+          "p": [
+            "A pass is valid for the number of days shown on the route page when you buy (30 days from purchase unless it says otherwise). You can use the stops on different days within that time; you don’t have to do the whole route in one day, or in order.",
+            "To use a stop, go to the venue, open “Redeem this stop” while you are with the staff, show the one-time screen and slide to confirm. A code works for 90 seconds. The stop can’t be redeemed from another place or from a screenshot.",
+            "Drinks on our routes are zero-proof (0.5% alcohol by volume or less)."
+          ]
+        },
+        {
+          "id": "closed",
+          "title": "If a venue is closed",
+          "p": [
+            "If a partner venue is closed, full or unable to serve your stop while your pass is valid, tell us on the Support page or by email. We will offer a substitute of similar value or refund the value of that stop, as you prefer. If you can, tell us on the day so we can sort it out while you are there."
+          ]
+        },
+        {
+          "id": "refunds",
+          "title": "Refunds and unused stops",
+          "ul": [
+            "If you haven’t redeemed any stop, you can cancel within 14 days of buying for a full refund, as long as the pass has not expired.",
+            "A stop that has been redeemed is not refundable. If you ask within 14 days of buying, we refund the value of the stops you have not redeemed.",
+            "After 14 days, and when a pass expires, stops you haven’t used lapse: we can’t extend or refund them. The exceptions are a closed venue (above), a mistake of ours, and a duplicate or wrong charge, which we refund in full.",
+            "Refunds go back to the card you paid with. Your bank may take several days to show it."
+          ]
+        },
+        {
+          "title": "A self-guided day",
+          "p": [
+            "A route is a suggested self-guided day, not a guided tour. We don’t provide a guide or transport. Venues are independent businesses: we pass on what you buy and pay them for what you use. Look after yourself and your belongings, and follow each venue’s rules."
+          ]
+        },
+        {
+          "title": "Liability",
+          "p": [
+            "We try to keep information accurate, but opening hours, menus and availability can change. Beyond replacing or refunding the affected stop, we are not liable for things outside our control (a closure, weather, delays) or for indirect loss. Nothing here limits the rights you have under Thai consumer law."
+          ]
+        },
+        {
+          "title": "Changes and governing law",
+          "p": [
+            "We may update these terms. The version in force when you buy applies to your pass. Thai law applies. Questions: {{contact}}."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "updated": "Last updated: 3 December 2026",
+      "blocks": [
+        {
+          "title": "Who we are",
+          "p": [
+            "Routte is operated by {{seller}}, who is the controller of the personal data described here. Contact: {{contact}}."
+          ]
+        },
+        {
+          "title": "What we collect",
+          "ul": [
+            "When you buy: your email, your name (optional), your language and the pass you bought. You pay on Stripe’s page: we never see or store your card number.",
+            "When you use the pass: which stops you redeemed and when. Redeeming happens in front of the venue’s staff.",
+            "A guestbook note, if you write one: the text (up to 280 characters), the stop it is for and the time. The venue can read it, and we may show it, without your email or name, on Routte pages.",
+            "Partner link: if you arrived through a hotel, creator or partner link we keep its code, in your browser and on your order, so the partner can be paid.",
+            "Usage data: pages viewed, errors and page speed, with a random visit ID and campaign tags (utm_*). No advertising profiles."
+          ]
+        },
+        {
+          "title": "Browser storage",
+          "p": [
+            "We store your language choice, the partner code from your link (for 30 days, first link wins), a random visit ID, and, on your own device, a copy of your pass so it still opens without signal. Clear your browser data to remove them."
+          ]
+        },
+        {
+          "title": "Why we use it",
+          "ul": [
+            "To sell and deliver your pass, email you your link, and let venues be paid for what you redeem.",
+            "To answer you and fix problems, including refunds.",
+            "To pay partners their share and to keep accounts as the law requires.",
+            "To measure and improve the service."
+          ]
+        },
+        {
+          "title": "Who handles it for us",
+          "p": [
+            "Our database and sign-in infrastructure (Supabase), payments (Stripe), website hosting (Vercel) and email delivery. They process data only for us. Venues see what they need to serve you: the stop and your guestbook note, not your email."
+          ]
+        },
+        {
+          "title": "How long we keep it",
+          "p": [
+            "Order and redemption records are kept as long as accounting and tax rules require. Guestbook notes are kept until you ask for them to be removed. Usage data is kept in aggregated form."
+          ]
+        },
+        {
+          "title": "Your choices and rights",
+          "p": [
+            "You don’t need an account to buy or use a pass, so there is nothing to delete in an app. Under Thailand’s PDPA you can ask to see, correct, export or delete your data, or object to how we use it. Email {{contact}} from the address you bought with and we will answer within a reasonable time."
+          ]
+        },
+        {
+          "title": "Changes",
+          "p": [
+            "If this policy changes, the updated date above changes."
+          ]
+        }
+      ]
+    },
+    "support": {
+      "title": "Support",
+      "intro": "We answer every message, usually within 24 hours.",
+      "email": "Email support",
+      "lostTitle": "I lost my pass link",
+      "lostBody": "Your pass link was emailed to the address you bought with: check spam and promotions first. You can also request it again below, or email us from that address.",
+      "payTitle": "Payments & refunds",
+      "payBody": "Refunds and unused stops are covered in the Pass Terms. For a duplicate charge or a wrong amount, email us with the purchase email and date and we’ll put it right.",
+      "placeTitle": "A venue is closed, or something is wrong",
+      "placeBody": "If a venue is closed or can’t serve your stop, tell us, ideally on the day. We’ll offer a substitute or refund that stop (see the Pass Terms).",
+      "accountTitle": "Your data",
+      "accountBody": "You don’t need an account to buy or use a pass, so there’s no account to delete. To get a copy of your data or have it deleted, email us from the address you bought with.",
+      "seeAlso": "See also"
+    }
+  },
+  "pass": {
+    "sales": {
+      "refundNote": "Refunds, closed venues and unused stops follow the Pass Terms.",
+      "readTerms": "Read the Pass Terms"
+    },
+    "lost": {
+      "title": "Lost your pass link?",
+      "body": "Enter the email you bought with and we’ll send the link again.",
+      "cta": "Send my link",
+      "done": "If that email has a pass, the link is on its way. Check spam too.",
+      "write": "Lost your link? Write to us from the email you bought with:"
+    },
+    "sampleNote": "Sample route — made-up places and a made-up hero, shown for preview only."
+  },
+  "win": {
+    "eyebrow": "Stop redeemed",
+    "saved": "Stop {{n}} of {{total}} done",
+    "applied": "Stop done",
+    "at": "at {{venue}}",
+    "share": "Share my day",
+    "later": "Maybe later",
+    "shareTitle": "My day in Phuket Old Town",
+    "shareSaved": "I just did stop {{n}} of {{total}}{{where}} with a Routte pass",
+    "shareUnlocked": "I just enjoyed {{perk}}{{where}} with a Routte pass",
+    "shareTail": " — four stops, one unhurried day. No app, no account.",
+    "aPerk": "a local favourite",
+    "runningTotal": ""
+  },
+  "faq": {
+    "title": "Good to know",
+    "items": [
+      {
+        "q": "Do I need the app or an account?",
+        "a": "No. You buy with your email, we send you a link, and the whole day works in your phone’s browser."
+      },
+      {
+        "q": "Is the ฿1,290 credit I can spend anywhere?",
+        "a": "No. It’s a set menu or activity at each of the four stops, prepaid. The “store value” is what those items are worth, not money you can spend freely."
+      },
+      {
+        "q": "How long is it valid, and can I use it over several days?",
+        "a": "30 days from purchase. You can use the stops on different days, in any order."
+      },
+      {
+        "q": "What if a place is closed?",
+        "a": "Tell us. We’ll offer a substitute of similar value or refund that stop."
+      },
+      {
+        "q": "What if I lose the link?",
+        "a": "Request it again with the email you bought with (Support page), or write to us."
+      },
+      {
+        "q": "How do I use a stop?",
+        "a": "At the venue, open the stop, show the one-time screen to the staff and slide to confirm."
+      }
+    ]
+  },
+  "home": {
+    "eyebrow": "Phuket Old Town · Route Pass",
+    "title": "Four stops. One unhurried day.",
+    "body": "A Route Pass is a set menu at four places in one neighbourhood, chosen by the people who know it. ฿1,290. No app, no account.",
+    "ctaPick": "Choose your route",
+    "ctaHow": "How it works",
+    "chips": [
+      "No app",
+      "No account",
+      "Pay once"
+    ],
+    "vibesTitle": "Three ways to spend a day",
+    "vibesBody": "Each route follows one Vibe, so the four stops belong together.",
+    "routesTitle": "Routes you can buy",
+    "routesEmpty": "Routes open soon. Leave your email and we’ll tell you the day.",
+    "routeStops": "{{n}} stops",
+    "routeSee": "See the route",
+    "valueTitle": "฿1,290 for ฿1,550 of set menus",
+    "valueBody": "You pay ฿1,290 once. The four stops are worth ฿1,550. It’s a prepaid set menu at each stop, not credit: nothing to top up and nothing to lose track of.",
+    "howTitle": "How it works",
+    "venues": "Run a café, studio or restaurant in Phuket Old Town?",
+    "venuesCta": "Join the routes",
+    "waitDone": "Thanks — we’ll email you the day routes open.",
+    "forBusiness": "For venues",
+    "support": "Support",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "rights": "© 2026 Routte",
+    "nameLabel": "Name"
   }
 }

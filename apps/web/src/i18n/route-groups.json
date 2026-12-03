@@ -1,13 +1,12 @@
 {
  "home": [
-  "common",
-  "getapp",
-  "howChooses",
-  "landing",
-  "legal",
+  "home",
+  "pass",
+  "faq",
   "operator",
-  "route",
-  "site"
+  "site",
+  "getapp",
+  "common"
  ],
  "launch": [
   "landing",
@@ -25,6 +24,7 @@
   "common",
   "legal",
   "operator",
+  "pass",
   "site"
  ],
  "privacy": [
@@ -48,6 +48,8 @@
  "seo-lampang": [],
  "pass": [
   "common",
+  "faq",
+  "home",
   "operator",
   "pass",
   "shared",

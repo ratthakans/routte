@@ -1,7 +1,8 @@
 'use client';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Mail, CreditCard, MapPin, UserX } from 'lucide-react';
+import { ArrowLeft, Mail, CreditCard, MapPin, UserX, KeyRound } from 'lucide-react';
+import ResendLinkForm from '@/views/pass/ResendLinkForm';
 import { SUPPORT_EMAIL } from '@/web/operator';
 import OperatorBlock from '@/web/OperatorBlock';
 import PageMeta from '@/components/seo/PageMeta';
@@ -46,9 +47,14 @@ const Support = () => {
 
         <div className="space-y-3">
           <Row
+            icon={<KeyRound className="w-4 h-4" />}
+            title={t('legal.support.lostTitle')}
+            body={<><p className="mb-3">{t('legal.support.lostBody')}</p><ResendLinkForm /></>}
+          />
+          <Row
             icon={<CreditCard className="w-4 h-4" />}
             title={t('legal.support.payTitle')}
-            body={t('legal.support.payBody')}
+            body={<>{t('legal.support.payBody')} <Link to="/terms#refunds" className="text-accent underline underline-offset-2">{t('pass.sales.readTerms')}</Link></>}
           />
           <Row
             icon={<MapPin className="w-4 h-4" />}

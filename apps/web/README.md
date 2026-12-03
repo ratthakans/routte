@@ -55,6 +55,17 @@ Routte starts as an **individual** (บุคคลธรรมดา, sole prop
 legal pages and wallet and checkout can open; until then no operator text appears anywhere and `/<lang>/pass/<slug>` shows the route with "Coming soon" and an
 email-me-when-it-opens field (the app's `join_waitlist`, tagged `pass:<slug>`). A preview can run Stripe test mode before that with `NEXT_PUBLIC_CHECKOUT=on` (build-time); `?mock=1` runs the sample flow.
 
+## Catalogue, sample route and flags
+- Routes are data: `/<lang>/pass/<slug>` is ISR (5 min) over `pass_route_public(slug)`; a slug that exists in the backend renders on first request
+  (admin-built routes don't 404), an unknown one is a real 404. The landing's route picker reads `pass_routes_public()` (a list RPC that **does not exist yet**:
+  it should return the live routes in the `pass_route_public` shape); until then `NEXT_PUBLIC_PASS_SLUGS=a,b` lists the live slugs.
+- The sample route (`/<lang>/pass/sample`) shows only with `?mock=1`, labelled "Sample route"; it is never painted first and never reachable without the flag.
+- Flags (build-time, all off): `NEXT_PUBLIC_APP_LIVE=on` (Smart App Banner, "Get the app" links, "Open in app", the App Store button; set when app 2.0 is in the store),
+  `NEXT_PUBLIC_RESEND_LINK=on` (the "send my link again" form; set once `pass_resend_link` is deployed), `NEXT_PUBLIC_CHECKOUT=on` (preview Stripe test mode).
+- Legal copy (Terms, Privacy, Support) is website-only (`src/i18n/web/*.json`, `legal.*`), **a draft for the owner and the accountant to approve**: 30-day validity,
+  multi-day use, closed venue = substitute or refund that stop, full refund within 14 days if nothing was redeemed (unredeemed stops refunded within 14 days),
+  then unused stops lapse. The seller line comes from `operator.ts`.
+
 ## Environment
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same project as the app); `APPLE_TEAM_ID` (Universal Links file), optional `AASA_PATHS`, `NEXT_PUBLIC_APP_SCHEME` (default `routte://pass/w/`). Without them the pages still render;
 the First 300 counter, ticket lookup and /data form simply don't reach a backend.

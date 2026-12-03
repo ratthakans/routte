@@ -37,7 +37,7 @@ const SeoLandingShell = ({ path, title, description, h1, intro, stories = [], st
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <PageMeta path={path} title={title} description={description}>
+      <PageMeta noindex path={path} title={title} description={description}>
         <script type="application/ld+json">{JSON.stringify(faqLd)}</script>
       </PageMeta>
 

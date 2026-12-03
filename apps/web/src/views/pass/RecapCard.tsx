@@ -9,7 +9,7 @@ import type { PassRoute } from '@/lib/pass';
 import { trackPass as track } from '@/lib/pass';
 import { useLang } from './useLang';
 
-const RecapCard = ({ route, onClose }: { route: PassRoute; onClose: () => void }) => {
+const RecapCard = ({ route, shareUrl, onClose }: { route: PassRoute; shareUrl: string; onClose: () => void }) => {
   const { t } = useTranslation();
   const lang = useLang();
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -41,7 +41,9 @@ const RecapCard = ({ route, onClose }: { route: PassRoute; onClose: () => void }
   const [result, setResult] = useState<'shared' | 'downloaded' | 'cancelled' | 'failed' | null>(null);
   const share = async () => {
     if (!blob) return;
-    const r = await shareImage({ blob, filename: 'routte-recap.png', title: t('pass.recap.shareTitle', { area: route.area }) });
+    const title = t('pass.recap.shareTitle', { area: route.area });
+    // Files can't carry a URL field, so the route link rides in the text.
+    const r = await shareImage({ blob, filename: 'routte-recap.png', title, text: `${title} ${shareUrl}` });
     setResult(r);
     if (r === 'shared') track('pass_recap_shared'); else if (r === 'downloaded') track('pass_recap_saved');
   };

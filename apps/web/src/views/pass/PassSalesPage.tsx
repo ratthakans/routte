@@ -6,22 +6,22 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Clock, Loader2, MapPin, ShieldCheck, Ticket } from 'lucide-react';
 import PageMeta from '@/components/seo/PageMeta';
-import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, passRef, sampleRoute, startCheckout, thb, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
+import { EMAIL_RE, fetchRoute, isMock, joinPassWaitlist, passRef, startCheckout, thb, toRoute, trackPass, type PassErrorCode, type PassRoute } from '@/lib/pass';
 import { PassHeader, PassLoading, PassNotFound } from '@/views/pass/PassChrome';
 import StopThumb from '@/views/pass/StopThumb';
 import { useLang } from '@/views/pass/useLang';
-import { PASS_SLUGS } from '@/web/pass/slugs';
 import { SUPPORT_EMAIL, checkoutOpen, operatorFilled, operatorLine, operatorName, showVat } from '@/web/operator';
 import OperatorBlock from '@/web/OperatorBlock';
 
-const PassSalesPage = () => {
+const PassSalesPage = ({ initial = null }: { initial?: Record<string, unknown> | null }) => {
   const { t } = useTranslation();
   const lang = useLang();
   const { slug = '' } = useParams<{ slug: string }>();
-  const known = PASS_SLUGS.includes(slug);
-  // Same value on the server and in the browser, so hydration matches; the live route replaces it below.
-  const [route, setRoute] = useState<PassRoute | null>(() => (known ? sampleRoute(lang) : null));
-  const [state, setState] = useState<'loading' | 'ready' | 'missing'>(known ? 'ready' : 'loading');
+  // The server rendered the live route (when the backend was reachable), so the first paint is real data. The sample
+  // route only ever appears with ?mock=1, labelled as a sample.
+  const [route, setRoute] = useState<PassRoute | null>(() => (initial ? toRoute(initial, lang) : null));
+  const [state, setState] = useState<'loading' | 'ready' | 'missing'>(initial ? 'ready' : 'loading');
+  const [sample, setSample] = useState(false);
   const [ref, setRef] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -36,10 +36,10 @@ const PassSalesPage = () => {
     setOpen(checkoutOpen() || isMock());
     fetchRoute(slug, lang).then((r) => {
       if (off) return;
-      if (r) { setRoute(r); setState('ready'); trackPass('pass_sales_viewed', { slug }); } else if (!known) setState('missing');
-    }).catch(() => { if (!off && !known) setState('missing'); });
+      if (r) { setRoute(r); setState('ready'); setSample(isMock()); trackPass('pass_sales_viewed', { slug }); } else if (!initial) setState('missing');
+    }).catch(() => { if (!off && !initial) setState('missing'); });
     return () => { off = true; };
-  }, [slug, lang, known]);
+  }, [slug, lang, initial]);
 
   const notify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +74,7 @@ const PassSalesPage = () => {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(70% 60% at 85% 0%, hsl(var(--accent) / 0.22), transparent 70%)' }} />
         <div className="relative max-w-xl mx-auto px-5 pt-10 pb-8">
+          {sample && <p role="note" className="mb-3 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{t('pass.sampleNote')}</p>}
           <p className="text-xs font-mono-data uppercase tracking-[0.2em] text-accent">{t('pass.sales.eyebrow', { city: route.city, area: route.area })}</p>
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-mono-data uppercase tracking-[0.16em] text-accent">
             <Ticket className="w-3 h-3" /> {t('pass.sales.vibeLabel')} · {t(`pass.vibe.${route.vibe}.name`)}
@@ -192,7 +193,7 @@ const PassSalesPage = () => {
           <p>{t('pass.sales.included', { value: thb(route.storeValueSatang), n: route.stops.length })}</p>
           <p>{t('pass.sales.paymentMethods')}</p>
           <p>{t('pass.sales.trust')}</p>
-          <p>{t('pass.sales.refundNote')}</p>
+          <p>{t('pass.sales.refundNote')} <Link to="/terms#refunds" className="text-accent underline underline-offset-2">{t('pass.sales.readTerms')}</Link></p>
           <p>
             <Link to="/terms" className="text-accent underline underline-offset-2">{t('pass.sales.terms')}</Link>{' · '}
             <Link to="/privacy" className="text-accent underline underline-offset-2">{t('pass.sales.privacy')}</Link>{' · '}

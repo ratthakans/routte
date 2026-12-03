@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '../globals.css';
 import Analytics from '@/web/Analytics';
+import { APP_LIVE } from '@/web/flags';
 import '@/web/web.css';
 
-export const dynamicParams = false;
+// No `dynamicParams = false` here: it would also forbid the pass route pages' runtime slugs. Every fixed page sets its own; the dynamic
+// pass page validates `lang` itself.
 export const generateStaticParams = () => [{ lang: 'th' }, { lang: 'en' }];
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0a0a0a', colorScheme: 'dark light' };
@@ -15,8 +17,9 @@ export const metadata: Metadata = {
   referrer: 'strict-origin-when-cross-origin',
   formatDetection: { telephone: false },
   icons: { icon: '/favicon.ico' },
-  // Smart App Banner on iPhone Safari: a one-tap install/open strip above every page.
-  itunes: { appId: '6792790230' },
+  // Smart App Banner on iPhone Safari: only once app 2.0 is in the store (NEXT_PUBLIC_APP_LIVE=on); until then it would send
+  // paying guests to the gated 1.0 app.
+  ...(APP_LIVE ? { itunes: { appId: '6792790230' } } : {}),
 };
 
 // Same boot as the Vite site: enables the scroll-reveal styling before first paint and applies a saved light theme.

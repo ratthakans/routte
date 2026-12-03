@@ -38,7 +38,7 @@ const HowRoutteChooses = () => {
   const arr = (k: string) => t(k, { returnObjects: true }) as string[];
   return (
     <div className="min-h-screen bg-background text-foreground safe-area-top">
-      <PageMeta path="/how-routte-chooses" title={t('howChooses.metaTitle')} description={t('howChooses.intro')} />
+      <PageMeta noindex path="/how-routte-chooses" title={t('howChooses.metaTitle')} description={t('howChooses.intro')} />
       <div className="mx-auto max-w-2xl px-5 py-8 pb-16">
         <button
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}

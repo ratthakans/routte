@@ -55,7 +55,7 @@ const SlideToConfirm = ({ label, disabled, onConfirm }: { label: string; disable
 
 type Stage = 'ask' | 'code' | 'confirming' | 'done';
 
-const RedeemScreen = ({ token, stop, onClose, onDone }: { token: string; stop: PassStop; onClose: () => void; onDone: () => void }) => {
+const RedeemScreen = ({ token, stop, total, shareUrl, onClose, onDone }: { token: string; stop: PassStop; total: number; shareUrl: string; onClose: () => void; onDone: () => void }) => {
   const { t } = useTranslation();
   const [stage, setStage] = useState<Stage>('ask');
   const [live, setLive] = useState(false);          // a code is on screen right now
@@ -80,7 +80,7 @@ const RedeemScreen = ({ token, stop, onClose, onDone }: { token: string; stop: P
     if (r.ok) {
       trackPass('pass_redeemed', { stop: stop.position });
       setStage('done');
-      setWin({ amount: Math.round(stop.storeValueSatang / 100), valueDesc: stop.menu, poiName: stop.venue });
+      setWin({ n: stop.position, total, menu: stop.menu, venue: stop.venue });
       return;
     }
     const code = r.code ?? 'unknown';
@@ -170,7 +170,7 @@ const RedeemScreen = ({ token, stop, onClose, onDone }: { token: string; stop: P
           )}
         </div>
       </div>
-      <RedeemSuccess win={win} onClose={() => setWin(null)} shareUrl="https://routte.to" />
+      <RedeemSuccess win={win} onClose={() => setWin(null)} shareUrl={shareUrl} />
     </div>
   );
 };
