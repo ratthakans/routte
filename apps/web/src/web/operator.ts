@@ -1,37 +1,41 @@
 // Who operates the service. Routte starts as an individual (บุคคลธรรมดา, a sole proprietor with a Thai commercial
-// registration), not a company. Everything is empty on purpose: the owner fills in their own details here and
-// nothing personal belongs in code, tests or fixtures. While the required fields of the chosen kind are empty no
+// registration), not a company. The repository is public, so no value is ever written here or anywhere in git: each
+// one comes from a NEXT_PUBLIC_OPERATOR_* environment variable, set on the host (or in the ignored .env.local).
+// They are read at build time and printed on the site. While the required ones of the chosen kind are missing no
 // operator text is shown anywhere (pages carry the brand "Routte" and the support email) and checkout stays off.
 export type OperatorKind = 'individual' | 'company';
-export const OPERATOR_KIND = 'individual' as OperatorKind;
+export const OPERATOR_KIND: OperatorKind = process.env.NEXT_PUBLIC_OPERATOR_KIND === 'company' ? 'company' : 'individual';
 
+const env = (v: string | undefined) => v?.trim() ?? '';
+
+// Each variable is spelled out because Next.js only inlines literal `process.env.NEXT_PUBLIC_X` references.
 export const OPERATOR = {
   /** Individual (sole proprietor): no company tax ID, no VAT line, receipts say "Receipt". */
   individual: {
-    displayName: '',
+    displayName: env(process.env.NEXT_PUBLIC_OPERATOR_NAME),
     /** เลขทะเบียนพาณิชย์ — commercial registration number. */
-    commercialRegNo: '',
-    address: '',
+    commercialRegNo: env(process.env.NEXT_PUBLIC_OPERATOR_COMMERCIAL_REG_NO),
+    address: env(process.env.NEXT_PUBLIC_OPERATOR_ADDRESS),
     /** Optional: falls back to SUPPORT_EMAIL_DEFAULT. */
-    supportEmail: '',
+    supportEmail: env(process.env.NEXT_PUBLIC_OPERATOR_SUPPORT_EMAIL),
   },
   /** Registered company. */
   company: {
-    legalName: '',
-    taxId: '',
-    address: '',
+    legalName: env(process.env.NEXT_PUBLIC_OPERATOR_NAME),
+    taxId: env(process.env.NEXT_PUBLIC_OPERATOR_TAX_ID),
+    address: env(process.env.NEXT_PUBLIC_OPERATOR_ADDRESS),
   },
-  /** DBD "Registered" mark (DBD Registered / DBD Verified): shown in the footer only when the registration number is filled. */
+  /** DBD "Registered" mark (DBD Registered / DBD Verified): shown in the footer only when the registration number is set. */
   dbd: {
-    registrationNo: '',
+    registrationNo: env(process.env.NEXT_PUBLIC_OPERATOR_DBD_NO),
     /** Optional: URL of the mark image DBD issues, to show beside the number. */
-    markImageUrl: '',
+    markImageUrl: env(process.env.NEXT_PUBLIC_OPERATOR_DBD_MARK_URL),
   },
 };
 
 /** Default support address (to be confirmed by the user). */
 export const SUPPORT_EMAIL_DEFAULT = 'hello@routte.to';
-export const SUPPORT_EMAIL = (OPERATOR_KIND === 'individual' && OPERATOR.individual.supportEmail.trim()) || SUPPORT_EMAIL_DEFAULT;
+export const SUPPORT_EMAIL = (OPERATOR_KIND === 'individual' && OPERATOR.individual.supportEmail) || SUPPORT_EMAIL_DEFAULT;
 
 const filled = (...v: string[]) => v.every((x) => x.trim() !== '');
 
@@ -65,7 +69,7 @@ export const receiptTitle = () => `${RECEIPT_TITLE.th} / ${RECEIPT_TITLE.en}`;
 
 export const dbdFilled = () => OPERATOR.dbd.registrationNo.trim() !== '';
 
-/** Selling is off until the chosen kind's fields are filled. NEXT_PUBLIC_CHECKOUT=on lets a preview run Stripe test mode before that. */
+/** Selling is off until the chosen kind's variables are set. NEXT_PUBLIC_CHECKOUT=on lets a preview run Stripe test mode before that. */
 export const checkoutOpen = () => operatorFilled() || process.env.NEXT_PUBLIC_CHECKOUT === 'on';
 
 /** "Sold by …" for the Terms and Privacy Policy: the operator's details once filled, else the brand. */

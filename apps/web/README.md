@@ -45,13 +45,14 @@ Already done: i18next + react-i18next replaced by a 1 KB provider (-22 KB); noth
 `noModule` polyfill chunk is never fetched by modern browsers. Going below ~130 KB would mean leaving the App Router (Pages Router or the Vite site).
 
 ## Operator details and selling
-Routte starts as an **individual** (บุคคลธรรมดา, sole proprietor with a Thai commercial registration). `src/web/operator.ts` has `OPERATOR_KIND`
-(`'individual' | 'company'`) and the fields of each kind, **all empty — the owner fills in their own details there; nothing personal belongs in code, tests or fixtures**:
+Routte starts as an **individual** (บุคคลธรรมดา, sole proprietor with a Thai commercial registration). **This repository is public: no operator value is
+ever written in a file.** `src/web/operator.ts` reads them at build time from `NEXT_PUBLIC_OPERATOR_*` variables (set on Vercel, or in the ignored
+`.env.local`): `KIND` (`individual` default | `company`), `NAME`, `ADDRESS`, `COMMERCIAL_REG_NO`, `TAX_ID`, `SUPPORT_EMAIL`, `DBD_NO`, `DBD_MARK_URL`.
 - individual: display name, commercial registration number (ทะเบียนพาณิชย์), address, optional support email. No company tax ID, **no VAT line**,
   receipts are called "ใบเสร็จรับเงิน / Receipt" (`receiptTitle()`), never a tax invoice. Backend/email receipt templates must use the same words.
 - company: legal name, tax ID, address (VAT line shown).
 - `dbd`: DBD Registered registration number (+ optional mark image URL), shown in the footer only when filled.
-`SUPPORT_EMAIL` is the individual's support email, else `hello@routte.to`. When the chosen kind's required fields are filled, `OperatorBlock` shows them in the footers,
+`SUPPORT_EMAIL` is the individual's support email, else `hello@routte.to`. When the chosen kind's required variables are set, `OperatorBlock` shows them in the footers,
 legal pages and wallet and checkout can open; until then no operator text appears anywhere and `/<lang>/pass/<slug>` shows the route with "Coming soon" and an
 email-me-when-it-opens field (the app's `join_waitlist`, tagged `pass:<slug>`). A preview can run Stripe test mode before that with `NEXT_PUBLIC_CHECKOUT=on` (build-time); `?mock=1` runs the sample flow.
 
@@ -64,7 +65,7 @@ email-me-when-it-opens field (the app's `join_waitlist`, tagged `pass:<slug>`). 
   `NEXT_PUBLIC_RESEND_LINK=on` (the "send my link again" form; set once `pass_resend_link` is deployed), `NEXT_PUBLIC_CHECKOUT=on` (preview Stripe test mode).
 - Legal copy (Terms, Privacy, Support) is website-only (`src/i18n/web/*.json`, `legal.*`), **a draft for the owner and the accountant to approve**: 30-day validity,
   multi-day use, closed venue = substitute or refund that stop, full refund within 14 days if nothing was redeemed (unredeemed stops refunded within 14 days),
-  then unused stops lapse. The seller line comes from `operator.ts`.
+  then unused stops lapse. The seller line comes from the operator variables.
 
 ## Attribution, offline, redeem
 - `?ref=` is captured on every page (`Analytics` → `captureRef`): **first touch wins, 30-day window** (a later link only counts after the window lapses). The checkout
