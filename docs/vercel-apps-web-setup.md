@@ -30,7 +30,7 @@ Resolvers may keep the old answer for up to an hour. **Do not start part B until
 ## A1. Merge the code
 
 `apps/web` is not on the trunk (`passport-phase1`) yet, and Vercel imports from there. The stack is
-#42 → #43 → #44 → #45 → #47 → #48 → #52 → #54 → #65 → #69 → this PR, each based on the one before.
+#42 → #43 → #44 → #45 → #47 → #48 → #52 → #54 → #65 → #69 → #71 → the pilot-scope PR, each based on the one before.
 The simplest way in: change the base of the top PR to `passport-phase1`, merge it with a merge commit, close the others.
 Merging redeploys the existing Vercel projects (as every trunk merge does) but does not put the new site anywhere.
 
@@ -68,6 +68,7 @@ All are read at **build time** (`NEXT_PUBLIC_*`): after changing one, redeploy.
 | `NEXT_PUBLIC_PASS_SLUGS` | Production, Preview | Comma-separated live route slugs from admin. Only a fallback if `pass_routes_public()` fails | optional |
 | `NEXT_PUBLIC_APP_LIVE` | none | `on` once app 2.0 is in the App Store (banner, "Get the app", "Open in app") | leave unset |
 | `NEXT_PUBLIC_RESEND_LINK` | none | `on` to show "send my link again" (`pass_resend_link`) | leave unset until decided |
+| `NEXT_PUBLIC_AI_PRODUCT` | none | `on` restores the AI route CTAs and links (cut for the pilot) | leave unset |
 | `NEXT_PUBLIC_OTA_HANDOFF` | none | `on` to open `/<lang>/pass/redeem-voucher` | leave unset |
 | `NEXT_PUBLIC_CHECKOUT` | **Preview only, if at all** | `on` shows Buy before `operator.ts` is filled, for Stripe test mode | never on Production |
 
@@ -96,6 +97,9 @@ Suggested: keep `app.routte.to` on `routte-app` (it is already attached there) a
 It is simpler than proxying the app under `routte.to` (no asset or CSP work), but the address changes: web sign-ins on
 `routte.to` do not carry over, and `https://app.routte.to/**` must be in Supabase → Authentication → Redirect URLs.
 If the address must not change, use the rewrite option in `web-cutover.md` step 2 instead.
+
+PromptPay is on at launch: enable it in Stripe → Settings → Payment methods (Checkout offers what the account has
+enabled; the code does not list methods). Check it appears on a test checkout.
 
 ## A5. Check the preview
 

@@ -48,7 +48,7 @@
       "valueAt": "价值 {{value}}",
       "buy": "购买通票",
       "buying": "正在打开安全支付页面…",
-      "buyNote": "刷卡一次支付。无需账号、无需应用，通票链接会发送到你的邮箱。",
+      "buyNote": "银行卡或 PromptPay 一次支付。无需账号、无需应用，通票链接会发送到你的邮箱。",
       "howTitle": "使用方法",
       "how1t": "购买",
       "how1b": "支付一次，我们把通票链接发到你的邮箱。",
@@ -73,7 +73,7 @@
       "privacy": "隐私",
       "refundNote": "退款、门店关闭与未使用站点按通票条款处理。",
       "included": "包含 {{n}} 个站点，可在合作门店享用价值 {{value}} 的内容。",
-      "paymentMethods": "通过 Stripe 安全刷卡支付，我们不会看到你的卡号。",
+      "paymentMethods": "通过 Stripe 安全支付（银行卡或 PromptPay），我们不会看到你的卡号。",
       "readTerms": "阅读通票条款",
       "legalNote": "条款与隐私政策仅提供泰文和英文版本。"
     },

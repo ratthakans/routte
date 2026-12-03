@@ -88,7 +88,7 @@
             "If you haven’t redeemed any stop, you can cancel within 14 days of buying for a full refund, as long as the pass has not expired.",
             "A stop that has been redeemed is not refundable. If you ask within 14 days of buying, we refund the value of the stops you have not redeemed.",
             "After 14 days, and when a pass expires, stops you haven’t used lapse: we can’t extend or refund them. The exceptions are a closed venue (above), a mistake of ours, and a duplicate or wrong charge, which we refund in full.",
-            "Refunds go back to the card you paid with. Your bank may take several days to show it."
+            "Refunds go back by the method you paid with (card or PromptPay). Your bank may take several days to show it."
           ]
         },
         {
@@ -191,7 +191,9 @@
     "sales": {
       "refundNote": "Refunds, closed venues and unused stops follow the Pass Terms.",
       "readTerms": "Read the Pass Terms",
-      "fromPartner": "Recommended by {{code}}"
+      "fromPartner": "Recommended by {{code}}",
+      "buyNote": "Pay once by card or PromptPay. No account, no app — your pass link arrives by email.",
+      "paymentMethods": "Pay securely by card or PromptPay through Stripe. We never see your card details."
     },
     "lost": {
       "title": "Lost your pass link?",

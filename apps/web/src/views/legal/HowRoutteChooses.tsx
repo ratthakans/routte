@@ -1,4 +1,5 @@
 'use client';
+import { AI_PRODUCT } from '@/web/flags';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ThaiSafe from '@/compat/ThaiSafe';
@@ -65,7 +66,7 @@ const HowRoutteChooses = () => {
             <List items={arr('howChooses.words')} yes />
           </Section>
           <Section icon={<Wallet className="w-4 h-4" />} title={t('howChooses.moneyTitle')}>
-            <List items={arr('howChooses.money')} yes />
+            <List items={arr('howChooses.money').filter((line) => AI_PRODUCT || !/\bPro\b/.test(line))} yes />
             <p className="mt-3 text-[13px] text-muted-foreground leading-relaxed">{t('howChooses.moneyNote')}</p>
           </Section>
         </div>

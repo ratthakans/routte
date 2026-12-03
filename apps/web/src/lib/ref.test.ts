@@ -33,6 +33,12 @@ describe('partner ref: first touch within 30 days', () => {
     expect(captureRef(29 * DAY)).toBe('hotel-a');
     expect(captureRef(31 * DAY)).toBeNull();
   });
+  it('keeps a bare code stored by the old live site and starts its window then', () => {
+    const store = setup('?ref=creator-b');
+    store.set('routte_pass_ref', 'hotel-a');
+    expect(captureRef(5 * DAY)).toBe('hotel-a');
+    expect(JSON.parse(store.get('routte_pass_ref')!)).toEqual({ code: 'hotel-a', ts: 5 * DAY });
+  });
   it('ignores codes that are not simple slugs', () => {
     setup('?ref=<script>');
     expect(captureRef(0)).toBeNull();
