@@ -1,19 +1,20 @@
 import { BUNDLE_ID } from '@/web/appStore';
 
-// Universal Links. Apple fetches this over HTTPS with no redirect and expects JSON (no file extension).
-//
-// TODO(routte-app): confirm the paths the Flutter app handles, and set APPLE_TEAM_ID on the Vercel project
-// (Apple Developer → Membership → Team ID). Until it is set the file lists a placeholder and links won't open the app.
-// Defaults: the pass wallet link from the purchase email, and shared route links.
-const PATHS = (process.env.AASA_PATHS ?? '/pass/w/*,/r/*').split(',').map((p) => p.trim()).filter(Boolean);
+// Universal Links, as agreed with routte-app. Apple fetches this over HTTPS with no redirect and wants JSON
+// (no file extension). Only the wallet link from the purchase email opens in the app; the sales page
+// (/pass/:slug) stays web-only. The wallet path keeps its shape: the Flutter app routes /pass/w/:token.
+const TEAM_ID = 'MYNF6Z8PY6';
 
 export const dynamic = 'force-static';
 
 export function GET() {
-  const team = process.env.APPLE_TEAM_ID || 'TEAMID_TODO';
   const body = {
-    applinks: { details: [{ appIDs: [`${team}.${BUNDLE_ID}`], components: PATHS.map((p) => ({ '/': p })) }] },
-    webcredentials: { apps: [`${team}.${BUNDLE_ID}`] },
+    applinks: {
+      details: [{
+        appIDs: [`${TEAM_ID}.${BUNDLE_ID}`],
+        components: [{ '/': '/pass/w/*' }, { '/': '/th/pass/w/*' }, { '/': '/en/pass/w/*' }],
+      }],
+    },
   };
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
 }
