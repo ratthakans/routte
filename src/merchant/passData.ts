@@ -64,10 +64,23 @@ export interface PayoutPeriod {
 const MOCK_KEY = 'routte_pass_mock';
 let autoMock = false;
 
+// Mock data must never reach a real venue: outside dev builds only an explicit
+// build-time VITE_PASS_MOCK=1 turns it on (preview deploys), never a stored
+// flag and never a fallback after a server error.
+const MOCK_ALLOWED = import.meta.env.DEV || import.meta.env.VITE_PASS_MOCK === '1';
+
 export function isPassMock(): boolean {
+  if (!MOCK_ALLOWED) return false;
   if (autoMock) return true;
   if (import.meta.env.VITE_PASS_MOCK === '1') return true;
   try { return localStorage.getItem(MOCK_KEY) === '1'; } catch { return false; }
+}
+
+/** The migration isn't applied: in dev fall back to mock data, in production
+ *  surface the error (a venue must never be shown made-up passes). */
+function fallBackToMock(error: any): void {
+  if (!MOCK_ALLOWED) throw new Error(error?.message || 'route pass unavailable');
+  autoMock = true;
 }
 
 const missing = (e: any) =>
@@ -107,7 +120,7 @@ export async function getPassToday(poiId: string): Promise<PassToday> {
       return { stops: d.stops ?? [], active_passes: Number(d.active_passes ?? 0), redeemed_today: d.redeemed_today ?? [] };
     }
     if (!missing(error)) throw new Error(error.message);
-    autoMock = true;
+    fallBackToMock(error);
   }
   return mockToday;
 }
@@ -117,7 +130,7 @@ export async function getPassHistory(poiId: string, from: string, to: string): P
     const { data, error } = await rpc('merchant_pass_history', { p_poi_id: poiId, p_from: from, p_to: to });
     if (!error) return (data || []) as PassRedemption[];
     if (!missing(error)) throw new Error(error.message);
-    autoMock = true;
+    fallBackToMock(error);
   }
   return mockHistory.filter((r) => { const d = r.redeemed_at.slice(0, 10); return d >= from && d <= to; });
 }
@@ -144,7 +157,7 @@ export async function getPassPayouts(poiId: string): Promise<PayoutPeriod[]> {
       .select('payout_run_id,order_id,stop_id,amount_satang,wht_satang,vat_satang,payout_runs(period_start,period_end,status,paid_at)')
       .eq('payee_kind', 'merchant').eq('payee_id', poiId);
     if (error && !missing(error)) throw new Error(error.message);
-    if (error) { autoMock = true; rows = []; } else rows = (data || []) as Row[];
+    if (error) { fallBackToMock(error); rows = []; } else rows = (data || []) as Row[];
   } else {
     rows = [];
   }
