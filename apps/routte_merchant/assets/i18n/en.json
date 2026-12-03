@@ -34,7 +34,7 @@
     "counter": "{{served}} served today · {{toCome}} passes still to come",
     "worth": "Worth {{amount}} to you today",
     "waiting": "No redemptions yet today.",
-    "proofHint": "The guest shows a one-time screen. Watch it — the redemption appears here too. No scanning needed.",
+    "proofHint": "Check the guest's live success screen: the time is ticking and your venue name is shown. The redemption appears here too. No scanning needed.",
     "noStops": "Your venue isn't a stop on a live Route Pass yet.",
     "redeemed": "Redeemed",
     "arrived": "A pass was just redeemed",

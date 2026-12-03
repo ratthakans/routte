@@ -16,9 +16,9 @@ import '../redeem/scan_screen.dart';
 import 'today_cache.dart';
 import 'today_controller.dart';
 
-/// Today — what to serve, and each redemption as it lands. The guest's one-time
-/// screen is the proof; staff watch it and the same redemption arrives here, so
-/// nobody has to scan. Keeps the screen awake while open: a counter phone that
+/// Today — what to serve, and each redemption as it lands. The guest's live success
+/// screen (ticking clock, venue name) is the proof; staff check it and the same
+/// redemption arrives here, so nobody has to scan. Keeps the screen awake while open: a counter phone that
 /// sleeps misses the moment.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({
