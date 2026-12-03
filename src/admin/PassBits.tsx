@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { passApi, isMockMode, setMockMode, thb, type AuditRow } from '@/admin/passApi';
+import { passApi, isMockMode, setMockMode, MOCK_ALLOWED, thb, type AuditRow } from '@/admin/passApi';
 
 export const PageHead = ({ title, hint, actions }: { title: string; hint?: string; actions?: ReactNode }) => (
   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -23,6 +23,7 @@ export const Field = ({ label, children, className = '' }: { label: string; chil
 export const MockBanner = () => {
   const [on, setOn] = useState(isMockMode());
   const flip = () => { setMockMode(!on); setOn(!on); window.location.reload(); };
+  if (!MOCK_ALLOWED) return null;      // never offered in production
   if (!on) {
     return (
       <button onClick={flip} className="text-[11px] text-muted-foreground underline self-start">Use sample data</button>
