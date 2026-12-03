@@ -185,7 +185,9 @@ class _PassportScreenState extends State<PassportScreen> {
                                     family: RTFont.display,
                                     size: 20,
                                     weight: FontWeight.w700,
-                                    color: RT.foreground.withValues(alpha: 0.85),
+                                    color: RT.foreground.withValues(
+                                      alpha: 0.85,
+                                    ),
                                   ),
                                 ),
                               ),

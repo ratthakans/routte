@@ -4,11 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/analytics.dart';
 import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'pass_api.dart';
+import 'support_line.dart';
 import 'wallet_screen.dart' show thb;
 
 const _fatal = {
@@ -72,6 +74,7 @@ class _RedeemScreenState extends State<RedeemScreen>
     final r = await PassApi.redeemStart(widget.token, widget.stop.id);
     if (!mounted) return;
     if (r.ok) {
+      Analytics.track('pass_redeem_started', {'stop': widget.stop.position});
       HapticFeedback.mediumImpact();
       setState(() {
         _minting = false;
@@ -93,6 +96,11 @@ class _RedeemScreenState extends State<RedeemScreen>
       });
     } else {
       final c = r.code ?? 'unknown';
+      Analytics.track('pass_redeem_failed', {
+        'step': 'start',
+        'code': c,
+        'stop': widget.stop.position,
+      });
       setState(() {
         _minting = false;
         if (_fatal.contains(c)) {
@@ -114,12 +122,18 @@ class _RedeemScreenState extends State<RedeemScreen>
     );
     if (!mounted) return;
     if (r.ok) {
+      Analytics.track('pass_redeemed', {'stop': widget.stop.position});
       HapticFeedback.heavyImpact();
       _tick?.cancel();
       setState(() => _stage = _Stage.done);
       return;
     }
     final c = r.code ?? 'unknown';
+    Analytics.track('pass_redeem_failed', {
+      'step': 'confirm',
+      'code': c,
+      'stop': widget.stop.position,
+    });
     if (_fatal.contains(c)) {
       setState(() {
         _fatalCode = c;
@@ -282,6 +296,8 @@ class _RedeemScreenState extends State<RedeemScreen>
               height: 1.4,
             ),
           ),
+          const SizedBox(height: 12),
+          const SupportLine(subject: 'Route Pass redeem'),
         ],
       );
     }
@@ -398,6 +414,8 @@ class _RedeemScreenState extends State<RedeemScreen>
               style: rtText(context, size: 13, color: const Color(0xFFFCA5A5)),
             ),
           ),
+        if (_notice != null && !_minting)
+          const SupportLine(subject: 'Route Pass redeem'),
         if (_live)
           Padding(
             padding: const EdgeInsets.only(top: 16),

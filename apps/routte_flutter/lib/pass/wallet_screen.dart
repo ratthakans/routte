@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/analytics.dart';
 import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import 'pass_api.dart';
+import 'pass_store.dart';
 import 'redeem_screen.dart';
+import 'support_line.dart';
 
 String thb(int satang) {
   final baht = satang / 100;
@@ -79,6 +82,7 @@ class _WalletScreenState extends State<WalletScreen> {
   int _polls = 0;
   Timer? _timer;
   String _lang = 'en';
+  bool _tracked = false;
 
   static const _pollMax = 20;
 
@@ -99,7 +103,24 @@ class _WalletScreenState extends State<WalletScreen> {
       if (r.ok) {
         _w = r.data;
         _state = _State.ready;
-        PassApi.rememberToken(widget.token);
+        final w = r.data!;
+        PassStore.remember(
+          SavedPass(
+            token: widget.token,
+            titleEn: _lang == 'th' ? null : w.title,
+            titleTh: _lang == 'th' ? w.title : null,
+            status: w.status,
+            expiresAt: w.expiresAt,
+            buyerName: w.buyerName,
+          ),
+        );
+        if (!_tracked) {
+          _tracked = true;
+          Analytics.track('pass_wallet_opened', {
+            'status': w.status,
+            'cached': w.cached,
+          });
+        }
       } else {
         _state = r.code == 'network'
             ? (_state == _State.ready ? _State.ready : _State.offline)
@@ -144,6 +165,7 @@ class _WalletScreenState extends State<WalletScreen> {
           _State.offline => _Message(
             title: context.tr('pass.common.offlineTitle'),
             body: context.tr('pass.common.offlineBody'),
+            footer: const SupportLine(subject: 'Route Pass'),
             action: PrimaryButton(
               label: context.tr('pass.common.tryAgain'),
               expand: false,
@@ -156,6 +178,7 @@ class _WalletScreenState extends State<WalletScreen> {
           _State.missing => _Message(
             title: context.tr('pass.common.notFoundTitle'),
             body: context.tr('pass.common.notFoundBody'),
+            footer: const SupportLine(subject: 'Route Pass'),
             action: SoftButton(
               label: context.tr('pass.common.close'),
               onTap: () => Navigator.of(context).maybePop(),
@@ -242,6 +265,24 @@ class _WalletScreenState extends State<WalletScreen> {
           ].join(' · '),
           style: rtText(context, size: 13, color: RT.mutedForeground),
         ),
+        if (w.cached) ...[
+          const SizedBox(height: 14),
+          _Panel(
+            tint: true,
+            child: Row(
+              children: [
+                Icon(Icons.cloud_off_outlined, size: 18, color: RT.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.tr('pass.common.offlineSaved'),
+                    style: rtText(context, size: 13, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (pending) ...[
           const SizedBox(height: 16),
           _Panel(
@@ -414,9 +455,11 @@ class _Message extends StatelessWidget {
     required this.title,
     required this.body,
     required this.action,
+    this.footer,
   });
   final String title, body;
   final Widget action;
+  final Widget? footer;
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
@@ -447,6 +490,7 @@ class _Message extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           action,
+          if (footer != null) ...[const SizedBox(height: 8), footer!],
         ],
       ),
     ),

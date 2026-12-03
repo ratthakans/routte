@@ -7,6 +7,7 @@ import '../core/labels.dart';
 import '../i18n/i18n.dart';
 import '../route/route_api.dart';
 import '../route/route_models.dart';
+import '../home/home_state.dart';
 import '../route/route_store.dart';
 import '../route/route_widgets.dart';
 import '../route/trip_screen.dart';
@@ -15,18 +16,16 @@ import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/stop_photo.dart';
 
-/// Walk Mode access: free for everyone until the end of January 2027 (Bangkok
-/// time), then part of Pro. The server enforces the same date; the app only
-/// decides what to show.
-final _walkFreeUntil = DateTime.parse('2027-01-31T23:59:59+07:00');
-bool get walkIsFree => DateTime.now().isBefore(_walkFreeUntil);
+/// Walk Mode is open to everyone — no Pro gate, so nobody holding a pass meets
+/// a paywall. If the server still answers with a plan code it is shown as a
+/// plain "try again" rather than an upsell.
 bool _isPaywall(String? c) =>
     c == 'free_limit' ||
     c == 'pro_required' ||
     c == 'walk_pro_only' ||
     c == 'walk_pro';
 
-enum _Phase { locating, noLocation, loading, ready, error, freeLimit, daily }
+enum _Phase { locating, noLocation, loading, ready, error, daily }
 
 String _daypartNow() {
   final h = DateTime.now().hour;
@@ -103,9 +102,8 @@ class _WalkScreenState extends State<WalkScreen> {
       _phase = _Phase.loading;
       _route = null;
     });
-    // Free for everyone until 31 Jan 2027; after that Walk Mode is Pro (the
-    // server decides — an unknown tier is let through to it).
     final i18n = I18nScope.of(context);
+    final city = (await HomeState.load()).city;
     RRoute? got;
     try {
       final n = await RouteApi.stream(
@@ -117,7 +115,7 @@ class _WalkScreenState extends State<WalkScreen> {
           'lat': pos.lat,
           'lng': pos.lng,
           // The real city, always — never the sample catalogue.
-          'city': 'Chiang Mai, Thailand',
+          'city': city,
           'stops': 4,
           'startTime':
               '${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')}',
@@ -129,7 +127,7 @@ class _WalkScreenState extends State<WalkScreen> {
         onChunk: (c) {
           if (id != _run || !mounted) return;
           if (_isPaywall(c['code']?.toString())) {
-            setState(() => _phase = _Phase.freeLimit);
+            setState(() => _phase = _Phase.error);
             return;
           }
           if (c['code'] == 'daily_limit') {
@@ -173,22 +171,14 @@ class _WalkScreenState extends State<WalkScreen> {
       );
       if (id != _run || !mounted) return;
       if (n == 0 || got == null) {
-        setState(
-          () => _phase = (_phase == _Phase.freeLimit || _phase == _Phase.daily)
-              ? _phase
-              : _Phase.error,
-        );
+        setState(() => _phase = _phase == _Phase.daily ? _phase : _Phase.error);
         return;
       }
       HapticFeedback.mediumImpact();
     } on RouteApiError catch (e) {
       if (id != _run || !mounted) return;
       setState(
-        () => _phase = _isPaywall(e.code)
-            ? _Phase.freeLimit
-            : e.code == 'daily_limit'
-            ? _Phase.daily
-            : _Phase.error,
+        () => _phase = e.code == 'daily_limit' ? _Phase.daily : _Phase.error,
       );
     } catch (_) {
       if (id != _run || !mounted) return;
@@ -253,8 +243,6 @@ class _WalkScreenState extends State<WalkScreen> {
                                   letterSpacing: 2.4,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              _FreeBadge(),
                             ],
                           ),
                           Text(
@@ -401,39 +389,6 @@ class _WalkScreenState extends State<WalkScreen> {
             ),
           ]),
         ];
-      case _Phase.freeLimit:
-        return [
-          center([
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                gradient: RT.gradientAccent,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Icon(
-                Icons.workspace_premium_outlined,
-                color: RT.accentForeground,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              walkIsFree
-                  ? context.tr('walk.freeLimit')
-                  : context.tr('walk.proOnly'),
-              textAlign: TextAlign.center,
-              style: head(),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              walkIsFree
-                  ? context.tr('walk.freeLimitSub')
-                  : context.tr('walk.proOnlySub'),
-              textAlign: TextAlign.center,
-              style: sub(),
-            ),
-          ]),
-        ];
       case _Phase.ready:
         final stops = route!.stops;
         var total = 0;
@@ -484,26 +439,6 @@ class _WalkScreenState extends State<WalkScreen> {
           ],
         ];
     }
-  }
-}
-
-class _FreeBadge extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final free = walkIsFree;
-    final c = free ? RT.activity : RT.accent;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: c.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        free ? context.tr('walk.freeUntilBadge') : context.tr('walk.proBadge'),
-        style: rtText(context, size: 9, weight: FontWeight.w700, color: c),
-      ),
-    );
   }
 }
 

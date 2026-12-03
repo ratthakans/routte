@@ -8,7 +8,7 @@ class HomeState extends ChangeNotifier {
       feeling = _p.getString('home.feeling'),
       social = _p.getString('home.social'),
       transport = _p.getString('home.transport') ?? 'walk',
-      city = _p.getString('home.city') ?? 'Chiang Mai, Thailand';
+      city = _p.getString('home.city') ?? 'Phuket, Thailand';
 
   final SharedPreferences _p;
   String time;
@@ -19,19 +19,25 @@ class HomeState extends ChangeNotifier {
 
   static const stopsFor = {'short': 3, 'half': 4, 'full': 6};
   static const cities = [
+    ('Phuket, Thailand', 'ภูเก็ต', true),
     ('Chiang Mai, Thailand', 'เชียงใหม่', true),
-    ('Bangkok, Thailand', 'กรุงเทพฯ', false),
-    ('Phuket, Thailand', 'ภูเก็ต', false),
-    ('Lampang, Thailand', 'ลำปาง', false),
   ];
 
   int get stops => stopsFor[time] ?? 4;
   bool get cityIsOpen => cities.any((c) => c.$1 == city && c.$3);
 
-  String cityName(String lang) {
-    final c = cities.where((c) => c.$1 == city);
-    if (c.isEmpty) return city.split(',').first.trim();
-    return lang == 'th' ? c.first.$2 : city.split(',').first;
+  String cityName(String lang) => label(city, lang);
+
+  /// The area on show. The id stays "Phuket, Thailand" (what the route engine
+  /// is asked for); the pilot is the Old Town, so that is what it is called.
+  static String label(String id, String lang) {
+    if (id == 'Phuket, Thailand') {
+      return lang == 'th' ? 'ย่านเมืองเก่าภูเก็ต' : 'Phuket Old Town';
+    }
+    final c = cities.where((c) => c.$1 == id);
+    return lang == 'th' && c.isNotEmpty
+        ? c.first.$2
+        : id.split(',').first.trim();
   }
 
   static Future<HomeState> load() async =>

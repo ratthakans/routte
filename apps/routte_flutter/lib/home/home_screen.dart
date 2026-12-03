@@ -3,16 +3,19 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/analytics.dart';
 import '../core/links.dart';
+import '../core/site.dart';
 import '../i18n/i18n.dart';
-import '../pass/pass_api.dart';
+import '../pass/pass_store.dart';
+import '../pass/passes_screen.dart';
 import '../route/generating_screen.dart';
 import '../walk/walk_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
+import 'account_sheet.dart';
 import 'home_state.dart';
 
 /// Home in the approved design: a hero with the question, the one button and
@@ -49,8 +52,7 @@ const _modes = [
 
 class _HomeScreenState extends State<HomeScreen> {
   HomeState? _s;
-  int? _left; // free Routtes left this month (null = unknown / Pro)
-  String? _walletToken;
+  List<SavedPass> _passes = const [];
   final _ask = TextEditingController();
 
   @override
@@ -59,27 +61,36 @@ class _HomeScreenState extends State<HomeScreen> {
     HomeState.load().then((s) {
       if (mounted) setState(() => _s = s);
     });
-    PassApi.lastToken().then((t) {
-      if (mounted) setState(() => _walletToken = t);
-    });
-    _loadAllowance();
+    _loadPasses();
   }
 
-  Future<void> _loadAllowance() async {
-    try {
-      final data = await Supabase.instance.client.rpc('my_routte_allowance');
-      if (data is Map && data['left'] is num && mounted) {
-        setState(() => _left = (data['left'] as num).toInt());
-      }
-    } catch (_) {
-      /* shown when known */
-    }
+  Future<void> _loadPasses() async {
+    final l = await PassStore.list();
+    if (mounted) setState(() => _passes = l);
   }
 
   @override
   void dispose() {
     _ask.dispose();
     super.dispose();
+  }
+
+  Future<void> _myPass() async {
+    if (_passes.length == 1) {
+      openWallet(_passes.first.token);
+      return;
+    }
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const PassesScreen()));
+    _loadPasses();
+  }
+
+  void _buy() {
+    Analytics.track('pass_buy_click', {
+      'slug': Site.passSlug,
+      'source': 'app_home',
+    });
+    Site.open(Site.passSales);
   }
 
   // A feeling is a one-off brief for this Routte (same table as FEELING_BRIEF
@@ -106,8 +117,6 @@ class _HomeScreenState extends State<HomeScreen> {
         : h < 19
         ? 'evening'
         : 'night';
-    // When this month's free Routtes are spent the server answers free_limit
-    // and Generating shows the wall; no need to second-guess it here.
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => GeneratingScreen(
@@ -128,83 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _account() async {
-    final i18n = I18nScope.of(context);
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: RT.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: RT.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                context.tr('home.account'),
-                style: rtText(
-                  context,
-                  family: RTFont.display,
-                  size: 16,
-                  weight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                Supabase.instance.client.auth.currentUser?.email ?? '',
-                style: rtText(context, size: 13, color: RT.mutedForeground),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  GlassChip(
-                    label: 'ไทย',
-                    active: i18n.lang == 'th',
-                    onTap: () {
-                      i18n.setLang('th');
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  GlassChip(
-                    label: 'EN',
-                    active: i18n.lang == 'en',
-                    onTap: () {
-                      i18n.setLang('en');
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SoftButton(
-                label: context.tr('profile.signOut'),
-                icon: Icons.logout,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await Supabase.instance.client.auth.signOut();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Future<void> _account() => showAccountSheet(context);
 
   Future<void> _pickCity() async {
     final s = _s!;
@@ -264,25 +197,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          lang == 'th' ? c.$2 : c.$1.split(',').first,
+                          HomeState.label(c.$1, lang),
                           style: rtText(
                             context,
                             size: 15,
                             weight: FontWeight.w600,
                           ),
                         ),
-                        if (!c.$3)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: Text(
-                              '· ${context.tr('cities.soon')}',
-                              style: rtText(
-                                context,
-                                size: 12,
-                                color: RT.mutedForeground,
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -304,8 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
       listenable: s,
       builder: (context, _) {
         final city = s.cityName(lang);
-        final outOfFree = _left == 0;
-        final heroH = math.min(MediaQuery.sizeOf(context).height * 0.58, 460.0);
+        final heroH = math.min(MediaQuery.sizeOf(context).height * 0.5, 420.0);
         return Scaffold(
           body: SafeArea(
             bottom: false,
@@ -376,16 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                if (_walletToken != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: _PassStrip(
-                      label: context.tr('home.openPass'),
-                      onTap: () => openWallet(_walletToken!),
-                    ),
-                  ),
-
-                // Hero
+                // Pass hero — the Route Pass is what Routte sells first.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   child: SizedBox(
@@ -396,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         fit: StackFit.expand,
                         children: [
                           Image.asset(
-                            'assets/images/hero-home-new.webp',
+                            'assets/images/hero-old-town.jpg',
                             fit: BoxFit.cover,
                           ),
                           DecoratedBox(
@@ -406,104 +317,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 end: Alignment.topCenter,
                                 colors: [
                                   RT.background,
-                                  RT.background.withValues(alpha: 0.7),
+                                  RT.background.withValues(alpha: 0.75),
                                   RT.background.withValues(alpha: 0.1),
                                 ],
-                                stops: const [0, 0.5, 1],
+                                stops: const [0, 0.55, 1],
                               ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 8,
-                            left: 8,
-                            right: 16,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                GestureDetector(
-                                  onTap: _pickCity,
-                                  behavior: HitTestBehavior.opaque,
-                                  child: SizedBox(
-                                    height: 44,
-                                    child: Center(
-                                      child: Glass(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 7,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.place,
-                                              size: 14,
-                                              color: RT.accent,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            ConstrainedBox(
-                                              constraints: const BoxConstraints(
-                                                maxWidth: 150,
-                                              ),
-                                              child: Text(
-                                                city,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: rtText(
-                                                  context,
-                                                  size: 12,
-                                                  weight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ),
-                                            Icon(
-                                              Icons.chevron_right,
-                                              size: 14,
-                                              color: RT.foreground.withValues(
-                                                alpha: 0.6,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (_left != null)
-                                  Glass(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: RT.accent,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          outOfFree
-                                              ? context.tr('home.freeUsedUp')
-                                              : context.tr('home.freeLeft', {
-                                                  'n': _left,
-                                                }),
-                                          style: rtText(
-                                            context,
-                                            size: 11,
-                                            color: RT.foreground.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
                             ),
                           ),
                           Positioned(
@@ -516,77 +334,53 @@ class _HomeScreenState extends State<HomeScreen> {
                               children: [
                                 Text(
                                   th
-                                      ? '$city · ${context.tr('common.today')}'
-                                      : '$city · ${context.tr('common.today')}'
+                                      ? context.tr('home.passEyebrow')
+                                      : context
+                                            .tr('home.passEyebrow')
                                             .toUpperCase(),
                                   style: rtText(
                                     context,
                                     size: 10,
                                     weight: FontWeight.w700,
                                     color: RT.accent,
-                                    letterSpacing: 2.4,
+                                    letterSpacing: th ? 0 : 2.4,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  context.tr('home.questionA'),
+                                  context.tr('home.passTitle'),
                                   style: rtText(
                                     context,
                                     family: RTFont.display,
-                                    size: th ? 34 : 38,
+                                    size: 34,
                                     weight: FontWeight.w700,
                                     height: 1.05,
+                                    latinOnly: true,
                                   ),
                                 ),
+                                const SizedBox(height: 8),
                                 Text(
-                                  context.tr('home.questionB'),
+                                  context.tr('home.passLine'),
                                   style: rtText(
                                     context,
-                                    family: RTFont.serif,
-                                    size: th ? 34 : 40,
-                                    weight: th
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                    style: FontStyle.italic,
-                                    color: th ? RT.accent : RT.foreground,
-                                    height: 1.05,
+                                    size: 14,
+                                    color: RT.foreground.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                    height: 1.45,
                                   ),
                                 ),
                                 const SizedBox(height: 16),
                                 PrimaryButton(
-                                  label: outOfFree
-                                      ? context.tr('home.outOfFreeCta')
-                                      : context.tr('home.makeMyRoutte'),
-                                  icon: outOfFree
-                                      ? Icons.workspace_premium
-                                      : Icons.explore_outlined,
+                                  label: context.tr('home.buyPass'),
+                                  icon: Icons.confirmation_number_outlined,
                                   expand: false,
                                   height: 48,
-                                  onTap: () => _make(),
-                                ),
-                                const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final k in const [
-                                      'short',
-                                      'half',
-                                      'full',
-                                    ])
-                                      GlassChip(
-                                        label: context.tr('home.time.$k'),
-                                        active: s.time == k,
-                                        onTap: () => s.setTime(k),
-                                      ),
-                                  ],
+                                  onTap: _buy,
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  context.tr('home.makeSub', {
-                                    'count': s.stops,
-                                    'city': city,
-                                  }),
+                                  context.tr('home.buyNote'),
                                   style: rtText(
                                     context,
                                     size: 12,
@@ -599,6 +393,126 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
+                  ),
+                ),
+
+                // My pass
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: _PassStrip(
+                    title: _passes.isEmpty
+                        ? context.tr('home.myPassNone')
+                        : _passes.length == 1
+                        ? context.tr('home.myPassOne')
+                        : context.tr('home.myPass'),
+                    sub: _passes.isEmpty
+                        ? context.tr('home.myPassNoneSub')
+                        : _passes.length == 1
+                        ? _passes.first.title(lang)
+                        : context.tr('home.myPassMany', {'n': _passes.length}),
+                    onTap: _myPass,
+                  ),
+                ),
+
+                // Make a day for today (kept, secondary)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Eyebrow(context.tr('home.orMake')),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: RT.card,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: RT.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr('home.question'),
+                              style: rtText(
+                                context,
+                                family: RTFont.display,
+                                size: 20,
+                                weight: FontWeight.w700,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            GestureDetector(
+                              onTap: _pickCity,
+                              behavior: HitTestBehavior.opaque,
+                              child: SizedBox(
+                                height: 44,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.place,
+                                      size: 16,
+                                      color: RT.accent,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      city,
+                                      style: rtText(
+                                        context,
+                                        size: 14,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right,
+                                      size: 16,
+                                      color: RT.foreground.withValues(
+                                        alpha: 0.6,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final k in const ['short', 'half', 'full'])
+                                  GlassChip(
+                                    label: context.tr('home.time.$k'),
+                                    active: s.time == k,
+                                    onTap: () => s.setTime(k),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            PrimaryButton(
+                              label: context.tr('home.makeMyRoutte'),
+                              icon: Icons.explore_outlined,
+                              expand: false,
+                              height: 48,
+                              onTap: () => _make(),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              context.tr('home.makeSub', {
+                                'count': s.stops,
+                                'city': city,
+                              }),
+                              style: rtText(
+                                context,
+                                size: 12,
+                                color: RT.mutedForeground,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
@@ -927,32 +841,63 @@ class _IconBtn extends StatelessWidget {
 }
 
 class _PassStrip extends StatelessWidget {
-  const _PassStrip({required this.label, required this.onTap});
-  final String label;
+  const _PassStrip({
+    required this.title,
+    required this.sub,
+    required this.onTap,
+  });
+  final String title, sub;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: RT.coralLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: RT.accent.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.confirmation_number_outlined, size: 18, color: RT.accent),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: rtText(context, size: 13, weight: FontWeight.w600),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: title,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: RT.coralLight,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: RT.accent.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.confirmation_number_outlined,
+              size: 22,
+              color: RT.accent,
             ),
-          ),
-          Icon(Icons.arrow_forward, size: 16, color: RT.accent),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: rtText(context, size: 14, weight: FontWeight.w700),
+                  ),
+                  if (sub.isNotEmpty)
+                    Text(
+                      sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: rtText(
+                        context,
+                        size: 12,
+                        color: RT.mutedForeground,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward, size: 18, color: RT.accent),
+          ],
+        ),
       ),
     ),
   );

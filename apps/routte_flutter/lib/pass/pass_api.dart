@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'pass_store.dart';
 
 /// Route Pass backend — the same RPCs as src/lib/pass.ts (pass_wallet,
 /// pass_redeem_start, pass_redeem_confirm, pass_guestbook_add). Money is
@@ -39,6 +40,7 @@ class PassWallet {
     required this.storeValueSatang,
     required this.stops,
     required this.notes,
+    this.cached = false,
   });
   final String status; // pending | paid | expired | refunded | cancelled
   final String? buyerName;
@@ -47,6 +49,8 @@ class PassWallet {
   final int storeValueSatang;
   final List<PassStop> stops;
   final Map<String, String> notes; // stopId → note
+  /// True when shown from the copy saved on this device (no signal).
+  final bool cached;
   bool get usable => status == 'paid';
 }
 
@@ -69,13 +73,6 @@ class RedeemCode {
 class PassApi {
   PassApi._();
   static SupabaseClient get _sb => Supabase.instance.client;
-  static const _tokenKey = 'pass.lastToken';
-
-  static Future<void> rememberToken(String token) async =>
-      (await SharedPreferences.getInstance()).setString(_tokenKey, token);
-  static Future<String?> lastToken() async =>
-      (await SharedPreferences.getInstance()).getString(_tokenKey);
-
   static String _pick(Map o, String key, String lang) =>
       (o['${key}_$lang'] ?? o['${key}_en'] ?? o['${key}_th'] ?? '').toString();
   static double? _num(dynamic v) =>
@@ -83,17 +80,32 @@ class PassApi {
   static String? _https(dynamic v) =>
       v is String && v.startsWith('https://') ? v : null;
 
+  /// The wallet. A good answer is saved on the device; when the network fails
+  /// the last saved copy is shown instead (marked `cached`), so the stops, the
+  /// menu and the directions are still there with no signal.
   static Future<PassResult<PassWallet>> wallet(
     String token,
     String lang,
   ) async {
+    dynamic data;
     try {
-      final data = _isMock(token)
+      data = _isMock(token)
           ? _mockWallet()
           : await _sb.rpc('pass_wallet', params: {'p_token': token});
-      if (data is! Map || data['route'] is! Map) {
-        return PassResult.fail('not_found');
-      }
+    } catch (_) {
+      final saved = await PassStore.cachedWallet(token);
+      final w = saved == null ? null : _parse(saved, lang, cached: true);
+      return w == null ? PassResult.fail('network') : PassResult.ok(w);
+    }
+    final w = data is Map ? _parse(data, lang) : null;
+    if (w == null) return PassResult.fail('not_found');
+    if (!_isMock(token)) PassStore.cacheWallet(token, data as Map);
+    return PassResult.ok(w);
+  }
+
+  static PassWallet? _parse(Map data, String lang, {bool cached = false}) {
+    try {
+      if (data['route'] is! Map) return null;
       final redeemed = <String, DateTime>{
         for (final r in (data['redeemed'] as List? ?? []))
           r['stop_id'].toString(): DateTime.parse(r['redeemed_at'].toString()),
@@ -103,46 +115,91 @@ class PassApi {
       final stops = [
         ...(route['stops'] as List? ?? []),
       ]..sort((a, b) => (a['position'] as num).compareTo(b['position'] as num));
-      return PassResult.ok(
-        PassWallet(
-          status: (order['status'] ?? 'pending').toString(),
-          buyerName: order['buyer_name']?.toString(),
-          expiresAt: order['expires_at'] == null
-              ? null
-              : DateTime.tryParse(order['expires_at'].toString()),
-          validFrom: order['valid_from'] == null
-              ? null
-              : DateTime.tryParse(order['valid_from'].toString()),
-          title: _pick(route, 'title', lang),
-          area: (route['area'] ?? '').toString(),
-          city: (route['city'] ?? '').toString(),
-          storeValueSatang: ((route['store_value_satang'] ?? 0) as num).toInt(),
-          stops: [
-            for (final s in stops)
-              PassStop(
-                id: s['id'].toString(),
-                position: (s['position'] as num).toInt(),
-                timeSlot: (s['time_slot'] ?? '').toString(),
-                title: _pick(s, 'title', lang),
-                menu: _pick(s, 'menu', lang),
-                why: _pick(s, 'why', lang),
-                venue: (s['venue'] ?? '').toString(),
-                lat: _num(s['lat']),
-                lng: _num(s['lng']),
-                photoUrl: _https(s['photo_url']),
-                storeValueSatang: ((s['store_value_satang'] ?? 0) as num)
-                    .toInt(),
-                redeemedAt: redeemed[s['id'].toString()],
-              ),
-          ],
-          notes: {
-            for (final n in (data['notes'] as List? ?? []))
-              n['stop_id'].toString(): n['body'].toString(),
-          },
-        ),
+      return PassWallet(
+        cached: cached,
+        status: (order['status'] ?? 'pending').toString(),
+        buyerName: order['buyer_name']?.toString(),
+        expiresAt: order['expires_at'] == null
+            ? null
+            : DateTime.tryParse(order['expires_at'].toString()),
+        validFrom: order['valid_from'] == null
+            ? null
+            : DateTime.tryParse(order['valid_from'].toString()),
+        title: _pick(route, 'title', lang),
+        area: (route['area'] ?? '').toString(),
+        city: (route['city'] ?? '').toString(),
+        storeValueSatang: ((route['store_value_satang'] ?? 0) as num).toInt(),
+        stops: [
+          for (final s in stops)
+            PassStop(
+              id: s['id'].toString(),
+              position: (s['position'] as num).toInt(),
+              timeSlot: (s['time_slot'] ?? '').toString(),
+              title: _pick(s, 'title', lang),
+              menu: _pick(s, 'menu', lang),
+              why: _pick(s, 'why', lang),
+              venue: (s['venue'] ?? '').toString(),
+              lat: _num(s['lat']),
+              lng: _num(s['lng']),
+              photoUrl: _https(s['photo_url']),
+              storeValueSatang: ((s['store_value_satang'] ?? 0) as num).toInt(),
+              redeemedAt: redeemed[s['id'].toString()],
+            ),
+        ],
+        notes: {
+          for (final n in (data['notes'] as List? ?? []))
+            n['stop_id'].toString(): n['body'].toString(),
+        },
       );
     } catch (_) {
-      return PassResult.fail('network');
+      return null;
+    }
+  }
+
+  /// The signed-in buyer's passes — `my_passes()`, which returns the orders
+  /// whose `buyer_email` is the account's email. Coded to the agreed contract
+  /// (a list of rows, each with the wallet token) and read defensively; while
+  /// the function is not deployed this returns null and the caller falls back
+  /// to the passes saved on the device.
+  static Future<List<SavedPass>?> myPasses() async {
+    if (_sb.auth.currentUser == null) return null;
+    try {
+      final data = await _sb.rpc('my_passes');
+      final rows = data is List
+          ? data
+          : data is Map && data['passes'] is List
+          ? data['passes'] as List
+          : null;
+      if (rows == null) return null;
+      final out = <SavedPass>[];
+      for (final r in rows) {
+        if (r is! Map) continue;
+        final token = (r['wallet_token'] ?? r['token'] ?? r['access_token'])
+            ?.toString();
+        if (token == null || token.isEmpty) continue;
+        final route = r['route'] is Map ? r['route'] as Map : const {};
+        String? t(String lang) {
+          final v = r['title_$lang'] ?? route['title_$lang'];
+          return v?.toString();
+        }
+
+        out.add(
+          SavedPass(
+            token: token,
+            titleEn: t('en') ?? r['title']?.toString(),
+            titleTh: t('th'),
+            status: r['status']?.toString(),
+            expiresAt: r['expires_at'] == null
+                ? null
+                : DateTime.tryParse(r['expires_at'].toString()),
+            buyerName: r['buyer_name']?.toString(),
+            fromAccount: true,
+          ),
+        );
+      }
+      return out;
+    } catch (_) {
+      return null;
     }
   }
 

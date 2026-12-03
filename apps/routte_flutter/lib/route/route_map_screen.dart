@@ -196,9 +196,7 @@ class _RouteMapScreenState extends State<RouteMapScreen>
               final off = _scroll.hasClients ? _scroll.offset : 0.0;
               final par = (off / 400).clamp(0.0, 1.0) * 60;
               final fade = 1 - (off / 300).clamp(0.0, 1.0) * 0.5;
-              final pts = [
-                for (final p in pos) Offset(p.dx * w, p.dy * h),
-              ];
+              final pts = [for (final p in pos) Offset(p.dx * w, p.dy * h)];
               final draw = Curves.easeInOut.transform(
                 (_c.value * 2600 / 1800).clamp(0.0, 1.0),
               );
@@ -393,12 +391,21 @@ class _RouteMapScreenState extends State<RouteMapScreen>
       ),
       child: Row(
         children: [
-          _Stat(Icons.place_outlined, '${stops.length}',
-              context.tr('routeMap.stops')),
-          _Stat(Icons.directions_walk, route.totalDistance.replaceAll(' ', ''),
-              context.tr('routeMap.distance')),
-          _Stat(Icons.schedule, durationLabel(context, route.totalDwell),
-              context.tr('routeMap.time')),
+          _Stat(
+            Icons.place_outlined,
+            '${stops.length}',
+            context.tr('routeMap.stops'),
+          ),
+          _Stat(
+            Icons.directions_walk,
+            route.totalDistance.replaceAll(' ', ''),
+            context.tr('routeMap.distance'),
+          ),
+          _Stat(
+            Icons.schedule,
+            durationLabel(context, route.totalDwell),
+            context.tr('routeMap.time'),
+          ),
           _Stat(
             Icons.wb_sunny_outlined,
             route.daypart != null ? daypartLabel(context, route.daypart) : '—',
@@ -409,18 +416,18 @@ class _RouteMapScreenState extends State<RouteMapScreen>
     );
   }
 
-  Widget _path(
-    BuildContext context,
-    List<RStop> stops,
-    bool writing,
-    bool th,
-  ) {
+  Widget _path(BuildContext context, List<RStop> stops, bool writing, bool th) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(child: Container(height: 1, color: RT.border.withValues(alpha: 0.5))),
+            Expanded(
+              child: Container(
+                height: 1,
+                color: RT.border.withValues(alpha: 0.5),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
@@ -437,7 +444,12 @@ class _RouteMapScreenState extends State<RouteMapScreen>
                 ),
               ),
             ),
-            Expanded(child: Container(height: 1, color: RT.border.withValues(alpha: 0.5))),
+            Expanded(
+              child: Container(
+                height: 1,
+                color: RT.border.withValues(alpha: 0.5),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -471,7 +483,11 @@ class _RouteMapScreenState extends State<RouteMapScreen>
                       stops[i + 1].distance.isNotEmpty &&
                       stops[i + 1].distance != 'Start')
                     Padding(
-                      padding: const EdgeInsets.only(left: 44, top: 4, bottom: 4),
+                      padding: const EdgeInsets.only(
+                        left: 44,
+                        top: 4,
+                        bottom: 4,
+                      ),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
@@ -540,7 +556,9 @@ class _RouteMapScreenState extends State<RouteMapScreen>
                     decoration: BoxDecoration(
                       color: RT.surface2,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: RT.border.withValues(alpha: 0.6)),
+                      border: Border.all(
+                        color: RT.border.withValues(alpha: 0.6),
+                      ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Row(
@@ -709,7 +727,10 @@ class _PathPainter extends CustomPainter {
     final shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [RT.accent.withValues(alpha: 0.9), RT.accent.withValues(alpha: 0.45)],
+      colors: [
+        RT.accent.withValues(alpha: 0.9),
+        RT.accent.withValues(alpha: 0.45),
+      ],
     ).createShader(Offset.zero & s);
     final glow = Paint()
       ..style = PaintingStyle.stroke

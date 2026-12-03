@@ -360,7 +360,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
             Container(
               width: 6,
               height: 6,
-              decoration: BoxDecoration(color: RT.accent, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: RT.accent,
+                shape: BoxShape.circle,
+              ),
             ),
             const SizedBox(width: 6),
             Text(
@@ -622,10 +625,7 @@ class _Card extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 1.35,
-              child: StopPhoto(stop),
-            ),
+            AspectRatio(aspectRatio: 1.35, child: StopPhoto(stop)),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
               child: Row(
@@ -676,7 +676,9 @@ class _Card extends StatelessWidget {
                                     size: 12,
                                     style: FontStyle.italic,
                                     height: 1.35,
-                                    color: RT.foreground.withValues(alpha: 0.85),
+                                    color: RT.foreground.withValues(
+                                      alpha: 0.85,
+                                    ),
                                   )
                                 : rtText(
                                     context,
