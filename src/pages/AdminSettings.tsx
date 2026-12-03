@@ -85,9 +85,10 @@ const AdminSettings = () => {
               <p><b>Operator details are not checked here.</b> They are written in the web app's code (<code>apps/web/src/web/operator.ts</code>), not in the database. Before opening sales, confirm these are filled in for a {s.seller_tax_mode === 'company' ? 'company' : 'sole proprietor'}:</p>
               <ul className="list-disc pl-5">{OPERATOR_FIELDS[s.seller_tax_mode].map((f) => <li key={f}>{f}</li>)}</ul>
             </div>
+            <AuditTrail kind="pass_settings" id="sales_open" refreshKey={auditKey} />
           </section>
 
-          <section className="rounded-xl border hairline surface-1 p-4 space-y-2">
+          <section className="rounded-xl border hairline surface-1 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold">Seller tax mode</h2>
@@ -100,10 +101,8 @@ const AdminSettings = () => {
                 <option value="individual">{TAX_LABEL.individual}</option><option value="company">{TAX_LABEL.company}</option>
               </select>
             </div>
+            <AuditTrail kind="pass_settings" id="seller_tax_mode" refreshKey={auditKey} />
           </section>
-
-          <AuditTrail kind="pass_settings" id="sales_open" refreshKey={auditKey} />
-          <AuditTrail kind="pass_settings" id="seller_tax_mode" refreshKey={auditKey} />
         </>
       )}
     </div>

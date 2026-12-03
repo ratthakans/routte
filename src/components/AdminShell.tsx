@@ -8,7 +8,7 @@ import { ActionsSlotContext } from '@/admin/shellContext';
 // (title + subtitle from admin/nav.ts, actions via <PageActions>) and one content
 // width. Pages draw none of that themselves.
 const linkCls = (isActive: boolean) =>
-  `flex items-center gap-2.5 px-3 h-8 rounded-lg text-[13px] transition-colors ${
+  `flex items-center gap-2.5 px-3 h-[30px] rounded-lg text-[13px] transition-colors ${
     isActive
       ? 'bg-gradient-accent text-accent-foreground font-semibold'
       : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
@@ -35,7 +35,7 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
             <div className="text-[9px] font-mono-data text-muted-foreground uppercase tracking-wider">Admin</div>
           </div>
         </div>
-        <nav className="flex-1 overflow-y-auto p-2 space-y-2" aria-label="Admin">
+        <nav className="flex-1 overflow-y-auto p-2 space-y-1" aria-label="Admin">
           {items.map((g) => {
             const expanded = isOpen(g.id, g.collapsed);
             return (
@@ -47,7 +47,7 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
                       {g.label} <ChevronDown className={`w-3 h-3 transition-transform ${expanded ? '' : '-rotate-90'}`} />
                     </button>
                   ) : (
-                    <div className="px-3 py-1 text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground/70">{g.label}</div>
+                    <div className="px-3 py-0.5 text-[10px] font-mono-data uppercase tracking-wider text-muted-foreground/70">{g.label}</div>
                   )
                 )}
                 {expanded && (
